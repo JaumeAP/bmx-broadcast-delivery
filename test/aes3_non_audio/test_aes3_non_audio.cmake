@@ -1506,6 +1506,36 @@ elseif(AES3_TEST STREQUAL "op1a_timecode_track")
     expect_count(${prefix}.mxf "${timecode_key}" 2 "timecode components of a clip with a start timecode")
     expect_count(${prefix}.mxf "${start_tc_10h}" 2 "start timecode 10:00:00:00 at 25 fps")
 
+elseif(AES3_TEST STREQUAL "xavc_hd_file")
+    # The xavc-hd profile writes a file (TV 2 Denmark): 10 PCM tracks, the picture padded to the 559104-byte CBG size of
+    # RDD 32 Table C.2 at 25 fps. The picture is AVC-Intra 50 (281088-byte frames), so the padding is exercised; a
+    # frame larger than the CBG size is refused by raw2bmx.
+    set(script "${TEST_SOURCE_DIR}/../../meta/dolby_e_delivery/dolby_e_delivery.sh")
+    file(REMOVE ${prefix}.mxf ${prefix}_10.wav)
+    run_command(${CREATE_TEST_ESSENCE} -t 10 -d 24 ${prefix}_intra50)
+    set(pcm10)
+    foreach(i RANGE 1 10)
+        list(APPEND pcm10 -q 24 --pcm ${prefix}_audio)
+    endforeach()
+    run_command(${RAW2BMX} --regtest -t wave -f 25 -o ${prefix}_10.wav ${pcm10})
+    run_command(sh ${script} xavc-hd -r ${RAW2BMX} -o ${prefix}.mxf -v ${prefix}_intra50 -a ${prefix}_10.wav -f 25)
+
+    execute_process(COMMAND ${MXF2RAW} -i ${prefix}.mxf OUTPUT_VARIABLE info RESULT_VARIABLE ret)
+    string(REGEX MATCHALL "essence_type *: WAVE_PCM" sounds "${info}")
+    list(LENGTH sounds sound_count)
+    if(NOT ret EQUAL 0 OR NOT info MATCHES "essence_type *: AVC_High_422_Intra" OR NOT sound_count EQUAL 10)
+        message(FATAL_ERROR "xavc-hd file (${ret}, ${sound_count} sound tracks, 10 expected): ${info}")
+    endif()
+
+    # One picture element per frame (24), each of the CBG size 559104 (BER 83 088800).
+    expect_count(${prefix}.mxf "060e2b34010201010d0103011501050083088800" 24 "picture elements of the 559104-byte CBG size")
+
+    # The package timecode: two timecode components (material and file source package) and 00:00:00:00 as the material start.
+    expect_count(${prefix}.mxf "060e2b34025301010d01010101011400" 2 "timecode components of the xavc-hd file")
+    if(NOT info MATCHES "material *: 00:00:00:00\n")
+        message(FATAL_ERROR "xavc-hd file: material start timecode is not 00:00:00:00: ${info}")
+    endif()
+
 elseif(AES3_TEST STREQUAL "raw2bmx_opatom_timecode")
     # The timecode tracks of an OP-Atom file run at the timecode frame rate, not at the sound sample rate the clip
     # wrapped sound track has: the track edit rate is the frame rate, the timecode component's duration is the sound
