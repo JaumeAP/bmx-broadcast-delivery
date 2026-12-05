@@ -1031,6 +1031,17 @@ elseif(AES3_TEST STREQUAL "delivery_rtve")
         message(FATAL_ERROR "rtve-uhd output (${ret}, ${sound_count} sound tracks): ${info}${info_err}")
     endif()
 
+    # RTVE package timecode: the start is 00:00:00:00 and both packages carry a timecode component (RTVE 24 asks
+    # for a timecode track, the material and file source packages each have one).
+    foreach(file ${prefix}_hd_castilian.mxf ${prefix}_uhd.mxf)
+        execute_process(COMMAND ${MXF2RAW} --info ${file} OUTPUT_VARIABLE tc_info RESULT_VARIABLE tc_ret)
+        if(NOT tc_ret EQUAL 0 OR NOT tc_info MATCHES "material *: 00:00:00:00\n")
+            message(FATAL_ERROR "${file}: start timecode is not 00:00:00:00: ${tc_info}")
+        endif()
+    endforeach()
+    expect_count(${prefix}_hd_castilian.mxf "060e2b34025301010d01010101011400" 2 "rtve-hd timecode components")
+    expect_count(${prefix}_uhd.mxf "060e2b34025301010d01010101011400" 2 "rtve-uhd timecode components")
+
     foreach(case
             "rtve-hd;${hd};-m;5-8;-b;20;-e;25|-t rdd9 -f 25/1 [^\n]*--color-prim bt709 --coding-eq bt709 --transfer-ch bt709 --mpeg2lg_422p_hl_1080i "
             "rtve-uhd;${uhd};-m;3-4;-b;20;-e;25|-t op1a --aes-3 --kag-size-512 --system-item -f 50/1 [^\n]*--color-prim bt2020 --coding-eq bt2020 --transfer-ch hlg --avc_high_422_intra "
@@ -1561,6 +1572,20 @@ elseif(AES3_TEST STREQUAL "xavc_hd_file_50")
     expect_count(${prefix}_50.mxf "060e2b34010201010d0103011501050083088800" 48 "picture elements of the 559104-byte CBG size at 50 fps")
     expect_count(${prefix}_50.mxf "060e2b34025301010d01010101011400" 2 "timecode components of the xavc-hd file at 50 fps")
     file(REMOVE ${prefix}_50.mxf ${prefix}_50_10.wav ${prefix}_50_intra50 ${prefix}_50_audio)
+
+elseif(AES3_TEST STREQUAL "xavc_cbg_sizes")
+    # The coded frame sizes of RDD 32 Table C.2 (1920x1080 class 100 and 200) and Table C.3 (4K class 300 and 480) are
+    # accepted by --xavc-intra-cbg and written as the picture element length of each frame; a frame larger than the size
+    # is refused. The frame-rate columns are not read, so the size stays the caller's choice (matrix row 22).
+    run_command(${CREATE_TEST_ESSENCE} -t 10 -d 4 ${prefix}_video)
+    run_command(${CREATE_TEST_ESSENCE} -t 8 -d 2 ${prefix}_big)
+    foreach(size 462848 559104 943104 1134592 1250304 1999872)
+        hex_value(${size} 6 size_hex)
+        run_command(${RAW2BMX} --regtest -t op1a --xavc-intra-cbg ${size} -f 25 -o ${prefix}_${size}.mxf --avc_high_422_intra ${prefix}_video)
+        expect_count(${prefix}_${size}.mxf "060e2b34010201010d0103011501050083${size_hex}" 4 "picture elements of CBG ${size}")
+    endforeach()
+    expect_refused("frame over the CBG size" "exceeds the CBG coded frame size" ${RAW2BMX} --regtest -t op1a --xavc-intra-cbg 462848 -f 25 -o ${prefix}_refused.mxf --avc_high_422_intra ${prefix}_big)
+    file(REMOVE ${prefix}_video ${prefix}_big)
 
 elseif(AES3_TEST STREQUAL "op1a_continuity_wrap")
     # The system item continuity count is the frame position modulo 65536 (16-bit counter): 0000 at frame 0 and again
