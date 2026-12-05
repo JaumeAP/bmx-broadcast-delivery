@@ -1536,6 +1536,32 @@ elseif(AES3_TEST STREQUAL "xavc_hd_file")
         message(FATAL_ERROR "xavc-hd file: material start timecode is not 00:00:00:00: ${info}")
     endif()
 
+elseif(AES3_TEST STREQUAL "xavc_hd_file_50")
+    # xavc-hd at 50 fps (TV 2 Denmark): the 559104-byte CBG of RDD 32 Table C.2 (1920x1080 Class 100 at 25 and 50 fps)
+    # for 48 frames of AVC-Intra 50 1080p at 50 Hz, with the 10 PCM tracks of the delivery.
+    set(script "${TEST_SOURCE_DIR}/../../meta/dolby_e_delivery/dolby_e_delivery.sh")
+    file(REMOVE ${prefix}_50.mxf ${prefix}_50_10.wav)
+    run_command(${CREATE_TEST_ESSENCE} -t 10 -d 48 ${prefix}_50_intra50)
+    run_command(${CREATE_TEST_ESSENCE} -t 42 -d 48 ${prefix}_50_audio)
+    set(pcm10)
+    foreach(i RANGE 1 10)
+        list(APPEND pcm10 -q 24 --pcm ${prefix}_50_audio)
+    endforeach()
+    run_command(${RAW2BMX} --regtest -t wave -f 50 -o ${prefix}_50_10.wav ${pcm10})
+    run_command(sh ${script} xavc-hd -r ${RAW2BMX} -o ${prefix}_50.mxf -v ${prefix}_50_intra50 -a ${prefix}_50_10.wav -f 50)
+
+    execute_process(COMMAND ${MXF2RAW} -i ${prefix}_50.mxf OUTPUT_VARIABLE info RESULT_VARIABLE ret)
+    string(REGEX MATCHALL "essence_type *: WAVE_PCM" sounds "${info}")
+    list(LENGTH sounds sound_count)
+    if(NOT ret EQUAL 0 OR NOT info MATCHES "essence_type *: AVC_High_422_Intra" OR NOT sound_count EQUAL 10)
+        message(FATAL_ERROR "xavc-hd file at 50 fps (${ret}, ${sound_count} sound tracks, 10 expected): ${info}")
+    endif()
+
+    # One picture element per frame (48), each of the CBG size 559104 (BER 83 088800), and the two timecode components.
+    expect_count(${prefix}_50.mxf "060e2b34010201010d0103011501050083088800" 48 "picture elements of the 559104-byte CBG size at 50 fps")
+    expect_count(${prefix}_50.mxf "060e2b34025301010d01010101011400" 2 "timecode components of the xavc-hd file at 50 fps")
+    file(REMOVE ${prefix}_50.mxf ${prefix}_50_10.wav ${prefix}_50_intra50 ${prefix}_50_audio)
+
 elseif(AES3_TEST STREQUAL "op1a_continuity_wrap")
     # The system item continuity count is the frame position modulo 65536 (16-bit counter): 0000 at frame 0 and again
     # at frame 65536, FFFF at frame 65535. The 65537 frames of MPEG-2 MP@ML 576i (type 59) are about 1.1 GB.
