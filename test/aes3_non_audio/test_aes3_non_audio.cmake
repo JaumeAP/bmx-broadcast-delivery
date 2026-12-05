@@ -917,6 +917,56 @@ elseif(AES3_TEST STREQUAL "delivery_ard")
         endif()
     endforeach()
 
+elseif(AES3_TEST STREQUAL "delivery_ard_partitions")
+    # ARD_ZDF_HDF01a (IRT profile, row 30): KAG 512 in every partition pack, closed and complete partitions, body
+    # partitions of at most 240 frames and the index table in the footer. 250 frames of 1080i give a header, a body
+    # partition of 240 frames, a body partition of 10 frames and a footer.
+    set(script "${TEST_SOURCE_DIR}/../../meta/dolby_e_delivery/dolby_e_delivery.sh")
+    run_command(${CREATE_TEST_ESSENCE} -t 14 -d 250 ${prefix}_video)
+    run_command(${CREATE_TEST_ESSENCE} -t 42 -d 500 ${prefix}_audio)
+    set(pcm8)
+    foreach(channel RANGE 1 8)
+        list(APPEND pcm8 -q 24 --pcm ${prefix}_audio)
+    endforeach()
+    run_command(${RAW2BMX} --regtest -t wave -f 25 -o ${prefix}_8.wav ${pcm8})
+
+    file(REMOVE ${prefix}_partitions.mxf)
+    run_command(sh ${script} ard-hdf -r ${RAW2BMX} -o ${prefix}_partitions.mxf -v ${prefix}_video -a ${prefix}_8.wav -f 25
+        -m 7-8 -b 20)
+    set(header_key "060e2b34020501010d01020101020400")
+    set(body_key "060e2b34020501010d01020101030400")
+    set(footer_key "060e2b34020501010d01020101040400")
+    set(index_key "060e2b34025301010d01020101100100")
+    set(picture_key "060e2b34010201010d01030115")
+    expect_count(${prefix}_partitions.mxf "${header_key}" 1 "closed complete header partition")
+    expect_count(${prefix}_partitions.mxf "${body_key}" 2 "closed complete body partitions")
+    expect_count(${prefix}_partitions.mxf "${footer_key}" 1 "closed complete footer partition")
+    expect_count(${prefix}_partitions.mxf "83[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]0001000[0-9a-f]00000200" 4
+        "KAG 512 in every partition pack")
+    expect_count(${prefix}_partitions.mxf "${picture_key}" 250 "picture elements")
+
+    file(READ ${prefix}_partitions.mxf content HEX)
+    string(FIND "${content}" "${body_key}" first_body_at)
+    string(FIND "${content}" "${body_key}" second_body_at REVERSE)
+    string(FIND "${content}" "${footer_key}" footer_at)
+    if(first_body_at EQUAL second_body_at OR second_body_at EQUAL -1 OR first_body_at EQUAL -1)
+        message(FATAL_ERROR "the two body partitions were not found")
+    endif()
+    # The picture elements before the second body partition are the first body partition's: 240 frames.
+    string(SUBSTRING "${content}" 0 ${second_body_at} before_second_body)
+    string(REGEX MATCHALL "${picture_key}" pictures_before "${before_second_body}")
+    list(LENGTH pictures_before num_before)
+    if(NOT num_before EQUAL 240)
+        message(FATAL_ERROR "the first body partition holds ${num_before} picture elements, 240 expected")
+    endif()
+    # The index table segments follow the footer partition pack.
+    string(SUBSTRING "${content}" ${footer_at} -1 after_footer)
+    string(REGEX MATCHALL "${index_key}" index_segments "${after_footer}")
+    list(LENGTH index_segments num_index)
+    if(num_index LESS 1)
+        message(FATAL_ERROR "no index table segment after the footer partition")
+    endif()
+
 elseif(AES3_TEST STREQUAL "delivery_as11")
     # The delivery script's as11-dpp profile: an AS-11 OP1a file with AVC-Intra Class 100 1080i/25, 4 PCM tracks and
     # the AS-11 Core, UK DPP and segmentation metadata of the test/as11 files, read back by mxf2raw --as11.
