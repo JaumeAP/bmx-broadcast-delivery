@@ -2,7 +2,7 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/../testing.cmake")
 
 setup_test_dir("aes3_non_audio")
 
-set(tests raw2bmx_op1a raw2bmx_rdd9 bmxtranswrap group_split sound_coding raw2bmx_op1a_rdd32 raw2bmx_op1a_rdd32_50p raw2bmx_op1a_rdd32_60p raw2bmx_op1a_xavc_cbg op1a_container_labels raw2bmx_opatom_timecode raw2bmx_shortest_input rdd9_container_labels op1a_timecode_track op1a_continuity_wrap raw2bmx_rdd9_ard_zdf_hdf refusals)
+set(tests raw2bmx_op1a raw2bmx_rdd9 bmxtranswrap group_split sound_coding raw2bmx_op1a_rdd32 raw2bmx_op1a_rdd32_50p raw2bmx_op1a_rdd32_60p raw2bmx_op1a_xavc_cbg op1a_container_labels raw2bmx_opatom_timecode raw2bmx_shortest_input rdd9_container_labels op1a_timecode_track op1a_continuity_wrap xavc_cbg_sizes raw2bmx_rdd9_ard_zdf_hdf refusals)
 # xavc-hd writes a file only in the delivery shell tests (POSIX), like the other delivery_* tests.
 if(UNIX)
     list(APPEND tests xavc_hd_file)
