@@ -1536,6 +1536,20 @@ elseif(AES3_TEST STREQUAL "xavc_hd_file")
         message(FATAL_ERROR "xavc-hd file: material start timecode is not 00:00:00:00: ${info}")
     endif()
 
+elseif(AES3_TEST STREQUAL "op1a_continuity_wrap")
+    # The system item continuity count is the frame position modulo 65536 (16-bit counter): 0000 at frame 0 and again
+    # at frame 65536, FFFF at frame 65535. The 65537 frames of MPEG-2 MP@ML 576i (type 59) are about 1.1 GB.
+    file(REMOVE ${prefix}.mxf ${prefix}_video)
+    run_command(${CREATE_TEST_ESSENCE} -t 59 -d 65537 ${prefix}_video)
+    run_command(${RAW2BMX} --regtest -t op1a --system-item -f 25 -o ${prefix}.mxf --mpeg2lg_mp_ml_576i ${prefix}_video)
+    # Bitmap 0x58, rate 0x04, type 00, channel handle 0000, then the 2-byte continuity count.
+    set(sys_pack "060e2b34020501010d01030104010100830000395804000000")
+    expect_count(${prefix}.mxf "${sys_pack}" 65537 "system metadata packs")
+    expect_count(${prefix}.mxf "${sys_pack}0017" 1 "continuity count 0017 at frame 23")
+    expect_count(${prefix}.mxf "${sys_pack}ffff" 1 "continuity count FFFF at frame 65535")
+    expect_count(${prefix}.mxf "${sys_pack}0000" 2 "continuity count 0000 at frames 0 and 65536")
+    file(REMOVE ${prefix}.mxf ${prefix}_video)
+
 elseif(AES3_TEST STREQUAL "raw2bmx_opatom_timecode")
     # The timecode tracks of an OP-Atom file run at the timecode frame rate, not at the sound sample rate the clip
     # wrapped sound track has: the track edit rate is the frame rate, the timecode component's duration is the sound
