@@ -4,6 +4,8 @@
 
 ### Breaking changes
 
+* Options inherited from upstream write different files (details under Features): bmxtranswrap `--group` takes the picture rate when lower-rate members hold only frame-wrapped PCM sound; `--system-item` sets the field mark above 30 Hz and writes the Body UMID; OP-1A `--aes-3` writes Channel Status Mode `1` and Fixed Channel Status Data on PCM AES3 descriptors
+
 ### Features
 
 * Updated documentation for working with ADM (https://github.com/ebu/bmx/pull/33)
@@ -18,15 +20,43 @@
 * The OP-1A system item (raw2bmx and bmxtranswrap `--system-item`) sets the timecode's field mark on the second frame of each pair above 30 Hz, where its timecode runs at half the frame rate (SMPTE RDD 32 5.3.3); before, both frames of a pair carried the same timecode
 * The OP-1A system item (`--system-item`) carries the Body UMID in its Package Metadata Set (SMPTE RDD 32 5.3.4): the material package UMID as an extended UMID with a zero Source Pack, CP tag `0x83`; the ARD ZDF HDF and XDF profiles keep the empty set
 * OP-1A files written with `--aes-3` carry Channel Status Mode `1` (MINIMUM) and Fixed Channel Status Data (byte 0 `0x85`) on PCM AES3 descriptors, as RDD 9 files do (SMPTE RDD 32 Annex B)
+* Added `meta/dolby_e_delivery/dolby_e_delivery.sh`, a Dolby E delivery script that wraps a video file and a WAVE of PCM and Dolby E tracks with raw2bmx, marking the Dolby E tracks with `--aes3-non-audio`: `hd` (RDD 9) and `uhd` (OP-1A) profiles, the word length of the marked tracks (`-b`), the start timecode (`-t`), and `-n` to print the raw2bmx command without running it
 * The Dolby E delivery script's `uhd` profile uses `-t op1a --aes-3 --kag-size-512 --system-item` (SMPTE RDD 32 structure)
+* The Dolby E delivery script has an `op1a-hd` profile (XDCAM HD422 in OP-1A without the RDD 9 track limit) and an `xavc-hd` profile (XAVC HD Intra class 100 in OP-1A with BT.709 colour labels, CBG coded frame size 559104 bytes from SMPTE RDD 32 Table C.2 unless `-g` gives another, 10 audio tracks, 25 or 50 fps)
+* The Dolby E delivery script takes `-R` for the RTVE MXF settings: BT.709 colour labels for the HD profiles, BT.2020 primaries and HLG transfer for `uhd`, and a 24-bit WAVE
+* The Dolby E delivery script reads the WAVE header and refuses a file that is not 48 kHz
 * The Dolby E delivery script takes `-g SIZE` with the `uhd` profile to write XAVC Intra CBG (`raw2bmx --xavc-intra-cbg SIZE`)
+* The Dolby E delivery script has an `audio` profile: a sound-only OP-1A file at the `-f` edit rate, Broadcast Wave elements for unmarked tracks and AES3 elements for marked ones, with `-s UL` for the marked tracks' Sound Essence Coding (`raw2bmx --sound-coding`); with `-e` the data rate must equal the edit rate
 * mxf2raw `-i` lists a sound track's `aes3_non_audio` word length and `sound_coding` label when its descriptor has them; the MXF reader exposes the label as `MXFSoundTrackInfo::sound_coding`
 * Added the `test/frame337` submodule (DolbyLaboratories/frame337, BSD-3-Clause) and the `dolby_e_carriers` tests: Dolby's example Dolby E carriers at 23.976, 24, 25, 29.97 and 30 fps (20-bit) and 25 fps (16-bit) wrapped as a marked AES3 pair in OP-1A, RDD 9 and the delivery script's audio profile, each extracted pair equal to its carrier; the tests are skipped when the submodule is not checked out, and the build and test workflow checks it out
-
+* Added raw2bmx `--opatom` to write an SMPTE ST 390 OP-Atom file with `-t op1a`: one clip-wrapped sound track, the OP-Atom label, the header metadata and the CBE index table in the header partition, the essence in one body partition, the index table repeated in the footer partition and the primary package set (ST 390 6, 8.2.4, 9.1); `OP1AFile` gains `OP1A_OP_ATOM_FLAVOUR`. The Avid OP-Atom writer (`-t avid`) is unchanged
+* The timecode tracks of an OP-Atom file (`raw2bmx --opatom`) run at the timecode frame rate instead of the sound sample rate, with their duration and origin converted (ST 377-1 timecode component, rounded timecode base); before, a 2 s file at 25 fps showed a timecode duration of 96000 frames. Other OP-1A files are unchanged
+* The Dolby E delivery script takes an `ed2` profile (Dolby Atmos over Dolby E): a 4-channel WAVE holding the AES1 and AES2 pairs becomes two OP-Atom files, `<name>_AES1.mxf` and `<name>_AES2.mxf`, each one 2-channel AES3 non-audio track with the Dolby E sound coding label (`raw2bmx -t op1a --opatom`). It wraps an already-encoded carrier; the ED2 payload is not public
+* The Dolby E delivery script takes the profiles `ard-hdf` (ARD_ZDF_HDF01a/b: RDD 9 with `--ard-zdf-hdf`, MPEG-2 1080i/25, 8 or 16 tracks, BT.709) and `ard-xdf` (ARD_ZDF_XDF01: OP-1A with `--ard-zdf-xdf`, AVC High 4:2:2 1080p50, 16 PCM tracks; the XDF01 document was not available)
+* The Dolby E delivery script takes an `as11-dpp` profile (AMWA AS-11 UK DPP HD: `as11op1a`, AVC-Intra Class 100 1080i/25, 4 or 16 PCM tracks, with the AS-11 Core, UK DPP and segmentation files given as `-A`, `-U` and `-S`)
+* The Dolby E delivery script takes the profiles `rtve-hd` (RTVE technical specification of 07/07/2026, section 1: RDD 9 at 25 fps, exactly 8 tracks, 24 bits, BT.709, Dolby E at 20 bits in whole AES pairs among tracks 3-8) and `rtve-uhd` (section 2: the `uhd` structure at 50 fps, exactly 16 tracks with the Dolby Atmos 5.1.4 bed as PCM on 5-14, 24 bits, BT.2020 and HLG, Dolby E at 20 bits on tracks 3-4 only)
+* `meta/dolby_e_delivery/profiles`: the MXF side of the RTVE HD and UHD masters (container, video, track count, marked tracks, `wrap` command); their Dolby E side is kept in the Dolby E repository
+* With `--ard-zdf-hdf`, AES3 non-audio tracks get the Dolby E channel status of ARD_ZDF_HDF01a v1.1: Channel Status Mode 2 STANDARD with one entry, `83 00 04` and CRCC `0x39`, for any word length; and `--sound-coding` is written in RDD 9 files with that profile, which lists the Dolby E label
+>
 ### Bug fixes
 
 * Fixed links to SMPTE standards (https://github.com/ebu/bmx/pull/33)
+* The Dolby E delivery script refuses a data frame rate (`-e`) above 30: Dolby E has none (SMPTE RDD 33 Table 2). It used to accept `-e 50` with 50 fps video
+* The Dolby E delivery script's `rtve-hd` and `rtve-uhd` profiles require the RTVE layouts: `-m 5-8` or `-m 3-8` for HD and `-m 3-4` for UHD (RTVE 1.3, 2.3), `-e 25` (Dolby E at the video rate; 25 in 50p for UHD), and the timecode from 00:00:00:00 (RTVE 1.1, 2.1). They used to accept any whole AES pairs among the allowed tracks, no marks, no `-e` and any start timecode
 * Removed broken link to AVID OPAtom documentation
+* A group with split sound (e.g. 25 Hz sound with 50p video) no longer drops every other picture when the sound file is listed first, and an odd start (`--start 1`) no longer stops bmxtranswrap with a `'frame' assertion failed` error: the group position no longer comes from the split sound member, and a read that starts inside a sound frame keeps its second half
+* raw2bmx refuses `--xavc-intra-cbg` before writing anything unless the clip type is `op1a` and the video is AVC; with MPEG-2 video or no video the option used to be ignored without a message
+* raw2bmx refuses `--xavc-intra-cbg` with `--body-part`: the CBG minimal partitions used to override it silently
+* raw2bmx refuses `--aes3-non-audio` on an input that is not sound (picture or data) before writing anything: the mark used to be dropped without a message
+* raw2bmx refuses `--opatom` and OP-1A `--clip-wrap` with `--single-pass` or `--file-md5` before writing anything: a clip-wrapped element needs a seek back that a single pass write cannot make, so the run used to fail after opening the file, with `OP-Atom single pass write requires a known duration` (even with `--dur`) or `File modification not supported when using the MXF checksum file`
+* bmxtranswrap does not carry an input's AES3 non-audio mark into an AS-11 file (a warning says so; `--aes3-non-audio` still sets it), and refuses an output sound track that merges inputs with different marks unless `--aes3-non-audio` is given; before, the first input's mark labelled every merged channel
+* `OP1AFile` refuses OP-Atom with an incompatible flavour before allocating anything, so the refusal no longer leaks the index table, the content package manager and the file
+* The group reader's split sound frames: each part carries its own group position and its sound frame's track position (a part kept for the next read used to carry the position of the read that split it, and kept frames were restamped); a sound member whose sample sequence offset is not 0 is not split; the frames being split are freed if an exception interrupts the split
+* The Dolby E delivery script refuses an argument that is not an option (for example an unquoted path with a space): it used to stop reading options there, so a later `-m 3-4 -b 20` was dropped and a file without marked tracks was written with exit code 0
+* The Dolby E delivery script refuses a track number with a leading zero in `-m` (`05`, `05-08`). It used to pass the range check and then mark no such track, silently, and the shell could read it as octal
+* The Dolby E delivery script's `hd` profile refuses `-f 24000/1001`: it accepted the rate, but the profile writes the MPEG-2 1080i picture type, which `raw2bmx` takes at 25 and 30000/1001 only, so the run ended in `Essence type ... @24000/1001 Hz not supported for clip type 'RDD9 MXF'`
+* `raw2bmx` stops a clip-wrapped sound-only OP-Atom file exactly at `--dur`: a read of several samples is limited to the samples left, where it used to write a whole read (up to 1919 samples too many)
+* The OP-1A and RDD 9 writers refuse the 128th track of one kind (picture, sound or data): a content package item holds at most 127 essence elements (SMPTE ST 379-1 5.1.2 to 5.1.5), and the track counter is eight bits, so the 256th track used to wrap
  
 ## v1.7
 

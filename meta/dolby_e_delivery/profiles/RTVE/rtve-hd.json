@@ -1,0 +1,30 @@
+{
+  "name": "RTVE HD emission master, 8 tracks: MXF wrapping",
+  "source": "Especificaciones técnicas de materiales a entregar a RTVE (07-07-2026), section 1 (pages 1-5)",
+  "dolbyEProfile": "JaumeAP/dolby-e docs/standards/RTVE/profiles/rtve-hd-8-tracks.json (Dolby E encoding, metadata and what each track holds)",
+  "wrapper": {
+    "profile": "rtve-hd",
+    "clipType": "rdd9",
+    "video": "XDCAM HD422 50 Mbps, MPEG-2 422P@HL 1080i25",
+    "frameRate": "25",
+    "startTimecode": "00:00:00:00",
+    "notes": [
+      "Two seconds of black before the first picture when the sound is Dolby E 5.1; ten seconds of black before textless material. The video input must carry them.",
+      "The video bit rate (50 Mbps) is not checked by the script."
+    ]
+  },
+  "audio": {
+    "tracks": 8,
+    "sampleRate": 48000,
+    "wordLength": 24,
+    "nonAudioWordLength": 20,
+    "dataFrameRate": "25"
+  },
+  "variants": [
+    {"name": "castilian", "marks": "5-8"},
+    {"name": "co-official", "marks": "3-8"}
+  ],
+  "commands": {
+    "wrap": "meta/dolby_e_delivery/dolby_e_delivery.sh rtve-hd -o OUT.mxf -v VIDEO.m2v -a audio8.wav -f 25 -t 00:00:00:00 -m 5-8 -b 20 -e 25"
+  }
+}

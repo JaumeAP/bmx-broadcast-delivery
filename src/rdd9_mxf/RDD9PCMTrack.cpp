@@ -114,6 +114,16 @@ void RDD9PCMTrack::SetAES3NonAudio(uint32_t word_length)
     mWaveDescriptorHelper->SetAES3NonAudio(word_length);
 }
 
+bool RDD9PCMTrack::SetSoundEssenceCoding(UL label)
+{
+    // RDD 9 section 7 describes sound without the Sound Essence Coding property; ARD_ZDF_HDF01a v1.1 lists PCM,
+    // undefined and Dolby E labels.
+    if (!(mRDD9File->GetFlavour() & RDD9_ARD_ZDF_HDF_PROFILE_FLAVOUR))
+        return false;
+    mWaveDescriptorHelper->SetSoundEssenceCoding(label);
+    return true;
+}
+
 void RDD9PCMTrack::SetAudioRefLevel(int8_t level)
 {
     if (level != 0 && !(mRDD9File->GetFlavour() & RDD9_ARD_ZDF_HDF_PROFILE_FLAVOUR))

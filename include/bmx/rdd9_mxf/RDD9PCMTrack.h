@@ -53,6 +53,7 @@ public:
     void SetChannelCount(uint32_t count);               // default and required 1
     void SetLocked(bool locked);                        // default not set
     void SetAES3NonAudio(uint32_t word_length);         // default not set
+    bool SetSoundEssenceCoding(UL label);               // ARD ZDF HDF profile only; returns false otherwise
     void SetAudioRefLevel(int8_t level);                // default not set
     void SetDialNorm(int8_t dial_norm);                 // default not set
     void SetSequenceOffset(uint8_t offset);             // default not set

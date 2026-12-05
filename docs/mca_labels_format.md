@@ -75,6 +75,25 @@ The `\` escape character can be used before special characters, e.g. characters 
 See [audio_definition_model.md](./audio_definition_model.md) for an explanation, and examples, of using the ADM properties (those with the "ADM" prefix) and the `chunk_id` property.
 
 
+## Differences from MediaInfo's controlled vocabulary
+
+MediaInfo 26.10 checks MCA labels against its own vocabulary (`File_Mxf.cpp`, `Mca_Vocabulary_Check` and the
+soundfield group and group of soundfield groups tables). Read from its source, not run against files written by
+bmx. bmx writes the names and symbols of `AppMCALabelHelper.cpp` unchanged; these differ:
+
+- `sgM` is written with the tag name "Monoaural"; MediaInfo expects "1.0 Monaural".
+- `sgADSS` is written with the tag name "AD Studio Signal"; MediaInfo expects "Audio Description Studio Signal".
+  The UL is the same.
+- `ggAPg`, `ggADPgMx`, `ggAD`, `ggME`, `ggUnAu` and `chADSSdc` are not in MediaInfo's vocabulary. MediaInfo applies
+  its vocabulary only to soundfield groups of the ADM subclass and to the groups they reference.
+- MediaInfo's vocabulary has soundfield groups bmx has no label for: 514, 714, 914, 916, 60HT, 80HT, 91OH, 91HT,
+  101HT, 111HT, 131HT, 151HT, 120CH, 121CH, 60CH, 61CH, 222 and IAB, and groups of soundfield groups MESP, DME and
+  NDME.
+- `MCAContent` and `MCAUseClass` are copied as free text. MediaInfo warns for a value outside its list of 27
+  contents and 4 use classes, and for `MCAPartitionKind` `FL` with a number other than 1.
+
+Which names are right is for the SMPTE ST 377-4 register to say; bmx keeps its names until that is checked.
+
 ## Example Files
 
 This example below is an English language Main Program 5.1.

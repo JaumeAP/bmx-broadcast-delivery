@@ -69,6 +69,21 @@ static const uint32_t MEMORY_WRITE_CHUNK_SIZE   = 8192;
 
 
 
+// The edit rate of the timecode tracks. A sound-only OP-Atom file is clip wrapped at the sound sample rate, so its
+// edit rate is not the timecode frame rate: the timecode tracks then run at the frame rate, which is the rate of the
+// timecode component's rounded timecode base, and their duration and origin are converted from the edit rate.
+static mxfRational get_timecode_edit_rate(int flavour, mxfRational frame_rate, mxfRational edit_rate)
+{
+    return (flavour & OP1A_OP_ATOM_FLAVOUR) ? frame_rate : edit_rate;
+}
+
+static int64_t convert_timecode_track_value(int64_t value, mxfRational edit_rate, mxfRational timecode_edit_rate)
+{
+    if (value < 0 || timecode_edit_rate == edit_rate)
+        return value; // an unknown duration is -1 and is set later
+    return convert_duration(edit_rate, value, timecode_edit_rate, ROUND_UP);
+}
+
 static bool compare_track(OP1ATrack *left, OP1ATrack *right)
 {
     return left->GetDataDef() < right->GetDataDef();
@@ -85,6 +100,17 @@ mxfUMID OP1AFile::CreatePackageUID()
 
 OP1AFile::OP1AFile(int flavour, mxfpp::File *mxf_file, mxfRational frame_rate)
 {
+    // Refuse before anything is allocated: the destructor does not run when the constructor throws. The object
+    // owns mxf_file, so it is closed here.
+    if ((flavour & OP1A_OP_ATOM_FLAVOUR) &&
+        (flavour & (OP1A_MIN_PARTITIONS_FLAVOUR | OP1A_ARD_ZDF_HDF_PROFILE_FLAVOUR | OP1A_ARD_ZDF_XDF_PROFILE_FLAVOUR |
+                    OP1A_AS11_FLAVOUR | OP1A_IMF_FLAVOUR | OP1A_SYSTEM_ITEM_FLAVOUR)))
+    {
+        delete mxf_file;
+        BMX_EXCEPTION(("OP-Atom is not supported with the minimal partitions, ARD ZDF, AS-11, IMF or system item "
+                       "flavours"));
+    }
+
     mFlavour = flavour;
     mMXFFile = mxf_file;
     mFrameRate = frame_rate;
@@ -181,6 +207,16 @@ OP1AFile::OP1AFile(int flavour, mxfpp::File *mxf_file, mxfRational frame_rate)
         SetFieldMark(true);
         // The Package Metadata Set carries the Body UMID (SMPTE RDD 32 5.3.4)
         mAddBodyUMID = true;
+    }
+
+    if ((flavour & OP1A_OP_ATOM_FLAVOUR)) {
+        // SMPTE ST 390 9.1: closed and complete header metadata and the CBE index table in the header partition,
+        // the complete clip-wrapped essence container in one body partition and a repeat of the index table in
+        // the footer partition. The preface's primary package is the top-level file package (ST 390 6).
+        mFlavour |= OP1A_BODY_PARTITIONS_FLAVOUR;
+        SetClipWrapped(true);
+        SetPrimaryPackage(true);
+        SetRepeatIndexTable(true);
     }
 
     // use fill key with correct version number
@@ -373,6 +409,9 @@ OP1ATrack* OP1AFile::CreateTrack(EssenceType essence_type)
     }
 
     MXFDataDefEnum data_def = convert_essence_type_to_data_def(essence_type);
+    // a picture, sound or data item holds at most 127 essence elements (SMPTE ST 379-1 5.1.2 to 5.1.5)
+    if (mTrackCounts[data_def] >= 127)
+        BMX_EXCEPTION(("At most 127 tracks of one kind (picture, sound or data) are allowed in a content package"));
     uint32_t track_id = mTrackIdHelper.GetNextId(data_def);
     uint8_t track_type_number = mTrackCounts[data_def];
     mTrackCounts[data_def]++;
@@ -408,6 +447,14 @@ void OP1AFile::PrepareHeaderMetadata()
         return;
 
     BMX_CHECK(!mTracks.empty());
+
+    if ((mFlavour & OP1A_OP_ATOM_FLAVOUR)) {
+        // One essence container in one partition (SMPTE ST 390 6) and the index table in the footer partition
+        BMX_CHECK_M(!mFrameWrapped && mTracks.size() == 1,
+                    ("OP-Atom requires a single clip-wrapped sound track"));
+        BMX_CHECK_M(mPartitionInterval == 0, ("OP-Atom does not support a partition interval"));
+        BMX_CHECK_M(!mIndexFollowsEssence, ("OP-Atom does not support an index table that follows the essence"));
+    }
 
     // if the file only contains timed text tracks then delete the common
     // mIndexTable and mCPManager as they will not be used
@@ -482,6 +529,12 @@ void OP1AFile::PrepareHeaderMetadata()
                 log_warn("Index that follows essence in a single pass write is not supported\n");
             }
         }
+        // The header partition of an OP-Atom file is closed and complete (SMPTE ST 390 6): a single pass write
+        // can only provide it when the duration is known in advance
+        BMX_CHECK_M(!(mFlavour & OP1A_OP_ATOM_FLAVOUR) || mSupportCompleteSinglePass,
+                    ("OP-Atom single pass write requires a constant edit unit size and a known duration"));
+    } else if ((mFlavour & OP1A_OP_ATOM_FLAVOUR) && (mFlavour & OP1A_SINGLE_PASS_WRITE_FLAVOUR)) {
+        BMX_EXCEPTION(("OP-Atom single pass write requires a known duration"));
     } else if (!HAVE_PRIMARY_EC && mTimedTextTrackCount > 0) {
         if (mInputDuration < 0) {
             BMX_EXCEPTION(("Duration needs to be set for a file containing timed text tracks only"));
@@ -886,6 +939,10 @@ void OP1AFile::CreateHeaderMetadata()
             mOPLabel = MXF_OP_L(1a, MultiTrack_Stream_Internal);
         }
     }
+    if ((mFlavour & OP1A_OP_ATOM_FLAVOUR)) {
+        // One essence track with one source clip in the material package (SMPTE ST 390 Tables 2 and 3)
+        mOPLabel = MXF_OP_L(atom, 1Track_1SourceClip);
+    }
 
     // Preface
     Preface *preface = new Preface(mHeaderMetadata);
@@ -943,20 +1000,22 @@ void OP1AFile::CreateHeaderMetadata()
         timecode_track->setTrackName(TIMECODE_TRACK_NAME);
         timecode_track->setTrackID(mTrackIdHelper.GetId("TimecodeTrack"));
         timecode_track->setTrackNumber(0);
-        timecode_track->setEditRate(mEditRate);
+        mxfRational tc_edit_rate = get_timecode_edit_rate(mFlavour, mFrameRate, mEditRate);
+        int64_t material_tc_duration = convert_timecode_track_value(material_track_duration, mEditRate, tc_edit_rate);
+        timecode_track->setEditRate(tc_edit_rate);
         timecode_track->setOrigin(0);
 
         // Preface - ContentStorage - MaterialPackage - Timecode Track - Sequence
         Sequence *sequence = new Sequence(mHeaderMetadata);
         timecode_track->setSequence(sequence);
         sequence->setDataDefinition(MXF_DDEF_L(Timecode));
-        sequence->setDuration(material_track_duration);
+        sequence->setDuration(material_tc_duration);
 
         // Preface - ContentStorage - MaterialPackage - Timecode Track - TimecodeComponent
         TimecodeComponent *timecode_component = new TimecodeComponent(mHeaderMetadata);
         sequence->appendStructuralComponents(timecode_component);
         timecode_component->setDataDefinition(MXF_DDEF_L(Timecode));
-        timecode_component->setDuration(material_track_duration);
+        timecode_component->setDuration(material_tc_duration);
         timecode_component->setRoundedTimecodeBase(mStartTimecode.GetRoundedTCBase());
         timecode_component->setDropFrame(mStartTimecode.IsDropFrame());
         timecode_component->setStartTimecode(mStartTimecode.GetOffset());
@@ -983,22 +1042,25 @@ void OP1AFile::CreateHeaderMetadata()
             timecode_track->setTrackName(TIMECODE_TRACK_NAME);
             timecode_track->setTrackID(901);
             timecode_track->setTrackNumber(0);
-            timecode_track->setEditRate(mEditRate);
-            timecode_track->setOrigin(source_track_origin);
+            mxfRational tc_edit_rate = get_timecode_edit_rate(mFlavour, mFrameRate, mEditRate);
+            int64_t source_tc_duration = convert_timecode_track_value(source_track_duration, mEditRate, tc_edit_rate);
+            int64_t source_tc_origin = convert_timecode_track_value(source_track_origin, mEditRate, tc_edit_rate);
+            timecode_track->setEditRate(tc_edit_rate);
+            timecode_track->setOrigin(source_tc_origin);
 
             // Preface - ContentStorage - SourcePackage - Timecode Track - Sequence
             Sequence *sequence = new Sequence(mHeaderMetadata);
             timecode_track->setSequence(sequence);
             sequence->setDataDefinition(MXF_DDEF_L(Timecode));
-            sequence->setDuration(source_track_duration);
+            sequence->setDuration(source_tc_duration);
 
             // Preface - ContentStorage - SourcePackage - Timecode Track - TimecodeComponent
             TimecodeComponent *timecode_component = new TimecodeComponent(mHeaderMetadata);
             sequence->appendStructuralComponents(timecode_component);
             timecode_component->setDataDefinition(MXF_DDEF_L(Timecode));
-            timecode_component->setDuration(source_track_duration);
+            timecode_component->setDuration(source_tc_duration);
             Timecode sp_start_timecode = mStartTimecode;
-            sp_start_timecode.AddOffset(- source_track_origin, mFrameRate);
+            sp_start_timecode.AddOffset(- source_tc_origin, mFrameRate);
             timecode_component->setRoundedTimecodeBase(sp_start_timecode.GetRoundedTCBase());
             timecode_component->setDropFrame(sp_start_timecode.IsDropFrame());
             timecode_component->setStartTimecode(sp_start_timecode.GetOffset());
@@ -1310,22 +1372,32 @@ void OP1AFile::UpdateTrackMetadata(GenericPackage *package, int64_t origin, int6
         if (!track)
             continue;
 
-        track->setOrigin(origin);
-
         Sequence *sequence = dynamic_cast<Sequence*>(track->getSequence());
         BMX_ASSERT(sequence);
         vector<StructuralComponent*> components = sequence->getStructuralComponents();
+
+        // origin and duration are in the file's edit rate; a timecode track may run at another rate
+        int64_t track_origin = origin;
+        int64_t track_duration = duration;
+        if (components.size() == 1 && dynamic_cast<TimecodeComponent*>(components[0])) {
+            mxfRational tc_edit_rate = get_timecode_edit_rate(mFlavour, mFrameRate, mEditRate);
+            track_origin = convert_timecode_track_value(origin, mEditRate, tc_edit_rate);
+            track_duration = convert_timecode_track_value(duration, mEditRate, tc_edit_rate);
+        }
+
+        track->setOrigin(track_origin);
+
         if (sequence->getDuration() < 0) {
-            sequence->setDuration(duration);
+            sequence->setDuration(track_duration);
             if (components.size() == 1) {
-                components[0]->setDuration(duration);
+                components[0]->setDuration(track_duration);
             } // else it's a Timed Text track which is handled separately
         }
         if (components.size() == 1) {
             TimecodeComponent *timecode_component = dynamic_cast<TimecodeComponent*>(components[0]);
             if (timecode_component) {
                 Timecode start_timecode = mStartTimecode;
-                start_timecode.AddOffset(- origin, mFrameRate);
+                start_timecode.AddOffset(- track_origin, mFrameRate);
                 timecode_component->setRoundedTimecodeBase(start_timecode.GetRoundedTCBase());
                 timecode_component->setDropFrame(start_timecode.IsDropFrame());
                 timecode_component->setStartTimecode(start_timecode.GetOffset());

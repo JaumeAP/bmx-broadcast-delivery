@@ -558,6 +558,9 @@ static void usage(const char *cmd)
     printf("    --body-part             Create separate body partitions for essence data\n");
     printf("                            and don't create separate body partitions for index table segments\n");
     printf("    --clip-wrap             Use clip wrapping for a single sound track\n");
+    printf("    --opatom                Write an SMPTE ST 390 OP-Atom file: a single clip-wrapped sound track, the header metadata and\n");
+    printf("                            index table in the header partition, the essence in one body partition, the index table\n");
+    printf("                            repeated in the footer partition and the primary package set. Implies --clip-wrap\n");
     printf("    --mp-track-num          Use the material package track number property to define a track order. By default the track number is set to 0\n");
     printf("    --aes-3                 Use AES-3 audio mapping\n");
     printf("    --kag-size-512          Set KAG size to 512, instead of 1\n");
@@ -723,7 +726,7 @@ static void usage(const char *cmd)
     printf("  --audio-chan <count>    Audio channel count for raw pcm. Default 1\n");
     printf("  --locked <bool>         Indicate whether the number of audio samples is locked to the video. Either true or false. Default not set\n");
     printf("  --aes3-non-audio <bits> Mark the audio as non-PCM data (e.g. SMPTE ST 337 Dolby E) in an AES3 descriptor, with this maximum word length: 16, 20 or 24. OP-1A and RDD 9 only. Default not set\n");
-    printf("  --sound-coding <ul>     Set the Sound Essence Coding label (SMPTE ST 382 7.2.1) of the sound descriptor, e.g. urn:smpte:ul:060e2b34.04010101.04020202.03021c00 for Dolby E. OP-1A only; not written in RDD 9 (RDD 9 section 7). Default not set\n");
+    printf("  --sound-coding <ul>     Set the Sound Essence Coding label (SMPTE ST 382 7.2.1) of the sound descriptor, e.g. urn:smpte:ul:060e2b34.04010101.04020202.03021c00 for Dolby E. OP-1A only; not written in RDD 9 (RDD 9 section 7) except with --ard-zdf-hdf. Default not set\n");
     printf("  --audio-ref <level>     Audio reference level, number of dBm for 0VU. Default not set\n");
     printf("  --dial-norm <value>     Gain to be applied to normalize perceived loudness of the clip. Default not set\n");
     printf("  --ref-image-edit-rate <rate>     Override or set the Reference Image Edit Rate\n");
@@ -999,6 +1002,7 @@ int main(int argc, const char** argv)
     bool body_part = false;
     bool repeat_index = false;
     bool op1a_clip_wrap = false;
+    bool op1a_op_atom = false;
     bool allow_no_avci_head = false;
     bool force_no_avci_head = false;
     bool realtime = false;
@@ -1634,6 +1638,11 @@ int main(int argc, const char** argv)
         }
         else if (strcmp(argv[cmdln_index], "--clip-wrap") == 0)
         {
+            op1a_clip_wrap = true;
+        }
+        else if (strcmp(argv[cmdln_index], "--opatom") == 0)
+        {
+            op1a_op_atom = true;
             op1a_clip_wrap = true;
         }
         else if (strcmp(argv[cmdln_index], "--ard-zdf-hdf") == 0)
@@ -4223,6 +4232,28 @@ int main(int argc, const char** argv)
         return 1;
     }
 
+    // Only sound carries AES3 channel status: the mark on a picture or data input would be dropped, so refuse it.
+    for (size_t input_index = 0; input_index < inputs.size(); input_index++) {
+        const RawInput &input = inputs[input_index];
+        if (BMX_OPT_PROP_IS_SET(input.aes3_non_audio) &&
+            input.essence_type != UNKNOWN_ESSENCE_TYPE &&
+            convert_essence_type_to_data_def(input.essence_type) != MXF_SOUND_DDEF)
+        {
+            usage_ref(argv[0]);
+            fprintf(stderr, "--aes3-non-audio applies only to sound inputs, not to '%s'\n", input.filename);
+            return 1;
+        }
+    }
+
+    // A clip-wrapped essence element gets its length after the essence is written, which needs a seek back; a single
+    // pass write goes through the MD5 checksum file, which refuses seeks. OP-Atom is always clip-wrapped.
+    if (clip_type == CW_OP1A_CLIP_TYPE && op1a_clip_wrap && (single_pass || file_md5)) {
+        usage_ref(argv[0]);
+        fprintf(stderr, "%s cannot be written in a single pass (--single-pass, --file-md5)\n",
+                op1a_op_atom ? "--opatom" : "--clip-wrap");
+        return 1;
+    }
+
     if (clip_type == CW_AS02_CLIP_TYPE || clip_type == CW_AVID_CLIP_TYPE) {
         if (uses_filename_pattern_variables(output_name)) {
             usage_ref(argv[0]);
@@ -4258,6 +4289,58 @@ int main(int argc, const char** argv)
         product_uid     = get_bmx_product_uid();
     }
 
+    if (op1a_op_atom && (clip_type != CW_OP1A_CLIP_TYPE || clip_sub_type != NO_CLIP_SUB_TYPE)) {
+        fprintf(stderr, "The --opatom option requires the op1a clip type\n");
+        return 1;
+    }
+    if (op1a_op_atom && (min_part || body_part || ard_zdf_hdf_profile || ard_zdf_xdf_profile || op1a_system_item ||
+                         op1a_index_follows || partition_interval_set))
+    {
+        fprintf(stderr, "The --opatom option sets its own partitions and cannot be combined with --min-part, "
+                        "--body-part, --part, --index-follows, --system-item or an ARD ZDF profile\n");
+        return 1;
+    }
+    if (xavc_intra_cbg_size > 0) {
+        // Checked before any file is written; the AVC profile (High 10 or 4:2:2 Intra) is checked again when the
+        // track is created, once the input's essence type is final.
+        bool have_avc_picture = false;
+        bool have_other_picture = false;
+        size_t k;
+        for (k = 0; k < inputs.size(); k++) {
+            if (convert_essence_type_to_data_def(inputs[k].essence_type) != MXF_PICTURE_DDEF)
+                continue;
+            switch (inputs[k].essence_type)
+            {
+                case AVC_BASELINE:
+                case AVC_CONSTRAINED_BASELINE:
+                case AVC_MAIN:
+                case AVC_EXTENDED:
+                case AVC_HIGH:
+                case AVC_HIGH_10:
+                case AVC_HIGH_422:
+                case AVC_HIGH_444:
+                case AVC_HIGH_10_INTRA:
+                case AVC_HIGH_422_INTRA:
+                case AVC_HIGH_444_INTRA:
+                case AVC_CAVLC_444_INTRA:
+                    have_avc_picture = true;
+                    break;
+                default:
+                    have_other_picture = true;
+                    break;
+            }
+        }
+        if (clip_type != CW_OP1A_CLIP_TYPE || !have_avc_picture || have_other_picture) {
+            fprintf(stderr, "--xavc-intra-cbg requires an OP-1A clip and AVC High 10 or 4:2:2 Intra video\n");
+            return 1;
+        }
+        // XAVC Intra CBG forces the minimal partitions flavour, which would silently override --body-part
+        if (body_part) {
+            fprintf(stderr, "The --xavc-intra-cbg option writes the minimal partitions and cannot be combined with "
+                            "--body-part\n");
+            return 1;
+        }
+    }
     if (op1a_clip_wrap && (clip_type != CW_OP1A_CLIP_TYPE || clip_sub_type == AS11_CLIP_SUB_TYPE)) {
         fprintf(stderr, "Ignoring unsupported --clip-wrap option\n");
         op1a_clip_wrap = false;
@@ -5125,6 +5208,8 @@ int main(int argc, const char** argv)
                     flavour |= OP1A_512_KAG_FLAVOUR;
                 if (op1a_system_item)
                     flavour |= OP1A_SYSTEM_ITEM_FLAVOUR;
+                if (op1a_op_atom)
+                    flavour |= OP1A_OP_ATOM_FLAVOUR;
                 // XAVC Intra CBG: the index table and the essence in the header partition (SMPTE RDD 32 7.3.1.1)
                 if (min_part || xavc_intra_cbg_size > 0)
                     flavour |= OP1A_MIN_PARTITIONS_FLAVOUR;
@@ -6291,13 +6376,18 @@ int main(int argc, const char** argv)
             if (regtest_end >= 0 && total_read >= regtest_end)
                 break;
 
+            // a read of several samples must not go past --dur
+            uint32_t read_size = max_samples_per_read;
+            if (max_samples_per_read > 1 && duration >= 0 && duration - total_read < (int64_t)read_size)
+                read_size = (uint32_t)(duration - total_read);
+
             // read samples into input buffers first to ensure the frame data is available for all tracks
-            uint32_t min_num_samples = max_samples_per_read;
+            uint32_t min_num_samples = read_size;
             uint32_t num_samples;
             for (i = 0; i < inputs.size(); i++) {
                 RawInput *input = &inputs[i];
                 if (!input->disabled && input->essence_type != TIMED_TEXT) {
-                    num_samples = read_samples(input, max_samples_per_read);
+                    num_samples = read_samples(input, read_size);
                     if (num_samples < min_num_samples) {
                         min_num_samples = num_samples;
                         if (min_num_samples == 0)

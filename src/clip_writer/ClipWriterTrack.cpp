@@ -883,9 +883,14 @@ void ClipWriterTrack::SetSoundEssenceCoding(mxfUL label)
             break;
         }
         case CW_RDD9_CLIP_TYPE:
-            // RDD 9 section 7: the sound descriptor has no Sound Essence Coding property.
-            log_warn("Sound essence coding is not written in RDD 9 clips\n");
+        {
+            // RDD 9 section 7: the sound descriptor has no Sound Essence Coding property, except in the ARD ZDF HDF
+            // profile.
+            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack*>(mRDD9Track);
+            if (!pcm_track || !pcm_track->SetSoundEssenceCoding(label))
+                log_warn("Sound essence coding is not written in RDD 9 clips\n");
             break;
+        }
         case CW_AS02_CLIP_TYPE:
         case CW_AVID_CLIP_TYPE:
         case CW_D10_CLIP_TYPE:

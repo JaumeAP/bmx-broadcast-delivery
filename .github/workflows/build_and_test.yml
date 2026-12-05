@@ -1,11 +1,12 @@
 name: Build and Test
 permissions:
   contents: read
-  pull-requests: write
 on:
   workflow_dispatch:
   pull_request:
+  # Pull request branches are built by the pull_request event; a push filter on main avoids a second run of each.
   push:
+    branches: [main]
 jobs:
   build_and_test:
     strategy:
@@ -27,23 +28,7 @@ jobs:
               -DBMX_TEST_WITH_VALGRIND=ON
               -DLIBMXF_TEST_WITH_VALGRIND=ON
               -DLIBMXFPP_TEST_WITH_VALGRIND=ON
-          - name: macos-brew
-            os: macos-latest
-            cmake_config_args: >-
-              -DCMAKE_BUILD_TYPE=Debug
-              -DBMX_BUILD_WITH_LIBCURL=ON
-          - name: macos-xcode-universal
-            os: macos-latest
-            cmake_config_args: >-
-              -G Xcode
-              -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
-              -DBUILD_SHARED_LIBS=OFF
-              -DBMX_BUILD_URIPARSER_SOURCE=ON
-              -DBMX_BUILD_WITH_LIBCURL=ON
-            cmake_build_args: >-
-              --config Debug
-            cmake_test_args: >-
-              -C Debug
+          # No macOS job: this fork builds and tests on macOS locally.
           - name: windows
             os: windows-latest
             cmake_build_args: >-
@@ -71,25 +56,13 @@ jobs:
             libexpat1-dev \
             libcurl4-openssl-dev
 
-      - name: Install dependencies (macos-brew)
-        if: ${{ matrix.name == 'macos-brew' }}
-        shell: bash
-        run: |
-          brew install expat uriparser
-
-      - name: Install dependencies (macos-xcode-universal)
-        if: ${{ matrix.name == 'macos-xcode-universal' }}
-        uses: maxim-lobanov/setup-xcode@v1.7.0
-        with:
-          xcode-version: latest-stable
-
       - name: Show Versions
         shell: bash
         run: |
           git --version
           cmake --version
 
-      - uses: actions/checkout@v6.0.2
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           fetch-depth: 0
           # test/frame337: Dolby's example Dolby E carriers for the dolby_e_carriers tests

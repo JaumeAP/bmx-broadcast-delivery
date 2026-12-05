@@ -119,7 +119,8 @@ typedef enum
     TYPE_MPEG2LG_MP_ML_576I_4_3         = 60,
     TYPE_KLV_ANC_DATA_VAR_SIZE          = 61,
     TYPE_KLV_VBI_DATA_VAR_SIZE          = 62,
-    TYPE_END                            = 63,
+    TYPE_MPEG2LG_422P_HL_1080I_CONFORM  = 63,
+    TYPE_END                            = 64,
 } EssenceType;
 
 typedef struct
@@ -136,6 +137,9 @@ typedef struct
     uint32_t temporal_ref;
     uint8_t frame_type;
     uint8_t aspect_ratio;
+    // Set the fields the other types leave at 0: frame_rate_code 3 (25 Hz) and the marker bits of the sequence header
+    // and sequence extension (ISO/IEC 13818-2 6.2.2.1, 6.2.2.3), so that a decoder such as FFmpeg accepts the headers.
+    bool conform;
 } MPEGInfo;
 
 
@@ -236,6 +240,10 @@ static void fill_mpeg_frame(unsigned char *data, uint32_t data_size, const MPEGI
         set_mpeg_bits(data, set_offset * 8 + 44, 12, info->v_size);
         set_mpeg_bits(data, set_offset * 8 + 56, 4,  info->aspect_ratio);
         set_mpeg_bits(data, set_offset * 8 + 64, 18, info->bit_rate);
+        if (info->conform) {
+            set_mpeg_bits(data, set_offset * 8 + 60, 4, 3);    // frame_rate_code 25 Hz
+            set_mpeg_bits(data, set_offset * 8 + 82, 1, 1);    // marker_bit
+        }
         set_offset += 100;
 
         set_mpeg_start_code(data, set_offset, MPEG_SEQUENCE_EXT_CODE);
@@ -247,6 +255,8 @@ static void fill_mpeg_frame(unsigned char *data, uint32_t data_size, const MPEGI
         set_mpeg_bits(data, set_offset * 8 + 49, 2,  info->v_size >> 12);
         set_mpeg_bits(data, set_offset * 8 + 51, 12, info->bit_rate >> 18);
         set_mpeg_bits(data, set_offset * 8 + 72, 1,  info->low_delay);
+        if (info->conform)
+            set_mpeg_bits(data, set_offset * 8 + 63, 1, 1);    // marker_bit
         set_offset += 100;
 
         set_mpeg_start_code(data, set_offset, MPEG_GROUP_HEADER_CODE);
@@ -437,10 +447,11 @@ static void write_d10(FILE *file, int type, unsigned int duration)
 }
 
 static void write_mpeg2lg(FILE *file, int type, unsigned int duration, bool low_delay, bool closed_gop,
-                          uint8_t aspect_ratio = MPEG_16_9_ASPECT_RATIO)
+                          uint8_t aspect_ratio = MPEG_16_9_ASPECT_RATIO, bool conform = false)
 {
     MPEGInfo mpeg_info;
     memset(&mpeg_info, 0, sizeof(mpeg_info));
+    mpeg_info.conform        = conform;
     mpeg_info.is_progressive = false;
     mpeg_info.low_delay      = low_delay;
     mpeg_info.aspect_ratio   = aspect_ratio;
@@ -1063,6 +1074,7 @@ static void print_usage(const char *cmd)
     fprintf(stderr, " 60: MPEG-2 Long GOP MP@ML 576i 4:3\n");
     fprintf(stderr, " 61: variable size ANC data in KLV\n");
     fprintf(stderr, " 62: variable size VBI data in KLV\n");
+    fprintf(stderr, " 63: MPEG-2 Long GOP 422P@HL 1080i, 25 Hz, with frame rate and marker bits set\n");
 }
 
 int main(int argc, const char **argv)
@@ -1224,6 +1236,9 @@ int main(int argc, const char **argv)
             break;
         case TYPE_MPEG2LG_MP_ML_576I_4_3:
             write_mpeg2lg(file, type, duration, true, false, MPEG_4_3_ASPECT_RATIO);
+            break;
+        case TYPE_MPEG2LG_422P_HL_1080I_CONFORM:
+            write_mpeg2lg(file, TYPE_MPEG2LG_422P_HL_1080I, duration, true, false, MPEG_16_9_ASPECT_RATIO, true);
             break;
         case TYPE_UNC_SD:
         case TYPE_UNC_HD_1080I:

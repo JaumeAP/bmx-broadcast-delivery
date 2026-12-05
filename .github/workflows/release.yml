@@ -1,7 +1,6 @@
 name: Release
 permissions:
   contents: read
-  pull-requests: write
 on:
   workflow_dispatch:
 jobs:
@@ -9,7 +8,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v6.0.2
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           fetch-depth: 0
 
@@ -26,7 +25,7 @@ jobs:
           mv ../source_release .
 
       - name: Upload source release
-        uses: actions/upload-artifact@v7.0.1
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: source-release
           path: |
@@ -38,10 +37,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # No macOS job: this fork builds the macOS release locally.
           - name: windows
             os: windows-2022
-          - name: macos-xcode-universal
-            os: macos-14
           - name: ubuntu
             os: ubuntu-latest
 
@@ -63,12 +61,7 @@ jobs:
             uuid-dev \
             libcurl4-openssl-dev
 
-      - uses: maxim-lobanov/setup-xcode@v1.7.0
-        if: ${{ contains(matrix.name, 'xcode') }}
-        with:
-          xcode-version: latest-stable
-
-      - uses: actions/download-artifact@v8.0.1
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           name: source-release
 
@@ -81,16 +74,6 @@ jobs:
           unzip -q ../bmx-*.zip
           cd bmx-*
           cmake -P release/win64_binary_release.cmake
-
-      - name: MacOS Universal binary release
-        if: ${{ contains(matrix.os, 'macos') }}
-        shell: bash
-        run: |
-          mkdir binary_release
-          cd binary_release
-          unzip -q ../bmx-*.zip
-          cd bmx-*
-          cmake -P release/macos_universal_binary_release.cmake
 
       - name: Ubuntu binary build (build only, no artefacts)
         if: ${{ contains(matrix.os, 'ubuntu') }}
@@ -111,7 +94,7 @@ jobs:
 
       - name: Upload binary release
         if: ${{ !contains(matrix.os, 'ubuntu') }}
-        uses: actions/upload-artifact@v7.0.1
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: binary-release-${{ matrix.name }}
           path: |

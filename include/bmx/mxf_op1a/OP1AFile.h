@@ -65,6 +65,7 @@
 #define OP1A_SYSTEM_ITEM_FLAVOUR            0x0800      // add system item
 #define OP1A_IMF_FLAVOUR                    0x1000
 #define OP1A_ARD_ZDF_XDF_PROFILE_FLAVOUR    0x2000
+#define OP1A_OP_ATOM_FLAVOUR                0x4000      // SMPTE ST 390 OP-Atom: one clip-wrapped sound track
 
 
 

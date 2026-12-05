@@ -22,6 +22,22 @@ This file records the third-party code copied into `deps/`.
 - Import commit: `ebbc70fc`, same as libMXF.
 - Licence: `deps/libMXFpp/COPYING`, SHA256 `2df685fb22b125f467a2b3de987efdb412b15a6abd873e3d0f82cc79bb0b189b`.
 
+## Local patches
+
+This fork changes the vendored code on top of the tree in `ebu/bmx` (https://github.com/ebu/bmx, the maintained successor of the archived `bbc/bmx`). `ebu/bmx` `main` at `ee0191d687bbd2f2388184a75fe003d862411a10` (2026-11-25) carries the same `deps/` tree without these patches. An update that replaces the files under `deps/` drops them: reapply them afterwards.
+
+To list them: `git diff ee0191d687bbd2f2388184a75fe003d862411a10 HEAD -- deps/libMXF deps/libMXFpp`.
+
+### Empty Index Entry Array in a CBE index table segment
+
+- Commit: `184d7e61` ("Add raw2bmx --xavc-intra-cbg for XAVC Intra CBG in OP-1A (#22)").
+- Purpose: SMPTE RDD 32 7.4.2 asks the CBE index table segment of an XAVC Intra CBG file for SliceCount, PosTableCount and an empty Index Entry Array. For a segment without index entries, libMXF wrote at most SliceCount (`forceWriteSliceCount`), never PosTableCount or an empty Index Entry Array.
+- Files (+24 lines, no line removed):
+  - `deps/libMXF/mxf/mxf_index_table.h`: new member `int forceWriteEmptyIndexEntryArray` in `MXFIndexTableSegment`.
+  - `deps/libMXF/mxf/mxf_index_table.c`, `mxf_write_index_table_segment`: when the member is set and the segment has no index entries, adds 22 bytes to the segment length and writes SliceCount (`0x3f08`), PosTableCount (`0x3f0e`) and an Index Entry Array (`0x3f0a`) with NIE = 0 and entry length = 0.
+  - `deps/libMXFpp/libMXF++/IndexTable.h` and `IndexTable.cpp`: setter `IndexTableSegment::forceWriteEmptyIndexEntryArray(bool)`.
+- Caller: `src/mxf_op1a/OP1AIndexTable.cpp:412` sets it on a CBE segment when `--xavc-intra-cbg` is given. Without that option the member stays 0 and the output is unchanged.
+
 ## Integrity of the copied files
 
 The record covers the 512 files tracked under `deps/libMXF` and `deps/libMXFpp`. The aggregate SHA256 is the SHA256 of the sorted-by-`git ls-files` list of `<sha256>  <path>` lines:
@@ -38,8 +54,9 @@ The copies include the whole upstream trees (tests, examples, docs, MSVC project
 
 1. Pick an upstream commit at least two weeks old.
 2. Replace the files under `deps/libMXF` and `deps/libMXFpp` with that commit's tree.
-3. Update the commit and licence hashes in this file, and recompute the aggregate SHA256 with the command above.
-4. Build and test the affected targets, then open a pull request.
+3. Reapply the patches listed under "Local patches", or drop an entry when upstream now does the same.
+4. Update the commit and licence hashes in this file, and recompute the aggregate SHA256 with the command above.
+5. Build and test the affected targets, then open a pull request.
 
 ## Submodules
 

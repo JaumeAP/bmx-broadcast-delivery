@@ -4010,6 +4010,23 @@ int main(int argc, const char** argv)
                             BMX_OPT_PROP_COPY(output_sound_info->dial_norm,       input_sound_info->dial_norm);
                             BMX_OPT_PROP_COPY(output_sound_info->aes3_non_audio,  input_sound_info->aes3_non_audio);
                         }
+                    } else if (!BMX_OPT_PROP_IS_SET(user_aes3_non_audio)) {
+                        // An output track merging inputs takes the first input's sound info. Its non-audio mark
+                        // would mislabel the other inputs' channels if theirs differs: refuse, unless the
+                        // --aes3-non-audio option sets the mark explicitly.
+                        const MXFSoundTrackInfo *input_sound_info =
+                            dynamic_cast<const MXFSoundTrackInfo*>(input_track_reader->GetTrackInfo());
+                        const OutputTrackSoundInfo *output_sound_info = output_track->GetSoundInfo();
+                        if (input_sound_info &&
+                            (BMX_OPT_PROP_IS_SET(input_sound_info->aes3_non_audio) !=
+                                    BMX_OPT_PROP_IS_SET(output_sound_info->aes3_non_audio) ||
+                                (BMX_OPT_PROP_IS_SET(input_sound_info->aes3_non_audio) &&
+                                    input_sound_info->aes3_non_audio != output_sound_info->aes3_non_audio)))
+                        {
+                            log_error("An output sound track merges input tracks with different AES3 non-audio "
+                                      "marks; use --aes3-non-audio to set the mark\n");
+                            throw false;
+                        }
                     }
 
                     output_track->AddInput(input_track, channel_map.input_channel_index, channel_map.output_channel_index);
@@ -4376,11 +4393,16 @@ int main(int argc, const char** argv)
                         clip_track->SetDialNorm(output_sound_info->dial_norm);
                     // Non-PCM data (e.g. Dolby E): the option marks every sound track; otherwise a track keeps the mark
                     // its input carries. Only OP-1A and RDD 9 can carry it: the option is refused for other clip
-                    // types, and an input's mark is dropped there with a warning, as before.
+                    // types, and an input's mark is dropped there with a warning, as before. AS-11 shims such as UK
+                    // DPP HD specify PCM audio, so an input's mark is not carried into an AS-11 file either; only the
+                    // option sets it there.
                     if (BMX_OPT_PROP_IS_SET(user_aes3_non_audio)) {
                         clip_track->SetAES3NonAudio(user_aes3_non_audio);
                     } else if (BMX_OPT_PROP_IS_SET(output_sound_info->aes3_non_audio)) {
-                        if (clip_type == CW_OP1A_CLIP_TYPE || clip_type == CW_RDD9_CLIP_TYPE) {
+                        if (clip_sub_type == AS11_CLIP_SUB_TYPE) {
+                            log_warn("Input track is marked as AES3 non-audio data; the mark is not carried into an "
+                                     "AS-11 file: use --aes3-non-audio to keep it\n");
+                        } else if (clip_type == CW_OP1A_CLIP_TYPE || clip_type == CW_RDD9_CLIP_TYPE) {
                             clip_track->SetAES3NonAudio(output_sound_info->aes3_non_audio);
                         } else {
                             log_warn("Input track is marked as AES3 non-audio data; the output clip type cannot carry "

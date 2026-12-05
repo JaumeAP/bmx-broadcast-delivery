@@ -190,7 +190,9 @@ void WaveMXFDescriptorHelper::UpdateFileDescriptor()
         wav_descriptor->setSoundEssenceCompression(MXF_CMDEF_L(ST382_UNC_SOUND));
     else if ((mFlavour & MXFDESC_ARD_ZDF_HDF_PROFILE_FLAVOUR))
         wav_descriptor->setSoundEssenceCompression(MXF_CMDEF_L(UNDEFINED_SOUND));
-    if (mSoundEssenceCoding != g_Null_UL && !(mFlavour & MXFDESC_RDD9_FLAVOUR))
+    // RDD 9 describes sound without the property, but ARD_ZDF_HDF01a v1.1 (an RDD 9 profile) lists the Dolby E label
+    if (mSoundEssenceCoding != g_Null_UL &&
+        (!(mFlavour & MXFDESC_RDD9_FLAVOUR) || (mFlavour & MXFDESC_ARD_ZDF_HDF_PROFILE_FLAVOUR)))
         wav_descriptor->setSoundEssenceCompression(mSoundEssenceCoding);
     if (mChannelAssignment != g_Null_UL)
         wav_descriptor->setChannelAssignment(mChannelAssignment);
@@ -213,7 +215,14 @@ void WaveMXFDescriptorHelper::UpdateFileDescriptor()
         // Bit 5 follows the descriptor's Locked property: 0 when locked (the default), 1 when unlocked (SMPTE ST 382 Table 5).
         bool locked = HaveSetLocked() ? GetLocked() : true;
         fixed_channel_status_data.bytes[0] = locked ? 0x83 : 0xa3;
-        if (mAES3NonAudioWordLength == 16)
+        // ARD_ZDF_HDF01a v1.1 gives Dolby E one status for every word length (16-bit Dolby E is stuffed to 24 bits):
+        // byte 2 0x04 (maximum word length 24 bits, length not indicated), CRCC 0x39, Channel Status Mode 2
+        // STANDARD with one entry.
+        bool ard_zdf_hdf = (mFlavour & MXFDESC_ARD_ZDF_HDF_PROFILE_FLAVOUR) &&
+                           !(mFlavour & MXFDESC_ARD_ZDF_XDF_PROFILE_FLAVOUR);
+        if (ard_zdf_hdf)
+            fixed_channel_status_data.bytes[2] = 0x04;
+        else if (mAES3NonAudioWordLength == 16)
             fixed_channel_status_data.bytes[2] = 0x08;
         else if (mAES3NonAudioWordLength == 20)
             fixed_channel_status_data.bytes[2] = 0x28;
@@ -222,18 +231,29 @@ void WaveMXFDescriptorHelper::UpdateFileDescriptor()
         uint8_t crc = 0xff;
         for (size_t i = 0; i < 23; i++) {
             crc ^= fixed_channel_status_data.bytes[i];
-            for (int bit = 0; bit < 8; bit++)
-                crc = (crc & 1) ? (uint8_t)((crc >> 1) ^ 0xb8) : (uint8_t)(crc >> 1);
+            for (int bit = 0; bit < 8; bit++) {
+                // ARD_ZDF_HDF01a v1.1 gives CRCC values (0x39 for 83 00 04, 0x60 for the PCM 85 00 04) that are the
+                // same polynomial taken most significant bit first over the bytes as stored
+                if (ard_zdf_hdf)
+                    crc = (crc & 0x80) ? (uint8_t)((crc << 1) ^ 0x1d) : (uint8_t)(crc << 1);
+                else
+                    crc = (crc & 1) ? (uint8_t)((crc >> 1) ^ 0xb8) : (uint8_t)(crc >> 1);
+            }
         }
         fixed_channel_status_data.bytes[23] = crc;
 
         AES3AudioDescriptor *aes3_descriptor = dynamic_cast<AES3AudioDescriptor*>(mFileDescriptor);
         BMX_ASSERT(aes3_descriptor);
 
-        // FIXED (SMPTE ST 382 9.3.5 Table 4): the 24 bytes below are the channel status. One entry per channel.
-        for (uint32_t channel = 0; channel < (mChannelCount > 0 ? mChannelCount : 1); channel++) {
-            aes3_descriptor->appendChannelStatusMode(3);
+        if (ard_zdf_hdf) {
+            aes3_descriptor->appendChannelStatusMode(2); // STANDARD mode
             aes3_descriptor->appendFixedChannelStatusData(fixed_channel_status_data);
+        } else {
+            // FIXED (SMPTE ST 382 9.3.5 Table 4): the 24 bytes below are the channel status. One entry per channel.
+            for (uint32_t channel = 0; channel < (mChannelCount > 0 ? mChannelCount : 1); channel++) {
+                aes3_descriptor->appendChannelStatusMode(3);
+                aes3_descriptor->appendFixedChannelStatusData(fixed_channel_status_data);
+            }
         }
     } else if ((mFlavour & MXFDESC_ARD_ZDF_HDF_PROFILE_FLAVOUR) &&
         !(mFlavour & MXFDESC_ARD_ZDF_XDF_PROFILE_FLAVOUR)) { // Note: this trumps RDD9 flavour

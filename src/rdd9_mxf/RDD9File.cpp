@@ -302,6 +302,9 @@ RDD9Track* RDD9File::CreateTrack(EssenceType essence_type)
     MXFDataDefEnum data_def = convert_essence_type_to_data_def(essence_type);
     if (data_def == MXF_PICTURE_DDEF && mTrackCounts[MXF_PICTURE_DDEF] > 1)
         BMX_EXCEPTION(("A maximum of 2 MPEG-2 Long GOP picture tracks are supported"));
+    // a picture, sound or data item holds at most 127 essence elements (SMPTE ST 379-1 5.1.2 to 5.1.5)
+    if (mTrackCounts[data_def] >= 127)
+        BMX_EXCEPTION(("At most 127 tracks of one kind (picture, sound or data) are allowed in a content package"));
     uint32_t track_id = mTrackIdHelper.GetNextId(data_def);
     uint8_t track_type_number = mTrackCounts[data_def];
     mTrackCounts[data_def]++;

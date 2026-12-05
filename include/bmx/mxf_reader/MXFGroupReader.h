@@ -113,7 +113,8 @@ private:
     int64_t ToGroupPosition(size_t index, int64_t member_position) const;
     int64_t ToGroupDuration(size_t index, int64_t member_duration) const;
     bool CanSplitMember(MXFReader *reader) const;
-    void SplitMemberFrames(size_t index, int64_t group_position, const std::vector<size_t> &frames_before);
+    void SplitMemberFrames(size_t index, int64_t group_position, const std::vector<size_t> &frames_before,
+                           uint32_t skip_parts);
 
 private:
     bool mEmptyFrames;
@@ -130,6 +131,7 @@ private:
     std::vector<std::vector<uint32_t> > mSampleSequences;
     std::vector<int64_t> mSampleSequenceSizes;
     std::vector<uint32_t> mSplitFactors;  // 1, or the factor of a split sound member
+    int64_t mSplitPosition;               // group position when only split members are enabled
 };
 
 

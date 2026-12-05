@@ -1,0 +1,32 @@
+{
+  "name": "RTVE UHD HDR emission master, 16 tracks: MXF wrapping",
+  "source": "Especificaciones técnicas de materiales a entregar a RTVE (07-07-2026), section 2 (pages 5-8)",
+  "dolbyEProfile": "JaumeAP/dolby-e docs/standards/RTVE/profiles/rtve-uhd-16-tracks.json (Dolby E encoding, metadata and what each track holds)",
+  "wrapper": {
+    "profile": "rtve-uhd",
+    "clipType": "op1a",
+    "video": "XAVC Intra 300 (AVC High 4:2:2 Intra) or XAVC Long GOP 200, 3840x2160, 50 frames, HLG, ITU-R BT.2100",
+    "frameRate": "50",
+    "startTimecode": "00:00:00:00",
+    "notes": [
+      "Sixteen audio tracks even when some are empty.",
+      "XAVC Long GOP 200 and ProRes are not written by the script: rtve-uhd wraps AVC High 4:2:2 Intra.",
+      "A UHD master always comes with an HD copy (rtve-hd.json)."
+    ]
+  },
+  "audio": {
+    "tracks": 16,
+    "sampleRate": 48000,
+    "wordLength": 24,
+    "nonAudioWordLength": 20,
+    "dataFrameRate": "25",
+    "notes": [
+      "Tracks 5-14 hold the Dolby Atmos 5.1.4 bed as PCM and are written as any other PCM track.",
+      "The Dolby E data rate is half the 50 fps edit rate: one Dolby E frame per two pictures."
+    ]
+  },
+  "marks": "3-4",
+  "commands": {
+    "wrap": "meta/dolby_e_delivery/dolby_e_delivery.sh rtve-uhd -o OUT.mxf -v VIDEO.h264 -a audio16.wav -f 50 -t 00:00:00:00 -m 3-4 -b 20 -e 25"
+  }
+}
