@@ -9,7 +9,7 @@ if(UNIX)
 endif()
 # The delivery script is a POSIX shell script.
 if(UNIX)
-    list(APPEND tests delivery_audio delivery_ed2 delivery_ard delivery_as11 delivery_rtve delivery_hd delivery_refusals)
+    list(APPEND tests delivery_audio delivery_ed2 delivery_ard delivery_ard_partitions delivery_as11 delivery_rtve delivery_hd delivery_refusals)
 endif()
 
 foreach(test ${tests})
