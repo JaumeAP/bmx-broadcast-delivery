@@ -1547,6 +1547,20 @@ elseif(AES3_TEST STREQUAL "xavc_hd_file")
         message(FATAL_ERROR "xavc-hd file: material start timecode is not 00:00:00:00: ${info}")
     endif()
 
+elseif(AES3_TEST STREQUAL "xavc_cbg_sizes")
+    # The coded frame sizes of RDD 32 Table C.2 (1920x1080 class 100 and 200) and Table C.3 (4K class 300 and 480) are
+    # accepted by --xavc-intra-cbg and written as the picture element length of each frame; a frame larger than the size
+    # is refused. The frame-rate columns are not read, so the size stays the caller's choice (matrix row 22).
+    run_command(${CREATE_TEST_ESSENCE} -t 10 -d 4 ${prefix}_video)
+    run_command(${CREATE_TEST_ESSENCE} -t 8 -d 2 ${prefix}_big)
+    foreach(size 462848 559104 943104 1134592 1250304 1999872)
+        hex_value(${size} 6 size_hex)
+        run_command(${RAW2BMX} --regtest -t op1a --xavc-intra-cbg ${size} -f 25 -o ${prefix}_${size}.mxf --avc_high_422_intra ${prefix}_video)
+        expect_count(${prefix}_${size}.mxf "060e2b34010201010d0103011501050083${size_hex}" 4 "picture elements of CBG ${size}")
+    endforeach()
+    expect_refused("frame over the CBG size" "exceeds the CBG coded frame size" ${RAW2BMX} --regtest -t op1a --xavc-intra-cbg 462848 -f 25 -o ${prefix}_refused.mxf --avc_high_422_intra ${prefix}_big)
+    file(REMOVE ${prefix}_video ${prefix}_big)
+
 elseif(AES3_TEST STREQUAL "op1a_continuity_wrap")
     # The system item continuity count is the frame position modulo 65536 (16-bit counter): 0000 at frame 0 and again
     # at frame 65536, FFFF at frame 65535. The 65537 frames of MPEG-2 MP@ML 576i (type 59) are about 1.1 GB.
