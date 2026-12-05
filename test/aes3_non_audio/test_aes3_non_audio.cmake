@@ -967,6 +967,40 @@ elseif(AES3_TEST STREQUAL "delivery_ard_partitions")
         message(FATAL_ERROR "no index table segment after the footer partition")
     endif()
 
+elseif(AES3_TEST STREQUAL "delivery_anc")
+    # BSkyB SMPTE 436 track (matrix row 45): op1a-hd -x FILE -X BYTES passes the ancillary frames to raw2bmx --anc.
+    set(script "${TEST_SOURCE_DIR}/../../meta/dolby_e_delivery/dolby_e_delivery.sh")
+    run_command(${CREATE_TEST_ESSENCE} -t 14 -d 24 ${prefix}_video)
+    run_command(${CREATE_TEST_ESSENCE} -t 42 -d 24 ${prefix}_audio)
+    run_command(${CREATE_TEST_ESSENCE} -t 43 -d 24 ${prefix}_anc)
+    run_command(${RAW2BMX} --regtest -t wave -f 25 -o ${prefix}_2.wav -q 24 --pcm ${prefix}_audio -q 24 --pcm ${prefix}_audio)
+
+    file(REMOVE ${prefix}_anc.mxf)
+    run_command(sh ${script} op1a-hd -r ${RAW2BMX} -o ${prefix}_anc.mxf -v ${prefix}_video -a ${prefix}_2.wav -f 25
+        -x ${prefix}_anc -X 24)
+    execute_process(COMMAND ${MXF2RAW} -i ${prefix}_anc.mxf OUTPUT_VARIABLE info RESULT_VARIABLE ret)
+    if(NOT ret EQUAL 0 OR NOT info MATCHES "essence_type *: ANC_Data" OR NOT info MATCHES "essence_type *: WAVE_PCM")
+        message(FATAL_ERROR "the op1a-hd file with -x has no ANC_Data track (${ret}):\n${info}")
+    endif()
+    string(REGEX MATCHALL "essence_type *: ANC_Data" ancs "${info}")
+    list(LENGTH ancs num_anc)
+    if(NOT num_anc EQUAL 1)
+        message(FATAL_ERROR "${num_anc} ANC_Data tracks, 1 expected:\n${info}")
+    endif()
+
+    # The option needs its pair, a file that exists and a size in bytes, and the op1a-hd profile.
+    set(refuse_script sh ${script} op1a-hd -n -r ${RAW2BMX} -o ${prefix}_refused.mxf -v ${prefix}_video -a ${prefix}_2.wav -f 25)
+    expect_refused("-x without -X" "-x needs -X" ${refuse_script} -x ${prefix}_anc)
+    expect_refused("-X without -x" "-X needs -x" ${refuse_script} -X 24)
+    expect_refused("-X 0" "-X takes a size in bytes" ${refuse_script} -x ${prefix}_anc -X 0)
+    expect_refused("-x on hd" "-x and -X apply only to the op1a-hd profile"
+        sh ${script} hd -n -r ${RAW2BMX} -o ${prefix}_refused.mxf -v ${prefix}_video -a ${prefix}_2.wav -f 25
+        -m 1-2 -b 20 -x ${prefix}_anc -X 24)
+    expect_refused("-x with a missing file" "no ancillary file" ${refuse_script} -x ${prefix}_missing -X 24)
+    if(EXISTS ${prefix}_refused.mxf)
+        message(FATAL_ERROR "a refused delivery left ${prefix}_refused.mxf")
+    endif()
+
 elseif(AES3_TEST STREQUAL "delivery_as11")
     # The delivery script's as11-dpp profile: an AS-11 OP1a file with AVC-Intra Class 100 1080i/25, 4 PCM tracks and
     # the AS-11 Core, UK DPP and segmentation metadata of the test/as11 files, read back by mxf2raw --as11.

@@ -81,6 +81,8 @@ usage: dolby_e_delivery.sh hd|op1a-hd|uhd|xavc-hd|ard-hdf|ard-xdf|rtve-hd|rtve-u
   -A FILE             as11-dpp: AS-11 Core framework text file (raw2bmx --dm-file as11); ShimName must be UK DPP HD
   -U FILE             as11-dpp: UK DPP framework text file (raw2bmx --dm-file dpp)
   -S FILE             as11-dpp: segmentation text file (raw2bmx --seg)
+  -x FILE             op1a-hd: raw ST 436 ancillary data track (raw2bmx --anc, BSkyB SMPTE 436 track); needs -X
+  -X BYTES            op1a-hd: size in bytes of every ancillary frame in FILE (raw2bmx --anc-const)
   -t TIMECODE         start timecode hh:mm:ss:ff (default 00:00:00:00; rtve-hd and rtve-uhd take only 00:00:00:00)
   -c CHANNELS         channel count of AUDIO.wav when its header cannot be read
   -r RAW2BMX          raw2bmx binary (default: raw2bmx on PATH)
@@ -164,7 +166,9 @@ rtve=0
 as11Core=
 ukDpp=
 segments=
-while getopts o:v:a:f:m:b:e:s:g:t:c:r:A:U:S:nhR option; do
+ancFile=
+ancSize=
+while getopts o:v:a:f:m:b:e:s:g:t:c:r:A:U:S:x:X:nhR option; do
     case ${option} in
         o) output=${OPTARG} ;;
         v) video=${OPTARG} ;;
@@ -181,6 +185,8 @@ while getopts o:v:a:f:m:b:e:s:g:t:c:r:A:U:S:nhR option; do
         A) as11Core=${OPTARG} ;;
         U) ukDpp=${OPTARG} ;;
         S) segments=${OPTARG} ;;
+        x) ancFile=${OPTARG} ;;
+        X) ancSize=${OPTARG} ;;
         n) dryRun=1 ;;
         R) rtve=1 ;;
         *) usage ;;
@@ -258,6 +264,13 @@ if [ -n "${cbgSize}" ]; then
     case ${profile} in uhd | rtve-uhd | xavc-hd) ;; *) fail "-g applies only to the uhd, rtve-uhd and xavc-hd profiles" ;; esac
     case ${cbgSize} in '' | *[!0-9]* | 0*) fail "-g takes a size in bytes, e.g. 1250304" ;; *) ;; esac
     clipOptions="${clipOptions} --xavc-intra-cbg ${cbgSize}"
+fi
+# BSkyB SMPTE 436 track (op1a-hd): raw ancillary frames of a constant size, as raw2bmx --anc needs them.
+if [ -n "${ancFile}${ancSize}" ]; then
+    [ "${profile}" = op1a-hd ] || fail "-x and -X apply only to the op1a-hd profile"
+    [ -n "${ancFile}" ] && [ -n "${ancSize}" ] || fail "-x needs -X (the ancillary frame size in bytes), and -X needs -x"
+    [ -f "${ancFile}" ] || fail "no ancillary file: ${ancFile}"
+    case ${ancSize} in '' | *[!0-9]* | 0*) fail "-X takes a size in bytes, e.g. 24" ;; *) ;; esac
 fi
 
 # The video rate, passed to raw2bmx as num/den; the data rate must equal it or be half of it.
@@ -478,6 +491,9 @@ fi
 if [ -n "${videoOption}" ]; then
     # shellcheck disable=SC2086
     set -- "$@" ${videoColour} "${videoOption}" "${video}"
+fi
+if [ -n "${ancFile}" ]; then
+    set -- "$@" --anc-const "${ancSize}" --anc "${ancFile}"
 fi
 set -- "$@" --wave "${audio}"
 if [ "${marked}" != " " ]; then
