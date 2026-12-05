@@ -1031,6 +1031,17 @@ elseif(AES3_TEST STREQUAL "delivery_rtve")
         message(FATAL_ERROR "rtve-uhd output (${ret}, ${sound_count} sound tracks): ${info}${info_err}")
     endif()
 
+    # RTVE package timecode: the start is 00:00:00:00 and both packages carry a timecode component (RTVE 24 asks
+    # for a timecode track, the material and file source packages each have one).
+    foreach(file ${prefix}_hd_castilian.mxf ${prefix}_uhd.mxf)
+        execute_process(COMMAND ${MXF2RAW} --info ${file} OUTPUT_VARIABLE tc_info RESULT_VARIABLE tc_ret)
+        if(NOT tc_ret EQUAL 0 OR NOT tc_info MATCHES "material *: 00:00:00:00\n")
+            message(FATAL_ERROR "${file}: start timecode is not 00:00:00:00: ${tc_info}")
+        endif()
+    endforeach()
+    expect_count(${prefix}_hd_castilian.mxf "060e2b34025301010d01010101011400" 2 "rtve-hd timecode components")
+    expect_count(${prefix}_uhd.mxf "060e2b34025301010d01010101011400" 2 "rtve-uhd timecode components")
+
     foreach(case
             "rtve-hd;${hd};-m;5-8;-b;20;-e;25|-t rdd9 -f 25/1 [^\n]*--color-prim bt709 --coding-eq bt709 --transfer-ch bt709 --mpeg2lg_422p_hl_1080i "
             "rtve-uhd;${uhd};-m;3-4;-b;20;-e;25|-t op1a --aes-3 --kag-size-512 --system-item -f 50/1 [^\n]*--color-prim bt2020 --coding-eq bt2020 --transfer-ch hlg --avc_high_422_intra "
