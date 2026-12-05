@@ -28,6 +28,7 @@
 * The Dolby E delivery script takes `-g SIZE` with the `uhd` profile to write XAVC Intra CBG (`raw2bmx --xavc-intra-cbg SIZE`)
 * The Dolby E delivery script has an `audio` profile: a sound-only OP-1A file at the `-f` edit rate, Broadcast Wave elements for unmarked tracks and AES3 elements for marked ones, with `-s UL` for the marked tracks' Sound Essence Coding (`raw2bmx --sound-coding`); with `-e` the data rate must equal the edit rate
 * mxf2raw `-i` lists a sound track's `aes3_non_audio` word length and `sound_coding` label when its descriptor has them; the MXF reader exposes the label as `MXFSoundTrackInfo::sound_coding`
+* Added the `test/frame337` submodule (DolbyLaboratories/frame337, BSD-3-Clause) and the `dolby_e_carriers` tests: Dolby's example Dolby E carriers at 23.976, 24, 25, 29.97 and 30 fps (20-bit) and 25 fps (16-bit) wrapped as a marked AES3 pair in OP-1A, RDD 9 and the delivery script's audio profile, each extracted pair equal to its carrier; the tests are skipped when the submodule is not checked out, and the build and test workflow checks it out
 * Added raw2bmx `--opatom` to write an SMPTE ST 390 OP-Atom file with `-t op1a`: one clip-wrapped sound track, the OP-Atom label, the header metadata and the CBE index table in the header partition, the essence in one body partition, the index table repeated in the footer partition and the primary package set (ST 390 6, 8.2.4, 9.1); `OP1AFile` gains `OP1A_OP_ATOM_FLAVOUR`. The Avid OP-Atom writer (`-t avid`) is unchanged
 * The timecode tracks of an OP-Atom file (`raw2bmx --opatom`) run at the timecode frame rate instead of the sound sample rate, with their duration and origin converted (ST 377-1 timecode component, rounded timecode base); before, a 2 s file at 25 fps showed a timecode duration of 96000 frames. Other OP-1A files are unchanged
 * The Dolby E delivery script takes an `ed2` profile (Dolby Atmos over Dolby E): a 4-channel WAVE holding the AES1 and AES2 pairs becomes two OP-Atom files, `<name>_AES1.mxf` and `<name>_AES2.mxf`, each one 2-channel AES3 non-audio track with the Dolby E sound coding label (`raw2bmx -t op1a --opatom`). It wraps an already-encoded carrier; the ED2 payload is not public
@@ -36,7 +37,7 @@
 * The Dolby E delivery script takes the profiles `rtve-hd` (RTVE technical specification of 07/07/2026, section 1: RDD 9 at 25 fps, exactly 8 tracks, 24 bits, BT.709, Dolby E at 20 bits in whole AES pairs among tracks 3-8) and `rtve-uhd` (section 2: the `uhd` structure at 50 fps, exactly 16 tracks with the Dolby Atmos 5.1.4 bed as PCM on 5-14, 24 bits, BT.2020 and HLG, Dolby E at 20 bits on tracks 3-4 only)
 * `meta/dolby_e_delivery/profiles`: the MXF side of the RTVE HD and UHD masters (container, video, track count, marked tracks, `wrap` command); their Dolby E side is kept in the Dolby E repository
 * With `--ard-zdf-hdf`, AES3 non-audio tracks get the Dolby E channel status of ARD_ZDF_HDF01a v1.1: Channel Status Mode 2 STANDARD with one entry, `83 00 04` and CRCC `0x39`, for any word length; and `--sound-coding` is written in RDD 9 files with that profile, which lists the Dolby E label
-
+>
 ### Bug fixes
 
 * Fixed links to SMPTE standards (https://github.com/ebu/bmx/pull/33)
