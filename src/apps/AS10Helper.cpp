@@ -144,9 +144,9 @@ bool AS10Helper::ParseFrameworkFile(const char *type_str, const char *filename)
                 parse_name = false;
             } else {
                 if (parse_name)
-                    name += c;
+                    name += (char)c;
                 else
-                    value += c;
+                    value += (char)c;
             }
 
             c = fgetc(file);

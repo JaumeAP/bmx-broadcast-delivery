@@ -399,7 +399,7 @@ MXFFileReader::OpenResult MXFFileReader::Open(File *file, const URI &abs_uri, co
             uint8_t llen;
             uint64_t len;
             if (mFile->isSeekable()) {
-                mFile->seek(metadata_partition->getThisPartition(), SEEK_SET);
+                mFile->seek((int64_t)metadata_partition->getThisPartition(), SEEK_SET);
                 mFile->readKL(&key, &llen, &len);
                 mFile->skip(len);
             }
@@ -415,7 +415,7 @@ MXFFileReader::OpenResult MXFFileReader::Open(File *file, const URI &abs_uri, co
                 // EssenceReader will assume that the file was positioned after the header partition pack.
                 // In this case the header metadata was read from the footer and so a seek is needed back
                 // to after the header partition pack.
-                mFile->seek(header_partition.getThisPartition(), SEEK_SET);
+                mFile->seek((int64_t)header_partition.getThisPartition(), SEEK_SET);
                 mFile->readKL(&key, &llen, &len);
                 mFile->skip(len);
             }
@@ -1257,9 +1257,9 @@ void MXFFileReader::ProcessMetadata(Partition *partition)
 
         mIndexSID = 0;
         mBodySID = 0;
-        size_t i;
-        for (i = 0; i < ess_container_data.size(); i++) {
-            EssenceContainerData *ess_data = ess_container_data[i];
+        size_t ecd_index;
+        for (ecd_index = 0; ecd_index < ess_container_data.size(); ecd_index++) {
+            EssenceContainerData *ess_data = ess_container_data[ecd_index];
 
             mxfUMID linked_package_uid = ess_data->getLinkedPackageUID();
             bool is_tt_ec = false;
@@ -1330,12 +1330,12 @@ void MXFFileReader::ProcessMetadata(Partition *partition)
     if (mEditRate.numerator == 0) {
         // the lowest external edit rate is the clip edit rate
         float lowest_edit_rate = 1000000.0;
-        size_t i;
-        for (i = 0; i < mTrackReaders.size(); i++) {
-            float track_edit_rate = mTrackReaders[i]->GetEditRate().numerator /
-                                        (float)mTrackReaders[i]->GetEditRate().denominator;
+        size_t reader_index;
+        for (reader_index = 0; reader_index < mTrackReaders.size(); reader_index++) {
+            float track_edit_rate = (float)mTrackReaders[reader_index]->GetEditRate().numerator /
+                                        (float)mTrackReaders[reader_index]->GetEditRate().denominator;
             if (track_edit_rate < lowest_edit_rate) {
-                mEditRate = mTrackReaders[i]->GetEditRate();
+                mEditRate = mTrackReaders[reader_index]->GetEditRate();
                 lowest_edit_rate = track_edit_rate;
             }
         }
@@ -1966,7 +1966,7 @@ void MXFFileReader::ProcessPictureDescriptor(FileDescriptor *file_descriptor, MX
     if (picture_descriptor->haveDisplayXOffset())
         BMX_OPT_PROP_SET(picture_track_info->display_x_offset, picture_descriptor->getDisplayXOffset());
     if (picture_descriptor->haveDisplayYOffset())
-        BMX_OPT_PROP_SET(picture_track_info->display_y_offset, frame_height_factor * picture_descriptor->getDisplayYOffset());
+        BMX_OPT_PROP_SET(picture_track_info->display_y_offset, (int32_t)frame_height_factor * picture_descriptor->getDisplayYOffset());
 
     if (picture_descriptor->haveActiveFormatDescriptor()) {
         decode_afd(picture_descriptor->getActiveFormatDescriptor(), mMXFVersion, &picture_track_info->afd,
@@ -2037,7 +2037,7 @@ void MXFFileReader::ProcessSoundDescriptor(FileDescriptor *file_descriptor, MXFS
             uint32_t maximum = ((byte2 & 0x07) == 0x04) ? 24 : 20;
             // Bits 3, 4, 5 in the order EBU Tech 3250 writes them ("bit 3 4 5"): '001' maximum - 1, '010' - 2,
             // '011' - 3, '100' - 4 (20 of 24, 16 of 20), '101' the maximum.
-            uint32_t code = ((byte2 >> 3) & 1) << 2 | ((byte2 >> 4) & 1) << 1 | ((byte2 >> 5) & 1);
+            uint32_t code = (uint32_t)(((byte2 >> 3) & 1) << 2 | ((byte2 >> 4) & 1) << 1 | ((byte2 >> 5) & 1));
             uint32_t word_length = maximum;
             switch (code)
             {
@@ -2060,11 +2060,11 @@ void MXFFileReader::ProcessSoundDescriptor(FileDescriptor *file_descriptor, MXFS
             sound_track_info->channel_assignment = wave_descriptor->getChannelAssignment();
     } else {
         if (sound_track_info->channel_count > 0) {
-            sound_track_info->block_align = sound_track_info->channel_count *
-                                                (uint16_t)((sound_track_info->bits_per_sample + 7) / 8);
+            sound_track_info->block_align = (uint16_t)(sound_track_info->channel_count *
+                                                (uint16_t)((sound_track_info->bits_per_sample + 7) / 8));
         } else {
             // assuming channel count 1 is better than block align 0
-            sound_track_info->block_align = (sound_track_info->bits_per_sample + 7) / 8;
+            sound_track_info->block_align = (uint16_t)((sound_track_info->bits_per_sample + 7) / 8);
         }
     }
 
@@ -2410,7 +2410,8 @@ void MXFFileReader::ExtractFrameInfo()
     mEssenceReader->Seek(0);
 
     bool have_first = false;
-    Frame *frame = 0;
+    // Declared outside the try block so that the catch blocks free a frame being processed when an exception is thrown
+    Frame *track_frame = 0;
     try
     {
         size_t i;
@@ -2429,10 +2430,10 @@ void MXFFileReader::ExtractFrameInfo()
 
             AVCEssenceParser avc_parser;
             for (i = 0; i < mInternalTrackReaders.size(); i++) {
-                Frame *frame = mInternalTrackReaders[i]->GetFrameBuffer()->GetLastFrame(true);
-                if (!frame || frame->IsEmpty()) {
-                    delete frame;
-                    frame = 0;
+                track_frame = mInternalTrackReaders[i]->GetFrameBuffer()->GetLastFrame(true);
+                if (!track_frame || track_frame->IsEmpty()) {
+                    delete track_frame;
+                    track_frame = 0;
                     continue;
                 }
 
@@ -2443,8 +2444,8 @@ void MXFFileReader::ExtractFrameInfo()
 
                 if (f == 0 && track_info->essence_type == D10_AES3_PCM)
                 {
-                    if (frame->GetSize() >= 4)
-                        sound_info->d10_aes3_valid_flags = frame->GetBytes()[3];
+                    if (track_frame->GetSize() >= 4)
+                        sound_info->d10_aes3_valid_flags = track_frame->GetBytes()[3];
                 }
                 else if (f == 0 &&
                             (track_info->essence_type == AVCI200_1080I ||
@@ -2457,10 +2458,10 @@ void MXFFileReader::ExtractFrameInfo()
                              track_info->essence_type == AVCI50_1080P ||
                              track_info->essence_type == AVCI50_720P))
                 {
-                    picture_info->have_avci_header = avc_parser.CheckFrameHasAVCIHeader(frame->GetBytes(), frame->GetSize());
+                    picture_info->have_avci_header = avc_parser.CheckFrameHasAVCIHeader(track_frame->GetBytes(), track_frame->GetSize());
                     if (picture_info->have_avci_header) {
                         dynamic_cast<MXFFileTrackReader*>(mInternalTrackReaders[i])->SetAVCIHeader(
-                            frame->GetBytes(), frame->GetSize());
+                            track_frame->GetBytes(), track_frame->GetSize());
                     } else {
                         log_warn("First frame in AVC-Intra track does not have sequence and picture parameter sets\n");
                     }
@@ -2469,27 +2470,27 @@ void MXFFileReader::ExtractFrameInfo()
                          track_info->essence_type == ANC_DATA)
                 {
                     ST436Element element(track_info->essence_type == VBI_DATA);
-                    element.Parse(frame->GetBytes(), frame->GetSize());
+                    element.Parse(track_frame->GetBytes(), track_frame->GetSize());
 
                     if (track_info->essence_type == VBI_DATA) {
-                        size_t i;
-                        for (i = 0; i < element.lines.size(); i++) {
+                        size_t line_index;
+                        for (line_index = 0; line_index < element.lines.size(); line_index++) {
                             VBIManifestElement manifest_element;
-                            manifest_element.Parse(&element.lines[i]);
+                            manifest_element.Parse(&element.lines[line_index]);
                             data_info->AppendUniqueVBIElement(manifest_element);
                         }
                     } else {
-                        size_t i;
-                        for (i = 0; i < element.lines.size(); i++) {
+                        size_t line_index;
+                        for (line_index = 0; line_index < element.lines.size(); line_index++) {
                             ANCManifestElement manifest_element;
-                            manifest_element.Parse(&element.lines[i]);
+                            manifest_element.Parse(&element.lines[line_index]);
                             data_info->AppendUniqueANCElement(manifest_element);
                         }
                     }
                 }
 
-                delete frame;
-                frame = 0;
+                delete track_frame;
+                track_frame = 0;
                 have_first = true;
             }
         }
@@ -2503,11 +2504,11 @@ void MXFFileReader::ExtractFrameInfo()
             if (have_first) // good enough to continue
                 mRequireFrameInfoCount = 0;
         }
-        delete frame;
+        delete track_frame;
     }
     catch (...)
     {
-        delete frame;
+        delete track_frame;
     }
 
     SetTemporaryFrameBuffer(false);

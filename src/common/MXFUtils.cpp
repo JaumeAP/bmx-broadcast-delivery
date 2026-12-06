@@ -113,7 +113,7 @@ uint8_t bmx::encode_afd(uint8_t code, Rational aspect_ratio)
     if (aspect_ratio.numerator == 0)
         return code & 0x0f;
     else
-        return ((code & 0x0f) << 3) | ((aspect_ratio == ASPECT_RATIO_16_9) << 2);
+        return (uint8_t)(((code & 0x0f) << 3) | ((aspect_ratio == ASPECT_RATIO_16_9) << 2));
 }
 
 string bmx::convert_utf16_string(const mxfUTF16Char *utf16_str)

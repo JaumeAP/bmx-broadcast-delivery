@@ -60,14 +60,14 @@ WaveCHNA* bmx::parse_chna_text_file(const string &filename)
         WaveCHNA::AudioID audio_id = {0, {0}, {0}, {0}};
         while (property_parser.ParseNext(&name, &value)) {
             if (name == "track_index") {
-                if (sscanf(value.c_str(), "%u", &uint_value) != 1)
+                if (sscanf(value.c_str(), "%u", &uint_value) != 1 || uint_value > UINT16_MAX)
                     BMX_EXCEPTION(("Failed to parse chna track_index"));
 
                 if (have_audio_id)
                     chna->AppendAudioID(audio_id);
 
                 memset(&audio_id, 0, sizeof(audio_id));
-                audio_id.track_index = uint_value;
+                audio_id.track_index = (uint16_t)uint_value;
                 have_audio_id = true;
             } else if (name == "uid") {
                 if (!have_audio_id)

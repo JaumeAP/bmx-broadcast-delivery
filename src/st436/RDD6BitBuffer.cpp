@@ -188,7 +188,7 @@ bool RDD6GetBitBuffer::GetBits(uint8_t num_bits, int8_t *value)
     if (!GetBits(num_bits, &i64_value))
         return false;
 
-    *value = (int32_t)i64_value;
+    *value = (int8_t)i64_value;
     return true;
 }
 
@@ -198,7 +198,7 @@ bool RDD6GetBitBuffer::GetBits(uint8_t num_bits, int16_t *value)
     if (!GetBits(num_bits, &i64_value))
         return false;
 
-    *value = (int32_t)i64_value;
+    *value = (int16_t)i64_value;
     return true;
 }
 
@@ -218,9 +218,7 @@ bool RDD6GetBitBuffer::GetBits(uint8_t num_bits, int64_t *value)
     if (!GetBits(num_bits, &u64_value))
         return false;
 
-    int64_t sign = (int64_t)(UINT64_C(1) << (num_bits - 1));
-    *value = ((int64_t)u64_value ^ sign) - sign;
-
+    *value = sign_extend(u64_value, num_bits);
     return true;
 }
 

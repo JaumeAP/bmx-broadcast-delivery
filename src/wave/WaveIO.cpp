@@ -184,8 +184,8 @@ uint16_t WaveIO::ReadUInt16()
     unsigned char buffer[2];
     BMX_CHECK(Read(buffer, 2) == 2);
 
-    return ((uint16_t)buffer[0]     ) |
-           ((uint16_t)buffer[1] << 8);
+    return (uint16_t)(((uint16_t)buffer[0]     ) |
+                      ((uint16_t)buffer[1] << 8));
 }
 
 uint32_t WaveIO::ReadUInt32()

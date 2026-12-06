@@ -98,6 +98,21 @@ if(BMX_BUILD_WITH_LIBCURL)
     include("${PROJECT_SOURCE_DIR}/cmake/ext_libcurl.cmake")
 endif()
 
+# Set after the deps above, so the flags apply only to bmx's own targets in
+# include/, src/, test/, apps/ and tools/, and not to the vendored libraries.
+if(BMX_STRICT_WARNINGS AND NOT MSVC)
+    add_compile_options(-Wshadow -Wconversion -Wsign-conversion)
+endif()
+if(BMX_WARNINGS_AS_ERRORS AND NOT MSVC)
+    if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.24)
+        # initialises the COMPILE_WARNING_AS_ERROR property of the targets created
+        # below, so 'cmake --compile-no-warning-as-error' can still turn it off
+        set(CMAKE_COMPILE_WARNING_AS_ERROR ON)
+    else()
+        add_compile_options(-Werror)
+    endif()
+endif()
+
 configure_file(config.h.in config.h)
 
 add_subdirectory(include)

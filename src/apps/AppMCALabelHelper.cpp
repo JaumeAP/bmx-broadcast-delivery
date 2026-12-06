@@ -37,7 +37,6 @@
 
 #include <string.h>
 #include <stdio.h>
-#include <ctype.h>
 
 #include <fstream>
 
@@ -949,11 +948,12 @@ AppMCALabelHelper::LabelLine AppMCALabelHelper::ParseLabelLine(const string &lin
                         log_warn("Empty audio label property value for '%s'\n", name.c_str());
 
                     // Get map name. Convert to lowercase and remove '_' chars. Prepend "mca" if required
+                    string lc_name = lowercase(name);
                     string map_name;
                     size_t i;
-                    for (i = 0; i < name.size(); i++) {
-                        if (name[i] != '_')
-                            map_name += tolower(name[i]);
+                    for (i = 0; i < lc_name.size(); i++) {
+                        if (lc_name[i] != '_')
+                            map_name += lc_name[i];
                     }
 
                     if (!mMCAPropertySetterMap.count(map_name)) {

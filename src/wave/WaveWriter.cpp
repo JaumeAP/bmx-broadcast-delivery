@@ -223,10 +223,10 @@ void WaveWriter::PrepareWrite()
     mBlockAlign = mChannelBlockAlign * mChannelCount;
 
     if (!mWriteBW64 && mStartTimecodeSet) {
-        mBEXT->SetTimeReference(convert_position(mStartTimecode.GetOffset(),
-                                                 mSamplingRate.numerator,
-                                                 mStartTimecode.GetRoundedTCBase(),
-                                                 ROUND_AUTO));
+        mBEXT->SetTimeReference((uint64_t)convert_position(mStartTimecode.GetOffset(),
+                                                           mSamplingRate.numerator,
+                                                           mStartTimecode.GetRoundedTCBase(),
+                                                           ROUND_AUTO));
     }
 
     if (mSetSampleCount >= 0) {
@@ -247,7 +247,7 @@ void WaveWriter::PrepareWrite()
             mOutput->WriteId("BW64");
         else
             mOutput->WriteId("RF64");
-        mOutput->WriteSize(-1);
+        mOutput->WriteSize(UINT32_MAX);
     } else {
         mOutput->WriteId("RIFF");
         if (mSetSize >= 0)
@@ -283,8 +283,8 @@ void WaveWriter::PrepareWrite()
     mOutput->WriteSize(16);
     mOutput->WriteUInt16(1); // PCM
     mOutput->WriteUInt16(mChannelCount);
-    mOutput->WriteUInt32(mSamplingRate.numerator);
-    mOutput->WriteUInt32(mBlockAlign * mSamplingRate.numerator); // bytes per second
+    mOutput->WriteUInt32((uint32_t)mSamplingRate.numerator);
+    mOutput->WriteUInt32((uint32_t)(mBlockAlign * mSamplingRate.numerator)); // bytes per second
     mOutput->WriteUInt16(mBlockAlign);
     mOutput->WriteUInt16(mQuantizationBits);
 
@@ -312,7 +312,7 @@ void WaveWriter::PrepareWrite()
     mDataChunkFilePosition = mOutput->Tell();
     mOutput->WriteId("data");
     if (mRequire64Bit)
-        mOutput->WriteSize(-1);
+        mOutput->WriteSize(UINT32_MAX);
     else if (mSetDataSize >= 0)
         mOutput->WriteSize((uint32_t)mSetDataSize);
     else
@@ -421,10 +421,10 @@ void WaveWriter::CompleteWrite()
     }
 
     if (!mWriteBW64 && mStartTimecodeSet) {
-        mBEXT->SetTimeReference(convert_position(mStartTimecode.GetOffset(),
-                                                 mSamplingRate.numerator,
-                                                 mStartTimecode.GetRoundedTCBase(),
-                                                 ROUND_AUTO));
+        mBEXT->SetTimeReference((uint64_t)convert_position(mStartTimecode.GetOffset(),
+                                                           mSamplingRate.numerator,
+                                                           mStartTimecode.GetRoundedTCBase(),
+                                                           ROUND_AUTO));
     }
 
 

@@ -539,9 +539,9 @@ void OP1AFile::PrepareHeaderMetadata()
         if (mInputDuration < 0) {
             BMX_EXCEPTION(("Duration needs to be set for a file containing timed text tracks only"));
         }
-        size_t i;
-        for (i = 0; i < mTracks.size(); i++) {
-            OP1ATimedTextTrack *tt_track = dynamic_cast<OP1ATimedTextTrack*>(mTracks[i]);
+        size_t track_index;
+        for (track_index = 0; track_index < mTracks.size(); track_index++) {
+            OP1ATimedTextTrack *tt_track = dynamic_cast<OP1ATimedTextTrack*>(mTracks[track_index]);
             if (tt_track) {
                 tt_track->SetDuration(mInputDuration);
             }
@@ -794,7 +794,7 @@ void OP1AFile::CompleteWrite()
                 mCBEIndexPartitionIndex < mMXFFile->getPartitions().size() - 1)
         {
             Partition &index_partition = mMXFFile->getPartition(mCBEIndexPartitionIndex);
-            mMXFFile->seek(index_partition.getThisPartition(), SEEK_SET);
+            mMXFFile->seek((int64_t)index_partition.getThisPartition(), SEEK_SET);
             index_partition.setKey(&MXF_PP_K(ClosedComplete, Body));
             index_partition.setFooterPartition(footer_partition.getThisPartition());
             index_partition.write(mMXFFile);
@@ -1112,19 +1112,19 @@ void OP1AFile::CreateHeaderMetadata()
     // Preface - ContentStorage - SourcePackage - File Descriptor - Wave Chunk sub-descriptors
     if (mFileSourcePackage && mFileSourcePackage->getDescriptor()) {
         GenericDescriptor *descriptor = mFileSourcePackage->getDescriptor();
-        map<uint32_t, WaveChunk*>::const_iterator iter;
-        for (iter = mWaveChunks.begin(); iter != mWaveChunks.end(); iter++) {
+        map<uint32_t, WaveChunk*>::const_iterator wave_chunk_iter;
+        for (wave_chunk_iter = mWaveChunks.begin(); wave_chunk_iter != mWaveChunks.end(); wave_chunk_iter++) {
             RIFFChunkDefinitionSubDescriptor *wave_chunk_subdesc = new RIFFChunkDefinitionSubDescriptor(mHeaderMetadata);
             descriptor->appendSubDescriptors(wave_chunk_subdesc);
-            wave_chunk_subdesc->setRIFFChunkStreamID(iter->first);
-            wave_chunk_subdesc->setRIFFChunkID(iter->second->Id());
+            wave_chunk_subdesc->setRIFFChunkStreamID(wave_chunk_iter->first);
+            wave_chunk_subdesc->setRIFFChunkID(wave_chunk_iter->second->Id());
 
-            if (mADMWaveChunkInfo.count(iter->first)) {
-                const ADMWaveChunkInfo &info = mADMWaveChunkInfo[iter->first];
+            if (mADMWaveChunkInfo.count(wave_chunk_iter->first)) {
+                const ADMWaveChunkInfo &info = mADMWaveChunkInfo[wave_chunk_iter->first];
 
                 ADMAudioMetadataSubDescriptor *adm_audio_subdesc = new ADMAudioMetadataSubDescriptor(mHeaderMetadata);
                 descriptor->appendSubDescriptors(adm_audio_subdesc);
-                adm_audio_subdesc->setRIFFChunkStreamID_link1(iter->first);
+                adm_audio_subdesc->setRIFFChunkStreamID_link1(wave_chunk_iter->first);
                 if (!info.profile_and_level_uls.empty())
                     adm_audio_subdesc->setADMProfileLevelULBatch(info.profile_and_level_uls);
             }
@@ -1140,7 +1140,8 @@ void OP1AFile::CreateHeaderMetadata()
             break;
         }
     }
-    if (mSignalST3792 || have_rdd36) {
+    // mFileSourcePackage is null when every track is Timed Text
+    if ((mSignalST3792 || have_rdd36) && mFileSourcePackage) {
         GenericDescriptor *descriptor = dynamic_cast<GenericDescriptor*>(mFileSourcePackage->getDescriptor());
         descriptor->appendSubDescriptors(new ContainerConstraintsSubDescriptor(mHeaderMetadata));
     }
@@ -1240,10 +1241,10 @@ void OP1AFile::CreateFile()
         stream_partition.setBodySID(wave_chunk_iter->first);
         stream_partition.write(mMXFFile);
 
-        uint8_t llen = mxf_get_llen(mMXFFile->getCFile(), wave_chunk_iter->second->Size());
+        uint8_t llen = mxf_get_llen(mMXFFile->getCFile(), (uint64_t)wave_chunk_iter->second->Size());
         if (llen < 4)
             llen = 4;
-        mMXFFile->writeFixedKL(&MXF_EE_K(WaveChunk), llen, wave_chunk_iter->second->Size());
+        mMXFFile->writeFixedKL(&MXF_EE_K(WaveChunk), llen, (uint64_t)wave_chunk_iter->second->Size());
 
         BMXMXFIO bmx_mxf_io(mMXFFile);
         dynamic_cast<BMXIO*>(&bmx_mxf_io)->Write(wave_chunk_iter->second);
@@ -1500,7 +1501,7 @@ void OP1AFile::WriteContentPackages(bool end_of_samples)
                     // Index and essence are contained in the same body partition
                     body_partition.setBodySID(mStreamIdHelper.GetId("BodyStream"));
                     body_partition.setKagSize(mEssencePartitionKAGSize);
-                    body_partition.setBodyOffset(ess_partition_body_offset);
+                    body_partition.setBodyOffset((uint64_t)ess_partition_body_offset);
                     start_ess_partition = false;
                 } else {
                     // Index and essence are contained in separate body partitions
@@ -1521,7 +1522,7 @@ void OP1AFile::WriteContentPackages(bool end_of_samples)
                 ess_partition.setIndexSID(0);
                 ess_partition.setBodySID(mStreamIdHelper.GetId("BodyStream"));
                 ess_partition.setKagSize(mEssencePartitionKAGSize);
-                ess_partition.setBodyOffset(ess_partition_body_offset);
+                ess_partition.setBodyOffset((uint64_t)ess_partition_body_offset);
                 ess_partition.write(mMXFFile);
             }
             // else the body_partition created above will contain the essence
@@ -1565,7 +1566,7 @@ void OP1AFile::SetPartitionsFooterOffset()
 
     size_t i;
     for (i = 0; i < mMXFFile->getPartitions().size(); i++)
-        mMXFFile->getPartitions()[i]->setFooterPartition(mFooterPartitionOffset);
+        mMXFFile->getPartitions()[i]->setFooterPartition((uint64_t)mFooterPartitionOffset);
 }
 
 void OP1AFile::CheckMCALabels()

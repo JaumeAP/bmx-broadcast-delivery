@@ -574,14 +574,14 @@ void D10File::CreateHeaderMetadata()
         track->setOrigin(0);
 
         // Preface - ContentStorage - MaterialPackage - Timeline Track - Sequence
-        Sequence *sequence = new Sequence(mHeaderMetadata);
-        track->setSequence(sequence);
-        sequence->setDataDefinition(data_def);
-        sequence->setDuration(mInputDuration >= 0 ? mInputDuration : -1);
+        Sequence *track_sequence = new Sequence(mHeaderMetadata);
+        track->setSequence(track_sequence);
+        track_sequence->setDataDefinition(data_def);
+        track_sequence->setDuration(mInputDuration >= 0 ? mInputDuration : -1);
 
         // Preface - ContentStorage - MaterialPackage - Timeline Track - Sequence - SourceClip
         SourceClip *source_clip = new SourceClip(mHeaderMetadata);
-        sequence->appendStructuralComponents(source_clip);
+        track_sequence->appendStructuralComponents(source_clip);
         source_clip->setDataDefinition(data_def);
         source_clip->setDuration(mInputDuration >= 0 ? mInputDuration : -1);
         source_clip->setStartPosition(0);
@@ -598,14 +598,14 @@ void D10File::CreateHeaderMetadata()
         track->setOrigin(0);
 
         // Preface - ContentStorage - SourcePackage - Timeline Track - Sequence
-        sequence = new Sequence(mHeaderMetadata);
-        track->setSequence(sequence);
-        sequence->setDataDefinition(data_def);
-        sequence->setDuration(mInputDuration >= 0 ? mInputDuration : -1);
+        track_sequence = new Sequence(mHeaderMetadata);
+        track->setSequence(track_sequence);
+        track_sequence->setDataDefinition(data_def);
+        track_sequence->setDuration(mInputDuration >= 0 ? mInputDuration : -1);
 
         // Preface - ContentStorage - SourcePackage - Timeline Track - Sequence - SourceClip
         source_clip = new SourceClip(mHeaderMetadata);
-        sequence->appendStructuralComponents(source_clip);
+        track_sequence->appendStructuralComponents(source_clip);
         source_clip->setDataDefinition(data_def);
         source_clip->setDuration(mInputDuration >= 0 ? mInputDuration : -1);
         source_clip->setStartPosition(0);
@@ -731,7 +731,7 @@ void D10File::CreateFile()
     // update partition pack and flush memory writes to file
 
     if (mInputDuration >= 0)
-        header_partition.setFooterPartition(mMXFFile->tell() + mInputDuration * mCPManager->GetContentPackageSize());
+        header_partition.setFooterPartition((uint64_t)(mMXFFile->tell() + mInputDuration * mCPManager->GetContentPackageSize()));
 
     mMXFFile->updatePartitions();
     mMXFFile->closeMemoryFile();

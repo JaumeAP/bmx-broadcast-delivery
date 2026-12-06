@@ -108,9 +108,9 @@ bool PropertyFileParser::ParseNext(string *name_out, string *value_out)
                 parse_name = false;
             } else {
                 if (parse_name)
-                    name += mNextChar;
+                    name += (char)mNextChar;
                 else
-                    value += mNextChar;
+                    value += (char)mNextChar;
             }
 
             mNextChar = fgetc(mFile);

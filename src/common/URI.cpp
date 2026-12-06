@@ -283,7 +283,7 @@ bool URI::IsAbsolute() const
 bool URI::IsAbsFile() const
 {
     return mUriUri->scheme.first && mUriUri->scheme.afterLast &&
-           strncmp(mUriUri->scheme.first, "file", mUriUri->scheme.afterLast - mUriUri->scheme.first) == 0;
+           strncmp(mUriUri->scheme.first, "file", (size_t)(mUriUri->scheme.afterLast - mUriUri->scheme.first)) == 0;
 }
 
 string URI::ToString() const
@@ -294,7 +294,7 @@ string URI::ToString() const
         return "";
 
     URIStr uri_str;
-    uri_str.Allocate(uri_str_len + 1);
+    uri_str.Allocate((size_t)(uri_str_len + 1));
 
     result = uriToStringA(uri_str.GetStr(), mUriUri, uri_str_len + 1, 0);
     if (result)
@@ -347,7 +347,7 @@ string URI::GetSegment(size_t index) const
 
     string segment_string;
     if (count == index && segment && segment->text.first && segment->text.afterLast)
-        segment_string.assign(segment->text.first, segment->text.afterLast - segment->text.first);
+        segment_string.assign(segment->text.first, (size_t)(segment->text.afterLast - segment->text.first));
 
     return segment_string;
 }
@@ -357,7 +357,7 @@ string URI::GetLastSegment() const
     string segment_string;
     if (mUriUri->pathTail && mUriUri->pathTail->text.first && mUriUri->pathTail->text.afterLast) {
         segment_string.assign(mUriUri->pathTail->text.first,
-                              mUriUri->pathTail->text.afterLast - mUriUri->pathTail->text.first);
+                              (size_t)(mUriUri->pathTail->text.afterLast - mUriUri->pathTail->text.first));
     }
 
     return segment_string;
@@ -368,7 +368,7 @@ string URI::GetFirstSegment() const
     string segment_string;
     if (mUriUri->pathHead && mUriUri->pathHead->text.first && mUriUri->pathHead->text.afterLast) {
         segment_string.assign(mUriUri->pathHead->text.first,
-                              mUriUri->pathHead->text.afterLast - mUriUri->pathHead->text.first);
+                              (size_t)(mUriUri->pathHead->text.afterLast - mUriUri->pathHead->text.first));
     }
 
     return segment_string;

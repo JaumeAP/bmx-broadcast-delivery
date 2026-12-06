@@ -79,10 +79,13 @@ void AvidMPEG2LGTrack::WriteSamples(const unsigned char *data, uint32_t size, ui
 
     if (mWriterHelper.HavePrevTemporalOffset()) {
         // mIndexSegments only hold whole GOPs and so the earlier entry should be in the current segment
-        BMX_CHECK((size_t)(mWriterHelper.GetPrevTemporalOffset() * INDEX_ENTRY_SIZE) <= mIndexSegment.GetSize());
+        // the offset points forward and is doubled below (field-based index entry pairs), so check the
+        // doubled value fits both the int8 entry field and the bytes already in the segment
+        BMX_CHECK(mWriterHelper.GetPrevTemporalOffset() > 0 && 2 * mWriterHelper.GetPrevTemporalOffset() <= INT8_MAX);
+        BMX_CHECK((size_t)(2 * mWriterHelper.GetPrevTemporalOffset() * INDEX_ENTRY_SIZE) <= mIndexSegment.GetSize());
 
         uint32_t segment_offset = mIndexSegment.GetSize();
-        segment_offset -= 2 * mWriterHelper.GetPrevTemporalOffset() * INDEX_ENTRY_SIZE;
+        segment_offset -= (uint32_t)(2 * mWriterHelper.GetPrevTemporalOffset() * INDEX_ENTRY_SIZE);
         mxf_set_int8(mWriterHelper.GetPrevTemporalOffset() * 2, &mIndexSegment.GetBytes()[segment_offset]);
         mxf_set_int8(mWriterHelper.GetPrevTemporalOffset() * 2, &mIndexSegment.GetBytes()[segment_offset] + INDEX_ENTRY_SIZE);
     }

@@ -84,7 +84,7 @@ uint64_t parse_xml_smpte_timecode(const std::string &context, const std::string 
 void parse_xml_timecode(const std::string &context, const std::string &str,
                         uint8_t *timecode_1_e, uint8_t *timecode_2_e,
                         uint16_t *timecode_1, uint16_t *timecode_2);
-int parse_xml_enum(const std::string &context, const XMLEnumInfo *info, const std::string &str);
+uint8_t parse_xml_enum(const std::string &context, const XMLEnumInfo *info, const std::string &str);
 size_t parse_xml_bytes(const std::string &context, const std::string &str, unsigned char *bytes, size_t size);
 
 std::string unparse_xml_uint8(uint8_t value);

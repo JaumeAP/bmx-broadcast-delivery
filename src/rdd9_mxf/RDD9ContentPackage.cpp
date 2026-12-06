@@ -163,7 +163,7 @@ uint32_t RDD9ContentPackageElement::GetNumSamples(int64_t position) const
         return 1;
     } else if (mElementType == SOUND_ELEMENT) {
         if (mSoundSequenceOffsetSet)
-            return mSampleSequence[(size_t)((position + mSoundSequenceOffset) % mSampleSequence.size())];
+            return mSampleSequence[(size_t)((uint64_t)(position + mSoundSequenceOffset) % mSampleSequence.size())];
         else
             return 0; // unknown
     }
@@ -645,12 +645,12 @@ size_t RDD9ContentPackageManager::CreateContentPackage()
     if (mFreeContentPackages.empty()) {
         BMX_CHECK(mContentPackages.size() < MAX_CONTENT_PACKAGES);
         mContentPackages.push_back(new RDD9ContentPackage(mMXFFile, mIndexTable, mHaveInputUserTimecode, mFrameRate,
-                                                          mSysMetaItemFlags, mElements, mPosition + cp_index,
+                                                          mSysMetaItemFlags, mElements, mPosition + (int64_t)cp_index,
                                                           mStartTimecode));
     } else {
         mContentPackages.push_back(mFreeContentPackages.back());
         mFreeContentPackages.pop_back();
-        mContentPackages.back()->Reset(mPosition + cp_index);
+        mContentPackages.back()->Reset(mPosition + (int64_t)cp_index);
     }
 
     return cp_index;

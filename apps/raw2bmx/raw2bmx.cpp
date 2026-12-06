@@ -948,7 +948,7 @@ int main(int argc, const char** argv)
     const char *output_name = "";
     map<EssenceType, string> filename_essence_type_names;
     vector<RawInput> inputs;
-    RawInput input;
+    RawInput next_input;
     Timecode start_timecode;
     const char *start_timecode_str = 0;
     vector<Timecode> auxiliary_timecodes;
@@ -1572,15 +1572,15 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            int64_t value;
-            if (!parse_int(argv[cmdln_index + 1], &value) ||
-                value <= 0 || value > 50000000)
+            int64_t cbg_value;
+            if (!parse_int(argv[cmdln_index + 1], &cbg_value) ||
+                cbg_value <= 0 || cbg_value > 50000000)
             {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            xavc_intra_cbg_size = (uint32_t)value;
+            xavc_intra_cbg_size = (uint32_t)cbg_value;
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--primary-package") == 0)
@@ -2070,7 +2070,7 @@ int main(int argc, const char** argv)
         }
     }
 
-    init_input(&input);
+    init_input(&next_input);
     for (; cmdln_index < argc; cmdln_index++)
     {
         msvc_block_limit = false;
@@ -2089,15 +2089,15 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            input.aspect_ratio.numerator   = num;
-            input.aspect_ratio.denominator = den;
-            BMX_OPT_PROP_MARK(input.aspect_ratio, true);
+            next_input.aspect_ratio.numerator   = num;
+            next_input.aspect_ratio.denominator = den;
+            BMX_OPT_PROP_MARK(next_input.aspect_ratio, true);
             cmdln_index++;
             continue; // skip input reset at the end
         }
         else if (strcmp(argv[cmdln_index], "--bsar") == 0)
         {
-            input.set_bs_aspect_ratio = true;
+            next_input.set_bs_aspect_ratio = true;
             continue; // skip input reset at the end
         }
         else if (strcmp(argv[cmdln_index], "--afd") == 0)
@@ -2115,7 +2115,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(input.afd, value);
+            BMX_OPT_PROP_SET(next_input.afd, (uint8_t)value);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2134,7 +2134,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(input.component_depth, value);
+            BMX_OPT_PROP_SET(next_input.component_depth, (uint32_t)value);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2146,12 +2146,12 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (!parse_int(argv[cmdln_index + 1], &value) || value == 0) {
+            if (!parse_int(argv[cmdln_index + 1], &value) || value <= 0) {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            input.input_height = value;
+            next_input.input_height = (uint32_t)value;
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2163,12 +2163,12 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (!parse_signal_standard(argv[cmdln_index + 1], &input.signal_standard)) {
+            if (!parse_signal_standard(argv[cmdln_index + 1], &next_input.signal_standard)) {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_MARK(input.signal_standard, true);
+            BMX_OPT_PROP_MARK(next_input.signal_standard, true);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2180,12 +2180,12 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (!parse_frame_layout(argv[cmdln_index + 1], &input.frame_layout)) {
+            if (!parse_frame_layout(argv[cmdln_index + 1], &next_input.frame_layout)) {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_MARK(input.frame_layout, true);
+            BMX_OPT_PROP_MARK(next_input.frame_layout, true);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2197,12 +2197,12 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (!parse_field_dominance(argv[cmdln_index + 1], &input.field_dominance)) {
+            if (!parse_field_dominance(argv[cmdln_index + 1], &next_input.field_dominance)) {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_MARK(input.field_dominance, true);
+            BMX_OPT_PROP_MARK(next_input.field_dominance, true);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2214,12 +2214,12 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (!parse_video_line_map(argv[cmdln_index + 1], &input.video_line_map)) {
+            if (!parse_video_line_map(argv[cmdln_index + 1], &next_input.video_line_map)) {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_MARK(input.video_line_map, true);
+            BMX_OPT_PROP_MARK(next_input.video_line_map, true);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2231,12 +2231,12 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (!parse_transfer_ch(argv[cmdln_index + 1], &input.transfer_ch)) {
+            if (!parse_transfer_ch(argv[cmdln_index + 1], &next_input.transfer_ch)) {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_MARK(input.transfer_ch, true);
+            BMX_OPT_PROP_MARK(next_input.transfer_ch, true);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2248,12 +2248,12 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (!parse_coding_equations(argv[cmdln_index + 1], &input.coding_equations)) {
+            if (!parse_coding_equations(argv[cmdln_index + 1], &next_input.coding_equations)) {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_MARK(input.coding_equations, true);
+            BMX_OPT_PROP_MARK(next_input.coding_equations, true);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2265,12 +2265,12 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (!parse_color_primaries(argv[cmdln_index + 1], &input.color_primaries)) {
+            if (!parse_color_primaries(argv[cmdln_index + 1], &next_input.color_primaries)) {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_MARK(input.color_primaries, true);
+            BMX_OPT_PROP_MARK(next_input.color_primaries, true);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2282,12 +2282,12 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (!parse_color_siting(argv[cmdln_index + 1], &input.color_siting)) {
+            if (!parse_color_siting(argv[cmdln_index + 1], &next_input.color_siting)) {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_MARK(input.color_siting, true);
+            BMX_OPT_PROP_MARK(next_input.color_siting, true);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2304,7 +2304,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(input.black_ref_level, uvalue);
+            BMX_OPT_PROP_SET(next_input.black_ref_level, uvalue);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2321,7 +2321,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(input.white_ref_level, uvalue);
+            BMX_OPT_PROP_SET(next_input.white_ref_level, uvalue);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2338,7 +2338,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(input.color_range, uvalue);
+            BMX_OPT_PROP_SET(next_input.color_range, uvalue);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2355,7 +2355,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(input.comp_max_ref, uvalue);
+            BMX_OPT_PROP_SET(next_input.comp_max_ref, uvalue);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2372,7 +2372,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(input.comp_min_ref, uvalue);
+            BMX_OPT_PROP_SET(next_input.comp_min_ref, uvalue);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2384,12 +2384,14 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue)) {
+            if (!parse_int(argv[cmdln_index + 1], &uvalue) ||
+                uvalue > 255)
+            {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(input.scan_dir, uvalue);
+            BMX_OPT_PROP_SET(next_input.scan_dir, (uint8_t)uvalue);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2406,7 +2408,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(input.display_primaries, three_color_primaries);
+            BMX_OPT_PROP_SET(next_input.display_primaries, three_color_primaries);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2423,7 +2425,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(input.display_white_point, color_primary);
+            BMX_OPT_PROP_SET(next_input.display_white_point, color_primary);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2440,7 +2442,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(input.display_max_luma, uvalue);
+            BMX_OPT_PROP_SET(next_input.display_max_luma, uvalue);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2457,13 +2459,13 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(input.display_min_luma, uvalue);
+            BMX_OPT_PROP_SET(next_input.display_min_luma, uvalue);
             cmdln_index++;
             continue; // skip input reset at the end
         }
         else if (strcmp(argv[cmdln_index], "--rdd36-opaque") == 0)
         {
-            BMX_OPT_PROP_SET(input.rdd36_opaque, true);
+            BMX_OPT_PROP_SET(next_input.rdd36_opaque, true);
             continue; // skip input reset at the end
         }
         else if (strcmp(argv[cmdln_index], "--active-width") == 0)
@@ -2479,7 +2481,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(input.active_width, uvalue);
+            BMX_OPT_PROP_SET(next_input.active_width, uvalue);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2496,7 +2498,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(input.active_height, uvalue);
+            BMX_OPT_PROP_SET(next_input.active_height, uvalue);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2513,7 +2515,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(input.active_x_offset, uvalue);
+            BMX_OPT_PROP_SET(next_input.active_x_offset, uvalue);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2530,7 +2532,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(input.active_y_offset, uvalue);
+            BMX_OPT_PROP_SET(next_input.active_y_offset, uvalue);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2547,18 +2549,18 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(input.display_f2_offset, value);
+            BMX_OPT_PROP_SET(next_input.display_f2_offset, value);
             cmdln_index++;
             continue; // skip input reset at the end
         }
         else if (strcmp(argv[cmdln_index], "--center-cut-4-3") == 0)
         {
-            BMX_OPT_PROP_SET(input.center_cut_4_3, true);
+            BMX_OPT_PROP_SET(next_input.center_cut_4_3, true);
             continue; // skip input reset at the end
         }
         else if (strcmp(argv[cmdln_index], "--center-cut-14-9") == 0)
         {
-            BMX_OPT_PROP_SET(input.center_cut_14_9, true);
+            BMX_OPT_PROP_SET(next_input.center_cut_14_9, true);
             continue; // skip input reset at the end
         }
         else if (strcmp(argv[cmdln_index], "-s") == 0)
@@ -2569,14 +2571,15 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue) && uvalue > 0)
+            if (!parse_int(argv[cmdln_index + 1], &uvalue) ||
+                uvalue == 0 || uvalue > INT32_MAX)
             {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            input.sampling_rate.numerator = uvalue;
-            input.sampling_rate.denominator = 1;
+            next_input.sampling_rate.numerator = (int32_t)uvalue;
+            next_input.sampling_rate.denominator = 1;
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2595,7 +2598,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            input.bits_per_sample = value;
+            next_input.bits_per_sample = (uint32_t)value;
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2608,13 +2611,13 @@ int main(int argc, const char** argv)
                 return 1;
             }
             if (!parse_int(argv[cmdln_index + 1], &value) ||
-                value == 0)
+                value <= 0 || value > UINT16_MAX)
             {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            input.channel_count = value;
+            next_input.channel_count = (uint32_t)value;
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2626,13 +2629,13 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (!parse_bool(argv[cmdln_index + 1], &input.locked))
+            if (!parse_bool(argv[cmdln_index + 1], &next_input.locked))
             {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_MARK(input.locked, true);
+            BMX_OPT_PROP_MARK(next_input.locked, true);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2652,7 +2655,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(input.aes3_non_audio, word_length);
+            BMX_OPT_PROP_SET(next_input.aes3_non_audio, word_length);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2671,7 +2674,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(input.sound_coding, label);
+            BMX_OPT_PROP_SET(next_input.sound_coding, label);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2690,7 +2693,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(input.audio_ref_level, value);
+            BMX_OPT_PROP_SET(next_input.audio_ref_level, (int8_t)value);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2709,7 +2712,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(input.dial_norm, value);
+            BMX_OPT_PROP_SET(next_input.dial_norm, (int8_t)value);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2727,7 +2730,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(input.ref_image_edit_rate, rate);
+            BMX_OPT_PROP_SET(next_input.ref_image_edit_rate, rate);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2739,12 +2742,14 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (!parse_int(argv[cmdln_index + 1], &value)) {
+            if (!parse_int(argv[cmdln_index + 1], &value) ||
+                value < -128 || value > 127)
+            {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(input.ref_audio_align_level, value);
+            BMX_OPT_PROP_SET(next_input.ref_audio_align_level, (int8_t)value);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2762,7 +2767,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            input.anc_const_size = (uint32_t)(uvalue);
+            next_input.anc_const_size = (uint32_t)(uvalue);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2780,7 +2785,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            input.vbi_const_size = (uint32_t)(uvalue);
+            next_input.vbi_const_size = (uint32_t)(uvalue);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2792,8 +2797,8 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (!parse_int(argv[cmdln_index + 1], &input.file_start_offset) ||
-                input.file_start_offset < 0)
+            if (!parse_int(argv[cmdln_index + 1], &next_input.file_start_offset) ||
+                next_input.file_start_offset < 0)
             {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
@@ -2810,8 +2815,8 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (!parse_int(argv[cmdln_index + 1], &input.ess_max_length) ||
-                input.ess_max_length <= 0)
+            if (!parse_int(argv[cmdln_index + 1], &next_input.ess_max_length) ||
+                next_input.ess_max_length <= 0)
             {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
@@ -2828,19 +2833,19 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (!parse_klv_opt(argv[cmdln_index + 1], &input.klv_key, &input.klv_track_num))
+            if (!parse_klv_opt(argv[cmdln_index + 1], &next_input.klv_key, &next_input.klv_track_num))
             {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            input.parse_klv = true;
+            next_input.parse_klv = true;
             cmdln_index++;
             continue; // skip input reset at the end
         }
         else if (strcmp(argv[cmdln_index], "--fill-pattern-gaps") == 0)
         {
-            input.fill_pattern_gaps = true;
+            next_input.fill_pattern_gaps = true;
             continue; // skip input reset at the end
         }
         else if (strcmp(argv[cmdln_index], "--track-num") == 0)
@@ -2857,7 +2862,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(input.track_number, uvalue);
+            BMX_OPT_PROP_SET(next_input.track_number, uvalue);
             cmdln_index++;
             continue; // skip input reset at the end
         }
@@ -2870,8 +2875,8 @@ int main(int argc, const char** argv)
                 return 1;
             }
             if (!parse_avci_guess(argv[cmdln_index + 1],
-                                  &input.avci_guess_interlaced,
-                                  &input.avci_guess_progressive))
+                                  &next_input.avci_guess_interlaced,
+                                  &next_input.avci_guess_progressive))
             {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
@@ -2882,7 +2887,7 @@ int main(int argc, const char** argv)
         }
         else if (strcmp(argv[cmdln_index], "--fixed-size") == 0)
         {
-            input.d10_fixed_frame_size = true;
+            next_input.d10_fixed_frame_size = true;
             continue; // skip input reset at the end
         }
         else if (strcmp(argv[cmdln_index], "--vc2-mode") == 0)
@@ -2893,7 +2898,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (!parse_vc2_mode(argv[cmdln_index + 1], &input.vc2_mode_flags))
+            if (!parse_vc2_mode(argv[cmdln_index + 1], &next_input.vc2_mode_flags))
             {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
@@ -2910,7 +2915,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (!parse_wave_chunk_refs(argv[cmdln_index + 1], input.wave_chunk_refs))
+            if (!parse_wave_chunk_refs(argv[cmdln_index + 1], next_input.wave_chunk_refs))
             {
                 usage(argv[0]);
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
@@ -2927,7 +2932,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (!parse_adm_wave_chunk_ref(argv[cmdln_index + 1], input.wave_chunk_refs))
+            if (!parse_adm_wave_chunk_ref(argv[cmdln_index + 1], next_input.wave_chunk_refs))
             {
                 usage(argv[0]);
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
@@ -2938,7 +2943,7 @@ int main(int argc, const char** argv)
         }
         else if (strcmp(argv[cmdln_index], "--no-chna-chunk") == 0)
         {
-            input.no_chna_chunk = true;
+            next_input.no_chna_chunk = true;
             continue; // skip input reset at the end
         }
         else if (strcmp(argv[cmdln_index], "--trk-out-start") == 0)
@@ -2949,8 +2954,8 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (!parse_int(argv[cmdln_index + 1], &input.output_start_offset) ||
-                input.output_start_offset < 0)
+            if (!parse_int(argv[cmdln_index + 1], &next_input.output_start_offset) ||
+                next_input.output_start_offset < 0)
             {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
@@ -2967,8 +2972,8 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (!parse_int(argv[cmdln_index + 1], &input.output_end_offset) ||
-                input.output_end_offset < 0)
+            if (!parse_int(argv[cmdln_index + 1], &next_input.output_end_offset) ||
+                next_input.output_end_offset < 0)
             {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
@@ -2996,9 +3001,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type_group = DV_ESSENCE_GROUP;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type_group = DV_ESSENCE_GROUP;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--iecdv25") == 0)
@@ -3009,9 +3014,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = IEC_DV25;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = IEC_DV25;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--dvbased25") == 0)
@@ -3022,9 +3027,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = DVBASED_DV25;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = DVBASED_DV25;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--dv50") == 0)
@@ -3035,9 +3040,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = DV50;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = DV50;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--dv100_1080i") == 0)
@@ -3048,9 +3053,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = DV100_1080I;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = DV100_1080I;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--dv100_720p") == 0)
@@ -3061,9 +3066,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = DV100_720P;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = DV100_720P;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--d10") == 0)
@@ -3074,9 +3079,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type_group = D10_ESSENCE_GROUP;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type_group = D10_ESSENCE_GROUP;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--d10_30") == 0)
@@ -3087,9 +3092,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = D10_30;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = D10_30;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--d10_40") == 0)
@@ -3100,9 +3105,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = D10_40;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = D10_40;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--d10_50") == 0)
@@ -3113,9 +3118,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = D10_50;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = D10_50;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--avci") == 0)
@@ -3126,9 +3131,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type_group = AVCI_ESSENCE_GROUP;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type_group = AVCI_ESSENCE_GROUP;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if ((strcmp(argv[cmdln_index], "--avci100_1080i") == 0) || (strcmp(argv[cmdln_index], "--avci200_1080i") == 0))
@@ -3140,11 +3145,11 @@ int main(int argc, const char** argv)
                 return 1;
             }
             if (strcmp(argv[cmdln_index], "--avci100_1080i") == 0)
-                input.essence_type = AVCI100_1080I;
+                next_input.essence_type = AVCI100_1080I;
             else
-                input.essence_type = AVCI200_1080I;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+                next_input.essence_type = AVCI200_1080I;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if ((strcmp(argv[cmdln_index], "--avci100_1080p") == 0) || (strcmp(argv[cmdln_index], "--avci200_1080p") == 0))
@@ -3156,11 +3161,11 @@ int main(int argc, const char** argv)
                 return 1;
             }
             if (strcmp(argv[cmdln_index], "--avci100_1080p") == 0)
-                input.essence_type = AVCI100_1080P;
+                next_input.essence_type = AVCI100_1080P;
             else
-                input.essence_type = AVCI200_1080P;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+                next_input.essence_type = AVCI200_1080P;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if ((strcmp(argv[cmdln_index], "--avci100_720p") == 0) || (strcmp(argv[cmdln_index], "--avci200_720p") == 0))
@@ -3172,11 +3177,11 @@ int main(int argc, const char** argv)
                 return 1;
             }
             if (strcmp(argv[cmdln_index], "--avci100_720p") == 0)
-                input.essence_type = AVCI100_720P;
+                next_input.essence_type = AVCI100_720P;
             else
-                input.essence_type = AVCI200_720P;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+                next_input.essence_type = AVCI200_720P;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--avci50_1080i") == 0)
@@ -3187,9 +3192,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = AVCI50_1080I;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = AVCI50_1080I;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--avci50_1080p") == 0)
@@ -3200,9 +3205,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = AVCI50_1080P;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = AVCI50_1080P;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--avci50_720p") == 0)
@@ -3213,9 +3218,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = AVCI50_720P;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = AVCI50_720P;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--avc") == 0)
@@ -3226,9 +3231,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type_group = AVC_ESSENCE_GROUP;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type_group = AVC_ESSENCE_GROUP;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--avc_baseline") == 0)
@@ -3239,9 +3244,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = AVC_BASELINE;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = AVC_BASELINE;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--avc_constr_baseline") == 0)
@@ -3252,9 +3257,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = AVC_CONSTRAINED_BASELINE;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = AVC_CONSTRAINED_BASELINE;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--avc_main") == 0)
@@ -3265,9 +3270,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = AVC_MAIN;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = AVC_MAIN;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--avc_extended") == 0)
@@ -3278,9 +3283,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = AVC_EXTENDED;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = AVC_EXTENDED;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--avc_high") == 0)
@@ -3291,9 +3296,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = AVC_HIGH;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = AVC_HIGH;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--avc_high_10") == 0)
@@ -3304,9 +3309,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = AVC_HIGH_10;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = AVC_HIGH_10;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--avc_high_422") == 0)
@@ -3317,9 +3322,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = AVC_HIGH_422;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = AVC_HIGH_422;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--avc_high_444") == 0)
@@ -3330,9 +3335,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = AVC_HIGH_444;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = AVC_HIGH_444;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--avc_high_10_intra") == 0)
@@ -3343,9 +3348,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = AVC_HIGH_10_INTRA;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = AVC_HIGH_10_INTRA;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--avc_high_422_intra") == 0)
@@ -3356,9 +3361,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = AVC_HIGH_422_INTRA;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = AVC_HIGH_422_INTRA;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--avc_high_444_intra") == 0)
@@ -3369,9 +3374,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = AVC_HIGH_444_INTRA;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = AVC_HIGH_444_INTRA;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--avc_cavlc_444") == 0)
@@ -3382,9 +3387,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = AVC_CAVLC_444_INTRA;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = AVC_CAVLC_444_INTRA;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--unc") == 0)
@@ -3395,9 +3400,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = UNC_SD;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = UNC_SD;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--unc_1080i") == 0)
@@ -3408,9 +3413,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = UNC_HD_1080I;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = UNC_HD_1080I;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--unc_1080p") == 0)
@@ -3421,9 +3426,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = UNC_HD_1080P;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = UNC_HD_1080P;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--unc_720p") == 0)
@@ -3434,9 +3439,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = UNC_HD_720P;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = UNC_HD_720P;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--unc_3840") == 0)
@@ -3447,9 +3452,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = UNC_UHD_3840;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = UNC_UHD_3840;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--avid_alpha") == 0)
@@ -3460,9 +3465,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = AVID_ALPHA_SD;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = AVID_ALPHA_SD;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--avid_alpha_1080i") == 0)
@@ -3473,9 +3478,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = AVID_ALPHA_HD_1080I;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = AVID_ALPHA_HD_1080I;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--avid_alpha_1080p") == 0)
@@ -3486,9 +3491,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = AVID_ALPHA_HD_1080P;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = AVID_ALPHA_HD_1080P;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--avid_alpha_720p") == 0)
@@ -3499,9 +3504,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = AVID_ALPHA_HD_720P;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = AVID_ALPHA_HD_720P;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--mpeg2lg") == 0)
@@ -3512,9 +3517,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type_group = MPEG2LG_ESSENCE_GROUP;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type_group = MPEG2LG_ESSENCE_GROUP;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--mpeg2lg_422p_ml_576i") == 0)
@@ -3525,9 +3530,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = MPEG2LG_422P_ML_576I;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = MPEG2LG_422P_ML_576I;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--mpeg2lg_mp_ml_576i") == 0)
@@ -3538,9 +3543,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = MPEG2LG_MP_ML_576I;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = MPEG2LG_MP_ML_576I;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--mpeg2lg_422p_hl_1080i") == 0)
@@ -3551,9 +3556,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = MPEG2LG_422P_HL_1080I;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = MPEG2LG_422P_HL_1080I;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--mpeg2lg_422p_hl_1080p") == 0)
@@ -3564,9 +3569,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = MPEG2LG_422P_HL_1080P;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = MPEG2LG_422P_HL_1080P;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--mpeg2lg_422p_hl_720p") == 0)
@@ -3577,9 +3582,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = MPEG2LG_422P_HL_720P;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = MPEG2LG_422P_HL_720P;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--mpeg2lg_mp_hl_1920_1080i") == 0)
@@ -3590,9 +3595,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = MPEG2LG_MP_HL_1920_1080I;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = MPEG2LG_MP_HL_1920_1080I;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--mpeg2lg_mp_hl_1920_1080p") == 0)
@@ -3603,9 +3608,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = MPEG2LG_MP_HL_1920_1080P;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = MPEG2LG_MP_HL_1920_1080P;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--mpeg2lg_mp_hl_1440_1080i") == 0)
@@ -3616,9 +3621,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = MPEG2LG_MP_HL_1440_1080I;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = MPEG2LG_MP_HL_1440_1080I;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--mpeg2lg_mp_hl_1440_1080p") == 0)
@@ -3629,9 +3634,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = MPEG2LG_MP_HL_1440_1080P;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = MPEG2LG_MP_HL_1440_1080P;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--mpeg2lg_mp_hl_720p") == 0)
@@ -3642,9 +3647,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = MPEG2LG_MP_HL_720P;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = MPEG2LG_MP_HL_720P;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--mpeg2lg_mp_h14_1080i") == 0)
@@ -3655,9 +3660,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = MPEG2LG_MP_H14_1080I;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = MPEG2LG_MP_H14_1080I;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--mpeg2lg_mp_h14_1080p") == 0)
@@ -3668,9 +3673,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = MPEG2LG_MP_H14_1080P;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = MPEG2LG_MP_H14_1080P;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--mjpeg21") == 0)
@@ -3681,9 +3686,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = MJPEG_2_1;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = MJPEG_2_1;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--mjpeg31") == 0)
@@ -3694,9 +3699,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = MJPEG_3_1;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = MJPEG_3_1;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--mjpeg101") == 0)
@@ -3707,9 +3712,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = MJPEG_10_1;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = MJPEG_10_1;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--mjpeg201") == 0)
@@ -3720,9 +3725,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = MJPEG_20_1;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = MJPEG_20_1;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--mjpeg41m") == 0)
@@ -3733,9 +3738,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = MJPEG_4_1M;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = MJPEG_4_1M;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--mjpeg101m") == 0)
@@ -3746,9 +3751,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = MJPEG_10_1M;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = MJPEG_10_1M;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--mjpeg151s") == 0)
@@ -3759,9 +3764,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = MJPEG_15_1S;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = MJPEG_15_1S;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--jxs_rgba") == 0)
@@ -3772,12 +3777,12 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }           
-            input.essence_type = JPEGXS_RGBA;
+            next_input.essence_type = JPEGXS_RGBA;
             if (strchr(argv[cmdln_index + 1], '%') != 0)
-                input.file_pattern = argv[cmdln_index + 1];
+                next_input.file_pattern = argv[cmdln_index + 1];
             else
-                input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+                next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--jxs_cdci") == 0)
@@ -3788,12 +3793,12 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = JPEGXS_CDCI;
+            next_input.essence_type = JPEGXS_CDCI;
             if (strchr(argv[cmdln_index + 1], '%') != 0)
-                input.file_pattern = argv[cmdln_index + 1];
+                next_input.file_pattern = argv[cmdln_index + 1];
             else
-                input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+                next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--rdd36_422_proxy") == 0)
@@ -3804,9 +3809,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = RDD36_422_PROXY;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = RDD36_422_PROXY;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--rdd36_422_lt") == 0)
@@ -3817,9 +3822,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = RDD36_422_LT;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = RDD36_422_LT;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--rdd36_422") == 0)
@@ -3830,9 +3835,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = RDD36_422;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = RDD36_422;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--rdd36_422_hq") == 0)
@@ -3843,9 +3848,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = RDD36_422_HQ;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = RDD36_422_HQ;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--rdd36_4444") == 0)
@@ -3856,9 +3861,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = RDD36_4444;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = RDD36_4444;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         // Allowing --rdd36_4444_xq as defined in the cli help as well as --rdd36_4444_hq
@@ -3872,9 +3877,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = RDD36_4444_XQ;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = RDD36_4444_XQ;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--j2c_cdci") == 0)
@@ -3885,12 +3890,12 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = JPEG2000_CDCI;
+            next_input.essence_type = JPEG2000_CDCI;
             if (strchr(argv[cmdln_index + 1], '%') != 0)
-                input.file_pattern = argv[cmdln_index + 1];
+                next_input.file_pattern = argv[cmdln_index + 1];
             else
-                input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+                next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--j2c_rgba") == 0)
@@ -3901,12 +3906,12 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = JPEG2000_RGBA;
+            next_input.essence_type = JPEG2000_RGBA;
             if (strchr(argv[cmdln_index + 1], '%') != 0)
-               input.file_pattern = argv[cmdln_index + 1];
+               next_input.file_pattern = argv[cmdln_index + 1];
             else
-               input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+               next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--vc2") == 0)
@@ -3917,9 +3922,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = VC2;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = VC2;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--vc3") == 0)
@@ -3930,9 +3935,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type_group = VC3_ESSENCE_GROUP;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type_group = VC3_ESSENCE_GROUP;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--vc3_1080p_1235") == 0)
@@ -3943,9 +3948,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = VC3_1080P_1235;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = VC3_1080P_1235;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--vc3_1080p_1237") == 0)
@@ -3956,9 +3961,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = VC3_1080P_1237;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = VC3_1080P_1237;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--vc3_1080p_1238") == 0)
@@ -3969,9 +3974,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = VC3_1080P_1238;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = VC3_1080P_1238;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--vc3_1080i_1241") == 0)
@@ -3982,9 +3987,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = VC3_1080I_1241;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = VC3_1080I_1241;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--vc3_1080i_1242") == 0)
@@ -3995,9 +4000,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = VC3_1080I_1242;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = VC3_1080I_1242;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--vc3_1080i_1243") == 0)
@@ -4008,9 +4013,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = VC3_1080I_1243;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = VC3_1080I_1243;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--vc3_1080i_1244") == 0)
@@ -4021,9 +4026,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = VC3_1080I_1244;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = VC3_1080I_1244;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--vc3_720p_1250") == 0)
@@ -4034,9 +4039,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = VC3_720P_1250;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = VC3_720P_1250;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--vc3_720p_1251") == 0)
@@ -4047,9 +4052,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = VC3_720P_1251;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = VC3_720P_1251;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--vc3_720p_1252") == 0)
@@ -4060,9 +4065,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = VC3_720P_1252;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = VC3_720P_1252;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--vc3_1080p_1253") == 0)
@@ -4073,9 +4078,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = VC3_1080P_1253;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = VC3_1080P_1253;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--vc3_720p_1258") == 0)
@@ -4086,9 +4091,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = VC3_720P_1258;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = VC3_720P_1258;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--vc3_1080p_1259") == 0)
@@ -4099,9 +4104,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = VC3_1080P_1259;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = VC3_1080P_1259;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--vc3_1080i_1260") == 0)
@@ -4112,9 +4117,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = VC3_1080I_1260;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = VC3_1080I_1260;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--pcm") == 0)
@@ -4125,9 +4130,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = WAVE_PCM;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = WAVE_PCM;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--wave") == 0)
@@ -4138,10 +4143,10 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = WAVE_PCM;
-            input.is_wave = true;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = WAVE_PCM;
+            next_input.is_wave = true;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--anc") == 0)
@@ -4158,15 +4163,15 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Multiple '%s' inputs are not permitted\n", argv[cmdln_index]);
                 return 1;
             }
-            if (input.anc_const_size == 0 && !input.parse_klv)
+            if (next_input.anc_const_size == 0 && !next_input.parse_klv)
             {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Missing or zero '--anc-const' or '--klv' options for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = ANC_DATA;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = ANC_DATA;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             have_anc = true;
             cmdln_index++;
         }
@@ -4184,15 +4189,15 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Multiple '%s' inputs are not permitted\n", argv[cmdln_index]);
                 return 1;
             }
-            if (input.vbi_const_size == 0 && !input.parse_klv)
+            if (next_input.vbi_const_size == 0 && !next_input.parse_klv)
             {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Missing or zero '--vbi-const' option for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = VBI_DATA;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = VBI_DATA;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             have_vbi = true;
             cmdln_index++;
         }
@@ -4204,9 +4209,9 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            input.essence_type = TIMED_TEXT;
-            input.filename = argv[cmdln_index + 1];
-            inputs.push_back(input);
+            next_input.essence_type = TIMED_TEXT;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
             cmdln_index++;
         }
         else
@@ -4214,11 +4219,11 @@ int main(int argc, const char** argv)
             break;
         }
 
-        init_input(&input);
+        init_input(&next_input);
     }
 
     // Clear the unused last initialised input
-    clear_input(&input);
+    clear_input(&next_input);
 
     if (cmdln_index != argc) {
         usage_ref(argv[0]);
@@ -4643,7 +4648,7 @@ int main(int argc, const char** argv)
                 input->raw_reader->ReadSamples(1);
                 if (input->raw_reader->GetNumSamples() == 0) {
                     // default to D10 50Mbps if no essence samples
-                    if (input->essence_type_group == MPEG2LG_ESSENCE_GROUP)
+                    if (input->essence_type_group == D10_ESSENCE_GROUP)
                         input->essence_type = D10_50;
                 } else {
                     if (input->d10_fixed_frame_size)
@@ -4921,12 +4926,12 @@ int main(int argc, const char** argv)
             log_error("Avid only supports up to 5 auxilliary timecode tracks.\n");
             throw false;
         }
-        for (size_t i = 0; i < auxiliary_timecode_strings.size(); i++)
+        for (size_t aux_index = 0; aux_index < auxiliary_timecode_strings.size(); aux_index++)
         {
             Timecode auxiliary_timecode;
-            if (!parse_timecode(auxiliary_timecode_strings[i].c_str(), frame_rate, &auxiliary_timecode)) {
+            if (!parse_timecode(auxiliary_timecode_strings[aux_index].c_str(), frame_rate, &auxiliary_timecode)) {
                 usage_ref(argv[0]);
-                log_error("Invalid value '%s' for Option '--aux'\n", auxiliary_timecode_strings[i].c_str());
+                log_error("Invalid value '%s' for Option '--aux'\n", auxiliary_timecode_strings[aux_index].c_str());
                 throw false;
             }
             auxiliary_timecodes.push_back(auxiliary_timecode);
@@ -5162,9 +5167,9 @@ int main(int argc, const char** argv)
 
             // determine generic essence type or UNKNOWN_ESSENCE_TYPE if mixed
             EssenceType generic_essence_type = UNKNOWN_ESSENCE_TYPE;
-            for (size_t i = 0; i < output_track_maps.size(); i++) {
-                EssenceType track_generic_essence_type = get_generic_essence_type(output_track_maps[i].essence_type);
-                if (i == 0) {
+            for (size_t map_index = 0; map_index < output_track_maps.size(); map_index++) {
+                EssenceType track_generic_essence_type = get_generic_essence_type(output_track_maps[map_index].essence_type);
+                if (map_index == 0) {
                     generic_essence_type = track_generic_essence_type;
                 } else if (generic_essence_type != track_generic_essence_type) {
                     generic_essence_type = UNKNOWN_ESSENCE_TYPE;
@@ -6124,8 +6129,8 @@ int main(int argc, const char** argv)
             // Get the output tracks that reference wave file inputs
             set<RawInput*> wave_inputs;
             vector<pair<OutputTrack*, RawInput*> > output_tracks_using_wave;
-            for (size_t i = 0; i < output_tracks.size(); i++) {
-                OutputTrack *output_track = output_tracks[i];
+            for (size_t output_index = 0; output_index < output_tracks.size(); output_index++) {
+                OutputTrack *output_track = output_tracks[output_index];
                 if (!output_track->HaveInputTrack())
                     continue;
 
@@ -6192,9 +6197,9 @@ int main(int argc, const char** argv)
 
                 // Add references to the wave chunk streams to the MXF output clip tracks
                 if (clip_type != CW_WAVE_CLIP_TYPE) {
-                    for (size_t i = 0; i < output_tracks_using_wave.size(); i++) {
-                        OutputTrack *output_track = output_tracks_using_wave[i].first;
-                        RawInput *wave_input = output_tracks_using_wave[i].second;
+                    for (size_t wave_output_index = 0; wave_output_index < output_tracks_using_wave.size(); wave_output_index++) {
+                        OutputTrack *output_track = output_tracks_using_wave[wave_output_index].first;
+                        RawInput *wave_input = output_tracks_using_wave[wave_output_index].second;
 
                         ClipWriterTrack *clip_track = output_track->GetClipTrack();
 
@@ -6250,11 +6255,11 @@ int main(int argc, const char** argv)
                         if (input->wave_chunk_refs->empty()) {
                             string available_adm_chunks;
                             const char *adm_chunks[] = {"axml", "bxml", "sxml"};
-                            for (size_t i = 0; i < BMX_ARRAY_SIZE(adm_chunks); i++) {
-                                if (input->wave_reader->GetAdditionalChunk(WAVE_CHUNK_ID(adm_chunks[i]))) {
+                            for (size_t adm_index = 0; adm_index < BMX_ARRAY_SIZE(adm_chunks); adm_index++) {
+                                if (input->wave_reader->GetAdditionalChunk(WAVE_CHUNK_ID(adm_chunks[adm_index]))) {
                                     if (!available_adm_chunks.empty())
                                         available_adm_chunks += ", ";
-                                    available_adm_chunks += "<" + string(adm_chunks[i]) + ">";
+                                    available_adm_chunks += "<" + string(adm_chunks[adm_index]) + ">";
                                 }
                             }
                             if (!available_adm_chunks.empty()) {
@@ -6267,12 +6272,12 @@ int main(int argc, const char** argv)
                     }
 
                     // + 1 below because ADM track (channel) indexes start at 1
-                    vector<WaveCHNA::AudioID> audio_ids = input_chna->GetAudioIDs(input_channel_index + 1);
+                    vector<WaveCHNA::AudioID> audio_ids = input_chna->GetAudioIDs((uint16_t)(input_channel_index + 1));
                     for (size_t k = 0; k < audio_ids.size(); k++) {
                         WaveCHNA::AudioID &audio_id = audio_ids[k];
 
                         // + 1 below because ADM track (channel) indexes start at 1
-                        audio_id.track_index = output_channel_index + 1;
+                        audio_id.track_index = (uint16_t)(output_channel_index + 1);
                         clip_track->AddADMAudioID(audio_id);
                     }
                 }
@@ -6285,9 +6290,9 @@ int main(int argc, const char** argv)
 
         if (clip_type == CW_WAVE_CLIP_TYPE) {
             WaveWriter *wave_clip = clip->GetWaveClip();
-            size_t i;
-            for (i = 0; i < wave_chunk_datas.size(); i++) {
-                const WaveChunkData &wave_chunk_data = wave_chunk_datas[i];
+            size_t chunk_index;
+            for (chunk_index = 0; chunk_index < wave_chunk_datas.size(); chunk_index++) {
+                const WaveChunkData &wave_chunk_data = wave_chunk_datas[chunk_index];
 
                 // Use the WaveFileIO class as a generic BMXIO class
                 BMXIO *file = WaveFileIO::OpenRead(wave_chunk_data.filename);

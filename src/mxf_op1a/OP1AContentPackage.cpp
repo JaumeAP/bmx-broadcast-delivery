@@ -138,7 +138,7 @@ uint32_t OP1AContentPackageElement::GetNumSamples(int64_t position) const
     else if (sample_sequence.empty())
         return 1;
     else
-        return sample_sequence[(size_t)(position % sample_sequence.size())];
+        return sample_sequence[(size_t)((uint64_t)position % sample_sequence.size())];
 }
 
 uint32_t OP1AContentPackageElement::GetKAGAlignedSize(uint32_t klv_size)
@@ -153,7 +153,7 @@ uint32_t OP1AContentPackageElement::GetKAGFillSize(int64_t klv_size)
 
 void OP1AContentPackageElement::WriteKL(File *mxf_file, int64_t essence_len)
 {
-    mxf_file->writeFixedKL(&element_key, essence_llen, essence_len);
+    mxf_file->writeFixedKL(&element_key, essence_llen, (uint64_t)essence_len);
 }
 
 void OP1AContentPackageElement::WriteFill(File *mxf_file, int64_t essence_len)
@@ -841,12 +841,12 @@ size_t OP1AContentPackageManager::CreateContentPackage()
         BMX_CHECK(mContentPackages.size() < MAX_CONTENT_PACKAGES);
         mContentPackages.push_back(new OP1AContentPackage(mMXFFile, mIndexTable, mKAGSize, mMinLLen, mHaveSystemItem,
                                                           mHaveInputUserTimecode, mFrameRate, mSysMetaItemFlags,
-                                                          mElements, mPosition + cp_index, mStartTimecode, mFieldMark,
+                                                          mElements, mPosition + (int64_t)cp_index, mStartTimecode, mFieldMark,
                                                           mHaveBodyUMID ? &mBodyUMID : 0));
     } else {
         mContentPackages.push_back(mFreeContentPackages.back());
         mFreeContentPackages.pop_back();
-        mContentPackages.back()->Reset(mPosition + cp_index);
+        mContentPackages.back()->Reset(mPosition + (int64_t)cp_index);
     }
 
     return cp_index;

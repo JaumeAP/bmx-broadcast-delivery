@@ -121,10 +121,7 @@ void AVCGetBitBuffer::GetII(uint8_t num_bits, int64_t *value)
     uint64_t uvalue;
     GetRBSPBits(num_bits, &uvalue);
 
-    if (uvalue & (1ULL << (num_bits - 1)))
-        *value = (UINT64_MAX << num_bits) | uvalue;
-    else
-        *value = uvalue;
+    *value = sign_extend(uvalue, num_bits);
 }
 
 void AVCGetBitBuffer::GetUE(uint64_t *value)
@@ -147,7 +144,7 @@ void AVCGetBitBuffer::GetUE(uint64_t *value)
         if (leading_zero_bits == 0) {
             *value = 0;
         } else {
-            GetRBSPBits(leading_zero_bits, &temp);
+            GetRBSPBits((uint8_t)leading_zero_bits, &temp);
             code_num = (1ULL << leading_zero_bits) - 1 + temp;
             *value = code_num;
         }
@@ -176,15 +173,17 @@ void AVCGetBitBuffer::GetSE(int64_t *value)
     uint64_t uvalue;
     GetUE(&uvalue);
 
-    *value = ((uvalue & 1) ? 1 : -1) * CEIL_DIVISION(uvalue, 2);
+    // magnitude <= 2^63 - 1 because GetUE() returns at most 2^64 - 2
+    uint64_t magnitude = CEIL_DIVISION(uvalue, 2);
+    *value = (uvalue & 1) ? (int64_t)magnitude : -(int64_t)magnitude;
 }
 
 void AVCGetBitBuffer::GetSE(int32_t *value)
 {
-    uint64_t uvalue;
-    GetUE(&uvalue);
+    int64_t i64_value;
+    GetSE(&i64_value);
 
-    *value = (int32_t)(((uvalue & 1) ? 1 : -1) * CEIL_DIVISION(uvalue, 2));
+    *value = (int32_t)i64_value;
 }
 
 bool AVCGetBitBuffer::MoreRBSPData()
@@ -272,7 +271,7 @@ void AVCGetBitBuffer::GetRBSPBits(uint8_t num_bits, uint64_t *value)
             uint8_t before_bits, after_bits;
             uint64_t before_value, after_value;
 
-            before_bits = ((i - prev_bytes) << 3) - (uint8_t)(mBitPos & 7);
+            before_bits = (uint8_t)(((i - prev_bytes) << 3) - (uint8_t)(mBitPos & 7));
             after_bits = num_bits - before_bits;
 
             GetBits(before_bits, &before_value);
@@ -523,7 +522,8 @@ uint32_t AVCCodedPictureEssenceParser::ParseFrameSize(const unsigned char *data,
                     have_issue = true;
                 break;
             }
-            GetParameterSets(slice_header.pic_parameter_set_id, &sps, &pps);
+            // ParseSliceHeader succeeded, so the parameter sets for this id exist
+            BMX_CHECK(GetParameterSets(slice_header.pic_parameter_set_id, &sps, &pps));
 
             if (mHavePrimPicSliceHeader) {
                 if (slice_header.redundant_pic_cnt == 0 &&
@@ -780,7 +780,7 @@ void AVCCodedPictureEssenceParser::ParseFrameInfo(const unsigned char *data, uin
     mLevel             = sps->level_idc;
 
     if (sps->have_bit_rate_value_minus1)
-        mMaxBitRate = (uint32_t)((sps->bit_rate_value_minus1_schedselidx0 + 1) * pow(2.0, 6.0 + sps->bit_rate_scale) + 0.5);
+        mMaxBitRate = (uint32_t)((double)(sps->bit_rate_value_minus1_schedselidx0 + 1) * pow(2.0, 6.0 + sps->bit_rate_scale) + 0.5);
     // else could be inferred according to section E.2.2, but is simply set to 0 here
 
     if (sps->timing_info_present_flag) {
@@ -1076,6 +1076,14 @@ uint32_t AVCCodedPictureEssenceParser::NextStartCodePrefix(const unsigned char *
         return ESSENCE_PARSER_NULL_OFFSET;
 }
 
+// Unaligned-safe test of 8 bytes for zero.
+static bool is_zero_u64(const unsigned char *p)
+{
+    uint64_t v;
+    memcpy(&v, p, sizeof(v));
+    return v == 0;
+}
+
 uint32_t AVCCodedPictureEssenceParser::CompletePSSize(const unsigned char *ps_start, const unsigned char *ps_max_end)
 {
     BMX_ASSERT(ps_max_end > ps_start);
@@ -1084,12 +1092,12 @@ uint32_t AVCCodedPictureEssenceParser::CompletePSSize(const unsigned char *ps_st
     const unsigned char *ps_end = ps_max_end;
     uint32_t u64_count = (uint32_t)(ps_end - ps_start) / 8;
     if (!(*ps_end) && u64_count > 1) {
-        const uint64_t *ps_start_u64 = (const uint64_t*)(ps_end + 1 - u64_count * 8);
-        const uint64_t *ps_end_u64   = ps_start_u64 + u64_count - 1;
-        if (!(*ps_end_u64)) {
-            while (ps_end_u64 != ps_start_u64 && !(*ps_end_u64))
-                ps_end_u64--;
-            ps_end = (const unsigned char*)(ps_end_u64 + 1);
+        const unsigned char *ps_start_u64 = ps_end + 1 - u64_count * 8;
+        const unsigned char *ps_end_u64   = ps_start_u64 + (u64_count - 1) * 8;
+        if (is_zero_u64(ps_end_u64)) {
+            while (ps_end_u64 != ps_start_u64 && is_zero_u64(ps_end_u64))
+                ps_end_u64 -= 8;
+            ps_end = ps_end_u64 + 8;
         }
     }
     while (!(*ps_end))
@@ -1589,8 +1597,10 @@ void AVCCodedPictureEssenceParser::DecodePOC(POCState *poc_state, const POCInfo 
 {
     BMX_ASSERT(poc_info->have_active_sps);
 
-    int32_t top_field_order_cnt;
-    int32_t bottom_field_order_cnt;
+    // a single field picture sets only one of these; DecodePOCType0 still copies
+    // the top field count into the POC state for a bottom field reference picture
+    int32_t top_field_order_cnt = 0;
+    int32_t bottom_field_order_cnt = 0;
     if (poc_info->active_sps.pic_order_cnt_type == 0)
         DecodePOCType0(poc_state, poc_info, &top_field_order_cnt, &bottom_field_order_cnt);
     else if (poc_info->active_sps.pic_order_cnt_type == 1)
@@ -1714,7 +1724,7 @@ void AVCCodedPictureEssenceParser::DecodePOCType1(POCState *poc_state, const POC
     int32_t frame_num_in_pic_order_cnt_cycle = 0;
     int32_t expected_pic_order_cnt = 0;
     if (abs_frame_num > 0) {
-        pic_order_cnt_cycle_cnt = (abs_frame_num - 1) / poc_info->active_sps.num_ref_frames_in_pic_order_cnt_cycle;
+        pic_order_cnt_cycle_cnt = (int32_t)((abs_frame_num - 1) / poc_info->active_sps.num_ref_frames_in_pic_order_cnt_cycle);
         frame_num_in_pic_order_cnt_cycle = (abs_frame_num - 1) % poc_info->active_sps.num_ref_frames_in_pic_order_cnt_cycle;
         expected_pic_order_cnt = (int32_t)(pic_order_cnt_cycle_cnt * poc_info->active_sps.expected_delta_per_pic_order_cnt_cycle);
         int32_t i;

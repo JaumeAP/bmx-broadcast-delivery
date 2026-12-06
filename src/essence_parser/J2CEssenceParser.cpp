@@ -255,9 +255,9 @@ bool J2CEssenceParser::GuessRGBALayout(bool is_yuv, bool is_rgb, bool include_fi
 
         // Check all components unsigned and <= 32 bit
         for (int i = 0; i < 3; i++) {
-            if (GetCompSigned(i))
+            if (GetCompSigned((size_t)i))
                 return false;
-            if (GetCompBitDepth(i) > 32)
+            if (GetCompBitDepth((size_t)i) > 32)
                 return false;
         }
 
@@ -282,7 +282,7 @@ bool J2CEssenceParser::GuessRGBALayout(bool is_yuv, bool is_rgb, bool include_fi
 
             int bits = 0;
             for (int i = 0; i < 3; i++) {
-                layout->components[i].depth = GetCompBitDepth(i);
+                layout->components[i].depth = GetCompBitDepth((size_t)i);
                 bits += layout->components[i].depth;
             }
 
@@ -314,7 +314,7 @@ bool J2CEssenceParser::GuessRGBALayout(bool is_yuv, bool is_rgb, bool include_fi
 
             int bits = 0;
             for (int i = 0; i < 3; i++) {
-                layout->components[i].depth = GetCompBitDepth(i);
+                layout->components[i].depth = GetCompBitDepth((size_t)i);
                 bits += layout->components[i].depth;
             }
 
@@ -384,6 +384,16 @@ void J2CEssenceParser::ParseSIZ(ByteBuffer &data_reader)
     mXTOsiz = data_reader.GetUInt32();
     mYTOsiz = data_reader.GetUInt32();
     mCsiz = data_reader.GetUInt16();
+
+    // SIZ constraints (ITU-T T.800 Table A.9): XTOsiz <= XOsiz < Xsiz, XTsiz > 0 and XTsiz + XTOsiz > XOsiz
+    // (same for Y). They guarantee that the grid size differences cannot wrap and the tile sizes are not 0.
+    if (mXTOsiz > mXOsiz || mXOsiz >= mXsiz ||
+        mYTOsiz > mYOsiz || mYOsiz >= mYsiz ||
+        mXTsiz == 0 || (uint64_t)mXTsiz + mXTOsiz <= mXOsiz ||
+        mYTsiz == 0 || (uint64_t)mYTsiz + mYTOsiz <= mYOsiz)
+    {
+        throw InvalidData();
+    }
 
     mComponentSizings.clear();
     for (uint16_t i = 0 ; i < mCsiz; i++) {

@@ -154,7 +154,7 @@ bool GetBitBuffer::GetBits(uint8_t num_bits, int8_t *value)
     if (!GetBits(num_bits, &i64_value))
         return false;
 
-    *value = (int32_t)i64_value;
+    *value = (int8_t)i64_value;
     return true;
 }
 
@@ -164,7 +164,7 @@ bool GetBitBuffer::GetBits(uint8_t num_bits, int16_t *value)
     if (!GetBits(num_bits, &i64_value))
         return false;
 
-    *value = (int32_t)i64_value;
+    *value = (int16_t)i64_value;
     return true;
 }
 
@@ -184,9 +184,7 @@ bool GetBitBuffer::GetBits(uint8_t num_bits, int64_t *value)
     if (!GetBits(num_bits, &u64_value))
         return false;
 
-    int64_t sign = (int64_t)(UINT64_C(1) << (num_bits - 1));
-    *value = ((int64_t)u64_value ^ sign) - sign;
-
+    *value = sign_extend(u64_value, num_bits);
     return true;
 }
 
@@ -294,8 +292,12 @@ void PutBitBuffer::PutBits(uint8_t num_bits, uint64_t value)
     if (byte_bitpos != 0)
         incr_size -= 1;
     Grow(incr_size);
+    if (num_bytes == 0)
+        return; // num_bits is 0 and the bit position is byte aligned: nothing to write
 
-    unsigned char *bytes = GetBytesAvailable();
+    // the write position is valid even when the buffer is exactly full, which
+    // happens when the new bits fit in the partially written last byte
+    unsigned char *bytes = GetWritePos();
     if (byte_bitpos != 0)
         bytes--;
     uint64_t shift_value; // bits shifted to msb
@@ -342,12 +344,15 @@ void PutBitBuffer::PutBits(uint8_t num_bits, int32_t value)
 
 void PutBitBuffer::PutBits(uint8_t num_bits, int64_t value)
 {
+    if (num_bits == 0)
+        return;
+
     uint64_t sign = UINT64_C(1) << (num_bits - 1);
     uint64_t u_value;
     if (value < 0)
-        u_value = sign | (value & (sign - 1));
+        u_value = sign | ((uint64_t)value & (sign - 1));
     else
-        u_value = value;
+        u_value = (uint64_t)value;
 
     PutBits(num_bits, u_value);
 }
@@ -370,16 +375,12 @@ void PutBitBuffer::Append(const unsigned char *bytes, uint32_t size)
     }
 }
 
-unsigned char* PutBitBuffer::GetBytesAvailable() const
+unsigned char* PutBitBuffer::GetWritePos() const
 {
-    if (mWBuffer) {
-        return mWBuffer->GetBytesAvailable();
-    } else {
-        if (mRWBytesPos >= mRWBytesSize)
-            return 0;
-        else
-            return &mRWBytes[mRWBytesPos];
-    }
+    if (mWBuffer)
+        return mWBuffer->GetBytes() + mWBuffer->GetSize();
+    else
+        return &mRWBytes[mRWBytesPos];
 }
 
 void PutBitBuffer::IncrementSize(uint32_t inc)

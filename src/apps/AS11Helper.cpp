@@ -277,6 +277,86 @@ bool AS11Helper::ParseFrameworkFile(const char *type_str, const char *filename)
     return true;
 }
 
+// Parses a segmentation line '<part>/<total> <start> (E<end> | [D]<duration> | x)'. Returns false if the line
+// cannot be parsed or a value is out of range; *invalid_end is then true if only the end timecode is invalid
+// because it results in a duration <= 0, which is in segment->duration. *is_last is true for the 'x' line,
+// whose segment extends to the end with duration 0.
+static bool parse_segment_line(const string &line, Rational frame_rate, AS11TCSegment *segment, bool *is_last,
+                               bool *invalid_end)
+{
+    int part_num = 0, part_total = 0;
+    int som_h = 0, som_m = 0, som_s = 0, som_f = 0;
+    int eom_h = 0, eom_m = 0, eom_s = 0, eom_f = 0;
+    int dur_h = 0, dur_m = 0, dur_s = 0, dur_f = 0;
+    char som_dc = 0;
+    char eom_dc = 0;
+    char dur_dc = 0;
+    char xc = 0;
+    bool have_end = false;
+    bool have_duration = false;
+
+    *is_last = false;
+    *invalid_end = false;
+
+    if (sscanf(line.c_str(), "%d/%d %d:%d:%d%c%d E%d:%d:%d%c%d",
+               &part_num, &part_total,
+               &som_h, &som_m, &som_s, &som_dc, &som_f,
+               &eom_h, &eom_m, &eom_s, &eom_dc, &eom_f) == 12)
+    {
+        have_end = true;
+    }
+    else if (sscanf(line.c_str(), "%d/%d %d:%d:%d%c%d D%d:%d:%d%c%d",
+                    &part_num, &part_total,
+                    &som_h, &som_m, &som_s, &som_dc, &som_f,
+                    &dur_h, &dur_m, &dur_s, &dur_dc, &dur_f) == 12 ||
+             sscanf(line.c_str(), "%d/%d %d:%d:%d%c%d %d:%d:%d%c%d",
+                    &part_num, &part_total,
+                    &som_h, &som_m, &som_s, &som_dc, &som_f,
+                    &dur_h, &dur_m, &dur_s, &dur_dc, &dur_f) == 12)
+    {
+        have_duration = true;
+    }
+    else if (sscanf(line.c_str(), "%d/%d %d:%d:%d%c%d %c",
+                    &part_num, &part_total,
+                    &som_h, &som_m, &som_s, &som_dc, &som_f, &xc) == 8 &&
+             (xc == 'x' || xc == 'X'))
+    {
+        *is_last = true;
+    }
+    else
+    {
+        return false;
+    }
+
+    if (part_num < 0 || part_num > UINT16_MAX ||
+        part_total < 0 || part_total > UINT16_MAX ||
+        !init_timecode(&segment->start, frame_rate, (som_dc != ':'), som_h, som_m, som_s, som_f))
+    {
+        return false;
+    }
+    segment->part_number = (uint16_t)part_num;
+    segment->part_total  = (uint16_t)part_total;
+    segment->duration    = 0;
+
+    Timecode end;
+    if (have_end) {
+        if (!init_timecode(&end, frame_rate, (eom_dc != ':'), eom_h, eom_m, eom_s, eom_f))
+            return false;
+        segment->duration = end.GetOffset() - segment->start.GetOffset();
+        if (segment->duration <= 0) {
+            *invalid_end = true;
+            return false;
+        }
+    } else if (have_duration) {
+        end = segment->start;
+        if (!add_timecode_duration(&end, (dur_dc != ':'), dur_h, dur_m, dur_s, dur_f))
+            return false;
+        segment->duration = end.GetOffset() - segment->start.GetOffset();
+    }
+
+    return true;
+}
+
 bool AS11Helper::ParseSegmentationFile(const char *filename, Rational frame_rate)
 {
     mSegments.clear();
@@ -305,75 +385,28 @@ bool AS11Helper::ParseSegmentationFile(const char *filename, Rational frame_rate
         // line
         string line_str;
         while (c != EOF && (c != '\r' && c != '\n')) {
-            line_str += c;
+            line_str += (char)c;
             c = fgetc(file);
         }
 
-        int part_num = 0, part_total = 0;
-        int som_h = 0, som_m = 0, som_s = 0, som_f = 0;
-        int eom_h = 0, eom_m = 0, eom_s = 0, eom_f = 0;
-        int dur_h = 0, dur_m = 0, dur_s = 0, dur_f = 0;
-        char som_dc = 0;
-        char eom_dc = 0;
-        char dur_dc = 0;
-        char xc = 0;
         if (!line_str.empty()) {
-            int line_type = 0;
-            if (sscanf(line_str.c_str(), "%d/%d %d:%d:%d%c%d E%d:%d:%d%c%d",
-                       &part_num, &part_total,
-                       &som_h, &som_m, &som_s, &som_dc, &som_f,
-                       &eom_h, &eom_m, &eom_s, &eom_dc, &eom_f) == 12)
-            {
-                line_type = 1;
-            }
-            else if (sscanf(line_str.c_str(), "%d/%d %d:%d:%d%c%d D%d:%d:%d%c%d",
-                            &part_num, &part_total,
-                            &som_h, &som_m, &som_s, &som_dc, &som_f,
-                            &dur_h, &dur_m, &dur_s, &dur_dc, &dur_f) == 12 ||
-                     sscanf(line_str.c_str(), "%d/%d %d:%d:%d%c%d %d:%d:%d%c%d",
-                            &part_num, &part_total,
-                            &som_h, &som_m, &som_s, &som_dc, &som_f,
-                            &dur_h, &dur_m, &dur_s, &dur_dc, &dur_f) == 12)
-            {
-                line_type = 2;
-            }
-            else if (sscanf(line_str.c_str(), "%d/%d %d:%d:%d%c%d %c",
-                            &part_num, &part_total,
-                            &som_h, &som_m, &som_s, &som_dc, &som_f, &xc) == 8 &&
-                     (xc == 'x' || xc == 'X'))
-            {
-                line_type = 3;
-            }
-            if (line_type == 0) {
-                fprintf(stderr, "Failed to parse segment line %d\n", line_num);
+            AS11TCSegment segment;
+            bool is_last;
+            bool invalid_end;
+            if (!parse_segment_line(line_str, frame_rate, &segment, &is_last, &invalid_end)) {
+                if (invalid_end) {
+                    fprintf(stderr, "Invalid end timecode on line %d resulting in duration %" PRId64 "\n",
+                            line_num, segment.duration);
+                } else {
+                    fprintf(stderr, "Failed to parse segment line %d\n", line_num);
+                }
                 fclose(file);
                 mSegments.clear();
                 return false;
             }
-
-            AS11TCSegment segment;
-            segment.part_number  = part_num;
-            segment.part_total   = part_total;
-            segment.start.Init(frame_rate, (som_dc != ':'), som_h, som_m, som_s, som_f);
-            segment.duration     = 0;
-            if (line_type == 1) {
-                Timecode end(frame_rate, (eom_dc != ':'), eom_h, eom_m, eom_s, eom_f);
-                segment.duration = end.GetOffset() - segment.start.GetOffset();
-                if (segment.duration <= 0) {
-                    fprintf(stderr, "Invalid end timecode on line %d resulting in duration %" PRId64 "\n",
-                            line_num, segment.duration);
-                    fclose(file);
-                    mSegments.clear();
-                    return false;
-                }
-            } else if (line_type == 2) {
-                Timecode end = segment.start;
-                end.AddDuration((dur_dc != ':'), dur_h, dur_m, dur_s, dur_f);
-                segment.duration = end.GetOffset() - segment.start.GetOffset();
-            }
             mSegments.push_back(segment);
 
-            if (line_type == 3) {
+            if (is_last) {
                 last_tc_xx = true;
                 break;
             }

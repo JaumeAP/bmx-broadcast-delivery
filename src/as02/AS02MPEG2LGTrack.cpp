@@ -88,7 +88,9 @@ void AS02MPEG2LGTrack::WriteSamples(const unsigned char *data, uint32_t size, ui
 
     if (mWriterHelper.HavePrevTemporalOffset()) {
         BMX_ASSERT(!mIndexSegments.empty());
-        uint16_t segment_offset = mWriterHelper.GetPrevTemporalOffset() * INDEX_ENTRY_SIZE;
+        // the previous frame's temporal offset points forward, so it is positive
+        BMX_CHECK(mWriterHelper.GetPrevTemporalOffset() > 0);
+        uint16_t segment_offset = (uint16_t)(mWriterHelper.GetPrevTemporalOffset() * INDEX_ENTRY_SIZE);
         size_t segment_index = mIndexSegments.size() - 1;
         while (segment_index > 0 && segment_offset > mIndexSegments[segment_index]->GetSize()) {
             segment_offset -= mIndexSegments[segment_index]->GetSize();

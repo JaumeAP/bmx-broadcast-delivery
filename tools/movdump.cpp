@@ -183,9 +183,9 @@ static void update_atom_read(uint64_t num_read)
 static void skip_bytes(uint64_t num_bytes)
 {
 #if defined(_WIN32)
-    MOV_CHECK(_fseeki64(g_mov_file, num_bytes, SEEK_CUR) == 0);
+    MOV_CHECK(_fseeki64(g_mov_file, (__int64)num_bytes, SEEK_CUR) == 0);
 #else
-    MOV_CHECK(fseeko(g_mov_file, num_bytes, SEEK_CUR) == 0);
+    MOV_CHECK(fseeko(g_mov_file, (off_t)num_bytes, SEEK_CUR) == 0);
 #endif
     update_atom_read(num_bytes);
 }
@@ -301,8 +301,8 @@ static bool read_uint16(uint16_t *value)
     if (!read_bytes(bytes, 2))
         return false;
 
-    *value = (((uint16_t)bytes[0]) << 8) |
-               (uint16_t)bytes[1];
+    *value = (uint16_t)((((uint16_t)bytes[0]) << 8) |
+                          (uint16_t)bytes[1]);
 
     return true;
 }
@@ -507,7 +507,7 @@ static const char* get_chroma_format_string(uint8_t chroma_format_idc)
 static double get_duration_sec(int64_t duration, uint32_t timescale)
 {
   if (timescale)
-    return duration / (double)timescale;
+    return (double)duration / (double)timescale;
   else
     return 0.0;
 }
@@ -803,7 +803,7 @@ static void dump_uint32(uint32_t value, bool hex)
         printf("%10u", value);
 }
 
-static void dump_int32(uint32_t value)
+static void dump_int32(int32_t value)
 {
     printf("%10d", value);
 }
@@ -1477,7 +1477,7 @@ static void dump_stsz_atom()
             printf("  ");
 
             printf(" ");
-            dump_uint32(size, true);
+            dump_uint32((uint32_t)size, true);
             printf("\n");
         }
     }

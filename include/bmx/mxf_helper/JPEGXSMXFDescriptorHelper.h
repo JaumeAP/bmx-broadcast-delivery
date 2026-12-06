@@ -112,7 +112,6 @@ namespace bmx
 
         // Need to be set from an external application using the setters since these values have to be 
         // processed further before the pict desc setters are called
-        mxfUL pc_label;
         uint32_t mProfile;
         
         std::vector<uint8_t> mComponentTable;

@@ -130,8 +130,10 @@ static bool parse_position(const string &value, Timecode start_timecode, Rationa
     } else {
         int hour, min, sec, frame;
         char c;
-        if (sscanf(value.c_str(), "%d:%d:%d%c%d", &hour, &min, &sec, &c, &frame) == 5) {
-            Timecode tc(frame_rate, (c != ':'), hour, min, sec, frame);
+        Timecode tc;
+        if (sscanf(value.c_str(), "%d:%d:%d%c%d", &hour, &min, &sec, &c, &frame) == 5 &&
+            init_timecode(&tc, frame_rate, (c != ':'), hour, min, sec, frame))
+        {
             *int64_value = tc.GetOffset() - start_timecode.GetOffset();
             return true;
         }

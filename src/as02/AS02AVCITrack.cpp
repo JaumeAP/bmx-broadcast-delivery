@@ -194,7 +194,7 @@ void AS02AVCITrack::WriteCBEIndexTable(Partition *partition)
     }
 
     if (mEndOfIndexTablePosition > 0) {
-        mMXFFile->fillToPosition(mEndOfIndexTablePosition);
+        mMXFFile->fillToPosition((uint64_t)mEndOfIndexTablePosition);
     } else {
         partition->allocateSpaceToKag(mMXFFile, segment_size);
         mEndOfIndexTablePosition = mMXFFile->tell();

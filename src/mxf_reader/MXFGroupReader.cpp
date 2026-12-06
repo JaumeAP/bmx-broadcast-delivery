@@ -167,7 +167,7 @@ bool MXFGroupReader::Finalize()
         float lowest_edit_rate = 1000000.0;
         size_t i;
         for (i = 0; i < mReaders.size(); i++) {
-            float member_edit_rate = mReaders[i]->GetEditRate().numerator /
+            float member_edit_rate = (float)mReaders[i]->GetEditRate().numerator /
                                         (float)mReaders[i]->GetEditRate().denominator;
             if (member_edit_rate < lowest_edit_rate) {
                 mEditRate = mReaders[i]->GetEditRate();
@@ -952,9 +952,12 @@ void MXFGroupReader::SplitMemberFrames(size_t index, int64_t group_position, con
                         // Widen before multiplying: the product of two uint32_t would wrap in 32 bits
                         size_t split_size   = (size_t)samples * block_align;
                         size_t split_offset = (size_t)offset * block_align;
-                        split_frame->Grow(split_size);
+                        // Grow() and IncrementSize() take uint32_t: reject sizes that would be truncated
+                        BMX_CHECK(split_size <= UINT32_MAX);
+                        BMX_CHECK(split_offset + split_size <= frame->GetSize());
+                        split_frame->Grow((uint32_t)split_size);
                         memcpy(split_frame->GetBytesAvailable(), frame->GetBytes() + split_offset, split_size);
-                        split_frame->IncrementSize(split_size);
+                        split_frame->IncrementSize((uint32_t)split_size);
                     }
                     split_frame->num_samples         = samples;
                     split_frame->request_num_samples = wanted;

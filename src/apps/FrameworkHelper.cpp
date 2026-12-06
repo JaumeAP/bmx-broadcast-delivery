@@ -102,7 +102,9 @@ static bool parse_duration(string value, Rational frame_rate, int64_t *int64_val
             return true;
     } else {
         int hour, min, sec, frame;
-        if (sscanf(value.c_str(), "%d:%d:%d:%d", &hour, &min, &sec, &frame) == 4) {
+        if (sscanf(value.c_str(), "%d:%d:%d:%d", &hour, &min, &sec, &frame) == 4 &&
+            hour >= 0 && min >= 0 && sec >= 0 && frame >= 0)
+        {
             uint16_t rounded_rate = get_rounded_tc_base(frame_rate);
             *int64_value = (int64_t)hour * 60 * 60 * rounded_rate +
                            (int64_t)min * 60 * rounded_rate +
@@ -124,8 +126,10 @@ static bool parse_position(string value, Timecode start_timecode, Rational frame
     } else {
         int hour, min, sec, frame;
         char c;
-        if (sscanf(value.c_str(), "%d:%d:%d%c%d", &hour, &min, &sec, &c, &frame) == 5) {
-            Timecode tc(frame_rate, (c != ':'), hour, min, sec, frame);
+        Timecode tc;
+        if (sscanf(value.c_str(), "%d:%d:%d%c%d", &hour, &min, &sec, &c, &frame) == 5 &&
+            init_timecode(&tc, frame_rate, (c != ':'), hour, min, sec, frame))
+        {
             *int64_value = tc.GetOffset() - start_timecode.GetOffset();
             return true;
         }
@@ -140,22 +144,12 @@ static bool parse_as1n_timestamp(string value, mxfTimestamp *timestamp_value)
     int year;
     unsigned int month, day, hour, min, sec;
     if (sscanf(value.c_str(), "%d-%u-%uT%u:%u:%u ", &year, &month, &day, &hour, &min, &sec) == 6) {
-        timestamp_value->year  = year;
-        timestamp_value->month = month;
-        timestamp_value->day   = day;
-        timestamp_value->hour  = hour;
-        timestamp_value->min   = min;
-        timestamp_value->sec   = sec;
-        timestamp_value->qmsec = 0;
-        return true;
-    } else if (sscanf(value.c_str(), "%d-%u-%u ", &year, &month, &day) == 3) {
-        timestamp_value->year  = year;
-        timestamp_value->month = month;
-        timestamp_value->day   = day;
-        timestamp_value->hour  = 0;
-        timestamp_value->min   = 0;
-        timestamp_value->sec   = 0;
-        timestamp_value->qmsec = 0;
+        // a complete date and time out of range is not retried as a date only
+        if (init_timestamp(timestamp_value, year, month, day, hour, min, sec, 0))
+            return true;
+    } else if (sscanf(value.c_str(), "%d-%u-%u ", &year, &month, &day) == 3 &&
+               init_timestamp(timestamp_value, year, month, day, 0, 0, 0, 0))
+    {
         return true;
     }
 
@@ -218,7 +212,7 @@ static size_t get_utf8_code_len(const char *u8_code)
         return 4;
     }
 
-    return -1;
+    return (size_t)(-1);
 }
 
 static size_t get_utf8_clip_len(const char *u8_str, size_t max_unicode_len, bool *invalid, bool *truncated)

@@ -580,13 +580,13 @@ vector<TrackMapper::OutputTrackMap> TrackMapper::StereoAudioMapTracks(const vect
                 track_map.channel_maps.push_back(channel_map);
                 c++;
                 if (c < input_track.channel_count) {
-                    TrackChannelMap channel_map;
-                    channel_map.have_input           = true;
-                    channel_map.input_external_index = input_track.external_index;
-                    channel_map.input_index          = (uint32_t)i;
-                    channel_map.input_channel_index  = c;
-                    channel_map.output_channel_index = 1;
-                    track_map.channel_maps.push_back(channel_map);
+                    TrackChannelMap second_channel_map;
+                    second_channel_map.have_input           = true;
+                    second_channel_map.input_external_index = input_track.external_index;
+                    second_channel_map.input_index          = (uint32_t)i;
+                    second_channel_map.input_channel_index  = c;
+                    second_channel_map.output_channel_index = 1;
+                    track_map.channel_maps.push_back(second_channel_map);
                     c++;
                 } else {
                     have_mono_channel = true;

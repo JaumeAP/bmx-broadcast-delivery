@@ -240,23 +240,24 @@ void D10XMLTrack::AddHeaderMetadata(HeaderMetadata *header_metadata, MaterialPac
 
 void D10XMLTrack::WriteStreamXMLData(File *mxf_file)
 {
-    uint8_t llen = mxf_get_llen(mxf_file->getCFile(), mDataSize);
+    uint64_t data_size = (uint64_t)mDataSize;
+    uint8_t llen = mxf_get_llen(mxf_file->getCFile(), data_size);
     if (llen < 4)
         llen = 4;
 
     switch (mXMLWriterHelper.GetByteOrder())
     {
         case UNKNOWN_BYTE_ORDER:
-            mxf_file->writeFixedKL(&MXF_EE_K(RP2057_ENDIAN_UNK), llen, mDataSize);
+            mxf_file->writeFixedKL(&MXF_EE_K(RP2057_ENDIAN_UNK), llen, data_size);
             break;
         case BMX_BYTE_ORIENTED:
-            mxf_file->writeFixedKL(&MXF_EE_K(RP2057_BYTES), llen, mDataSize);
+            mxf_file->writeFixedKL(&MXF_EE_K(RP2057_BYTES), llen, data_size);
             break;
         case BMX_BIG_ENDIAN:
-            mxf_file->writeFixedKL(&MXF_EE_K(RP2057_BE), llen, mDataSize);
+            mxf_file->writeFixedKL(&MXF_EE_K(RP2057_BE), llen, data_size);
             break;
         case BMX_LITTLE_ENDIAN:
-            mxf_file->writeFixedKL(&MXF_EE_K(RP2057_LE), llen, mDataSize);
+            mxf_file->writeFixedKL(&MXF_EE_K(RP2057_LE), llen, data_size);
             break;
     }
 

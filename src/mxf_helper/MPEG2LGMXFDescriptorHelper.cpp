@@ -182,7 +182,7 @@ void MPEG2LGMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uin
     mxfUL ec_label = file_descriptor->getEssenceContainer();
     mFrameWrapped = (mxf_is_mpeg_video_ec(&ec_label, 1) || mxf_is_mpeg_video_ec(&alternative_ec_label, 1));
 
-    size_t mEssenceIndex = GetEssenceIndex(file_descriptor, alternative_ec_label);
+    mEssenceIndex = GetEssenceIndex(file_descriptor, alternative_ec_label);
     BMX_ASSERT(mEssenceIndex != (size_t)(-1));
     mEssenceType = SUPPORTED_ESSENCE[mEssenceIndex].essence_type;
     mAvidResolutionId = SUPPORTED_ESSENCE[mEssenceIndex].avid_resolution_id;
