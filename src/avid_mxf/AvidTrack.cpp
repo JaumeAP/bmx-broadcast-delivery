@@ -385,7 +385,7 @@ void AvidTrack::CompleteWrite()
 
     int64_t file_pos = mMXFFile->tell();
     mMXFFile->seek(mEssenceDataStartPos, SEEK_SET);
-    mMXFFile->writeFixedKL(&mEssenceElementKey, LLEN, file_pos - (mEssenceDataStartPos + mxfKey_extlen + LLEN));
+    mMXFFile->writeFixedKL(&mEssenceElementKey, LLEN, (uint64_t)(file_pos - (mEssenceDataStartPos + mxfKey_extlen + LLEN)));
     mMXFFile->seek(file_pos, SEEK_SET);
     mMXFFile->getPartition(BODY_PARTITION).fillToKag(mMXFFile);
 
@@ -407,7 +407,7 @@ void AvidTrack::CompleteWrite()
     // 57 = 0x20 + 16 + 9
     BMX_ASSERT(mMXFFile->getMinLLen() == 9);
     BMX_CHECK(mxf_write_partition(mMXFFile->getCFile(), footer_partition.getCPartition()));
-    mMXFFile->fillToPosition(file_pos + footer_partition.getKagSize() - 57);
+    mMXFFile->fillToPosition((uint64_t)(file_pos + footer_partition.getKagSize() - 57));
 
 
     // write the index table
@@ -728,7 +728,7 @@ void AvidTrack::CreateFile()
     // 57 = 0x20 + 16 + 9
     BMX_ASSERT(mMXFFile->getMinLLen() == 9);
     BMX_CHECK(mxf_write_partition(mMXFFile->getCFile(), ess_partition.getCPartition()));
-    mMXFFile->fillToPosition(file_pos + ess_partition.getKagSize() - 57);
+    mMXFFile->fillToPosition((uint64_t)(file_pos + ess_partition.getKagSize() - 57));
 
 
     // essence data start

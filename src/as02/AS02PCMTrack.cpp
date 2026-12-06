@@ -183,7 +183,7 @@ void AS02PCMTrack::PostSampleWriting(Partition *partition)
 
     mMXFFile->seek(mEssenceDataStartPos, SEEK_SET);
     mMXFFile->writeFixedKL(&AUDIO_ELEMENT_KEY, AUDIO_ELEMENT_LLEN,
-                           mWaveDescriptorHelper->GetSampleSize() * mContainerDuration);
+                           (uint64_t)(mWaveDescriptorHelper->GetSampleSize() * mContainerDuration));
 
     mMXFFile->seek(pos, SEEK_SET);
 

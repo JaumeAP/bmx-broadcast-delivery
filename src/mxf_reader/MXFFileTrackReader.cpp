@@ -268,7 +268,7 @@ vector<WaveCHNA::AudioID> MXFFileTrackReader::GetCHNAAudioIDs(uint32_t channel_i
         return vector<WaveCHNA::AudioID>();
 
     // + 1 because <chna> track_index starts from 1
-    return mWaveCHNA->GetAudioIDs(channel_index + 1);
+    return mWaveCHNA->GetAudioIDs((uint16_t)(channel_index + 1));
 }
 
 MXFWaveChunk* MXFFileTrackReader::GetWaveChunk(size_t index) const

@@ -302,21 +302,21 @@ bool SDTICPPackageMetadataReader::ProcessFrameMetadata(const mxfKey *key, uint64
             {
                 BMX_CHECK_M(item_len >= 17,
                             ("Unexpected item len %u for KLV in system item package metadata", item_len));
-                mxfKey key;
-                uint64_t len;
+                mxfKey klv_key;
+                uint64_t klv_len;
                 uint8_t llen;
-                mFile->readKL(&key, &llen, &len);
-                BMX_CHECK_M(item_len == 16 + llen + len,
+                mFile->readKL(&klv_key, &llen, &klv_len);
+                BMX_CHECK_M(item_len == 16 + llen + klv_len,
                             ("Unexpected item len %u for KLV in system item package metadata", item_len));
-                uint16_t u16_len = (uint16_t)len;
+                uint16_t u16_len = (uint16_t)klv_len;
 
                 if (u16_len > 0) {
-                    if (mxf_equals_key(&key, &ESSENCE_MARK_ISO7BIT_KEY)) {
+                    if (mxf_equals_key(&klv_key, &ESSENCE_MARK_ISO7BIT_KEY)) {
                         value.Allocate(u16_len + 1);
                         mFile->read(value.GetBytes(), u16_len);
                         value.GetBytes()[u16_len] = 0;
                         mMetadata->mEssenceMark = (char*)value.GetBytes();
-                    } else if (mxf_equals_key(&key, &ESSENCE_MARK_UTF16_KEY)) {
+                    } else if (mxf_equals_key(&klv_key, &ESSENCE_MARK_UTF16_KEY)) {
                         value.Allocate(u16_len);
                         mFile->read(value.GetBytes(), u16_len);
                         mMetadata->mEssenceMark = convert_utf16_string(value.GetBytes(), u16_len);

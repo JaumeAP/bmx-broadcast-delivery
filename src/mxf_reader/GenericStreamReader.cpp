@@ -218,7 +218,7 @@ void GenericStreamReader::Read(FILE *file, BMXIO *bmx_io, unsigned char **data, 
                 continue;
             }
 
-            mMXFFile->seek(partitions[i]->getThisPartition(), SEEK_SET);
+            mMXFFile->seek((int64_t)partitions[i]->getThisPartition(), SEEK_SET);
             mMXFFile->readKL(&key, &llen, &len);
             mMXFFile->skip(len);
 

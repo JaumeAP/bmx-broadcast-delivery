@@ -96,7 +96,7 @@ private:
 
     int64_t mPrevKeyFramePosition;
     int64_t mKeyFramePosition;
-    int8_t mKeyFrameTemporalReference;
+    uint32_t mKeyFrameTemporalReference;
     int8_t mGOPTemporalOffsets[256];
 
     int64_t mGOPStartPosition;

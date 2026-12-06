@@ -11,6 +11,17 @@ add_executable(file_truncate
 
 set_source_filename(file_truncate "${CMAKE_CURRENT_LIST_DIR}" "bmx")
 
+if(BMX_BUILD_TESTING AND (NOT DEFINED BUILD_TESTING OR BUILD_TESTING))
+    set(bmx_testing_enabled ON)
+else()
+    set(bmx_testing_enabled OFF)
+endif()
+
+# The unit tests use the bmx library only, including the app helpers that are part of it
+if(bmx_testing_enabled)
+    add_subdirectory(unit)
+endif()
+
 if(NOT BMX_BUILD_LIB_ONLY AND BMX_BUILD_APPS)
     add_subdirectory(aes3_non_audio)
     add_subdirectory(ard_zdf_hdf)
@@ -23,6 +34,10 @@ if(NOT BMX_BUILD_LIB_ONLY AND BMX_BUILD_APPS)
         add_subdirectory(bbcarchive)
     endif()
     add_subdirectory(bmxtranswrap)
+    # the command line tests need the apps, and the tools for the tools test
+    if(bmx_testing_enabled)
+        add_subdirectory(cli)
+    endif()
     add_subdirectory(d10_mxf)
     add_subdirectory(d10_qt_klv)
     add_subdirectory(dolby_e_carriers)
@@ -47,7 +62,7 @@ if(NOT BMX_BUILD_LIB_ONLY AND BMX_BUILD_APPS)
     add_subdirectory(wave)
     add_subdirectory(wave_adm)
 else()
-    if(BMX_BUILD_TESTING AND (NOT DEFINED BUILD_TESTING OR BUILD_TESTING))
+    if(bmx_testing_enabled)
         message("-- WARNING: Disabled bmx tests because the apps are not built")
     endif()
 endif()

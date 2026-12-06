@@ -101,8 +101,8 @@ void Timecode::Init(uint16_t rounded_rate, bool drop_frame)
         mDropCount = 2;
         if (mRoundedTCBase == 60)
             mDropCount *= 2;
-        mFramesPerMin = mRoundedTCBase * 60 - mDropCount;
-        mFramesPer10Min = mFramesPerMin * 10 + mDropCount;
+        mFramesPerMin = (uint32_t)(mRoundedTCBase * 60 - mDropCount);
+        mFramesPer10Min = mFramesPerMin * 10 + (uint32_t)mDropCount;
     } else {
         mFramesPerMin = mRoundedTCBase * 60;
         mFramesPer10Min = mFramesPerMin * 10;
@@ -264,12 +264,13 @@ void Timecode::UpdateOffset()
         return;
     }
 
-    mOffset = mHour * mFramesPerHour;
+    // signed 64-bit arithmetic: a negative hour or minute must not wrap through uint32_t
+    mOffset = (int64_t)mHour * mFramesPerHour;
     if (mDropFrame) {
-        mOffset += (mMin / 10) * mFramesPer10Min;
-        mOffset += (mMin % 10) * mFramesPerMin;
+        mOffset += (int64_t)(mMin / 10) * mFramesPer10Min;
+        mOffset += (int64_t)(mMin % 10) * mFramesPerMin;
     } else {
-        mOffset += mMin * mFramesPerMin;
+        mOffset += (int64_t)mMin * mFramesPerMin;
     }
     mOffset += mSec * mRoundedTCBase;
     mOffset += mFrame;

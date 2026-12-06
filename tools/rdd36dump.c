@@ -298,7 +298,7 @@ static void print_fourcc(ParseContext *context, const char *name)
 
     for (i = 0; i < 4; i++) {
         char c = (char)(value >> (8 * (3 - i)));
-        if (isprint(c))
+        if (isprint((unsigned char)c))
             printf("%c", c);
         else
             printf(".");
@@ -630,6 +630,7 @@ int main(int argc, const char **argv)
         offsets_file = fopen(offsets_filename, "rb");
         if (!offsets_file) {
             fprintf(stderr, "Failed to open offsets file '%s': %s\n", offsets_filename, strerror(errno));
+            fclose(context.file);
             return 1;
         }
     }

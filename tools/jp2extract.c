@@ -51,10 +51,12 @@
 typedef struct
 {
     FILE *input_file;
+    int owns_input_file;   /* input_file was opened by fopen (not stdin) and must be closed */
     int is_seekable;
     int eof;
 
     FILE *output_file;
+    int owns_output_file;  /* output_file was opened by fopen (not stdout) and must be closed */
 
     uint32_t box_len;
     uint32_t box_type;
@@ -81,6 +83,7 @@ static int init_context(ParseContext *context, const char *input_filename, const
             fprintf(stderr, "Failed to open input file '%s': %s\n", input_filename, strerror(errno));
             return 0;
         }
+        context->owns_input_file = 1;
 
         if (stat(input_filename, &stat_buf) == 0) {
 #if defined(_WIN32)
@@ -97,8 +100,13 @@ static int init_context(ParseContext *context, const char *input_filename, const
         context->output_file = fopen(output_filename, "wb");
         if (!context->output_file) {
             fprintf(stderr, "Failed to open output file '%s': %s\n", output_filename, strerror(errno));
+            if (context->owns_input_file)
+                fclose(context->input_file);
+            context->input_file = NULL;
+            context->owns_input_file = 0;
             return 0;
         }
+        context->owns_output_file = 1;
     }
 
     return 1;
@@ -106,10 +114,10 @@ static int init_context(ParseContext *context, const char *input_filename, const
 
 static void deinit_context(ParseContext *context)
 {
-    if (context->input_file && context->input_file != stdin)
+    if (context->owns_input_file)
         fclose(context->input_file);
 
-    if (context->output_file && context->output_file != stdout)
+    if (context->owns_output_file)
         fclose(context->output_file);
 }
 
@@ -117,7 +125,8 @@ static size_t read_bytes(ParseContext *context, size_t count, uint8_t *bytes)
 {
     size_t num_read;
 
-    if (context->eof)
+    /* after a read error the stream position is indeterminate: do not read again */
+    if (context->eof || ferror(context->input_file))
         return 0;
 
     num_read = fread(bytes, 1, count, context->input_file);
@@ -155,9 +164,9 @@ static int skip_bytes(ParseContext *context, uint64_t count)
 {
     if (context->is_seekable) {
 #if defined(_WIN32)
-        if (_fseeki64(context->input_file, count, SEEK_CUR) < 0) {
+        if (_fseeki64(context->input_file, (__int64)count, SEEK_CUR) < 0) {
 #else
-        if (fseeko(context->input_file, count, SEEK_CUR) < 0) {
+        if (fseeko(context->input_file, (off_t)count, SEEK_CUR) < 0) {
 #endif
             fprintf(stderr, "Seek error: %s\n", strerror(errno));
             return 0;

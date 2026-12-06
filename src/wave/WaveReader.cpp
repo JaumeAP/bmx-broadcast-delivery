@@ -318,6 +318,7 @@ void WaveReader::ReadChunks(bool require_ds64, uint32_t riff_size)
             BMX_CHECK(size == 28);
             mInput->Skip(8); // riff size
             actual_data_size = mInput->ReadUInt64();
+            BMX_CHECK(actual_data_size <= INT64_MAX);
             mSampleCount = (int64_t)mInput->ReadUInt64();
             BMX_CHECK(mSampleCount >= 0);
             mInput->Skip(4);
@@ -338,7 +339,7 @@ void WaveReader::ReadChunks(bool require_ds64, uint32_t riff_size)
             mQuantizationBits = mInput->ReadUInt16();
             BMX_CHECK((mQuantizationBits + 7) / 8 * mChannelCount == mBlockAlign);
             if (size > 16)
-                mInput->Skip(size - 16);
+                mInput->Skip((int64_t)(size - 16));
             have_fmt = true;
         } else if (id == "fact") {
             BMX_CHECK(size == 4);
@@ -365,13 +366,13 @@ void WaveReader::ReadChunks(bool require_ds64, uint32_t riff_size)
             } else {
                 actual_data_size = size;
             }
-            mInput->Skip(actual_data_size);
+            mInput->Skip((int64_t)actual_data_size);
             have_data = true;
         } else {
             if (id != "JUNK")
                 mChunks.push_back(new WaveFileChunk(id, mInput, false, mInput->Tell(), (uint32_t)size));
 
-            mInput->Skip(size);
+            mInput->Skip((int64_t)size);
         }
 
         // Skip the WORD alignment byte

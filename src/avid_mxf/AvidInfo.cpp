@@ -237,10 +237,10 @@ void AvidInfo::GetPhysicalPackageInfo(HeaderMetadata *header_metadata)
             phys_package_name = sp->getName();
 
         if (descriptor->haveLocators()) {
-            vector<Locator*> locators = descriptor->getLocators();
+            vector<Locator*> descriptor_locators = descriptor->getLocators();
             size_t j;
-            for (j = 0; j < locators.size(); j++) {
-                NetworkLocator *network_locator = dynamic_cast<NetworkLocator*>(locators[j]);
+            for (j = 0; j < descriptor_locators.size(); j++) {
+                NetworkLocator *network_locator = dynamic_cast<NetworkLocator*>(descriptor_locators[j]);
                 if (network_locator) {
                     phys_package_locator = network_locator->getURLString();
                     break;

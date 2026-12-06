@@ -178,7 +178,7 @@ RDD9IndexTableSegment::RDD9IndexTableSegment(uint32_t index_sid, uint32_t body_s
     mSegment.setIndexSID(index_sid);
     mSegment.setBodySID(body_sid);
     mSegment.setEditUnitByteCount(0);
-    mSegment.setSliceCount(slice_count);
+    mSegment.setSliceCount((uint8_t)slice_count);
     mSegment.setSingleIndexLocation(single_index_location);
     mSegment.setSingleEssenceLocation(single_essence_location);
     mSegment.setForwardIndexDirection(forward_index_direction);

@@ -55,7 +55,7 @@ WaveCHNA* bmx::convert_adm_chna_descriptor_to_chunk(const ADM_CHNASubDescriptor 
         ADMChannelMapping *mapping = channel_mappings[i];
 
         WaveCHNA::AudioID audio_id;
-        audio_id.track_index = mapping->getLocalChannelID();
+        audio_id.track_index = (uint16_t)mapping->getLocalChannelID();
 
         string uid_str = mapping->getADMAudioTrackUID();
         uid_str.resize(sizeof(audio_id.uid));

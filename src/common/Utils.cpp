@@ -117,6 +117,16 @@ static int32_t gcd(int32_t a, int32_t b)
         return gcd(b, a % b);
 }
 
+static uint64_t gcd_u64(uint64_t a, uint64_t b)
+{
+    while (b != 0) {
+        uint64_t r = a % b;
+        a = b;
+        b = r;
+    }
+    return a;
+}
+
 static void get_xml_prolog_encoding(const char *data, size_t size, bmx::TextEncoding *encoding,
                                     bool *prolog_present, bool *encoding_present)
 {
@@ -394,6 +404,18 @@ void bmx::offset_sample_sequence(vector<uint32_t> &sample_sequence, uint8_t offs
            sample_sequence.end());
 }
 
+// index into a sequence of 'size' entries for 'position', which may be negative: the non-negative modulo, so a
+// position that is a multiple of the size (negative included) has offset 0
+static size_t get_sequence_offset(int64_t position, size_t size)
+{
+    int64_t count = (int64_t)size;
+    int64_t offset = position % count;
+    if (offset < 0)
+        offset += count;
+
+    return (size_t)offset;
+}
+
 int64_t bmx::convert_position_lower(int64_t position, const std::vector<uint32_t> &sequence, int64_t sequence_size_in)
 {
     int64_t sequence_size = sequence_size_in;
@@ -401,7 +423,7 @@ int64_t bmx::convert_position_lower(int64_t position, const std::vector<uint32_t
         sequence_size = get_sequence_size(sequence);
     BMX_ASSERT(sequence_size > 0);
 
-    int64_t lower_position = position / sequence_size * sequence.size();
+    int64_t lower_position = position / sequence_size * (int64_t)sequence.size();
 
     if (position >= 0) {
         int64_t sequence_remainder = position % sequence_size;
@@ -434,15 +456,19 @@ int64_t bmx::convert_position_higher(int64_t position, const std::vector<uint32_
         sequence_size = get_sequence_size(sequence);
     BMX_ASSERT(sequence_size > 0);
 
-    int64_t higher_position = position / sequence.size() * sequence_size;
+    int64_t count = (int64_t)sequence.size();
+
+    // signed division, truncating towards zero, so that a negative position is not converted to unsigned;
+    // the samples for the remaining sequence entries are added (or subtracted if negative) below
+    int64_t higher_position = position / count * sequence_size;
 
     if (position >= 0) {
-        size_t sequence_remainder = (size_t)(position % sequence.size());
+        size_t sequence_remainder = (size_t)(position % count);
         uint32_t i;
         for (i = 0; i < sequence_remainder; i++)
             higher_position += sequence[i];
     } else {
-        size_t sequence_remainder = (size_t)(( - position) % sequence.size());
+        size_t sequence_remainder = (size_t)(( - position) % count);
         uint32_t i;
         for (i = 0; i < sequence_remainder; i++)
             higher_position -= sequence[sequence.size() - i - 1];
@@ -461,7 +487,7 @@ int64_t bmx::convert_duration_lower(int64_t duration, const std::vector<uint32_t
         sequence_size = get_sequence_size(sequence);
     BMX_ASSERT(sequence_size > 0);
 
-    int64_t lower_duration = duration / sequence_size * sequence.size();
+    int64_t lower_duration = duration / sequence_size * (int64_t)sequence.size();
 
     int64_t sequence_remainder = duration % sequence_size;
     size_t sequence_offset = 0;
@@ -490,19 +516,15 @@ int64_t bmx::convert_duration_lower(int64_t duration, int64_t position, const st
     int64_t lower_position = convert_position_lower(position, sequence, sequence_size);
     int64_t round_up_position = convert_position_higher(lower_position, sequence, sequence_size);
 
+    // samples before the rounded position are not considered to be part of the duration
     int64_t adjusted_duration;
-    size_t sequence_offset;
-    if (position >= 0) {
-        sequence_offset = (size_t)(lower_position % sequence.size());
-        // samples before the rounded position are not considered to be part of the duration
+    if (position >= 0)
         adjusted_duration = duration - (round_up_position - position);
-    } else {
-        sequence_offset = sequence.size() - (size_t)((( - lower_position) % sequence.size()));
-        // samples before the rounded position are not considered to be part of the duration
+    else
         adjusted_duration = duration - (position - round_up_position);
-    }
 
-    int64_t lower_duration = adjusted_duration / sequence_size * sequence.size();
+    size_t sequence_offset = get_sequence_offset(lower_position, sequence.size());
+    int64_t lower_duration = adjusted_duration / sequence_size * (int64_t)sequence.size();
 
     int64_t sequence_remainder = adjusted_duration % sequence_size;
     while (sequence_remainder > 0) {
@@ -526,9 +548,10 @@ int64_t bmx::convert_duration_higher(int64_t duration, const std::vector<uint32_
         sequence_size = get_sequence_size(sequence);
     BMX_ASSERT(sequence_size > 0);
 
-    int64_t higher_duration = duration / sequence.size() * sequence_size;
+    int64_t count = (int64_t)sequence.size();
+    int64_t higher_duration = duration / count * sequence_size;
 
-    size_t sequence_remainder = (size_t)(duration % sequence.size());
+    size_t sequence_remainder = (size_t)(duration % count);
     uint32_t i;
     for (i = 0; i < sequence_remainder; i++)
         higher_duration += sequence[i];
@@ -547,14 +570,11 @@ int64_t bmx::convert_duration_higher(int64_t duration, int64_t position, const s
         sequence_size = get_sequence_size(sequence);
     BMX_ASSERT(sequence_size > 0);
 
-    int64_t higher_duration = duration / sequence.size() * sequence_size;
+    int64_t count = (int64_t)sequence.size();
+    int64_t higher_duration = duration / count * sequence_size;
 
-    size_t sequence_remainder = (size_t)(duration % sequence.size());
-    size_t sequence_offset;
-    if (position >= 0)
-        sequence_offset = (size_t)(position % sequence.size());
-    else
-        sequence_offset = sequence.size() - (size_t)((( - position) % sequence.size()));
+    size_t sequence_remainder = (size_t)(duration % count);
+    size_t sequence_offset = get_sequence_offset(position, sequence.size());
 
     while (sequence_remainder > 0) {
         higher_duration += sequence[sequence_offset];
@@ -750,14 +770,14 @@ string bmx::trim_string(string value)
 
     // trim spaces from the start
     start = 0;
-    while (start < value.size() && isspace(value[start]))
+    while (start < value.size() && isspace((unsigned char)value[start]))
         start++;
     if (start >= value.size())
         return "";
 
     // trim spaces from the end by reducing the length
     len = value.size() - start;
-    while (len > 0 && isspace(value[start + len - 1]))
+    while (len > 0 && isspace((unsigned char)value[start + len - 1]))
         len--;
 
     return value.substr(start, len);
@@ -795,7 +815,7 @@ string bmx::lowercase(const string &value)
 {
     string result;
     for (size_t i = 0; i < value.size(); i++) {
-        result += tolower(value[i]);
+        result += (char)tolower((unsigned char)value[i]);
     }
 
     return result;
@@ -805,7 +825,7 @@ string bmx::uppercase(const string &value)
 {
     string result;
     for (size_t i = 0; i < value.size(); i++) {
-        result += toupper(value[i]);
+        result += (char)toupper((unsigned char)value[i]);
     }
 
     return result;
@@ -872,6 +892,31 @@ void bmx::get_xml_encoding(const unsigned char *data, size_t size, bmx::TextEnco
     }
 }
 
+bool bmx::init_timestamp(Timestamp *timestamp, int64_t year, int64_t month, int64_t day, int64_t hour,
+                         int64_t min, int64_t sec, int64_t qmsec)
+{
+    if (year  < 0 || year  > 9999 ||
+        month < 0 || month > 12 ||
+        day   < 0 || day   > 31 ||
+        hour  < 0 || hour  > 23 ||
+        min   < 0 || min   > 59 ||
+        sec   < 0 || sec   > 59 ||
+        qmsec < 0 || qmsec > 249)
+    {
+        return false;
+    }
+
+    timestamp->year  = (int16_t)year;
+    timestamp->month = (uint8_t)month;
+    timestamp->day   = (uint8_t)day;
+    timestamp->hour  = (uint8_t)hour;
+    timestamp->min   = (uint8_t)min;
+    timestamp->sec   = (uint8_t)sec;
+    timestamp->qmsec = (uint8_t)qmsec;
+
+    return true;
+}
+
 bmx::Timestamp bmx::generate_timestamp_now()
 {
     Timestamp now;
@@ -903,12 +948,12 @@ bmx::Timestamp bmx::generate_timestamp_now()
     gmt = *gmt_ptr;
 #endif
 
-    now.year  = gmt.tm_year + 1900;
-    now.month = gmt.tm_mon + 1;
-    now.day   = gmt.tm_mday;
-    now.hour  = gmt.tm_hour;
-    now.min   = gmt.tm_min;
-    now.sec   = gmt.tm_sec;
+    now.year  = (int16_t)(gmt.tm_year + 1900);
+    now.month = (uint8_t)(gmt.tm_mon + 1);
+    now.day   = (uint8_t)gmt.tm_mday;
+    now.hour  = (uint8_t)gmt.tm_hour;
+    now.min   = (uint8_t)gmt.tm_min;
+    now.sec   = (uint8_t)gmt.tm_sec;
     now.qmsec = 0;
 
     return now;
@@ -1149,6 +1194,39 @@ bmx::Rational bmx::reduce_rational(Rational rational)
     return result;
 }
 
+int64_t bmx::sign_extend(uint64_t value, uint8_t num_bits)
+{
+    if (num_bits == 0)
+        return 0;
+
+    uint64_t sign_bit = UINT64_C(1) << (num_bits < 64 ? num_bits - 1 : 63);
+    uint64_t mask = sign_bit | (sign_bit - 1);
+    value &= mask;
+    if (!(value & sign_bit))
+        return (int64_t)value;
+
+    // negative: -(magnitude - 1) - 1, avoiding a conversion of a value above INT64_MAX to int64_t
+    return -(int64_t)(~value & mask) - 1;
+}
+
+bool bmx::reduce_rational_u64(uint64_t numerator, uint64_t denominator, Rational *result)
+{
+    if (numerator == 0 || denominator == 0) {
+        *result = ZERO_RATIONAL;
+        return true;
+    }
+
+    uint64_t d = gcd_u64(numerator, denominator);
+    numerator   /= d;
+    denominator /= d;
+    if (numerator > INT32_MAX || denominator > INT32_MAX)
+        return false;
+
+    result->numerator   = (int32_t)numerator;
+    result->denominator = (int32_t)denominator;
+    return true;
+}
+
 bmx::Rational bmx::normalize_rate(Rational rate)
 {
     Rational result = reduce_rational(rate);
@@ -1177,7 +1255,7 @@ uint8_t bmx::get_system_item_cp_rate(Rational frame_rate)
     size_t i;
     for (i = 0; i < BMX_ARRAY_SIZE(CONTENT_PACKAGE_RATES); i++) {
         if (CONTENT_PACKAGE_RATES[i].frame_rate_per_sec == frame_rate_per_sec)
-            return (CONTENT_PACKAGE_RATES[i].cp_rate_id << 1) | (frame_rate.denominator == 1 ? 0 : 1);
+            return (uint8_t)((CONTENT_PACKAGE_RATES[i].cp_rate_id << 1) | (frame_rate.denominator == 1 ? 0 : 1));
     }
 
     return 0;
@@ -1237,7 +1315,7 @@ void bmx::decode_smpte_timecode(Rational frame_rate, const unsigned char *smpte_
         *field_mark = false;
     }
 
-    timecode->Init(frame_rate, drop_frame, hour, min, sec, frame);
+    timecode->Init(frame_rate, drop_frame, (int16_t)hour, (int16_t)min, (int16_t)sec, (int16_t)frame);
 }
 
 bmx::Timecode bmx::decode_smpte_timecode(Rational frame_rate, const unsigned char *smpte_tc, unsigned int size)

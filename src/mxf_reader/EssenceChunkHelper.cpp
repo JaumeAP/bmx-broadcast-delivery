@@ -83,7 +83,7 @@ EssenceChunkHelper::EssenceChunkHelper(MXFFileReader *file_reader)
         PictureMXFDescriptorHelper *picture_helper = dynamic_cast<PictureMXFDescriptorHelper*>(helper.get());
 
         if (picture_helper->HaveAvidFirstFrameOffset())
-            mAvidFirstFrameOffset = picture_helper->GetAvidFirstFrameOffset();
+            mAvidFirstFrameOffset = (uint32_t)picture_helper->GetAvidFirstFrameOffset();
     }
 }
 
@@ -119,7 +119,7 @@ void EssenceChunkHelper::CreateEssenceChunkIndex(int64_t first_edit_unit_size)
 
         int64_t partition_end;
         if (i + 1 < partitions.size())
-            partition_end = partitions[i + 1]->getThisPartition();
+            partition_end = (int64_t)partitions[i + 1]->getThisPartition();
         else
             partition_end = mxf_file->size();
 
@@ -127,7 +127,7 @@ void EssenceChunkHelper::CreateEssenceChunkIndex(int64_t first_edit_unit_size)
         matched_element = false;
         first_element = false;
 
-        mxf_file->seek(partitions[i]->getThisPartition(), SEEK_SET);
+        mxf_file->seek((int64_t)partitions[i]->getThisPartition(), SEEK_SET);
         mxf_file->readKL(&key, &llen, &len);
         mxf_file->skip(len);
         while (!mxf_file->eof())
@@ -242,17 +242,17 @@ void EssenceChunkHelper::AppendChunk(size_t partition_id, int64_t file_position,
         log_warn("Ignoring potential missing essence container data; "
                  "partition pack's BodyOffset 0x%" PRIx64 " > expected offset 0x%" PRIx64 "\n",
                  body_offset, mEssenceChunks.back().essence_offset + mEssenceChunks.back().size);
-        body_offset = mEssenceChunks.back().essence_offset + mEssenceChunks.back().size;
+        body_offset = (uint64_t)(mEssenceChunks.back().essence_offset + mEssenceChunks.back().size);
     } else if (body_offset < (uint64_t)(mEssenceChunks.back().essence_offset + mEssenceChunks.back().size)) {
         log_warn("Ignoring potential overlapping essence container data; "
                  "partition pack's BodyOffset 0x%" PRIx64 " < expected offset 0x%" PRIx64 "\n",
                  body_offset, mEssenceChunks.back().essence_offset + mEssenceChunks.back().size);
-        body_offset = mEssenceChunks.back().essence_offset + mEssenceChunks.back().size;
+        body_offset = (uint64_t)(mEssenceChunks.back().essence_offset + mEssenceChunks.back().size);
     }
 
     // add this partition's essence to the index
     EssenceChunk essence_chunk;
-    essence_chunk.essence_offset = body_offset;
+    essence_chunk.essence_offset = (int64_t)body_offset;
     essence_chunk.file_position  = file_position;
     essence_chunk.partition_id   = partition_id;
     essence_chunk.element_key    = *element_key;
@@ -261,7 +261,7 @@ void EssenceChunkHelper::AppendChunk(size_t partition_id, int64_t file_position,
         essence_chunk.size           = 0;
         essence_chunk.is_complete    = false;
     } else {
-        essence_chunk.size = element_len;
+        essence_chunk.size = (int64_t)element_len;
         if (mAvidFirstFrameOffset > 0 && mEssenceChunks.empty()) {
             essence_chunk.file_position += mAvidFirstFrameOffset;
             essence_chunk.size          -= mAvidFirstFrameOffset;

@@ -113,7 +113,7 @@ uint32_t FileEssenceSource::Read(unsigned char *data, uint32_t size)
     if (mIsFifoSeek && mFifoBuffer.size() > 0) {
        size_t len = min((size_t)size, mFifoBuffer.size());
        memcpy(data, &mFifoBuffer[0], len);
-       mFifoBuffer = std::vector<unsigned char>(mFifoBuffer.begin() + len, mFifoBuffer.end());
+       mFifoBuffer = std::vector<unsigned char>(mFifoBuffer.begin() + (ptrdiff_t)len, mFifoBuffer.end());
 
        if (mFifoBuffer.size() > 0) {
          return (uint32_t)len;

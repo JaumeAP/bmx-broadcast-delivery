@@ -822,7 +822,7 @@ void RDD9File::WriteContentPackages(bool final_write)
                 body_partition.setIndexSID(0);
             body_partition.setBodySID(mStreamIdHelper.GetId("BodyStream"));
             body_partition.setKagSize(KAG_SIZE);
-            body_partition.setBodyOffset(mIndexTable->GetStreamOffset());
+            body_partition.setBodyOffset((uint64_t)mIndexTable->GetStreamOffset());
             body_partition.write(mMXFFile);
 
             if (mIndexTable->HaveSegments())

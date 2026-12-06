@@ -279,7 +279,7 @@ void WaveBEXT::Write(WaveIO *output)
             reserved_count -= 10;
         }
     }
-    output->WriteZeros(reserved_count);
+    output->WriteZeros((uint32_t)reserved_count);
 
     if (!mCodingHistory.empty())
         output->Write((const unsigned char*)mCodingHistory.c_str(), coding_history_size);
@@ -306,15 +306,10 @@ void WaveBEXT::Read(WaveIO *input, uint32_t size)
     buffer[10] = ' ';
     input->ReadString(&buffer[11], 8);
     buffer[19] = '\0';
-    if (sscanf(buffer, "%u%*c%u%*c%u%*c%u%*c%u%*c%u", &year, &month, &day, &hour, &min, &sec) != 6) {
+    if (sscanf(buffer, "%u%*c%u%*c%u%*c%u%*c%u%*c%u", &year, &month, &day, &hour, &min, &sec) != 6 ||
+        !init_timestamp(&mOriginatorTimestamp, year, month, day, hour, min, sec, 0))
+    {
         log_warn("Failed to parse bext chunk's origination date + time value '%s'\n", buffer);
-    } else {
-        mOriginatorTimestamp.year  = year;
-        mOriginatorTimestamp.month = month;
-        mOriginatorTimestamp.day   = day;
-        mOriginatorTimestamp.hour  = hour;
-        mOriginatorTimestamp.min   = min;
-        mOriginatorTimestamp.sec   = sec;
     }
 
     mTimeReference = input->ReadUInt64();

@@ -184,8 +184,11 @@ uint8_t VC2GetBitBuffer::GetByte()
 uint64_t VC2GetBitBuffer::GetUIntLit(uint32_t byte_count)
 {
     uint64_t value;
+    // GetBits reads at most 64 bits; larger counts would also wrap the uint8_t bit count
+    if (byte_count > 8)
+        throw false;
     ByteAlign();
-    if (!GetBits(byte_count * 8, &value))
+    if (!GetBits((uint8_t)(byte_count * 8), &value))
         throw false;
     return value;
 }
@@ -627,8 +630,8 @@ bool VC2EssenceParser::ParseSourceParameters(VC2GetBitBuffer *buffer, SequenceHe
                 log_warn("Unknown pixel aspect ratio index %" PRIu64 "\n", index);
                 return false;
             }
-            sequence_header->source_params.pixel_aspect_ratio_numer = PRESET_PIXEL_ASPECT_RATIO[index - 1].numerator;
-            sequence_header->source_params.pixel_aspect_ratio_denom = PRESET_PIXEL_ASPECT_RATIO[index - 1].denominator;
+            sequence_header->source_params.pixel_aspect_ratio_numer = (uint64_t)PRESET_PIXEL_ASPECT_RATIO[index - 1].numerator;
+            sequence_header->source_params.pixel_aspect_ratio_denom = (uint64_t)PRESET_PIXEL_ASPECT_RATIO[index - 1].denominator;
         }
     }
 

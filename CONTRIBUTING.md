@@ -93,6 +93,12 @@ the maintainers will happily do this for you.
 Please match the style of the surrounding code. Keep changes focused — avoid
 unrelated reformatting in the same pull request, as it makes review harder.
 
+bmx's own sources build with `-Wshadow -Wconversion -Wsign-conversion` on top
+of `-Wall -Wextra` (CMake option `BMX_STRICT_WARNINGS`, on by default). The
+vendored libraries under `deps/` are built without them. Configure with
+`-DBMX_WARNINGS_AS_ERRORS=ON` to make every warning in bmx's own sources an
+error; it is off by default, and the tree builds cleanly with it using Clang.
+
 ## License
 
 bmx is licensed under [BSD-3](COPYING). Any contribution implies that the contributor agrees with the terms. Contributors must ensure that they are allowed to contribute to the repository and that their work will be available under the terms of the BSD-3 license.

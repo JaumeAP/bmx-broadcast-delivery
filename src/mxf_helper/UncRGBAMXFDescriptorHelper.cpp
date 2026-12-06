@@ -386,7 +386,7 @@ void UncRGBAMXFDescriptorHelper::SetDefaultDimensions()
         mStoredWidth  = SUPPORTED_ESSENCE[mEssenceIndex].display_width;
         mStoredHeight = SUPPORTED_ESSENCE[mEssenceIndex].display_height;
         if ((mFlavour & MXFDESC_AVID_FLAVOUR))
-            mStoredHeight += SUPPORTED_ESSENCE[mEssenceIndex].avid_display_y_offset;
+            mStoredHeight += (uint32_t)SUPPORTED_ESSENCE[mEssenceIndex].avid_display_y_offset;
     }
     if (!mDisplayDimensionsSet) {
         if (mStoredDimensionsSet) {
@@ -414,7 +414,7 @@ void UncRGBAMXFDescriptorHelper::SetDefaultDimensions()
             mSampledWidth  = SUPPORTED_ESSENCE[mEssenceIndex].display_width;
             mSampledHeight = SUPPORTED_ESSENCE[mEssenceIndex].display_height;
             if ((mFlavour & MXFDESC_AVID_FLAVOUR))
-                mSampledHeight += SUPPORTED_ESSENCE[mEssenceIndex].avid_display_y_offset;
+                mSampledHeight += (uint32_t)SUPPORTED_ESSENCE[mEssenceIndex].avid_display_y_offset;
             mSampledXOffset = 0;
             mSampledYOffset = 0;
         }

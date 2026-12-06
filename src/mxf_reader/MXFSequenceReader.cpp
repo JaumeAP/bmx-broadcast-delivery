@@ -138,7 +138,7 @@ bool MXFSequenceReader::Finalize(bool check_is_complete, bool keep_input_order)
         float lowest_edit_rate = 1000000.0;
         size_t i;
         for (i = 0; i < mReaders.size(); i++) {
-            float edit_rate = mReaders[i]->GetEditRate().numerator /
+            float edit_rate = (float)mReaders[i]->GetEditRate().numerator /
                                         (float)mReaders[i]->GetEditRate().denominator;
             if (edit_rate < lowest_edit_rate) {
                 mEditRate = mReaders[i]->GetEditRate();
@@ -188,7 +188,7 @@ bool MXFSequenceReader::Finalize(bool check_is_complete, bool keep_input_order)
             // handle case where a sequence of groups passes through (max one) midnight
             size_t seq_start_index = 0;
             if (FindSequenceStart(mGroupSegments, &seq_start_index) && seq_start_index > 0)
-                rotate(mGroupSegments.begin(), mGroupSegments.begin() + seq_start_index, mGroupSegments.end());
+                rotate(mGroupSegments.begin(), mGroupSegments.begin() + (ptrdiff_t)seq_start_index, mGroupSegments.end());
         }
 
 
@@ -317,7 +317,7 @@ bool MXFSequenceReader::Finalize(bool check_is_complete, bool keep_input_order)
                 seq_track->SetEnable(false);
 
                 delete seq_track;
-                mTrackReaders.erase(mTrackReaders.begin() + i);
+                mTrackReaders.erase(mTrackReaders.begin() + (ptrdiff_t)i);
                 i--;
             }
         }

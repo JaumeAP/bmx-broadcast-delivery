@@ -284,14 +284,14 @@ SourcePackage* AvidClip::CreateDefaultTapeSource(string name, uint32_t num_video
     track_id++;
 
     string aux_track_base_name = "AUXTC";
-    for (uint32_t i = 0; i < mAuxTimecodes.size(); i++)
+    for (uint32_t aux_index = 0; aux_index < mAuxTimecodes.size(); aux_index++)
     {
-        uint32_t currentAuxTrack = AUX_START_TRACK + i;
+        uint32_t currentAuxTrack = AUX_START_TRACK + aux_index;
         // Preface - ContentStorage - tape SourcePackage - timecode Timeline Track
         Track *aux_tc_track = new Track(mHeaderMetadata);
         tape_package->appendTracks(aux_tc_track);
         char aux_track_num[21];
-        bmx_snprintf(aux_track_num, sizeof(aux_track_num), "%u", i+1);
+        bmx_snprintf(aux_track_num, sizeof(aux_track_num), "%u", aux_index+1);
         aux_tc_track->setTrackName(aux_track_base_name + aux_track_num);
         aux_tc_track->setTrackID(track_id);
         // Avid auxiliary timecode tracks start from track number 3 (track 1 = normal TC, track 2 = AUX24)
@@ -317,9 +317,9 @@ SourcePackage* AvidClip::CreateDefaultTapeSource(string name, uint32_t num_video
         aux_sequence->appendStructuralComponents(aux_tc_component);
         aux_tc_component->setDataDefinition(MXF_DDEF_L(Timecode));
         aux_tc_component->setDuration(tape_duration - mStartTimecode.GetOffset());
-        aux_tc_component->setRoundedTimecodeBase(mAuxTimecodes[i].GetRoundedTCBase());
-        aux_tc_component->setDropFrame(mAuxTimecodes[i].IsDropFrame());
-        aux_tc_component->setStartTimecode(mAuxTimecodes[i].GetOffset());
+        aux_tc_component->setRoundedTimecodeBase(mAuxTimecodes[aux_index].GetRoundedTCBase());
+        aux_tc_component->setDropFrame(mAuxTimecodes[aux_index].IsDropFrame());
+        aux_tc_component->setStartTimecode(mAuxTimecodes[aux_index].GetOffset());
 
         track_id++;
     }
@@ -419,14 +419,14 @@ SourcePackage* AvidClip::CreateDefaultImportSource(string uri, string name,
     track_id++;
 
     string aux_track_base_name = "AUXTC";
-    for (uint32_t i = 0; i < mAuxTimecodes.size(); i++)
+    for (uint32_t aux_index = 0; aux_index < mAuxTimecodes.size(); aux_index++)
     {
-        uint32_t currentAuxTrack = AUX_START_TRACK + i;
+        uint32_t currentAuxTrack = AUX_START_TRACK + aux_index;
         // Preface - ContentStorage - import SourcePackage - timecode Timeline Track
         Track *aux_tc_track = new Track(mHeaderMetadata);
         import_package->appendTracks(aux_tc_track);
         char aux_track_num[21];
-        bmx_snprintf(aux_track_num, sizeof(aux_track_num), "%u", i+1);
+        bmx_snprintf(aux_track_num, sizeof(aux_track_num), "%u", aux_index+1);
         aux_tc_track->setTrackName(aux_track_base_name + aux_track_num);
         aux_tc_track->setTrackID(track_id);
         // Avid auxiliary timecode tracks start from track number 3 (track 1 = normal TC, track 2 = AUX24)
@@ -452,9 +452,9 @@ SourcePackage* AvidClip::CreateDefaultImportSource(string uri, string name,
         aux_sequence->appendStructuralComponents(aux_tc_component);
         aux_tc_component->setDataDefinition(MXF_DDEF_L(Timecode));
         aux_tc_component->setDuration(import_duration - mStartTimecode.GetOffset());
-        aux_tc_component->setRoundedTimecodeBase(mAuxTimecodes[i].GetRoundedTCBase());
-        aux_tc_component->setDropFrame(mAuxTimecodes[i].IsDropFrame());
-        aux_tc_component->setStartTimecode(mAuxTimecodes[i].GetOffset());
+        aux_tc_component->setRoundedTimecodeBase(mAuxTimecodes[aux_index].GetRoundedTCBase());
+        aux_tc_component->setDropFrame(mAuxTimecodes[aux_index].IsDropFrame());
+        aux_tc_component->setStartTimecode(mAuxTimecodes[aux_index].GetOffset());
 
         track_id++;
     }

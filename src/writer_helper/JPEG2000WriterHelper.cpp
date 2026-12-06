@@ -33,6 +33,8 @@
 #include "config.h"
 #endif
 
+#include <algorithm>
+
 #include <bmx/writer_helper/JPEG2000WriterHelper.h>
 #include <bmx/BMXException.h>
 #include <bmx/Logging.h>
@@ -76,9 +78,9 @@ void JPEG2000WriterHelper::ProcessFrame(const unsigned char *data, uint32_t size
     if (mCodingStyleDefault) {
         bool is_static = false;
         unsigned char *coding_style = 0;
-        size_t size = 10 + mEssenceParser.GetSPcodPrecintSizes().size();
-        if (mCodingStyleDefault->GetSize() == 0 || mCodingStyleDefault->GetSize() == size) {
-            coding_style = new unsigned char[size];
+        size_t coding_style_size = 10 + mEssenceParser.GetSPcodPrecintSizes().size();
+        if (mCodingStyleDefault->GetSize() == 0 || mCodingStyleDefault->GetSize() == coding_style_size) {
+            coding_style = new unsigned char[coding_style_size];
             coding_style[0] = mEssenceParser.GetScod();
             coding_style[1] = mEssenceParser.GetSGcodProgOrder();
             coding_style[2] = (uint8_t)((mEssenceParser.GetSGcodNumLayers() >> 8) & 0xff);
@@ -103,7 +105,7 @@ void JPEG2000WriterHelper::ProcessFrame(const unsigned char *data, uint32_t size
 
         if (is_static) {
             if (mCodingStyleDefault->GetSize() == 0)
-                mCodingStyleDefault->Append(coding_style, (uint32_t)size);
+                mCodingStyleDefault->Append(coding_style, (uint32_t)coding_style_size);
         } else {
             delete mCodingStyleDefault;
             mCodingStyleDefault = 0;
@@ -114,12 +116,12 @@ void JPEG2000WriterHelper::ProcessFrame(const unsigned char *data, uint32_t size
     if (mQuantizationDefault) {
         bool is_static = false;
         unsigned char *quantization = 0;
-        size_t size = 1 + mEssenceParser.GetSPqcd().size();
-        if (mQuantizationDefault->GetSize() == 0 || mQuantizationDefault->GetSize() == size) {
-            quantization = new unsigned char[size];
+        const vector<unsigned char> &spqcd = mEssenceParser.GetSPqcd();
+        size_t quantization_size = 1 + spqcd.size();
+        if (mQuantizationDefault->GetSize() == 0 || mQuantizationDefault->GetSize() == quantization_size) {
+            quantization = new unsigned char[quantization_size]();
             quantization[0] = mEssenceParser.GetSqcd();
-            for (size_t i = 0; i < mEssenceParser.GetSPqcd().size(); i++)
-                quantization[1 + i] = mEssenceParser.GetSPqcd()[i];
+            copy(spqcd.begin(), spqcd.end(), quantization + 1);
 
             is_static = true;
             for (size_t i = 0; i < mQuantizationDefault->GetSize(); i++) {
@@ -132,7 +134,7 @@ void JPEG2000WriterHelper::ProcessFrame(const unsigned char *data, uint32_t size
 
         if (is_static) {
             if (mQuantizationDefault->GetSize() == 0)
-                mQuantizationDefault->Append(quantization, (uint32_t)size);
+                mQuantizationDefault->Append(quantization, (uint32_t)quantization_size);
         } else {
             delete mQuantizationDefault;
             mQuantizationDefault = 0;

@@ -99,8 +99,8 @@ static uint32_t get_uint32(const unsigned char *data)
 
 static uint16_t get_uint16(const unsigned char *data)
 {
-    return (((uint16_t)data[0]) << 8) |
-             (uint16_t)data[1];
+    return (uint16_t)((((uint16_t)data[0]) << 8) |
+                        (uint16_t)data[1]);
 }
 
 

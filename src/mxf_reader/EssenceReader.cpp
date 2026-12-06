@@ -112,10 +112,10 @@ bool EssenceReaderBuffer::PopOrPrepareRead(int64_t position, uint32_t num_sample
             frame = mFileReader->GetInternalTrackReader(t)->GetFrameBuffer()->CreateFrame();
             frame->request_num_samples = num_samples;
         }
-        mTrackFrames[t].insert(mTrackFrames[t].begin() + offset, frame);
+        mTrackFrames[t].insert(mTrackFrames[t].begin() + (ptrdiff_t)offset, frame);
     }
-    mRequestSampleCounts.insert(mRequestSampleCounts.begin() + offset, num_samples);
-    mReadSampleCounts.insert(mReadSampleCounts.begin() + offset, 0); // filled-in when PushFrames is called
+    mRequestSampleCounts.insert(mRequestSampleCounts.begin() + (ptrdiff_t)offset, num_samples);
+    mReadSampleCounts.insert(mReadSampleCounts.begin() + (ptrdiff_t)offset, 0); // filled-in when PushFrames is called
     mCurrentFrame = offset;
 
     if (mCurrentFrame == 0)
@@ -833,7 +833,7 @@ bool EssenceReader::SeekEssence(int64_t base_position)
         while (mBasePosition < base_position) {
             if (!ReadFirstEssenceKL(&key, &llen, &len))
                 return false;
-            cp_num_read = mxfKey_extlen + llen + len;
+            cp_num_read = (int64_t)(mxfKey_extlen + llen + len);
             next_file_position = mFilePosition;
             next_base_position = mBasePosition;
             if (mBasePosition < base_position) {
@@ -1080,7 +1080,7 @@ void EssenceReader::ReadNextPartition(const mxfKey *key, uint8_t llen, uint64_t 
     if (partition->getThisPartition() != (uint64_t)partition_pos) {
         log_warn("Updating (in-memory) partition property ThisPartition %" PRId64 " to actual file position %" PRId64 "\n",
                  partition->getThisPartition(), partition_pos);
-        partition->setThisPartition(partition_pos);
+        partition->setThisPartition((uint64_t)partition_pos);
     }
 
     if (!mHaveFooter && partition->isFooter()) {

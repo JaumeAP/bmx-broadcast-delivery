@@ -78,11 +78,11 @@ uint16_t ByteBuffer::GetUInt16()
 
     uint16_t value;
     if (mBigEndian) {
-        value = ((uint16_t)mData[mPos] << 8) |
-                mData[mPos + 1];
+        value = (uint16_t)(((uint16_t)mData[mPos] << 8) |
+                           mData[mPos + 1]);
     } else {
-        value = mData[mPos] |
-                ((uint16_t)mData[mPos + 1] << 8);
+        value = (uint16_t)(mData[mPos] |
+                           ((uint16_t)mData[mPos + 1] << 8));
     }
     mPos += 2;
 

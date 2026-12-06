@@ -128,15 +128,15 @@ void OutputFileManager::AddTrackFile(size_t track_index, const MXFTrackInfo *tra
             bmx_snprintf(buffer, sizeof(buffer), "_%s%u_%d.raw", ddef_letter, ddef_count,
                          anc_resources[i].stream_id);
 
-            FileInfo file_info;
-            file_info.filename = mPrefix + buffer;
-            file_info.file = fopen(file_info.filename.c_str(), "wb");
-            if (!file_info.file) {
+            FileInfo anc_file_info;
+            anc_file_info.filename = mPrefix + buffer;
+            anc_file_info.file = fopen(anc_file_info.filename.c_str(), "wb");
+            if (!anc_file_info.file) {
                 log_error("Failed to open raw file '%s': %s\n",
-                          file_info.filename.c_str(), bmx_strerror(errno).c_str());
+                          anc_file_info.filename.c_str(), bmx_strerror(errno).c_str());
                 throw false;
             }
-            mTrackFiles[track_index].children[anc_resources[i].stream_id] = file_info;
+            mTrackFiles[track_index].children[anc_resources[i].stream_id] = anc_file_info;
         }
     } else {
           const char *suffix = ".raw";

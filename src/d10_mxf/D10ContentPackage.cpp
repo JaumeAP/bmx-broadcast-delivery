@@ -105,7 +105,7 @@ void D10ContentPackage::Reset(int64_t position)
         mSoundSequenceIndex = 0;
         mSoundSampleCount = 0;
     } else {
-        mSoundSequenceIndex = (size_t)((position + mInfo->sound_sequence_offset) % mInfo->sound_sample_sequence.size());
+        mSoundSequenceIndex = (size_t)((uint64_t)(position + mInfo->sound_sequence_offset) % mInfo->sound_sample_sequence.size());
         mSoundSampleCount = mInfo->sound_sample_sequence[mSoundSequenceIndex];
     }
     mPosition = position;
@@ -240,7 +240,7 @@ void D10ContentPackage::Write(File *mxf_file)
 
     BMX_ASSERT(mInfo->sound_sequence_offset_set);
 
-    mSoundSequenceIndex = (size_t)((mPosition + mInfo->sound_sequence_offset) % mInfo->sound_sample_sequence.size());
+    mSoundSequenceIndex = (size_t)((uint64_t)(mPosition + mInfo->sound_sequence_offset) % mInfo->sound_sample_sequence.size());
     BMX_ASSERT(mSoundSampleCount == mInfo->sound_sample_sequence[mSoundSequenceIndex]);
 
     mSoundData.SetSize(mSoundSampleCount * 4 * 8 + 4);
@@ -274,7 +274,7 @@ void D10ContentPackage::CopySoundSamples(const unsigned char *data, uint32_t num
     uint8_t copy_flags = 0;
     uint8_t c;
     for (c = 0; c < channel_info.count; c++) {
-        uint8_t flag = (1 << (channel_info.index + c));
+        uint8_t flag = (uint8_t)(1 << (channel_info.index + c));
         if ((flag & output[3]) && !(flag & mInfo->mute_sound_flags))
             copy_flags |= flag;
     }
@@ -286,10 +286,10 @@ void D10ContentPackage::CopySoundSamples(const unsigned char *data, uint32_t num
     uint32_t s;
     if (mInfo->sound_ch_sample_size == 3) { // 24-bit
         for (s = 0; s < num_samples; s++) {
-            uint8_t c;
-            for (c = 0; c < channel_info.count; c++) {
-                if ((copy_flags & (1 << (channel_info.index + c)))) {
-                    output[0] = (channel_info.index + c) | ((input[0] << 4) & 0xf0);
+            uint8_t ch;
+            for (ch = 0; ch < channel_info.count; ch++) {
+                if ((copy_flags & (1 << (channel_info.index + ch)))) {
+                    output[0] = (channel_info.index + ch) | ((input[0] << 4) & 0xf0);
                     output[1] = ((input[0] >> 4) & 0x0f) | ((input[1] << 4) & 0xf0);
                     output[2] = ((input[1] >> 4) & 0x0f) | ((input[2] << 4) & 0xf0);
                     output[3] = ((input[2] >> 4) & 0x0f);
@@ -302,10 +302,10 @@ void D10ContentPackage::CopySoundSamples(const unsigned char *data, uint32_t num
         }
     } else { // 16-bit
         for (s = 0; s < num_samples; s++) {
-            uint8_t c;
-            for (c = 0; c < channel_info.count; c++) {
-                if ((copy_flags & (1 << (channel_info.index + c)))) {
-                    output[0] = channel_info.index + c;
+            uint8_t ch;
+            for (ch = 0; ch < channel_info.count; ch++) {
+                if ((copy_flags & (1 << (channel_info.index + ch)))) {
+                    output[0] = channel_info.index + ch;
                     output[1] =                            ((input[0] << 4) & 0xf0);
                     output[2] = ((input[0] >> 4) & 0x0f) | ((input[1] << 4) & 0xf0);
                     output[3] = ((input[1] >> 4) & 0x0f);
@@ -491,7 +491,7 @@ void D10ContentPackageManager::RegisterPCMTrackElement(uint32_t track_index, uin
 
     D10SoundChannelInfo channel_info;
     channel_info.index = output_channel_index;
-    channel_info.count = channel_count;
+    channel_info.count = (uint8_t)channel_count;
     mInfo.sound_channels[track_index] = channel_info;
 }
 
@@ -651,7 +651,7 @@ void D10ContentPackageManager::CreateContentPackage()
         mFreeContentPackages.pop_back();
     }
 
-    mContentPackages.back()->Reset(mPosition + mContentPackages.size() - 1);
+    mContentPackages.back()->Reset(mPosition + (int64_t)mContentPackages.size() - 1);
 }
 
 void D10ContentPackageManager::CalcSoundSequenceOffset(bool final_write)

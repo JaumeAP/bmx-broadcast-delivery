@@ -140,7 +140,7 @@ uint32_t MJPEGEssenceParser::ParseFrameSize(const unsigned char *data, uint32_t 
             case 4:
                 if (!mHaveLenByte1) {
                     mHaveLenByte1 = true;
-                    mSkipCount = data[mOffset] << 8;
+                    mSkipCount = (uint32_t)(data[mOffset] << 8);
                 } else if (!mHaveLenByte2) {
                     mHaveLenByte2 = true;
                     mSkipCount += data[mOffset];

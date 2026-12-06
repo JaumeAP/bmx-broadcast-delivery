@@ -297,8 +297,11 @@ public:
             alloc_size += amount;
         }
 
+        if (feof(file))
+            return 0;
+
         size_t num_read = fread(data + size, 1, amount, file);
-        if (num_read == 0 && ferror(file)) {
+        if (ferror(file)) {
             log_error("File read failed: %s\n", bmx_strerror(errno).c_str());
             throw false;
         }
@@ -682,7 +685,7 @@ static void print_vc2_frame_info(AppInfoWriter *info_writer, EssenceParser *pars
             picture_header = vc2_parser->GetPictureHeader1();
         else
             picture_header = vc2_parser->GetPictureHeader2();
-        info_writer->StartArrayElement("picture", i);
+        info_writer->StartArrayElement("picture", (size_t)i);
         info_writer->WriteIntegerItem("picture_number", picture_header->picture_number);
         info_writer->WriteEnumItem("wavelet", VC2_WAVELET_FILTER_ENUM, picture_header->wavelet_index);
         info_writer->EndArrayElement();
