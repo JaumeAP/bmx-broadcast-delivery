@@ -117,7 +117,8 @@ uint32_t bmx::convert_aes3_to_mc_pcm(const unsigned char *aes3_data, uint32_t ae
 
     const unsigned char *aes_data_ptr = &aes3_data[4];
     unsigned char *pcm_data_ptr = &pcm_data[0];
-    uint16_t sample_num, channel_num;
+    uint16_t sample_num;
+    uint32_t channel_num;
 
     if (bytes_per_sample == 2) {
         for (sample_num = 0; sample_num < sample_count; sample_num++) {
