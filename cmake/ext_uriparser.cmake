@@ -18,7 +18,7 @@ if(MSVC OR BMX_BUILD_URIPARSER_SOURCE)
     else()
         FetchContent_Declare(liburiparser
             GIT_REPOSITORY https://github.com/uriparser/uriparser
-            GIT_TAG uriparser-1.0.0
+            GIT_TAG uriparser-1.0.3
         )
         message("-- Build using uriparser from git repo")
     endif()

@@ -37,6 +37,7 @@
 * The Dolby E delivery script takes the profiles `rtve-hd` (RTVE technical specification of 07/07/2026, section 1: RDD 9 at 25 fps, exactly 8 tracks, 24 bits, BT.709, Dolby E at 20 bits in whole AES pairs among tracks 3-8) and `rtve-uhd` (section 2: the `uhd` structure at 50 fps, exactly 16 tracks with the Dolby Atmos 5.1.4 bed as PCM on 5-14, 24 bits, BT.2020 and HLG, Dolby E at 20 bits on tracks 3-4 only)
 * `meta/dolby_e_delivery/profiles`: the MXF side of the RTVE HD and UHD masters (container, video, track count, marked tracks, `wrap` command); their Dolby E side is kept in the Dolby E repository
 * With `--ard-zdf-hdf`, AES3 non-audio tracks get the Dolby E channel status of ARD_ZDF_HDF01a v1.1: Channel Status Mode 2 STANDARD with one entry, `83 00 04` and CRCC `0x39`, for any word length; and `--sound-coding` is written in RDD 9 files with that profile, which lists the Dolby E label
+* Updated dependency on URIParser to version 1.0.3, when built from source (`BMX_BUILD_URIPARSER_SOURCE`, and MSVC)
 >
 ### Bug fixes
 
