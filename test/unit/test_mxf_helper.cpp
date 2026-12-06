@@ -110,34 +110,38 @@ private:
 };
 
 
-// Profile table: (H, V) subsampling and coding label per profile. H and V are 0 if the profile does
-// not fix the chroma format.
+// Profile table: picture header Ppih code (ISO/IEC 21122-2 Table A.7), (H, V) subsampling and coding
+// label per profile. H and V are 0 if the profile does not fix the chroma format. The last entries have
+// a Profile or a Ppih code that bmx has no label for and get the Unrestricted label.
 struct JXSProfile
 {
     uint32_t profile;
+    uint16_t ppih;
     uint32_t h;
     uint32_t v;
     mxfUL label;
 };
 
 static const JXSProfile JXS_PROFILES[] = {
-    {Profile_Unrestricted,  0, 0, MXF_CMDEF_L(JPEGXSUnrestrictedCodestream)},
-    {Profile_Main422,       2, 1, MXF_CMDEF_L(JPEGXSMain422_10Profile)},
-    {Profile_Main444,       1, 1, MXF_CMDEF_L(JPEGXSMain444_12Profile)},
-    {Profile_Main4444,      1, 1, MXF_CMDEF_L(JPEGXSMain4444_12Profile)},
-    {Profile_Light422,      2, 1, MXF_CMDEF_L(JPEGXSLight422_10Profile)},
-    {Profile_Light444,      1, 1, MXF_CMDEF_L(JPEGXSLight444_12Profile)},
-    {Profile_LightSubline,  2, 1, MXF_CMDEF_L(JPEGXSLightSubline422_10Profile)},
-    {Profile_High444,       1, 1, MXF_CMDEF_L(JPEGXSHigh444_12Profile)},
-    {Profile_High4444,      1, 1, MXF_CMDEF_L(JPEGXSHigh4444_12Profile)},
-    {0x7f,                  0, 0, MXF_CMDEF_L(JPEGXSUnrestrictedCodestream)},
+    {Profile_Unrestricted,  0x0000, 0, 0, MXF_CMDEF_L(JPEGXSUnrestrictedCodestream)},
+    {Profile_Main422,       0x3540, 2, 1, MXF_CMDEF_L(JPEGXSMain422_10Profile)},
+    {Profile_Main444,       0x3a40, 1, 1, MXF_CMDEF_L(JPEGXSMain444_12Profile)},
+    {Profile_Main4444,      0x3e40, 1, 1, MXF_CMDEF_L(JPEGXSMain4444_12Profile)},
+    {Profile_Light422,      0x1500, 2, 1, MXF_CMDEF_L(JPEGXSLight422_10Profile)},
+    {Profile_Light444,      0x1a00, 1, 1, MXF_CMDEF_L(JPEGXSLight444_12Profile)},
+    {Profile_LightSubline,  0x2500, 2, 1, MXF_CMDEF_L(JPEGXSLightSubline422_10Profile)},
+    {Profile_High444,       0x4a40, 1, 1, MXF_CMDEF_L(JPEGXSHigh444_12Profile)},
+    {Profile_High4444,      0x4e40, 1, 1, MXF_CMDEF_L(JPEGXSHigh4444_12Profile)},
+    {0x7f,                  0x3240, 0, 0, MXF_CMDEF_L(JPEGXSUnrestrictedCodestream)},  // Main 420.12
+    {0x7f,                  0x4a44, 0, 0, MXF_CMDEF_L(JPEGXSUnrestrictedCodestream)},  // CHigh 444.12
+    {0x7f,                  0x0002, 0, 0, MXF_CMDEF_L(JPEGXSUnrestrictedCodestream)},  // Profile_Main422 value
 };
 
-static const JXSProfile* find_jxs_profile(uint32_t profile)
+static const JXSProfile* find_jxs_profile_by_ppih(uint16_t ppih)
 {
     size_t i;
     for (i = 0; i < BMX_ARRAY_SIZE(JXS_PROFILES); i++) {
-        if (JXS_PROFILES[i].profile == profile)
+        if (JXS_PROFILES[i].ppih == ppih)
             return &JXS_PROFILES[i];
     }
     return &JXS_PROFILES[0];
@@ -176,7 +180,7 @@ static void test_jxs_helper_parser()
         {
             JXSEssenceParser no_sampling_parser;
             CHECK_NO_THROW(no_sampling_parser.ParseFrameInfo(&no_sampling[0], (uint32_t)no_sampling.size()));
-            const JXSProfile *profile = find_jxs_profile(no_sampling_parser.GetJPEGXSPpih());
+            const JXSProfile *profile = find_jxs_profile_by_ppih(no_sampling_parser.GetJPEGXSPpih());
             JXSDescriptorFixture fixture;
             fixture.Create();
             CHECK_NO_THROW(fixture.GetHelper()->UpdateFileDescriptor(&no_sampling_parser));
@@ -185,17 +189,26 @@ static void test_jxs_helper_parser()
                                      value_text(no_sampling_parser.GetJPEGXSPpih()));
         }
 
-        // the Main 4:2:2 profile gives 4:2:2 subsampling when component 1 has no sampling factors
-        no_sampling[pih_offset + 8] = 0x00;
-        no_sampling[pih_offset + 9] = (unsigned char)Profile_Main422;
-        {
-            JXSEssenceParser main422_parser;
-            CHECK_NO_THROW(main422_parser.ParseFrameInfo(&no_sampling[0], (uint32_t)no_sampling.size()));
-            CHECK_EQ(main422_parser.GetJPEGXSPpih(), Profile_Main422);
+        // each Ppih code in the picture header gives its profile's coding label, and its chroma format
+        // when component 1 has no sampling factors
+        size_t p;
+        for (p = 0; p < BMX_ARRAY_SIZE(JXS_PROFILES); p++) {
+            string profile_where = where + " without sampling factors, Ppih " +
+                                   value_text(JXS_PROFILES[p].ppih);
+            no_sampling[pih_offset + 8] = (unsigned char)(JXS_PROFILES[p].ppih >> 8);
+            no_sampling[pih_offset + 9] = (unsigned char)(JXS_PROFILES[p].ppih & 0xff);
+            JXSEssenceParser ppih_parser;
+            CHECK_NO_THROW(ppih_parser.ParseFrameInfo(&no_sampling[0], (uint32_t)no_sampling.size()));
+            CHECK_MSG(ppih_parser.GetJPEGXSPpih() == JXS_PROFILES[p].ppih, profile_where);
             JXSDescriptorFixture fixture;
             fixture.Create();
-            CHECK_NO_THROW(fixture.GetHelper()->UpdateFileDescriptor(&main422_parser));
-            fixture.CheckSubsampling(2, 1, where + " Main 4:2:2 profile without sampling factors");
+            CHECK_NO_THROW(fixture.GetHelper()->UpdateFileDescriptor(&ppih_parser));
+            fixture.CheckSubsampling(JXS_PROFILES[p].h, JXS_PROFILES[p].v, profile_where);
+            CDCIEssenceDescriptor *cdci = fixture.GetCDCI();
+            if (cdci) {
+                mxfUL label = cdci->getPictureEssenceCoding();
+                CHECK_MSG(mxf_equals_ul(&label, &JXS_PROFILES[p].label), profile_where + ": coding label");
+            }
         }
     }
 }

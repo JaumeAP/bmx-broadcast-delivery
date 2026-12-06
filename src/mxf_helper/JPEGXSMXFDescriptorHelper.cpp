@@ -50,6 +50,8 @@ using namespace mxfpp;
 typedef struct
 {
     uint32_t profile;
+    // profile code Ppih in the picture header (ISO/IEC 21122-2 Table A.7)
+    uint16_t ppih;
     const mxfUL *coding_label;
     // CDCI subsampling implied by the profile's chroma format (ISO/IEC 21122-2):
     // 4:2:2 -> 2/1, 4:4:4 and 4:4:4:4 -> 1/1. 0 if the profile does not fix the chroma format.
@@ -60,15 +62,15 @@ typedef struct
 // The first entry is also used for unknown profiles
 static const JXSProfileInfo JXS_PROFILE_INFO[] =
 {
-    {Profile_Unrestricted,  &MXF_CMDEF_L(JPEGXSUnrestrictedCodestream),     0, 0},
-    {Profile_Main422,       &MXF_CMDEF_L(JPEGXSMain422_10Profile),          2, 1},
-    {Profile_Main444,       &MXF_CMDEF_L(JPEGXSMain444_12Profile),          1, 1},
-    {Profile_Main4444,      &MXF_CMDEF_L(JPEGXSMain4444_12Profile),         1, 1},
-    {Profile_Light422,      &MXF_CMDEF_L(JPEGXSLight422_10Profile),         2, 1},
-    {Profile_Light444,      &MXF_CMDEF_L(JPEGXSLight444_12Profile),         1, 1},
-    {Profile_LightSubline,  &MXF_CMDEF_L(JPEGXSLightSubline422_10Profile),  2, 1},
-    {Profile_High444,       &MXF_CMDEF_L(JPEGXSHigh444_12Profile),          1, 1},
-    {Profile_High4444,      &MXF_CMDEF_L(JPEGXSHigh4444_12Profile),         1, 1},
+    {Profile_Unrestricted,  0x0000, &MXF_CMDEF_L(JPEGXSUnrestrictedCodestream),     0, 0},
+    {Profile_Main422,       0x3540, &MXF_CMDEF_L(JPEGXSMain422_10Profile),          2, 1},
+    {Profile_Main444,       0x3a40, &MXF_CMDEF_L(JPEGXSMain444_12Profile),          1, 1},
+    {Profile_Main4444,      0x3e40, &MXF_CMDEF_L(JPEGXSMain4444_12Profile),         1, 1},
+    {Profile_Light422,      0x1500, &MXF_CMDEF_L(JPEGXSLight422_10Profile),         2, 1},
+    {Profile_Light444,      0x1a00, &MXF_CMDEF_L(JPEGXSLight444_12Profile),         1, 1},
+    {Profile_LightSubline,  0x2500, &MXF_CMDEF_L(JPEGXSLightSubline422_10Profile),  2, 1},
+    {Profile_High444,       0x4a40, &MXF_CMDEF_L(JPEGXSHigh444_12Profile),          1, 1},
+    {Profile_High4444,      0x4e40, &MXF_CMDEF_L(JPEGXSHigh4444_12Profile),         1, 1},
 };
 
 
@@ -81,6 +83,19 @@ static const JXSProfileInfo* get_jxs_profile_info(uint32_t profile)
     }
 
     return &JXS_PROFILE_INFO[0];
+}
+
+// The Profile for a picture header Ppih code; Profile_Unrestricted for a code that has no profile here
+// (e.g. Main 420.12, High 420.12, CHigh 444.12 or MLS.12, which have no coding label)
+static uint32_t get_jxs_profile_from_ppih(uint16_t ppih)
+{
+    size_t i;
+    for (i = 0; i < BMX_ARRAY_SIZE(JXS_PROFILE_INFO); i++) {
+        if (JXS_PROFILE_INFO[i].ppih == ppih)
+            return JXS_PROFILE_INFO[i].profile;
+    }
+
+    return Profile_Unrestricted;
 }
 
 // Prefer the sampling factors signalled for component 1 in the component table (bytes 4 + 2 * c hold
@@ -349,7 +364,7 @@ void JPEGXSMXFDescriptorHelper::UpdateFileDescriptor(JXSEssenceParser *essence_p
     GenericPictureEssenceDescriptor *pict_descriptor = dynamic_cast<GenericPictureEssenceDescriptor*>(mFileDescriptor);
     pict_descriptor->setFrameLayout(MXF_FULL_FRAME);
 
-    mProfile = essence_parser->GetJPEGXSPpih();
+    mProfile = get_jxs_profile_from_ppih(essence_parser->GetJPEGXSPpih());
 
     jxs_subsampling(arr.GetBytes(), arr.GetSize(), mProfile, &mHorizontalSubSampling, &mVerticalSubSampling);
     pict_descriptor->setPictureEssenceCoding(*get_jxs_profile_info(mProfile)->coding_label);
