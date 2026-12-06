@@ -1076,6 +1076,14 @@ uint32_t AVCCodedPictureEssenceParser::NextStartCodePrefix(const unsigned char *
         return ESSENCE_PARSER_NULL_OFFSET;
 }
 
+// Unaligned-safe test of 8 bytes for zero.
+static bool IsZeroU64(const unsigned char *p)
+{
+    uint64_t v;
+    memcpy(&v, p, sizeof(v));
+    return v == 0;
+}
+
 uint32_t AVCCodedPictureEssenceParser::CompletePSSize(const unsigned char *ps_start, const unsigned char *ps_max_end)
 {
     BMX_ASSERT(ps_max_end > ps_start);
@@ -1084,12 +1092,12 @@ uint32_t AVCCodedPictureEssenceParser::CompletePSSize(const unsigned char *ps_st
     const unsigned char *ps_end = ps_max_end;
     uint32_t u64_count = (uint32_t)(ps_end - ps_start) / 8;
     if (!(*ps_end) && u64_count > 1) {
-        const uint64_t *ps_start_u64 = (const uint64_t*)(ps_end + 1 - u64_count * 8);
-        const uint64_t *ps_end_u64   = ps_start_u64 + u64_count - 1;
-        if (!(*ps_end_u64)) {
-            while (ps_end_u64 != ps_start_u64 && !(*ps_end_u64))
-                ps_end_u64--;
-            ps_end = (const unsigned char*)(ps_end_u64 + 1);
+        const unsigned char *ps_start_u64 = ps_end + 1 - u64_count * 8;
+        const unsigned char *ps_end_u64   = ps_start_u64 + (u64_count - 1) * 8;
+        if (IsZeroU64(ps_end_u64)) {
+            while (ps_end_u64 != ps_start_u64 && IsZeroU64(ps_end_u64))
+                ps_end_u64 -= 8;
+            ps_end = ps_end_u64 + 8;
         }
     }
     while (!(*ps_end))

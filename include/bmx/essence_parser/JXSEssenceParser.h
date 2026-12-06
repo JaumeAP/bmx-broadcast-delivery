@@ -48,6 +48,21 @@ namespace bmx
     #define SUCCESS(v) (((v) < 0) ? 0 : 1)
     #define FAILURE(v) (((v) < 0) ? 1 : 0)
 
+    // Unaligned-safe loads: the marker data is not aligned for uint16_t or uint32_t access.
+    inline uint16_t ReadU16Unaligned(const unsigned char* p)
+    {
+        uint16_t v;
+        memcpy(&v, p, sizeof(v));
+        return v;
+    }
+
+    inline uint32_t ReadU32Unaligned(const unsigned char* p)
+    {
+        uint32_t v;
+        memcpy(&v, p, sizeof(v));
+        return v;
+    }
+
     inline uint16_t Swap16(uint16_t i)
     {
         return ((i << 8) | ((i & 0xff00) >> 8));
@@ -153,7 +168,7 @@ namespace bmx
 
             ~CAP() {}
 
-            inline uint16_t Size()   const { return Swap16(*(uint16_t*)(m_MarkerData - 2)); }
+            inline uint16_t Size()   const { return Swap16(ReadU16Unaligned(m_MarkerData - 2)); }
 
         };
 
@@ -173,7 +188,7 @@ namespace bmx
 
             ~NLT() {}
 
-            inline uint16_t Size()   const { return Swap16(*(uint16_t*)(m_MarkerData - 2)); }
+            inline uint16_t Size()   const { return Swap16(ReadU16Unaligned(m_MarkerData - 2)); }
 
         };
 
@@ -195,14 +210,14 @@ namespace bmx
 
             ~PIH() {}
 
-            inline uint16_t LpihSize()	        const { return Swap16(*(uint16_t*)(m_MarkerData - 2)); }
-            inline uint32_t LcodSize()	        const { return Swap32(*(uint32_t*)(m_MarkerData)); }
-            inline uint16_t Ppih()		        const { return Swap16(*(uint16_t*)(m_MarkerData + 4)); }
-            inline uint16_t Plev()		        const { return Swap16(*(uint16_t*)(m_MarkerData + 6)); }
-            inline uint16_t Wf()		       	const { return Swap16(*(uint16_t*)(m_MarkerData + 8)); }
-            inline uint16_t Hf()			    const { return Swap16(*(uint16_t*)(m_MarkerData + 10)); }
-            inline uint16_t Cw()			    const { return Swap16(*(uint16_t*)(m_MarkerData + 12)); }
-            inline uint16_t Hsl()			    const { return Swap16(*(uint16_t*)(m_MarkerData + 14)); }
+            inline uint16_t LpihSize()	        const { return Swap16(ReadU16Unaligned(m_MarkerData - 2)); }
+            inline uint32_t LcodSize()	        const { return Swap32(ReadU32Unaligned(m_MarkerData)); }
+            inline uint16_t Ppih()		        const { return Swap16(ReadU16Unaligned(m_MarkerData + 4)); }
+            inline uint16_t Plev()		        const { return Swap16(ReadU16Unaligned(m_MarkerData + 6)); }
+            inline uint16_t Wf()		       	const { return Swap16(ReadU16Unaligned(m_MarkerData + 8)); }
+            inline uint16_t Hf()			    const { return Swap16(ReadU16Unaligned(m_MarkerData + 10)); }
+            inline uint16_t Cw()			    const { return Swap16(ReadU16Unaligned(m_MarkerData + 12)); }
+            inline uint16_t Hsl()			    const { return Swap16(ReadU16Unaligned(m_MarkerData + 14)); }
             inline unsigned char  Nc()			const { return (*(unsigned char*)(m_MarkerData + 16)); }
             inline unsigned char  Ng()			const { return *(unsigned char*)(m_MarkerData + 17); }
             inline unsigned char  Ss()			const { return *(unsigned char*)(m_MarkerData + 18); }
