@@ -1077,7 +1077,7 @@ uint32_t AVCCodedPictureEssenceParser::NextStartCodePrefix(const unsigned char *
 }
 
 // Unaligned-safe test of 8 bytes for zero.
-static bool IsZeroU64(const unsigned char *p)
+static bool is_zero_u64(const unsigned char *p)
 {
     uint64_t v;
     memcpy(&v, p, sizeof(v));
@@ -1094,8 +1094,8 @@ uint32_t AVCCodedPictureEssenceParser::CompletePSSize(const unsigned char *ps_st
     if (!(*ps_end) && u64_count > 1) {
         const unsigned char *ps_start_u64 = ps_end + 1 - u64_count * 8;
         const unsigned char *ps_end_u64   = ps_start_u64 + (u64_count - 1) * 8;
-        if (IsZeroU64(ps_end_u64)) {
-            while (ps_end_u64 != ps_start_u64 && IsZeroU64(ps_end_u64))
+        if (is_zero_u64(ps_end_u64)) {
+            while (ps_end_u64 != ps_start_u64 && is_zero_u64(ps_end_u64))
                 ps_end_u64 -= 8;
             ps_end = ps_end_u64 + 8;
         }

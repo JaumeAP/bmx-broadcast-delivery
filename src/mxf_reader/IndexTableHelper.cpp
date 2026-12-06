@@ -62,20 +62,18 @@ using namespace mxfpp;
 #define GET_TEMPORAL_OFFSET(pos)    (*((int8_t*)&mIndexEntries[(pos) * INTERNAL_INDEX_ENTRY_SIZE]))
 #define GET_KEY_FRAME_OFFSET(pos)   (*((int8_t*)&mIndexEntries[(pos) * INTERNAL_INDEX_ENTRY_SIZE + 1]))
 #define GET_FLAGS(pos)              (*((uint8_t*)&mIndexEntries[(pos) * INTERNAL_INDEX_ENTRY_SIZE + 2]))
-// Unaligned-safe access: the stream offset is at byte 3 of each 11-byte entry.
-static int64_t ReadStreamOffset(const unsigned char *p)
+// The stream offset at byte 3 of each 11-byte entry is unaligned: it is stored
+// big-endian through the libMXF byte-wise accessors, as in OP1AIndexTable.cpp.
+static int64_t read_stream_offset(const unsigned char *p)
 {
     int64_t v;
-    memcpy(&v, p, sizeof(v));
+    mxf_get_int64(p, &v);
     return v;
 }
 
-static void WriteStreamOffset(unsigned char *p, int64_t v)
-{
-    memcpy(p, &v, sizeof(v));
-}
-
-#define GET_STREAM_OFFSET(pos)      ReadStreamOffset(&mIndexEntries[(pos) * INTERNAL_INDEX_ENTRY_SIZE + 3])
+#define STREAM_OFFSET_PTR(pos)      (&mIndexEntries[(pos) * INTERNAL_INDEX_ENTRY_SIZE + 3])
+#define GET_STREAM_OFFSET(pos)      read_stream_offset(STREAM_OFFSET_PTR(pos))
+#define SET_STREAM_OFFSET(pos, v)   mxf_set_int64((v), STREAM_OFFSET_PTR(pos))
 
 #define SEG_END(seg)    (seg->getIndexStartPosition() + seg->getIndexDuration())
 #define SEG_START(seg)  (seg->getIndexStartPosition())
@@ -254,7 +252,7 @@ void IndexTableHelperSegment::AppendIndexEntry(uint32_t num_entries, int8_t temp
     GET_TEMPORAL_OFFSET(entry_pos)  = temporal_offset;
     GET_KEY_FRAME_OFFSET(entry_pos) = key_frame_offset;
     GET_FLAGS(entry_pos)            = flags;
-    WriteStreamOffset(&mIndexEntries[entry_pos * INTERNAL_INDEX_ENTRY_SIZE + 3], stream_offset);
+    SET_STREAM_OFFSET(entry_pos, stream_offset);
 
     mNumIndexEntries++;
 }
