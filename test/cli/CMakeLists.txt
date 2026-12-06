@@ -13,6 +13,7 @@ list(APPEND common_args
 
 set(tests
     raw2bmx_options
+    raw2bmx_input_options
     raw2bmx_essence_detect
     raw2bmx_embed_xml
     bmxtranswrap_options
