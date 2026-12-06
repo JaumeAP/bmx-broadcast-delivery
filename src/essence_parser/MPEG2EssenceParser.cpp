@@ -203,7 +203,7 @@ void MPEG2EssenceParser::ParseFrameInfo(const unsigned char *data, uint32_t data
             mVerticalSize = get_bits(data, data_size, (offset - 3) * 8 + 44, 12);
 
             // note that MPEG-2 aspect ratio isn't quite the same as MXF's aspect ratio
-            uint8_t aspect_ratio_info = get_bits(data, data_size, (offset - 3) * 8 + 56, 4);
+            uint8_t aspect_ratio_info = (uint8_t)get_bits(data, data_size, (offset - 3) * 8 + 56, 4);
             mHaveKnownAspectRatio = false;
             mAspectRatio = ZERO_RATIONAL;
             for (i = 0; i < BMX_ARRAY_SIZE(ASPECT_RATIO_MAP); i++) {
@@ -214,7 +214,7 @@ void MPEG2EssenceParser::ParseFrameInfo(const unsigned char *data, uint32_t data
                 }
             }
 
-            uint8_t frame_rate_code = get_bits(data, data_size, (offset - 3) * 8 + 60, 4);
+            uint8_t frame_rate_code = (uint8_t)get_bits(data, data_size, (offset - 3) * 8 + 60, 4);
             mFrameRate = ZERO_RATIONAL;
             mHaveKnownFrameRate = false;
             for (i = 0; i < BMX_ARRAY_SIZE(FRAME_RATE_MAP); i++) {
@@ -227,7 +227,7 @@ void MPEG2EssenceParser::ParseFrameInfo(const unsigned char *data, uint32_t data
 
             mBitRate = get_bits(data, data_size, (offset - 3) * 8 + 64, 18);
         } else if (state == EXTENSION_START_CODE) {
-            uint8_t ext_id = get_bits(data, data_size, (offset - 3) * 8 + 32, 4);
+            uint8_t ext_id = (uint8_t)get_bits(data, data_size, (offset - 3) * 8 + 32, 4);
             if (ext_id == 0x01) { // sequence extension id
                 mHorizontalSize |= get_bits(data, data_size, (offset - 3) * 8 + 47, 2) << 12;
                 mVerticalSize |= get_bits(data, data_size, (offset - 3) * 8 + 49, 2) << 12;
@@ -239,7 +239,7 @@ void MPEG2EssenceParser::ParseFrameInfo(const unsigned char *data, uint32_t data
                     mFrameRate.denominator *= get_bits(data, data_size, (offset - 3) * 8 + 75, 5) + 1;
                 }
 
-                mProfileAndLevel = get_bits(data, data_size, (offset - 3) * 8 + 36, 8);
+                mProfileAndLevel = (uint8_t)get_bits(data, data_size, (offset - 3) * 8 + 36, 8);
                 mIsProgressive = (get_bits(data, data_size, (offset - 3) * 8 + 44, 1) == 1);
                 mChromaFormat = get_bits(data, data_size, (offset - 3) * 8 + 45, 2);
                 switch (mChromaFormat)
@@ -298,7 +298,7 @@ void MPEG2EssenceParser::ParseFrameAllInfo(const unsigned char *data, uint32_t d
             mVerticalSize = get_bits(data, data_size, (offset - 3) * 8 + 44, 12);
 
             // note that MPEG-2 aspect ratio isn't quite the same as MXF's aspect ratio
-            uint8_t aspect_ratio_info = get_bits(data, data_size, (offset - 3) * 8 + 56, 4);
+            uint8_t aspect_ratio_info = (uint8_t)get_bits(data, data_size, (offset - 3) * 8 + 56, 4);
             mHaveKnownAspectRatio = false;
             mAspectRatio = ZERO_RATIONAL;
             for (i = 0; i < BMX_ARRAY_SIZE(ASPECT_RATIO_MAP); i++) {
@@ -309,7 +309,7 @@ void MPEG2EssenceParser::ParseFrameAllInfo(const unsigned char *data, uint32_t d
                 }
             }
 
-            uint8_t frame_rate_code = get_bits(data, data_size, (offset - 3) * 8 + 60, 4);
+            uint8_t frame_rate_code = (uint8_t)get_bits(data, data_size, (offset - 3) * 8 + 60, 4);
             mFrameRate = ZERO_RATIONAL;
             mHaveKnownFrameRate = false;
             for (i = 0; i < BMX_ARRAY_SIZE(FRAME_RATE_MAP); i++) {
@@ -323,7 +323,7 @@ void MPEG2EssenceParser::ParseFrameAllInfo(const unsigned char *data, uint32_t d
             mBitRate = get_bits(data, data_size, (offset - 3) * 8 + 64, 18);
         }
         else if (state == EXTENSION_START_CODE) {
-            uint8_t ext_id = get_bits(data, data_size, (offset - 3) * 8 + 32, 4);
+            uint8_t ext_id = (uint8_t)get_bits(data, data_size, (offset - 3) * 8 + 32, 4);
             if (ext_id == 0x01) { // sequence extension id
                 mHaveSequenceExtension = true;
 
@@ -337,7 +337,7 @@ void MPEG2EssenceParser::ParseFrameAllInfo(const unsigned char *data, uint32_t d
                     mFrameRate.denominator *= get_bits(data, data_size, (offset - 3) * 8 + 75, 5) + 1;
                 }
 
-                mProfileAndLevel = get_bits(data, data_size, (offset - 3) * 8 + 36, 8);
+                mProfileAndLevel = (uint8_t)get_bits(data, data_size, (offset - 3) * 8 + 36, 8);
                 mIsProgressive = (get_bits(data, data_size, (offset - 3) * 8 + 44, 1) == 1);
                 mChromaFormat = get_bits(data, data_size, (offset - 3) * 8 + 45, 2);
                 switch (mChromaFormat)
@@ -353,7 +353,7 @@ void MPEG2EssenceParser::ParseFrameAllInfo(const unsigned char *data, uint32_t d
                 mHaveDisplayExtension = true;
 
                 // PAL 001 NTSC 010 SECAM 011 MAC 100
-                mVideoFormat = get_bits(data, data_size, (offset - 3) * 8 + 36, 3);
+                mVideoFormat = (uint8_t)get_bits(data, data_size, (offset - 3) * 8 + 36, 3);
 
                 if (get_bits(data, data_size, (offset - 3) * 8 + 39, 1) == 1)
                 {
@@ -362,9 +362,9 @@ void MPEG2EssenceParser::ParseFrameAllInfo(const unsigned char *data, uint32_t d
                     // -- " -- = 0000 0101 => BT.470 system B, G, I
                     //         = 0000 0110 => SMPTE 170M
                     //         = 0000 0111 => SMPTE 240M
-                    mColorPrimaries          = get_bits(data, data_size, (offset - 3) * 8 + 40, 8);
-                    mTransferCharacteristics = get_bits(data, data_size, (offset - 3) * 8 + 48, 8);
-                    mMatrixCoeffs            = get_bits(data, data_size, (offset - 3) * 8 + 56, 8);
+                    mColorPrimaries          = (uint8_t)get_bits(data, data_size, (offset - 3) * 8 + 40, 8);
+                    mTransferCharacteristics = (uint8_t)get_bits(data, data_size, (offset - 3) * 8 + 48, 8);
+                    mMatrixCoeffs            = (uint8_t)get_bits(data, data_size, (offset - 3) * 8 + 56, 8);
                 }
 
                 mDHorizontalSize = get_bits(data, data_size, (offset - 3) * 8 + 64, 14);

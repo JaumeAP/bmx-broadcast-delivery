@@ -296,11 +296,11 @@ void ANCManifestElement::Parse(const ST436Line *line)
         // 8-bit ANC packet coding contains _lower-order_ 8 bits of 10-bit samples
         // the parity and inverted parity high-order bits are lost
         if (line->payload_size > 1) {
-            did = ((line->payload_data[0] & 0x3f) << 2) |
-                  ((line->payload_data[1] & 0xc0) >> 6);
+            did = (uint8_t)(((line->payload_data[0] & 0x3f) << 2) |
+                            ((line->payload_data[1] & 0xc0) >> 6));
             if (did && line->payload_size > 2) {
-                sdid = ((line->payload_data[1] & 0x0f) << 4) |
-                       ((line->payload_data[2] & 0xf0) >> 4);
+                sdid = (uint8_t)(((line->payload_data[1] & 0x0f) << 4) |
+                                 ((line->payload_data[2] & 0xf0) >> 4));
             }
         }
     }

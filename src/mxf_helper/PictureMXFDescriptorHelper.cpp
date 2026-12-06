@@ -558,7 +558,7 @@ void PictureMXFDescriptorHelper::UpdateFileDescriptor()
         if (GetImageStartOffset() > 0)
             picture_descriptor->setImageStartOffset(GetImageStartOffset());
         // not setting ImageEndOffset because Avid alpha channel sample files did not have it set
-        SetAvidFrameSampleSize(GetEditUnitSize());
+        SetAvidFrameSampleSize((int32_t)GetEditUnitSize());
         if (mAvidResolutionId != 0)
             SetAvidResolutionID(mAvidResolutionId);
     }

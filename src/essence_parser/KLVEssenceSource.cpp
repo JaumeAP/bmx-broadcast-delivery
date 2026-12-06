@@ -142,7 +142,7 @@ uint32_t KLVEssenceSource::Read(unsigned char *data, uint32_t size)
                 mState = READ_V_STATE;
             }
 
-            if (mState != READ_V_STATE && !mChildSource->Skip(value_len))
+            if (mState != READ_V_STATE && !mChildSource->Skip((int64_t)value_len))
                 break;
 
             if (mState == READ_V_STATE) {

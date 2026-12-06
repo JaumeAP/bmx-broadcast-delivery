@@ -145,7 +145,7 @@ void AS02PictureTrack::HandlePartitionInterval(bool can_start_partition)
         ess_partition.setKey(&MXF_PP_K(OpenComplete, Body));
         ess_partition.setIndexSID(0);
         ess_partition.setBodySID(mBodySID);
-        ess_partition.setBodyOffset(mContainerSize);
+        ess_partition.setBodyOffset((uint64_t)mContainerSize);
         ess_partition.write(mMXFFile);
 
         mPartitionFrameCount = 0;

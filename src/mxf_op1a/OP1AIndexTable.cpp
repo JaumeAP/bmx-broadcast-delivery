@@ -207,7 +207,7 @@ OP1AIndexTableSegment::OP1AIndexTableSegment(uint32_t index_sid, uint32_t body_s
     mSegment.setIndexSID(index_sid);
     mSegment.setBodySID(body_sid);
     mSegment.setEditUnitByteCount(0);
-    mSegment.setSliceCount(slice_count);
+    mSegment.setSliceCount((uint8_t)slice_count);
     mSegment.forceWriteSliceCount(force_write_slice_count);
     mSegment.forceWriteCBEDuration0(force_write_cbe_duration_0);
     mSegment.setSingleIndexLocation(single_index_location);
@@ -259,7 +259,7 @@ void OP1AIndexTableSegment::UpdateIndexEntry(int64_t segment_position, int8_t te
 
     mxf_set_int8(temporal_offset,  &mEntries.GetBytes()[segment_position * mIndexEntrySize]);
     mxf_set_int8(key_frame_offset, &mEntries.GetBytes()[segment_position * mIndexEntrySize + 1]);
-    mxf_set_int8(flags,            &mEntries.GetBytes()[segment_position * mIndexEntrySize + 2]);
+    mxf_set_uint8(flags, &mEntries.GetBytes()[segment_position * mIndexEntrySize + 2]);
 }
 
 void OP1AIndexTableSegment::AddCBEIndexEntries(uint32_t edit_unit_byte_count, uint32_t num_entries)
@@ -665,16 +665,16 @@ void OP1AIndexTable::CreateDeltaEntries(vector<uint32_t> &element_sizes)
     }
 
     if (mIsCBE) {
-        size_t i;
-        for (i = 0; i < mDeltaEntries.size(); i++) {
+        size_t delta_index;
+        for (delta_index = 0; delta_index < mDeltaEntries.size(); delta_index++) {
             if (mAVCIFirstIndexSegment && mDuration == 0) {
-                mAVCIFirstIndexSegment->GetSegment()->appendDeltaEntry(mDeltaEntries[i].pos_table_index,
-                                                                       mDeltaEntries[i].slice,
-                                                                       mDeltaEntries[i].element_delta);
+                mAVCIFirstIndexSegment->GetSegment()->appendDeltaEntry(mDeltaEntries[delta_index].pos_table_index,
+                                                                       mDeltaEntries[delta_index].slice,
+                                                                       mDeltaEntries[delta_index].element_delta);
             } else {
-                mIndexSegments[0]->GetSegment()->appendDeltaEntry(mDeltaEntries[i].pos_table_index,
-                                                                  mDeltaEntries[i].slice,
-                                                                  mDeltaEntries[i].element_delta);
+                mIndexSegments[0]->GetSegment()->appendDeltaEntry(mDeltaEntries[delta_index].pos_table_index,
+                                                                  mDeltaEntries[delta_index].slice,
+                                                                  mDeltaEntries[delta_index].element_delta);
             }
         }
     }

@@ -250,7 +250,7 @@ void AS02ManifestFile::CompleteInfo(AS02Bundle *bundle, MICType default_mic_type
         // get file sizes
         if (mRole != FOLDER_FILE_ROLE) {
             try {
-                mSize = get_file_size(complete_path);
+                mSize = (uint64_t)get_file_size(complete_path);
             } catch (const BMXIOException &ex) {
                 log_warn("Failed to stat '%s' for size: %s\n", complete_path.c_str(), ex.GetStrError().c_str());
             }

@@ -145,7 +145,7 @@ vector<uint32_t> D10PCMTrack::GetShiftedSampleSequence() const
 
 void D10PCMTrack::PrepareWrite()
 {
-    mCPManager->RegisterPCMTrackElement(mTrackIndex, mOutputTrackNumber - 1, mSampleSequence,
+    mCPManager->RegisterPCMTrackElement(mTrackIndex, (uint8_t)(mOutputTrackNumber - 1), mSampleSequence,
                                         mSoundDescriptorHelper->GetSampleSize(),
                                         mSoundDescriptorHelper->GetChannelCount());
 }

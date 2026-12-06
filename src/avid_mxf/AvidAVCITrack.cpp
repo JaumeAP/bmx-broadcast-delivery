@@ -132,6 +132,6 @@ void AvidAVCITrack::PostSampleWriting(Partition *partition)
     AvidPictureTrack::PostSampleWriting(partition);
 
     // reset sample size here because mSampleSize might have changed from GetSampleSize() when metadata was created
-    mAVCIDescriptorHelper->SetAvidFrameSampleSize(mSampleSize);
+    mAVCIDescriptorHelper->SetAvidFrameSampleSize((int32_t)mSampleSize);
 }
 

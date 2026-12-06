@@ -333,15 +333,15 @@ void RDD36MXFDescriptorHelper::UpdateFileDescriptor(RDD36EssenceParser *essence_
     }
     if (!cdci_descriptor->haveComponentDepth())
         cdci_descriptor->setComponentDepth(mComponentDepth);
-    uint8_t component_depth = cdci_descriptor->getComponentDepth();
+    uint8_t component_depth = (uint8_t)cdci_descriptor->getComponentDepth();
     if (component_depth >= 8 &&
         !cdci_descriptor->haveBlackRefLevel() &&
         !cdci_descriptor->haveWhiteReflevel() &&
         !cdci_descriptor->haveColorRange())
     {
-        cdci_descriptor->setBlackRefLevel(16 << (component_depth - 8));
-        cdci_descriptor->setWhiteReflevel(235 << (component_depth - 8));
-        cdci_descriptor->setColorRange((240 << (component_depth - 8)) - (16 << (component_depth - 8)) + 1);
+        cdci_descriptor->setBlackRefLevel((uint32_t)(16 << (component_depth - 8)));
+        cdci_descriptor->setWhiteReflevel((uint32_t)(235 << (component_depth - 8)));
+        cdci_descriptor->setColorRange((uint32_t)((240 << (component_depth - 8)) - (16 << (component_depth - 8)) + 1));
     }
     if (!cdci_descriptor->haveColorPrimaries())
         AVCMXFDescriptorHelper::MapColorPrimaries(essence_parser->GetColorPrimaries(), this);

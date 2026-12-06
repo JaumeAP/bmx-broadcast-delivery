@@ -312,8 +312,8 @@ void AVCIMXFDescriptorHelper::UpdateFileDescriptor()
 
     // override the default Avid frame sample size set in PictureMXFDescriptorHelper
     if ((mFlavour & MXFDESC_AVID_FLAVOUR) && mIncludeHeaderSet) {
-        SetAvidFrameSampleSize(mIncludeHeader ? GetSampleSize() :
-                                                GetSampleWithoutHeaderSize());
+        SetAvidFrameSampleSize((int32_t)(mIncludeHeader ? GetSampleSize() :
+                                                          GetSampleWithoutHeaderSize()));
     }
 
     CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor*>(mFileDescriptor);

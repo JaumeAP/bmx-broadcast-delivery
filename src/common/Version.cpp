@@ -179,12 +179,12 @@ Timestamp bmx::get_bmx_build_timestamp()
     build_gmt = *gmt_ptr;
 #endif
 
-    timestamp.year  = build_gmt.tm_year + 1900;
-    timestamp.month = build_gmt.tm_mon + 1;
-    timestamp.day   = build_gmt.tm_mday;
-    timestamp.hour  = build_gmt.tm_hour;
-    timestamp.min   = build_gmt.tm_min;
-    timestamp.sec   = build_gmt.tm_sec;
+    timestamp.year  = (int16_t)(build_gmt.tm_year + 1900);
+    timestamp.month = (uint8_t)(build_gmt.tm_mon + 1);
+    timestamp.day   = (uint8_t)build_gmt.tm_mday;
+    timestamp.hour  = (uint8_t)build_gmt.tm_hour;
+    timestamp.min   = (uint8_t)build_gmt.tm_min;
+    timestamp.sec   = (uint8_t)build_gmt.tm_sec;
     timestamp.qmsec = 0;
 
     return timestamp;

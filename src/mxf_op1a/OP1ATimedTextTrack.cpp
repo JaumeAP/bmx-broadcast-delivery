@@ -197,11 +197,11 @@ void OP1ATimedTextTrack::UpdateTrackMetadata(int64_t duration)
     for (i = 0; i < tracks.size(); i++) {
         Track *track = dynamic_cast<Track*>(tracks[i]);
 
-        Sequence *sequence = dynamic_cast<Sequence*>(track->getSequence());
-        sequence->setDuration(tt_duration);
+        Sequence *track_sequence = dynamic_cast<Sequence*>(track->getSequence());
+        track_sequence->setDuration(tt_duration);
 
-        vector<StructuralComponent*> components = sequence->getStructuralComponents();
-        components[0]->setDuration(tt_duration);
+        vector<StructuralComponent*> track_components = track_sequence->getStructuralComponents();
+        track_components[0]->setDuration(tt_duration);
     }
 
     FileDescriptor *file_descriptor = mDescriptorHelper->GetFileDescriptor();
@@ -339,10 +339,10 @@ void OP1ATimedTextTrack::WriteFileData(File *mxf_file, const mxfKey *key, const 
 
         int64_t data_size = get_file_size(file);
 
-        uint8_t llen = mxf_get_llen(mxf_file->getCFile(), data_size);
+        uint8_t llen = mxf_get_llen(mxf_file->getCFile(), (uint64_t)data_size);
         if (llen < 4)
             llen = 4;
-        mxf_file->writeFixedKL(key, llen, data_size);
+        mxf_file->writeFixedKL(key, llen, (uint64_t)data_size);
 
         int read_errno = 0;
         int64_t total_written = 0;
@@ -380,11 +380,11 @@ void OP1ATimedTextTrack::WriteFileData(File *mxf_file, const mxfKey *key, const 
 
 void OP1ATimedTextTrack::WriteResourceProviderData(mxfpp::File *mxf_file, const mxfKey *key, int64_t data_size)
 {
-    uint8_t llen = mxf_get_llen(mxf_file->getCFile(), data_size);
+    uint8_t llen = mxf_get_llen(mxf_file->getCFile(), (uint64_t)data_size);
     if (llen < 4) {
         llen = 4;
     }
-    mxf_file->writeFixedKL(key, llen, data_size);
+    mxf_file->writeFixedKL(key, llen, (uint64_t)data_size);
 
     int64_t total_written = 0;
     unsigned char buffer[4096];

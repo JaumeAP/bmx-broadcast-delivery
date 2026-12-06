@@ -196,8 +196,8 @@ void WaveMXFDescriptorHelper::UpdateFileDescriptor()
         wav_descriptor->setSoundEssenceCompression(mSoundEssenceCoding);
     if (mChannelAssignment != g_Null_UL)
         wav_descriptor->setChannelAssignment(mChannelAssignment);
-    wav_descriptor->setBlockAlign(sample_size);
-    wav_descriptor->setAvgBps(sample_size * mSamplingRate.numerator / mSamplingRate.denominator);
+    wav_descriptor->setBlockAlign((uint16_t)sample_size);
+    wav_descriptor->setAvgBps(sample_size * (uint32_t)mSamplingRate.numerator / (uint32_t)mSamplingRate.denominator);
     if (mSequenceOffset > 0)
         wav_descriptor->setSequenceOffset(mSequenceOffset);
     if (mAES3NonAudioWordLength > 0) {

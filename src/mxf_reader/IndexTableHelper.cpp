@@ -363,7 +363,7 @@ void IndexTableHelper::ExtractIndexTable()
             continue;
 
         // find the start of the first index table segment
-        mFile->seek(partition->getThisPartition(), SEEK_SET);
+        mFile->seek((int64_t)partition->getThisPartition(), SEEK_SET);
         mFile->readKL(&key, &llen, &len);
         mFile->skip(len);
         while (true)
