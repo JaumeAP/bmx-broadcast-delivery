@@ -11,6 +11,14 @@ option(BMX_BUILD_APPS "Build all the apps" ON)
 # Option to build all the tools
 option(BMX_BUILD_TOOLS "Build all the tools" ON)
 
+# Option to compile bmx's own sources (not the vendored deps) with the strict
+# warning set (-Wshadow -Wconversion -Wsign-conversion); ignored with MSVC
+option(BMX_STRICT_WARNINGS "Compile bmx's own sources with the strict warning set" ON)
+
+# Option to treat warnings in bmx's own sources as errors; off by default so a
+# newer compiler that adds warnings does not break the build
+option(BMX_WARNINGS_AS_ERRORS "Treat warnings in bmx's own sources as errors" OFF)
+
 # Option to change the directory where test sample files are written
 set(BMX_TEST_SAMPLES_DIR "test_samples" CACHE STRING "Directory for writing test sample files")
 
