@@ -52,6 +52,7 @@
 * `convert_position_higher` divides signed, so negative positions convert correctly; `tolower`/`toupper`/`isspace`/`isprint` get bytes as `unsigned char`, which was undefined for bytes 0x80 and above
 * raw2bmx and bmxtranswrap accept the seconds form of `--part` (`<N>s`), which was always refused, and raw2bmx detects an empty `--d10` input as D-10 (it tested the MPEG-2 Long GOP group)
 * Parsers refuse malformed input: a JPEG XS component table shorter than Nc, JPEG 2000 SIZ offsets and tile sizes that break ITU-T T.800 A.5.1, VC-2 literals over 8 bytes, a WAVE `ds64` data size above `INT64_MAX`, AES3 channel numbers of 8 or more
+* JPEG XS: the picture essence coding label and the fallback subsampling come from the codestream's profile code Ppih (ISO/IEC 21122-2 Table A.7, e.g. `0x3540` for Main 422.10); the Ppih code was taken as bmx's profile number, so every profile but Unrestricted got the Unrestricted label. Ppih codes without a label (Main 420.12, High 420.12, CHigh 444.12, MLS.12) keep the Unrestricted label
 * `MPEG2LGMXFDescriptorHelper::Initialize` sets the essence index of the matched entry, so the frame layout comes from that entry instead of the first one
 * The dump tools close their files and free their indexes on error paths and stop reading after an end of file or a read error
 * The Dolby E delivery script refuses a data frame rate (`-e`) above 30: Dolby E has none (SMPTE RDD 33 Table 2). It used to accept `-e 50` with 50 fps video
