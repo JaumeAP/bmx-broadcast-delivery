@@ -60,7 +60,7 @@ int32_t GetNextMarker(const uint8_t** buf, const uint8_t** end, Marker& Marker)
         if ((*buf + 2) > *end)
             throw InsufficientBytes();
 
-        Marker.m_DataSize = *(*buf)++ << 8;
+        Marker.m_DataSize = (size_t)(*(*buf)++ << 8);
         Marker.m_DataSize |= *(*buf)++;
         Marker.m_DataSize -= 2;
         Marker.m_Data = *buf;
@@ -248,7 +248,11 @@ void JXSEssenceParser::ParseFrameInfo(const unsigned char *data, uint32_t data_s
             if (pih) {
                 Accessor::CDT CDT_(NextMarker);
                 int i, count = (int)(NextMarker.m_DataSize >> 1);
-                for (i = 0; i < count && i < m_subDesc.JPEGXSNc; i++) {
+                // the component table must describe every component, otherwise
+                // image_components below would be read uninitialised
+                if (count < m_subDesc.JPEGXSNc)
+                    throw InvalidData();
+                for (i = 0; i < m_subDesc.JPEGXSNc; i++) {
                     image_components[i].Bc = CDT_.Bc(i);
                     image_components[i].Sx = CDT_.Sx(i); // subsampling in x
                     image_components[i].Sy = CDT_.Sy(i); // y
@@ -285,18 +289,18 @@ void JXSEssenceParser::ParseFrameInfo(const unsigned char *data, uint32_t data_s
         throw InsufficientBytes();
 
     int comps = (m_subDesc.JPEGXSNc > 8) ? 8 : m_subDesc.JPEGXSNc;
-    m_subDesc.JPEGXSComponentTable.Allocate(4 + (comps << 1));
-    m_subDesc.JPEGXSComponentTable.SetSize(4 + (comps << 1));
+    m_subDesc.JPEGXSComponentTable.Allocate((uint32_t)(4 + (comps << 1)));
+    m_subDesc.JPEGXSComponentTable.SetSize((uint32_t)(4 + (comps << 1)));
 
     unsigned char *buffer = m_subDesc.JPEGXSComponentTable.GetBytes();
 
     buffer[0] = 0xff;
     buffer[1] = 0x13; // the marker
     buffer[2] = 0x00;
-    buffer[3] = comps * 2 + 2; // The size.
+    buffer[3] = (unsigned char)(comps * 2 + 2); // The size.
     for (int j = 0; j < comps; j++) {
         buffer[4 + (j << 1)] = image_components[j].Bc;
-        buffer[5 + (j << 1)] = (image_components[j].Sx << 4) | (image_components[j].Sy);
+        buffer[5 + (j << 1)] = (unsigned char)((image_components[j].Sx << 4) | (image_components[j].Sy));
     }
 }
 

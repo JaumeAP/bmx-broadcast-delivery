@@ -123,7 +123,7 @@ protected:
 
 private:
     void Append(const unsigned char *bytes, uint32_t size);
-    unsigned char* GetBytesAvailable() const;
+    unsigned char* GetWritePos() const;
     void IncrementSize(uint32_t inc);
     void Grow(uint32_t min_size);
 };

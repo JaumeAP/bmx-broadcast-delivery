@@ -579,6 +579,7 @@ static void write_op_label(AppInfoWriter *info_writer, const string &name, mxfUL
 
 static void write_track_package_info(AppInfoWriter *info_writer, MXFTrackReader *track_reader, size_t index)
 {
+    BMX_ASSERT(track_reader);
     MXFSequenceTrackReader *sequence_track = dynamic_cast<MXFSequenceTrackReader*>(track_reader);
     if (sequence_track) {
         info_writer->StartArrayItem("packages", sequence_track->GetNumSegments());
@@ -757,11 +758,11 @@ static void write_track_mca_label_info(AppInfoWriter *info_writer, MXFReader *re
     if (mca_detail) {
         if (have_channel_label) {
             info_writer->StartArrayItem("channels", sound_info->channel_count);
-            uint32_t c;
-            for (c = 0; c < sound_info->channel_count; c++) {
-                uint32_t channel_id = c + 1;
-                info_writer->StartArrayElement("channel", c);
-                info_writer->WriteIntegerItem("index", c);
+            uint32_t channel_index;
+            for (channel_index = 0; channel_index < sound_info->channel_count; channel_index++) {
+                uint32_t channel_id = channel_index + 1;
+                info_writer->StartArrayElement("channel", channel_index);
+                info_writer->WriteIntegerItem("index", channel_index);
                 info_writer->WriteIntegerItem("id", channel_id);
                 if (c_labels.count(channel_id)) {
                     vector<AudioChannelLabelSubDescriptor*> &labels = c_labels[channel_id];
@@ -2989,14 +2990,16 @@ int main(int argc, const char** argv)
                         {
                             const vector<FrameMetadata*> *metadata = frame->GetMetadata(SYSTEM_SCHEME_1_FMETA_ID);
                             if (metadata) {
-                                size_t i;
-                                for (i = 0; i < metadata->size(); i++) {
+                                size_t meta_index;
+                                for (meta_index = 0; meta_index < metadata->size(); meta_index++) {
                                     const SystemScheme1Metadata *ss1_meta =
-                                        dynamic_cast<const SystemScheme1Metadata*>((*metadata)[i]);
+                                        dynamic_cast<const SystemScheme1Metadata*>((*metadata)[meta_index]);
+                                    BMX_ASSERT(ss1_meta);
                                     if (ss1_meta->GetType() != SystemScheme1Metadata::TIMECODE_ARRAY)
                                         continue;
 
                                     const SS1TimecodeArray *tc_array = dynamic_cast<const SS1TimecodeArray*>(ss1_meta);
+                                    BMX_ASSERT(tc_array);
                                     if (app_events_mask && extract_app_events_tc) {
                                         app_output.AddEventTimecodes(frame->position, tc_array->GetVITC(),
                                                                      tc_array->GetLTC());
@@ -3086,14 +3089,14 @@ int main(int argc, const char** argv)
                 if (app_crc32_file) {
                     CHECK_FPRINTF(app_crc32_filename,
                                   fprintf(app_crc32_file, "%" PRId64, total_num_read - num_read));
-                    size_t i;
-                    for (i = 0; i < crc32_data.size(); i++) {
-                        if (crc32_data[i] == UINT64_MAX) {
+                    size_t crc32_index;
+                    for (crc32_index = 0; crc32_index < crc32_data.size(); crc32_index++) {
+                        if (crc32_data[crc32_index] == UINT64_MAX) {
                             CHECK_FPRINTF(app_crc32_filename,
                                           fprintf(app_crc32_file, " ????"));
                         } else {
                             CHECK_FPRINTF(app_crc32_filename,
-                                          fprintf(app_crc32_file, " %04x", (uint32_t)crc32_data[i]));
+                                          fprintf(app_crc32_file, " %04x", (uint32_t)crc32_data[crc32_index]));
                         }
                     }
                     CHECK_FPRINTF(app_crc32_filename,
@@ -3365,10 +3368,10 @@ int main(int argc, const char** argv)
             write_clip_info(info_writer, reader, track_checksums, track_crc32_data, mca_detail);
             if (reader->GetNumTextObjects() > 0) {
                 info_writer->StartArrayItem("text_objects", reader->GetNumTextObjects());
-                size_t i;
-                for (i = 0; i < reader->GetNumTextObjects(); i++) {
-                    info_writer->StartArrayElement("text_object", i);
-                    write_text_object_info(info_writer, reader->GetTextObject(i));
+                size_t text_index;
+                for (text_index = 0; text_index < reader->GetNumTextObjects(); text_index++) {
+                    info_writer->StartArrayElement("text_object", text_index);
+                    write_text_object_info(info_writer, reader->GetTextObject(text_index));
                     info_writer->EndArrayElement();
                 }
                 info_writer->EndArrayItem();

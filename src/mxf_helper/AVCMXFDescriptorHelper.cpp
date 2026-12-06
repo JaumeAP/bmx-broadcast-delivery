@@ -326,8 +326,8 @@ void AVCMXFDescriptorHelper::UpdateFileDescriptor(AVCEssenceParser *essence_pars
     cdci_descriptor->setStoredHeight(essence_parser->GetStoredHeight());
     cdci_descriptor->setDisplayWidth(essence_parser->GetDisplayWidth());
     cdci_descriptor->setDisplayHeight(essence_parser->GetDisplayHeight());
-    cdci_descriptor->setDisplayXOffset(essence_parser->GetDisplayXOffset());
-    cdci_descriptor->setDisplayYOffset(essence_parser->GetDisplayYOffset());
+    cdci_descriptor->setDisplayXOffset((int32_t)essence_parser->GetDisplayXOffset());
+    cdci_descriptor->setDisplayYOffset((int32_t)essence_parser->GetDisplayYOffset());
     if ((mFlavour & MXFDESC_ARD_ZDF_XDF_PROFILE_FLAVOUR)) {
         cdci_descriptor->setSampledWidth(essence_parser->GetDisplayWidth());
         cdci_descriptor->setSampledHeight(essence_parser->GetDisplayHeight());
@@ -442,10 +442,16 @@ void AVCMXFDescriptorHelper::UpdateFileDescriptor(AVCEssenceParser *essence_pars
     if (!cdci_descriptor->haveAspectRatio() && essence_parser->GetSampleAspectRatio().numerator > 0) {
         // TODO: this calculation will not always be correct because the "clean area" is unknown
         Rational sample_aspect_ratio = essence_parser->GetSampleAspectRatio();
+        // Multiply in 64 bits: the 32-bit products can overflow. Reduce before narrowing back to int32_t.
+        uint64_t calc_num = (uint64_t)(uint32_t)sample_aspect_ratio.numerator * essence_parser->GetDisplayWidth();
+        uint64_t calc_den = (uint64_t)(uint32_t)sample_aspect_ratio.denominator * essence_parser->GetDisplayHeight();
         Rational calc_aspect_ratio;
-        calc_aspect_ratio.numerator   = (int32_t)(sample_aspect_ratio.numerator   * essence_parser->GetDisplayWidth());
-        calc_aspect_ratio.denominator = (int32_t)(sample_aspect_ratio.denominator * essence_parser->GetDisplayHeight());
-        cdci_descriptor->setAspectRatio(reduce_rational(calc_aspect_ratio));
+        if (reduce_rational_u64(calc_num, calc_den, &calc_aspect_ratio)) {
+            cdci_descriptor->setAspectRatio(calc_aspect_ratio);
+        } else {
+            log_warn("AVC aspect ratio calculated from the sample aspect ratio and display size does not fit "
+                     "a 32-bit rational; not setting it\n");
+        }
     }
 
     BMX_ASSERT(mAVCSubDescriptor);

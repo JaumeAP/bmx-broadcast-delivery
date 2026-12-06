@@ -222,7 +222,7 @@ bool SimpleTextExpatHandler::EndElement(const string &ns, const string &name)
 
 void SimpleTextExpatHandler::CharacterData(const char *s, int len)
 {
-    mCData.append(s, len);
+    mCData.append(s, (size_t)len);
 }
 
 
@@ -376,7 +376,7 @@ bool DescriptionTextExpatHandler::EndElement(const string &ns, const string &nam
                         mPayload->desc_elements[mNextProgram].description_text = 0;
                         mPayload->xml_desc_elements[mNextProgram] = "";
                     } else {
-                        mPayload->desc_elements[mNextProgram].description_text = clean_desc_text[0];
+                        mPayload->desc_elements[mNextProgram].description_text = (uint8_t)clean_desc_text[0];
                         mPayload->xml_desc_elements[mNextProgram] = clean_desc_text;
                     }
 

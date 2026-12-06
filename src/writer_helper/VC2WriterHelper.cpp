@@ -148,6 +148,8 @@ uint32_t VC2WriterHelper::ProcessFrame(const unsigned char *data, uint32_t size,
             mSeqHeaderData = new_header_data;
             mSeqHeaderDataAllocSize = seq_header_size;
         }
+        // seq_header_size > 0 and a null buffer has a zero allocation size, so it was allocated above
+        BMX_ASSERT(mSeqHeaderData);
         memcpy(mSeqHeaderData, &data[seq_header_offset], seq_header_size);
         mSeqHeaderDataSize = seq_header_size;
 

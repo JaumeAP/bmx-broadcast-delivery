@@ -271,9 +271,11 @@ void APPInfoOutput::CompleteEventTimecodes()
         for (i = 0; i < metadata->size(); i++) {
             const SystemScheme1Metadata *ss1_meta =
                 dynamic_cast<const SystemScheme1Metadata*>((*metadata)[i]);
+            BMX_ASSERT(ss1_meta);
 
             if (ss1_meta->GetType() == SystemScheme1Metadata::TIMECODE_ARRAY) {
                 const SS1TimecodeArray *tc_array = dynamic_cast<const SS1TimecodeArray*>(ss1_meta);
+                BMX_ASSERT(tc_array);
                 AddEventTimecodes(position, tc_array->GetVITC(), tc_array->GetLTC());
                 break;
             }

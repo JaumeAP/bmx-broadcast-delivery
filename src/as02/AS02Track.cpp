@@ -433,6 +433,7 @@ void AS02Track::CompleteWrite()
 
 void AS02Track::UpdatePackageMetadata(GenericPackage *package)
 {
+    BMX_ASSERT(package);
     SourcePackage *source_package = dynamic_cast<SourcePackage*>(package);
     FileDescriptor *file_descriptor = 0;
     if (source_package && source_package->haveDescriptor())

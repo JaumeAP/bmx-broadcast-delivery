@@ -127,6 +127,10 @@ bool parse_int_pair(const char *int_pair_str, char separator, int64_t *first, in
 bool parse_size_pair(const char *size_pair_str, char separator, size_t *first, size_t *second);
 bool parse_log_level(const char *level_str, LogLevel *level);
 bool parse_frame_rate(const char *rate_str, Rational *frame_rate);
+// init_timecode and add_timecode_duration return false, leaving the timecode unchanged, if a field is
+// outside 0..INT16_MAX (the range of the Timecode fields)
+bool init_timecode(Timecode *timecode, Rational frame_rate, bool drop_frame, int hour, int min, int sec, int frame);
+bool add_timecode_duration(Timecode *timecode, bool drop_frame, int hour, int min, int sec, int frame);
 bool parse_timecode(const char *tc_str, Rational frame_rate, Timecode *timecode);
 bool parse_position(const char *position_str, Timecode start_timecode, Rational frame_rate, int64_t *position);
 bool parse_partition_interval(const char *partition_interval_str, Rational frame_rate, int64_t *partition_interval);

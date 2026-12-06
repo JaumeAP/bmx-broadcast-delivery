@@ -230,9 +230,9 @@ static void dumpf(ParseContext *context, const char *format, ...)
             return;
 
         if (size + 1 <= (int)(context->dump_buf_alloc_size - context->dump_buf_size)) { // "+ 1" for null terminnator
-            context->dump_buf_size += size;
+            context->dump_buf_size += (size_t)size;
         } else {
-            size_t new_alloc_size = context->dump_buf_size + size + 8192;
+            size_t new_alloc_size = context->dump_buf_size + (size_t)size + 8192;
             context->dump_buf = realloc(context->dump_buf, new_alloc_size);
             if (!context->dump_buf) {
                 context->dump_buf_alloc_size = 0;
@@ -247,7 +247,7 @@ static void dumpf(ParseContext *context, const char *format, ...)
                              format, ap);
             va_end(ap);
             if (size > 0)
-                context->dump_buf_size += size;
+                context->dump_buf_size += (size_t)size;
         }
     } else {
         va_start(ap, format);
@@ -272,6 +272,8 @@ static int init_context(ParseContext *context, const char *filename)
     context->buffer = (unsigned char*)malloc(context->buffer_size);
     if (!context->buffer) {
         fprintf(stderr, "Failed to allocate buffer\n");
+        fclose(context->file);
+        context->file = NULL;
         return 0;
     }
 
@@ -362,9 +364,10 @@ static int read_next_block(ParseContext *context)
 
     num_read = fread(&context->buffer[context->data_size], 1, READ_BLOCK_SIZE, context->file);
     context->data_size   += (uint32_t)num_read;
-    context->end_of_read  = (num_read == 0);
+    /* a short read means end of file or a read error: do not read the stream again */
+    context->end_of_read  = (num_read < READ_BLOCK_SIZE);
 
-    return !context->end_of_read;
+    return num_read > 0;
 }
 
 static int read_byte(ParseContext *context, unsigned char *byte)
@@ -538,7 +541,7 @@ static int next_bits(ParseContext *context, uint8_t num_bits, uint8_t *advance_b
     min_consume_bits = (uint8_t)((context->bit_pos & 0x07) + num_bits);
     context->next_value = 0;
     while (consumed_bits < min_consume_bits) {
-        if (*byte == 0x03 && context->bit_pos + consumed_bits >= 16 && byte[-1] == 0x00 && byte[-2] == 0x00) {
+        if (*byte == 0x03 && context->bit_pos + (uint64_t)consumed_bits >= 16 && byte[-1] == 0x00 && byte[-2] == 0x00) {
             skip_bits += 8;
             context->emu_prevent_count++;
             byte++;
@@ -600,7 +603,7 @@ static int exp_golumb(ParseContext *context)
     if (leading_zero_bits == 0) {
         context->value = 0;
     } else {
-        CHK(read_bits(context, leading_zero_bits));
+        CHK(read_bits(context, (uint8_t)leading_zero_bits));
         code_num = (1ULL << leading_zero_bits) - 1 + context->value;
         context->value = code_num;
     }
@@ -637,10 +640,11 @@ static int _ii(ParseContext *context, uint8_t num_bits)
     if (!result)
         return result;
 
-    if (context->value & (1ULL << (num_bits - 1)))
-        context->svalue = (UINT64_MAX << num_bits) | context->value;
+    /* sign-extend; a shift by 64 or by a negative amount is undefined, and 0 or 64 bits need no extension */
+    if (num_bits > 0 && num_bits < 64 && (context->value & (1ULL << (num_bits - 1))))
+        context->svalue = (int64_t)((UINT64_MAX << num_bits) | context->value);
     else
-        context->svalue = context->value;
+        context->svalue = (int64_t)context->value;
 
     return 1;
 }
@@ -661,10 +665,13 @@ static int _ue_m(ParseContext *context, uint64_t max)
 static int _se(ParseContext *context)
 {
     int result = exp_golumb(context);
+    int64_t magnitude;
     if (!result)
         return result;
 
-    context->svalue = ((context->value & 1) ? 1 : -1) * CEIL_DIVISION(context->value, 2);
+    /* odd code numbers map to positive values, even ones to negative values */
+    magnitude = (int64_t)CEIL_DIVISION(context->value, 2);
+    context->svalue = (context->value & 1) ? magnitude : -magnitude;
 
     return 1;
 }

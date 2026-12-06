@@ -1,0 +1,49 @@
+include("${CMAKE_CURRENT_SOURCE_DIR}/../testing.cmake")
+
+# Writes the binary inputs of the command line tests
+add_executable(create_test_fixture
+    create_test_fixture.cpp
+)
+
+setup_test_dir("cli")
+
+list(APPEND common_args
+    -D CREATE_TEST_FIXTURE=$<TARGET_FILE:create_test_fixture>
+)
+
+set(tests
+    raw2bmx_options
+    raw2bmx_essence_detect
+    raw2bmx_embed_xml
+    bmxtranswrap_options
+    as11_dm_files
+    mxf2raw_outputs
+)
+
+foreach(test ${tests})
+    set(args
+        "${common_args}"
+    )
+    # the BBC Archive Preservation file writer is only built with the libMXF archive library
+    if(test STREQUAL "mxf2raw_outputs" AND TARGET test_write_archive_mxf)
+        list(APPEND args -D TEST_WRITE_ARCHIVE_MXF=$<TARGET_FILE:test_write_archive_mxf>)
+    endif()
+    list(APPEND args
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/test_${test}.cmake"
+    )
+    setup_test("cli" "bmx_cli_${test}" "${args}")
+endforeach()
+
+if(BMX_BUILD_TOOLS)
+    set(args
+        "${common_args}"
+        -D BMXPARSE=$<TARGET_FILE:bmxparse>
+        -D H264DUMP=$<TARGET_FILE:h264dump>
+        -D J2CDUMP=$<TARGET_FILE:j2cdump>
+        -D JP2EXTRACT=$<TARGET_FILE:jp2extract>
+        -D RDD36DUMP=$<TARGET_FILE:rdd36dump>
+        -D MOVDUMP=$<TARGET_FILE:movdump>
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/test_tools.cmake"
+    )
+    setup_test("cli" "bmx_cli_tools" "${args}")
+endif()

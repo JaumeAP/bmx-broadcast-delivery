@@ -306,7 +306,7 @@ void RDD6DolbyEComplete::UnparseXML(XMLWriter *writer) const
                 writer->WriteElement(RDD6_NAMESPACE, "program", xml_desc_elements[i]);
             } else if (desc_elements[i].description_text >= 0x20 && desc_elements[i].description_text <= 0x7e) {
                 char str[2] = {0, 0};
-                str[0] = desc_elements[i].description_text;
+                str[0] = (char)desc_elements[i].description_text;
                 writer->WriteElement(RDD6_NAMESPACE, "program", str);
             } else {
                 writer->WriteElement(RDD6_NAMESPACE, "program", "");
@@ -1416,10 +1416,10 @@ void RDD6DataSegment::UnparseXML(XMLWriter *writer) const
     }
     if (data.get()) {
         if (id == DS_DOLBY_E_COMPLETE) {
-            RDD6DolbyEComplete *payload = dynamic_cast<RDD6DolbyEComplete*>(data.get());
+            RDD6DolbyEComplete *e_complete_payload = dynamic_cast<RDD6DolbyEComplete*>(data.get());
             size_t i;
             for (i = 0; i < BMX_ARRAY_SIZE(xml_desc_elements); i++)
-                payload->xml_desc_elements[i] = xml_desc_elements[i];
+                e_complete_payload->xml_desc_elements[i] = xml_desc_elements[i];
         }
         Parse8BitPayload(data.get());
         data->UnparseXML(writer);
@@ -1435,10 +1435,10 @@ uint8_t RDD6DataSegment::CalcChecksum()
 {
     BMX_CHECK(size <= 256);
     uint8_t result = (size > 255 ? 0 : (uint8_t)size); // input data segment size byte 0 is interpreted as 256
-    uint8_t i;
+    uint16_t i; // not uint8_t: size can be 256
     for (i = 0; i < size; i++)
         result += payload[i];
-    result = (~result) + 1;
+    result = (uint8_t)((~result) + 1);
 
     return result;
 }
@@ -1521,7 +1521,7 @@ void RDD6DataSegment::CompleteConstruct8BitPayload()
     BMX_ASSERT(payload_buffer.GetSize() > 0 && payload_buffer.GetSize() <= 256);
 
     payload  = payload_buffer.GetBytes();
-    size     = payload_buffer.GetSize();
+    size     = (uint16_t)payload_buffer.GetSize();
     checksum = CalcChecksum();
 }
 
@@ -1681,8 +1681,8 @@ void RDD6MetadataFrame::ConstructST2020(ByteArray *data, uint8_t sdid, bool firs
     buffer.PutUInt8(sdid);
     buffer.PutUInt8(0);    // size, filled in at the end
 
-    uint32_t start_size      = buffer.GetSize();
-    unsigned char *size_byte = &buffer.GetBuffer()->GetBytes()[start_size - 1];
+    // The size byte is written at the end by index: constructing the sub-frame can reallocate the buffer
+    uint32_t start_size = buffer.GetSize();
 
     if (first) {
         first_sub_frame->Construct8Bit(&buffer);
@@ -1691,7 +1691,10 @@ void RDD6MetadataFrame::ConstructST2020(ByteArray *data, uint8_t sdid, bool firs
         buffer.PutBits(16, (uint16_t)END_FRAME_SYNC_WORD);
     }
 
-    *size_byte = buffer.GetSize() - start_size;
+    BMX_CHECK_M(buffer.GetSize() - start_size <= 255,
+                ("RDD 6 sub-frame of %u bytes exceeds the 255-byte ST 2020 data count",
+                 buffer.GetSize() - start_size));
+    buffer.GetBuffer()->GetBytes()[start_size - 1] = (unsigned char)(buffer.GetSize() - start_size);
 }
 
 void RDD6MetadataFrame::ParseST2020(const unsigned char *st2020_data_a, uint32_t st2020_size_a,
@@ -1721,7 +1724,7 @@ bool RDD6MetadataFrame::GetST2020SubFrameIndex(const unsigned char *st2020_data,
     uint8_t byte;
     uint16_t sync_word = 0;
     while (buffer.GetUInt8(&byte)) {
-        sync_word = (sync_word << 8) | byte;
+        sync_word = (uint16_t)((sync_word << 8) | byte);
 
         if (sync_word == RDD6MetadataSubFrame::FIRST_SUBFRAME_SYNC_WORD) {
             *first = true;
@@ -1768,7 +1771,7 @@ void RDD6MetadataFrame::Parse8Bit(RDD6GetBitBuffer *buffer)
     uint8_t byte;
     uint16_t sync_word = 0;
     while (buffer->GetUInt8(&byte)) {
-        sync_word = (sync_word << 8) | byte;
+        sync_word = (uint16_t)((sync_word << 8) | byte);
 
         if (sync_word == RDD6MetadataSubFrame::FIRST_SUBFRAME_SYNC_WORD) {
             delete first_sub_frame;
@@ -2005,7 +2008,7 @@ vector<uint8_t> RDD6MetadataSequence::GetDescriptionTextChars() const
         else if (dt_ref.second >= (int)dt_ref.first.size())
             next_char = RDD6_END_TEXT;
         else
-            next_char = dt_ref.first[dt_ref.second];
+            next_char = (uint8_t)dt_ref.first[(size_t)dt_ref.second];
 
         description_text_chars.push_back(next_char);
     }

@@ -266,6 +266,14 @@ static uint32_t calc_st2020_max_size(const MXFDataTrackInfo *data_info)
     return calc_st2020_max_size(sample_coding_10bit, (uint32_t)sdids.size());
 }
 
+static void set_st436_line_payload(ST436Line *line, bmx::ByteArray *buffer)
+{
+    BMX_CHECK(buffer->GetSize() <= UINT16_MAX);
+    line->payload_sample_count = (uint16_t)buffer->GetSize();
+    line->payload_data         = buffer->GetBytes();
+    line->payload_size         = buffer->GetSize(); // alignment left to ST436Element::Construct
+}
+
 static void construct_anc_rdd6_sub_frame(RDD6MetadataFrame *rdd6_frame,
                                          bool is_first_sub_frame,
                                          bmx::ByteArray *rdd6_buffer,
@@ -280,9 +288,7 @@ static void construct_anc_rdd6_sub_frame(RDD6MetadataFrame *rdd6_frame,
     line.wrapping_type         = VANC_FRAME;
     line.payload_sample_coding = ANC_8_BIT_COMP_LUMA;
     line.line_number           = line_number;
-    line.payload_sample_count  = rdd6_buffer->GetSize();
-    line.payload_data          = rdd6_buffer->GetBytes();
-    line.payload_size          = rdd6_buffer->GetSize(); // alignment left to ST436Element::Construct
+    set_st436_line_payload(&line, rdd6_buffer);
     output_element.lines.push_back(line);
 
     anc_buffer->SetSize(0);
@@ -304,15 +310,11 @@ static void construct_anc_rdd6(RDD6MetadataFrame *rdd6_frame,
     line.wrapping_type         = VANC_FRAME;
     line.payload_sample_coding = ANC_8_BIT_COMP_LUMA;
     line.line_number           = line_numbers[0];
-    line.payload_sample_count  = rdd6_first_buffer->GetSize();
-    line.payload_data          = rdd6_first_buffer->GetBytes();
-    line.payload_size          = rdd6_first_buffer->GetSize(); // alignment left to ST436Element::Construct
+    set_st436_line_payload(&line, rdd6_first_buffer);
     output_element.lines.push_back(line);
 
     line.line_number           = line_numbers[1];
-    line.payload_sample_count  = rdd6_second_buffer->GetSize();
-    line.payload_data          = rdd6_second_buffer->GetBytes();
-    line.payload_size          = rdd6_second_buffer->GetSize(); // alignment left to ST436Element::Construct
+    set_st436_line_payload(&line, rdd6_second_buffer);
     output_element.lines.push_back(line);
 
     anc_buffer->SetSize(0);
@@ -1525,7 +1527,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(user_audio_ref_level, value);
+            BMX_OPT_PROP_SET(user_audio_ref_level, (int8_t)value);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--dial-norm") == 0)
@@ -1543,7 +1545,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(user_dial_norm, value);
+            BMX_OPT_PROP_SET(user_dial_norm, (int8_t)value);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--ref-image-edit-rate") == 0)
@@ -1571,12 +1573,14 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (!parse_int(argv[cmdln_index + 1], &value)) {
+            if (!parse_int(argv[cmdln_index + 1], &value) ||
+                value < -128 || value > 127)
+            {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(user_ref_audio_align_level, value);
+            BMX_OPT_PROP_SET(user_ref_audio_align_level, (int8_t)value);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--signal-std") == 0)
@@ -1795,12 +1799,14 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue)) {
+            if (!parse_int(argv[cmdln_index + 1], &uvalue) ||
+                uvalue > 255)
+            {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(user_scan_dir, uvalue);
+            BMX_OPT_PROP_SET(user_scan_dir, (uint8_t)uvalue);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--display-primaries") == 0)
@@ -1886,7 +1892,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(user_rdd36_component_depth, value);
+            BMX_OPT_PROP_SET(user_rdd36_component_depth, (uint32_t)value);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--active-width") == 0)
@@ -2192,7 +2198,7 @@ int main(int argc, const char** argv)
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
-            BMX_OPT_PROP_SET(user_afd, value);
+            BMX_OPT_PROP_SET(user_afd, (uint8_t)value);
             cmdln_index++;
         }
         else if (strcmp(argv[cmdln_index], "--single-pass") == 0)
@@ -3508,15 +3514,15 @@ int main(int argc, const char** argv)
                 throw false;
             }
 
-            MXFFileReader *file_reader = dynamic_cast<MXFFileReader*>(reader);
-            if (!file_reader) {
+            MXFFileReader *dm_file_reader = dynamic_cast<MXFFileReader*>(reader);
+            if (!dm_file_reader) {
                 log_error("Passing through AS-10/AS-11 descriptive metadata is only supported for a single input file\n");
                 throw false;
             }
             if (clip_sub_type == AS11_CLIP_SUB_TYPE)
-                as11_helper.ReadSourceInfo(file_reader);
+                as11_helper.ReadSourceInfo(dm_file_reader);
             else
-                as10_helper.ReadSourceInfo(file_reader);
+                as10_helper.ReadSourceInfo(dm_file_reader);
         }
 
 
@@ -3659,9 +3665,9 @@ int main(int argc, const char** argv)
 
             // determine generic essence type or UNKNOWN_ESSENCE_TYPE if mixed
             EssenceType generic_essence_type = UNKNOWN_ESSENCE_TYPE;
-            for (size_t i = 0; i < output_track_maps.size(); i++) {
-                EssenceType track_generic_essence_type = get_generic_essence_type(output_track_maps[i].essence_type);
-                if (i == 0) {
+            for (size_t map_index = 0; map_index < output_track_maps.size(); map_index++) {
+                EssenceType track_generic_essence_type = get_generic_essence_type(output_track_maps[map_index].essence_type);
+                if (map_index == 0) {
                     generic_essence_type = track_generic_essence_type;
                 } else if (generic_essence_type != track_generic_essence_type) {
                     generic_essence_type = UNKNOWN_ESSENCE_TYPE;
@@ -4585,8 +4591,8 @@ int main(int argc, const char** argv)
             set<uint32_t> unique_chunk_stream_ids;
 
             // Loop over the wave output tracks
-            for (size_t i = 0; i < output_tracks.size(); i++) {
-                OutputTrack *output_track = output_tracks[i];
+            for (size_t output_index = 0; output_index < output_tracks.size(); output_index++) {
+                OutputTrack *output_track = output_tracks[output_index];
 
                 WaveTrackWriter *wave_track = output_track->GetClipTrack()->GetWaveTrack();
 
@@ -4630,7 +4636,7 @@ int main(int argc, const char** argv)
 
                             // Change the input channel track_index to the output channel track_index
                             // + 1 because the <chna> track_index starts at 1
-                            audio_id.track_index = output_channel_index + 1;
+                            audio_id.track_index = (uint16_t)(output_channel_index + 1);
                             wave_track->AddADMAudioID(audio_id);
                         }
                     }
@@ -4883,7 +4889,7 @@ int main(int argc, const char** argv)
                     uint16_t channel_block_align = 0;
                     if (input_sound_info) {
                         bits_per_sample     = input_sound_info->bits_per_sample;
-                        channel_block_align = (bits_per_sample + 7) / 8;
+                        channel_block_align = (uint16_t)((bits_per_sample + 7) / 8);
                     }
 
                     uint32_t num_samples = 0;
@@ -5023,12 +5029,12 @@ int main(int argc, const char** argv)
             for (i = 0; i < output_tracks.size(); i++) {
                 OutputTrack *output_track = output_tracks[i];
                 AS02Track *as02_track = output_track->GetClipTrack()->GetAS02Track();
-                int64_t container_duration = as02_track->GetContainerDuration();
+                int64_t track_container_duration = as02_track->GetContainerDuration();
 
                 if (duration_at_precharge_end >= 0)
                     as02_track->SetOutputStartOffset(as02_track->ConvertClipDuration(duration_at_precharge_end));
                 if (duration_at_rollout_start >= 0) {
-                    int64_t end_offset = as02_track->ConvertClipDuration(duration_at_rollout_start) - container_duration;
+                    int64_t end_offset = as02_track->ConvertClipDuration(duration_at_rollout_start) - track_container_duration;
                     if (end_offset < 0)
                         as02_track->SetOutputEndOffset(end_offset);
                     // note that end_offset could be > 0 if rounded up and there was a last incomplete frame
@@ -5103,11 +5109,11 @@ int main(int argc, const char** argv)
 
         if (input_file_md5) {
             file_factory.FinalizeInputChecksum();
-            size_t i;
-            for (i = 0; i < file_factory.GetNumInputChecksumFiles(); i++) {
+            size_t checksum_index;
+            for (checksum_index = 0; checksum_index < file_factory.GetNumInputChecksumFiles(); checksum_index++) {
                 log_info("Input file MD5: %s %s\n",
-                         file_factory.GetInputChecksumFilename(i).c_str(),
-                         file_factory.GetInputChecksumDigestString(i, MD5_CHECKSUM).c_str());
+                         file_factory.GetInputChecksumFilename(checksum_index).c_str(),
+                         file_factory.GetInputChecksumDigestString(checksum_index, MD5_CHECKSUM).c_str());
             }
         }
 

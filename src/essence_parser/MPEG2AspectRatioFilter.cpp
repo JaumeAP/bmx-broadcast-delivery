@@ -120,7 +120,7 @@ void MPEG2AspectRatioFilter::Filter(unsigned char *data, uint32_t size)
     while (offset < size) {
         state = (state << 8) | data[offset];
         if (state == SEQUENCE_HEADER_CODE) {
-            data[(offset - 3) + 7] = (data[(offset - 3) + 7] & 0x0f) | (mAspectRatioInfo << 4);
+            data[(offset - 3) + 7] = (unsigned char)((data[(offset - 3) + 7] & 0x0f) | (mAspectRatioInfo << 4));
             break;
         } else if (state == PICTURE_START_CODE) {
             break;

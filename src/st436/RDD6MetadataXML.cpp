@@ -361,23 +361,26 @@ void bmx::parse_xml_timecode(const std::string &context, const std::string &str,
     frame_64 %= 64;
 
     if (*timecode_2_e) {
-        *timecode_1 = ((uint16_t)hour << 9) |
-                      ((uint16_t)min  << 3) |
-                      ((uint16_t)sec  >> 3);
+        *timecode_1 = (uint16_t)(((uint16_t)hour << 9) |
+                                 ((uint16_t)min  << 3) |
+                                 ((uint16_t)sec  >> 3));
     }
     if (*timecode_1_e) {
-        *timecode_2 = (((uint16_t)sec & 0x07) << 11) |
-                       ((uint16_t)frame       << 6)  |
-                        (uint16_t)frame_64;
+        *timecode_2 = (uint16_t)((((uint16_t)sec & 0x07) << 11) |
+                                  ((uint16_t)frame       << 6)  |
+                                   (uint16_t)frame_64);
     }
 }
 
-int bmx::parse_xml_enum(const string &context, const XMLEnumInfo *info, const string &str)
+uint8_t bmx::parse_xml_enum(const string &context, const XMLEnumInfo *info, const string &str)
 {
     const XMLEnumInfo *ptr = info;
     while (ptr->name) {
-        if (ptr->name == str)
-            return ptr->value;
+        if (ptr->name == str) {
+            if (ptr->value < 0 || ptr->value > UINT8_MAX)
+                throw BMXException("Enumerated value %d for '%s' exceeds uint8 range", ptr->value, context.c_str());
+            return (uint8_t)ptr->value;
+        }
         ptr++;
     }
 

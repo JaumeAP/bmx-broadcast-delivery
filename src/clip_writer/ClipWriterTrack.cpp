@@ -784,7 +784,8 @@ void ClipWriterTrack::SetQuantizationBits(uint32_t bits)
             break;
         }
         case CW_WAVE_CLIP_TYPE:
-            mWaveTrack->SetQuantizationBits(bits);
+            BMX_CHECK(bits <= UINT16_MAX);
+            mWaveTrack->SetQuantizationBits((uint16_t)bits);
             break;
         case CW_UNKNOWN_CLIP_TYPE:
             BMX_ASSERT(false);
@@ -832,7 +833,8 @@ void ClipWriterTrack::SetChannelCount(uint32_t count)
             break;
         }
         case CW_WAVE_CLIP_TYPE:
-            mWaveTrack->SetChannelCount(count);
+            BMX_CHECK(count <= UINT16_MAX);
+            mWaveTrack->SetChannelCount((uint16_t)count);
             break;
         case CW_UNKNOWN_CLIP_TYPE:
             BMX_ASSERT(false);
@@ -1598,6 +1600,7 @@ uint32_t ClipWriterTrack::GetInputSampleSize() const
     {
         case CW_AVID_CLIP_TYPE:
         {
+            BMX_ASSERT(mAvidTrack);
             AvidUncTrack *unc_track = dynamic_cast<AvidUncTrack*>(mAvidTrack);
             if (unc_track)
                 return unc_track->GetInputSampleSize();

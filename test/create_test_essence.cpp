@@ -203,7 +203,7 @@ static void init_data(int init_val)
 
 static void set_bit(unsigned char *data, uint32_t bit_offset, unsigned char bit)
 {
-    unsigned char bit_byte = bit << (7 - (bit_offset % 8));
+    unsigned char bit_byte = (unsigned char)(bit << (7 - (bit_offset % 8)));
     unsigned char byte = data[bit_offset / 8];
     byte &= ~bit_byte;
     byte |= bit_byte;
@@ -295,8 +295,8 @@ static void write_zeros(FILE *file, size_t size)
 static void write_data(FILE *file, int64_t size)
 {
     int64_t i;
-    int64_t num_data_chunks = size / sizeof(DATA);
-    int64_t partial_data_size = size % sizeof(DATA);
+    int64_t num_data_chunks = size / (int64_t)sizeof(DATA);
+    int64_t partial_data_size = size % (int64_t)sizeof(DATA);
 
     for (i = 0; i < num_data_chunks; i++)
         write_buffer(file, DATA, sizeof(DATA));

@@ -94,6 +94,7 @@ typedef struct TLMIndex
 typedef struct
 {
     FILE *file;
+    int owns_file;  /* file was opened by fopen (not stdin) and must be closed */
     int is_seekable;
 
     int64_t file_pos;
@@ -126,12 +127,15 @@ static int create_tile_part_index(uint8_t st, uint16_t num_tile_parts, TLMIndex 
         new_tlm_index->tile_indexes = malloc(sizeof(*new_tlm_index->tile_indexes) * num_tile_parts);
         if (!new_tlm_index->tile_indexes) {
             fprintf(stderr, "Failed to allocate memory\n");
+            free(new_tlm_index);
             return 0;
         }
     }
     new_tlm_index->tile_part_lengths = malloc(sizeof(*new_tlm_index->tile_part_lengths) * num_tile_parts);
     if (!new_tlm_index->tile_part_lengths) {
         fprintf(stderr, "Failed to allocate memory\n");
+        free(new_tlm_index->tile_indexes);
+        free(new_tlm_index);
         return 0;
     }
 
@@ -243,6 +247,7 @@ static int init_context(ParseContext *context, const char *filename)
             fprintf(stderr, "Failed to open file '%s': %s\n", filename, strerror(errno));
             return 0;
         }
+        context->owns_file = 1;
 
         if (stat(filename, &stat_buf) == 0) {
 #if defined(_WIN32)
@@ -258,7 +263,7 @@ static int init_context(ParseContext *context, const char *filename)
 
 static void deinit_context(ParseContext *context)
 {
-    if (context->file && context->file != stdin)
+    if (context->owns_file)
         fclose(context->file);
     free_tile_part_index(&context->tlm_index);
 }
@@ -276,7 +281,17 @@ static int is_marker_only(uint16_t marker)
 
 static int read_bytes(ParseContext *context, size_t count, uint8_t *bytes)
 {
-    size_t num_read = fread(bytes, 1, count, context->file);
+    size_t num_read;
+
+    /* a previous read already failed: the stream is at its end or its position is indeterminate */
+    if (feof(context->file)) {
+        context->eof = 1;
+        return 0;
+    }
+    if (ferror(context->file))
+        return 0;
+
+    num_read = fread(bytes, 1, count, context->file);
     context->file_pos += num_read;
 
     if (num_read != count) {
@@ -354,7 +369,7 @@ static int read_uint16(ParseContext *context)
     if (!read_bytes(context, sizeof(bytes), bytes))
         return 0;
 
-    context->value = ((uint16_t)bytes[0] << 8) | bytes[1];
+    context->value = (uint64_t)(((uint16_t)bytes[0] << 8) | bytes[1]);
 
     return 1;
 }
@@ -553,12 +568,12 @@ static int read_and_print_bytes(ParseContext *context, int64_t num_bytes)
         line[num_values] = (uint8_t)context->value;
         num_values++;
         if (num_values == sizeof(line)) {
-            print_bytes_line(context, i + 1 - num_values, line, num_values, sizeof(line));
+            print_bytes_line(context, (uint64_t)(i + 1) - num_values, line, num_values, sizeof(line));
             num_values = 0;
         }
     }
     if (num_values > 0)
-        print_bytes_line(context, i - num_values, line, num_values, sizeof(line));
+        print_bytes_line(context, (uint64_t)i - num_values, line, num_values, sizeof(line));
 
     return 1;
 }
@@ -821,6 +836,8 @@ static int parse_tlm(ParseContext *context, uint16_t length)
 
     CHK(create_tile_part_index(st, num_tile_parts, &tlm_index));
     tlm_index->index = tlm_index_index;
+    /* hand ownership to the context before reading, so a failed read below does not leak it */
+    CHK(insert_tile_part_index(context, tlm_index));
 
     if (st == 0)
         printf("%*cPtml:\n", context->indent * 4, ' ');
@@ -853,8 +870,6 @@ static int parse_tlm(ParseContext *context, uint16_t length)
         }
     }
     context->indent--;
-
-    CHK(insert_tile_part_index(context, tlm_index));
 
     return 1;
 }

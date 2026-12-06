@@ -74,7 +74,7 @@ AS10MPEG2Validator::AS10MPEG2Validator(AS10Shim as10_shim, const char *fname, in
     if (fname != NULL)
         ParseDescriptorRefValues(fname);
 
-    DoAllHeadersChecks(true, max_same_warn_messages, print_defaults, loose_checks);
+    DoAllHeadersChecks(true, (uint32_t)max_same_warn_messages, print_defaults, loose_checks);
 
 }
 
@@ -197,9 +197,9 @@ void AS10MPEG2Validator::ParseDescriptorRefValues(const char *filename)
             else
             {
                 if (parse_name)
-                    name += tolower(c);
+                    name += (char)tolower(c);
                 else
-                    value += c;
+                    value += (char)c;
             }
             c = fgetc(file);
         }
@@ -314,8 +314,17 @@ void AS10MPEG2Validator::ParseDescriptorRefValues(const char *filename)
                 }
                 else
                 {
-                    mDfaultsMap.at(name)->value = atoi(value.c_str());
-                    mDfaultsMap.at(name)->issetbyuser = true;
+                    int int_value = atoi(value.c_str());
+                    if (int_value < 0)
+                    {
+                        fprintf(stderr, "%s value %s must not be negative\n", name.c_str(), value.c_str());
+                        fatalError = true;
+                    }
+                    else
+                    {
+                        mDfaultsMap.at(name)->value = (uint32_t)int_value;
+                        mDfaultsMap.at(name)->issetbyuser = true;
+                    }
                 }
             }
 

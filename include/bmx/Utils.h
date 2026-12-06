@@ -110,6 +110,11 @@ std::string uppercase(const std::string &value);
 void get_xml_encoding(const unsigned char *data, size_t size, TextEncoding *encoding, ByteOrder *byte_order);
 
 Timestamp generate_timestamp_now();
+// sets *timestamp and returns true if the fields fit a Timestamp as a calendar date and time: year 0..9999,
+// month 0..12 and day 0..31 (0 allowed for an unknown date), hour 0..23, min and sec 0..59, qmsec (units of
+// 4 ms) 0..249; otherwise returns false and leaves *timestamp unchanged
+bool init_timestamp(Timestamp *timestamp, int64_t year, int64_t month, int64_t day, int64_t hour, int64_t min,
+                    int64_t sec, int64_t qmsec);
 
 UUID generate_uuid();
 UMID generate_umid();
@@ -131,7 +136,13 @@ std::string get_umid_string_2(UMID umid);
 std::string get_uuid_string(UUID uuid);
 std::string get_ul_string(UL ul);
 
+// the two's complement value of the low num_bits (0..64) of value; 0 for 0 bits
+int64_t sign_extend(uint64_t value, uint8_t num_bits);
+
 Rational reduce_rational(Rational rational);
+// sets *result to numerator/denominator divided by their greatest common divisor, or to ZERO_RATIONAL if
+// either is 0; returns false and leaves *result unchanged if the reduced values do not fit int32_t
+bool reduce_rational_u64(uint64_t numerator, uint64_t denominator, Rational *result);
 Rational normalize_rate(Rational rate);
 
 uint8_t get_system_item_cp_rate(Rational frame_rate);

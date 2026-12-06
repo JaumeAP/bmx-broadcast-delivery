@@ -38,9 +38,9 @@
 
 #include <cstdio>
 #include <cstring>
+#include <cmath>
 #include <cerrno>
 #include <ctime>
-#include <ctype.h>
 
 #if defined(_WIN32)
 #include <windows.h>
@@ -284,7 +284,7 @@ void bmx::check_avid_avci_stop_bit(const unsigned char *input_data, const unsign
     unsigned char cmp_bit;
     int s;
     for (s = 0; s < 8; s++) {
-        cmp_bit = (1 << s);
+        cmp_bit = (unsigned char)(1 << s);
         if ((xor_byte & cmp_bit)) {
             if (found_stop_bit || (input_data[diff_offset] & cmp_bit))
                 break;
@@ -409,10 +409,14 @@ bool bmx::parse_frame_rate(const char *rate_str, Rational *frame_rate)
 {
     unsigned int num, den;
     if (parse_int_pair(rate_str, '/', &num, &den)) {
-        frame_rate->numerator   = num;
-        frame_rate->denominator = den;
+        if (num > INT32_MAX || den > INT32_MAX)
+            return false;
+        frame_rate->numerator   = (int32_t)num;
+        frame_rate->denominator = (int32_t)den;
         return true;
     } else if (parse_int(rate_str, &num)) {
+        if (num > INT32_MAX)
+            return false;
         if (num == 23976) {
             *frame_rate = FRAME_RATE_23976;
         } else if (num == 2997) {
@@ -420,13 +424,39 @@ bool bmx::parse_frame_rate(const char *rate_str, Rational *frame_rate)
         } else if (num == 5994) {
             *frame_rate = FRAME_RATE_5994;
         } else {
-            frame_rate->numerator   = num;
+            frame_rate->numerator   = (int32_t)num;
             frame_rate->denominator = 1;
         }
         return true;
     }
 
     return false;
+}
+
+static bool is_int16_timecode_fields(int hour, int min, int sec, int frame)
+{
+    return hour >= 0 && hour <= INT16_MAX &&
+           min >= 0 && min <= INT16_MAX &&
+           sec >= 0 && sec <= INT16_MAX &&
+           frame >= 0 && frame <= INT16_MAX;
+}
+
+bool bmx::init_timecode(Timecode *timecode, Rational frame_rate, bool drop_frame, int hour, int min, int sec, int frame)
+{
+    if (!is_int16_timecode_fields(hour, min, sec, frame))
+        return false;
+
+    timecode->Init(frame_rate, drop_frame, (int16_t)hour, (int16_t)min, (int16_t)sec, (int16_t)frame);
+    return true;
+}
+
+bool bmx::add_timecode_duration(Timecode *timecode, bool drop_frame, int hour, int min, int sec, int frame)
+{
+    if (!is_int16_timecode_fields(hour, min, sec, frame))
+        return false;
+
+    timecode->AddDuration(drop_frame, (int16_t)hour, (int16_t)min, (int16_t)sec, (int16_t)frame);
+    return true;
 }
 
 bool bmx::parse_timecode(const char *tc_str, Rational frame_rate, Timecode *timecode)
@@ -441,8 +471,7 @@ bool bmx::parse_timecode(const char *tc_str, Rational frame_rate, Timecode *time
         return false;
     }
 
-    timecode->Init(frame_rate, (c != ':'), hour, min, sec, frame);
-    return true;
+    return init_timecode(timecode, frame_rate, (c != ':'), hour, min, sec, frame);
 }
 
 bool bmx::parse_position(const char *position_str, Timecode start_timecode, Rational frame_rate, int64_t *position)
@@ -475,13 +504,23 @@ bool bmx::parse_position(const char *position_str, Timecode start_timecode, Rati
 
 bool bmx::parse_partition_interval(const char *partition_interval_str, Rational frame_rate, int64_t *partition_interval)
 {
-    bool in_seconds = (strchr(partition_interval_str, 's') != 0);
+    const char *suffix = strchr(partition_interval_str, 's');
 
-    if (in_seconds) {
-        float sec;
-        if (!parse_float(partition_interval_str, &sec))
+    if (suffix) {
+        // parse the number before the 's' suffix: parse_float() rejects trailing characters
+        if (suffix[1] != '\0')
             return false;
-        *partition_interval = (int64_t)(sec * frame_rate.numerator / frame_rate.denominator);
+        float sec;
+        if (!parse_float(string(partition_interval_str, (size_t)(suffix - partition_interval_str)).c_str(), &sec))
+            return false;
+        // the conversion to int64_t is undefined for NaN, infinity and values outside its range;
+        // 9223372036854775808.0 (2^63) is exactly representable, INT64_MAX is not
+        if (!std::isfinite(sec) || sec < 0)
+            return false;
+        double interval = (double)sec * (double)frame_rate.numerator / (double)frame_rate.denominator;
+        if (!std::isfinite(interval) || interval < 0 || interval >= 9223372036854775808.0)
+            return false;
+        *partition_interval = (int64_t)interval;
         return true;
     } else {
         return parse_int(partition_interval_str, partition_interval);
@@ -568,21 +607,10 @@ bool bmx::parse_timestamp(const char *timestamp_str, Timestamp *timestamp)
     unsigned int month, day, hour, min, sec, qmsec;
     int len;
 
-    if (sscanf(timestamp_str, "%d-%u-%uT%u:%u:%u:%u%n", &year, &month, &day, &hour, &min, &sec, &qmsec, &len) != 7 ||
-        len != (int)strlen(timestamp_str))
-    {
-        return false;
-    }
-
-    timestamp->year  = (int16_t)year;
-    timestamp->month = (uint8_t)month;
-    timestamp->day   = (uint8_t)day;
-    timestamp->hour  = (uint8_t)hour;
-    timestamp->min   = (uint8_t)min;
-    timestamp->sec   = (uint8_t)sec;
-    timestamp->qmsec = (uint8_t)qmsec;
-
-    return true;
+    // init_timestamp() rejects a date or time outside the calendar ranges
+    return sscanf(timestamp_str, "%d-%u-%uT%u:%u:%u:%u%n", &year, &month, &day, &hour, &min, &sec, &qmsec, &len) == 7 &&
+           len == (int)strlen(timestamp_str) &&
+           init_timestamp(timestamp, year, month, day, hour, min, sec, qmsec);
 }
 
 bool bmx::parse_umid(const char *umid_str, UMID *umid)
@@ -609,6 +637,8 @@ bool bmx::parse_product_version(const char *version_str, mxfProductVersion *vers
     {
         return false;
     }
+    if (major > UINT16_MAX || minor > UINT16_MAX || patch > UINT16_MAX || build > UINT16_MAX || release > UINT16_MAX)
+        return false;
 
     version->major   = (uint16_t)major;
     version->minor   = (uint16_t)minor;
@@ -822,12 +852,16 @@ bool bmx::parse_rdd6_lines(const char *lines_str, uint16_t *lines)
     unsigned int line_1;
     unsigned int line_2;
     if (parse_int_pair(lines_str, ',', &line_1, &line_2)) {
-        lines[0] = line_1;
-        lines[1] = line_2;
+        if (line_1 > UINT16_MAX || line_2 > UINT16_MAX)
+            return false;
+        lines[0] = (uint16_t)line_1;
+        lines[1] = (uint16_t)line_2;
         return true;
     } else if (parse_int(lines_str, &line_1)) {
-        lines[0] = line_1;
-        lines[1] = line_1;
+        if (line_1 > UINT16_MAX)
+            return false;
+        lines[0] = (uint16_t)line_1;
+        lines[1] = (uint16_t)line_1;
         return true;
     }
 
@@ -936,7 +970,7 @@ bool bmx::parse_field_dominance(const char *str, uint8_t *field_num)
 {
     int value;
     if (parse_int(str, &value) && value >= 1 && value <= 2) {
-        *field_num = value;
+        *field_num = (uint8_t)value;
         return true;
     }
 
@@ -1082,16 +1116,16 @@ bool bmx::parse_three_color_primaries(const char *str, mxfThreeColorPrimaries *t
         return false;
 
     for (size_t i = 0; i < BMX_ARRAY_SIZE(value); i++) {
-        if (!parse_int(value_strings[i].c_str(), &value[i]))
+        if (!parse_int(value_strings[i].c_str(), &value[i]) || value[i] > UINT16_MAX)
             return false;
     }
 
-    three_color_primaries->primaries[0].x = value[0];
-    three_color_primaries->primaries[0].y = value[1];
-    three_color_primaries->primaries[1].x = value[2];
-    three_color_primaries->primaries[1].y = value[3];
-    three_color_primaries->primaries[2].x = value[4];
-    three_color_primaries->primaries[2].y = value[5];
+    three_color_primaries->primaries[0].x = (uint16_t)value[0];
+    three_color_primaries->primaries[0].y = (uint16_t)value[1];
+    three_color_primaries->primaries[1].x = (uint16_t)value[2];
+    three_color_primaries->primaries[1].y = (uint16_t)value[3];
+    three_color_primaries->primaries[2].x = (uint16_t)value[4];
+    three_color_primaries->primaries[2].y = (uint16_t)value[5];
 
     return true;
 }
@@ -1099,11 +1133,14 @@ bool bmx::parse_three_color_primaries(const char *str, mxfThreeColorPrimaries *t
 bool bmx::parse_color_primary(const char *str, mxfColorPrimary *color_primary)
 {
     unsigned int value[2];
-    if (!parse_int_pair(str, ',', &value[0], &value[1]))
+    if (!parse_int_pair(str, ',', &value[0], &value[1]) ||
+        value[0] > UINT16_MAX || value[1] > UINT16_MAX)
+    {
         return false;
+    }
 
-    color_primary->x = value[0];
-    color_primary->y = value[1];
+    color_primary->x = (uint16_t)value[0];
+    color_primary->y = (uint16_t)value[1];
 
     return true;
 }
@@ -1237,6 +1274,13 @@ bool bmx::uses_filename_pattern_variables(const string &pattern)
     return false;
 }
 
+// Return true if name is a prefix of variable. The length check keeps the comparison
+// from reading past the end of variable when the partial name is longer.
+static bool is_variable_prefix(const string &name, const char *variable)
+{
+    return name.size() <= strlen(variable) && name.compare(0, name.size(), variable, name.size()) == 0;
+}
+
 string bmx::create_filename_from_pattern(const string &pattern, EssenceType generic_essence_type_in,
                                          const map<EssenceType, string> &essence_type_names,
                                          UMID mp_uid, UMID fp_uid)
@@ -1278,7 +1322,7 @@ string bmx::create_filename_from_pattern(const string &pattern, EssenceType gene
             continue;
         } else if (!variable_name.empty()) {
             variable_name += c;
-            lc_variable_name += tolower(c);
+            lc_variable_name = lowercase(variable_name);
         } else {
             result += c;
             continue;
@@ -1286,7 +1330,7 @@ string bmx::create_filename_from_pattern(const string &pattern, EssenceType gene
 
         // Substitute variables in pattern. If at least the first letter of the variable name
         // is uppercase then convert the variable value to uppercase
-        if (lc_variable_name.compare(0, lc_variable_name.size(), "{type}", lc_variable_name.size()) == 0) {
+        if (is_variable_prefix(lc_variable_name, "{type}")) {
             if (lc_variable_name == "{type}") {
                 if (lc_variable_name[1] != variable_name[1])
                     result += uppercase(type_variable_value);
@@ -1296,7 +1340,7 @@ string bmx::create_filename_from_pattern(const string &pattern, EssenceType gene
                 variable_name.clear();
                 lc_variable_name.clear();
             }
-        } else if (lc_variable_name.compare(0, lc_variable_name.size(), "{mp_uuid}", lc_variable_name.size()) == 0) {
+        } else if (is_variable_prefix(lc_variable_name, "{mp_uuid}")) {
             if (lc_variable_name == "{mp_uuid}") {
                 if (mp_uuid_variable_value.empty())
                     BMX_EXCEPTION(("No material package UMID containing a UUID available for filename"));
@@ -1309,7 +1353,7 @@ string bmx::create_filename_from_pattern(const string &pattern, EssenceType gene
                 variable_name.clear();
                 lc_variable_name.clear();
             }
-        } else if (lc_variable_name.compare(0, lc_variable_name.size(), "{mp_umid}", lc_variable_name.size()) == 0) {
+        } else if (is_variable_prefix(lc_variable_name, "{mp_umid}")) {
             if (lc_variable_name == "{mp_umid}") {
                 if (mp_umid_variable_value.empty())
                     BMX_EXCEPTION(("No material source package UMID containing a UUID available for filename"));
@@ -1322,7 +1366,7 @@ string bmx::create_filename_from_pattern(const string &pattern, EssenceType gene
                 variable_name.clear();
                 lc_variable_name.clear();
             }
-        } else if (lc_variable_name.compare(0, lc_variable_name.size(), "{fp_uuid}", lc_variable_name.size()) == 0) {
+        } else if (is_variable_prefix(lc_variable_name, "{fp_uuid}")) {
             if (lc_variable_name == "{fp_uuid}") {
                 if (fp_uuid_variable_value.empty())
                     BMX_EXCEPTION(("No file source package UMID containing a UUID available for filename"));
@@ -1335,7 +1379,7 @@ string bmx::create_filename_from_pattern(const string &pattern, EssenceType gene
                 variable_name.clear();
                 lc_variable_name.clear();
             }
-        } else if (lc_variable_name.compare(0, lc_variable_name.size(), "{fp_umid}", lc_variable_name.size()) == 0) {
+        } else if (is_variable_prefix(lc_variable_name, "{fp_umid}")) {
             if (lc_variable_name == "{fp_umid}") {
                 if (fp_umid_variable_value.empty())
                     BMX_EXCEPTION(("No file source package UMID available for filename"));
@@ -1413,7 +1457,7 @@ bool bmx::read_avci_header_data(EssenceType essence_type, Rational sample_rate,
         return false;
     }
 
-    int64_t offset = avci_header_inputs[i].offset + j * 512;
+    int64_t offset = avci_header_inputs[i].offset + (int64_t)j * 512;
 #if defined(_WIN32)
     if (_fseeki64(file, offset, SEEK_SET) != 0) {
 #else
@@ -1491,7 +1535,7 @@ void bmx::print_progress(int64_t count, int64_t duration, float *next_update)
         if (next_update)
             *next_update = 0.1f;
     } else {
-        float progress = count / (float)duration * 100;
+        float progress = (float)count / (float)duration * 100;
         if (!next_update || progress >= *next_update) {
             printf("  %.1f%%\r", progress);
             fflush(stdout);
@@ -1559,8 +1603,8 @@ uint64_t bmx::delta_tick_count(uint64_t from, uint64_t to)
 void bmx::rt_sleep(float rt_factor, uint64_t start_tick, Rational sample_rate, int64_t num_samples)
 {
     uint64_t tick = get_tick_count();
-    uint64_t target_tick = start_tick + (uint64_t)(1000 * num_samples *
-                                sample_rate.denominator / (rt_factor * sample_rate.numerator));
+    uint64_t target_tick = start_tick + (uint64_t)((float)(1000 * num_samples * sample_rate.denominator) /
+                                                   (rt_factor * (float)sample_rate.numerator));
     uint64_t delta_tick = delta_tick_count(tick, target_tick);
     if (delta_tick)
         sleep_msec((delta_tick <= UINT32_MAX ? (uint32_t)delta_tick : UINT32_MAX));
