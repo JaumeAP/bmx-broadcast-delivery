@@ -407,12 +407,66 @@ static void init_input(RawInput *input)
 static void clear_input(RawInput *input)
 {
     delete input->raw_reader;
+    input->raw_reader = 0;
     delete input->wave_reader;
+    input->wave_reader = 0;
     delete input->klv_reader;
+    input->klv_reader = 0;
     delete input->filter;
+    input->filter = 0;
     delete input->timed_text_manifest;
+    input->timed_text_manifest = 0;
     delete input->wave_chunk_refs;
+    input->wave_chunk_refs = 0;
 }
+
+// Frees the inputs on every exit from main, including early returns and exceptions.
+class RawInputsGuard
+{
+public:
+    RawInputsGuard(vector<RawInput> *inputs_in, RawInput *next_input_in) : inputs(inputs_in), next_input(next_input_in) {}
+    ~RawInputsGuard()
+    {
+        for (size_t i = 0; i < inputs->size(); i++)
+            clear_input(&(*inputs)[i]);
+        clear_input(next_input);
+    }
+
+private:
+    vector<RawInput> *inputs;
+    RawInput *next_input;
+};
+
+// Frees the clip and its tracks when an exception leaves the writing code.
+template <typename T>
+class PointerVectorGuard
+{
+public:
+    explicit PointerVectorGuard(vector<T*> *pointers_in) : pointers(pointers_in) {}
+    ~PointerVectorGuard()
+    {
+        for (size_t i = 0; i < pointers->size(); i++)
+            delete (*pointers)[i];
+        pointers->clear();
+    }
+
+private:
+    vector<T*> *pointers;
+};
+
+class ClipWriterGuard
+{
+public:
+    explicit ClipWriterGuard(ClipWriter **clip_in) : clip(clip_in) {}
+    ~ClipWriterGuard()
+    {
+        delete *clip;
+        *clip = 0;
+    }
+
+private:
+    ClipWriter **clip;
+};
 
 static bool parse_avci_guess(const char *str, bool *interlaced, bool *progressive)
 {
@@ -949,6 +1003,8 @@ int main(int argc, const char** argv)
     map<EssenceType, string> filename_essence_type_names;
     vector<RawInput> inputs;
     RawInput next_input;
+    memset(&next_input, 0, sizeof(next_input));
+    RawInputsGuard inputs_guard(&inputs, &next_input);
     Timecode start_timecode;
     const char *start_timecode_str = 0;
     vector<Timecode> auxiliary_timecodes;
@@ -5248,6 +5304,7 @@ int main(int argc, const char** argv)
         }
         DefaultMXFFileFactory file_factory;
         ClipWriter *clip = 0;
+        ClipWriterGuard clip_guard(&clip);
         switch (clip_type)
         {
             case CW_AS02_CLIP_TYPE:
@@ -5461,6 +5518,8 @@ int main(int argc, const char** argv)
         map<uint32_t, RawInputTrack*> created_input_tracks;
         vector<OutputTrack*> output_tracks;
         vector<RawInputTrack*> input_tracks;
+        PointerVectorGuard<RawInputTrack> input_tracks_guard(&input_tracks);
+        PointerVectorGuard<OutputTrack> output_tracks_guard(&output_tracks);
         map<MXFDataDefEnum, uint32_t> phys_src_track_indexes;
         for (i = 0; i < output_track_maps.size(); i++) {
             const TrackMapper::OutputTrackMap &output_track_map = output_track_maps[i];
@@ -6521,14 +6580,7 @@ int main(int argc, const char** argv)
         }
 
 
-        // clean up
-        for (i = 0; i < inputs.size(); i++)
-            clear_input(&inputs[i]);
-        for (i = 0; i < output_tracks.size(); i++)
-            delete output_tracks[i];
-        for (i = 0; i < input_tracks.size(); i++)
-            delete input_tracks[i];
-        delete clip;
+        // the inputs, tracks and clip are freed by their guards
     }
     catch (const MXFException &ex)
     {

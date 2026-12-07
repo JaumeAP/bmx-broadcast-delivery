@@ -391,6 +391,21 @@ static void calc_file_checksums(const vector<const char *> &filenames, const vec
     }
 }
 
+// Frees the reader when an exception leaves the extraction code.
+class ReaderGuard
+{
+public:
+    explicit ReaderGuard(MXFReader **reader_in) : reader(reader_in) {}
+    ~ReaderGuard()
+    {
+        delete *reader;
+        *reader = 0;
+    }
+
+private:
+    MXFReader **reader;
+};
+
 static void disable_tracks(MXFReader *reader, const set<size_t> &track_indexes,
                            bool disable_audio, bool disable_video, bool disable_data)
 {
@@ -2591,6 +2606,7 @@ int main(int argc, const char** argv)
         AppMXFFileFactory file_factory;
         APPInfoOutput app_output;
         MXFReader *reader = 0;
+        ReaderGuard reader_guard(&reader);
         MXFFileReader *file_reader = 0;
 
         if (!file_checksum_types.empty())
@@ -2605,6 +2621,7 @@ int main(int argc, const char** argv)
         int input_open_flags = do_parse_read && !do_ess_read ? MXFFileReader::MXF_MODE_PARSE_ONLY : 0;
         if (use_group_reader && input_filenames.size() > 1) {
             MXFGroupReader *group_reader = new MXFGroupReader();
+            reader = group_reader;
             MXFFileReader::OpenResult result;
             size_t i;
             for (i = 0; i < input_filenames.size(); i++) {
@@ -2617,6 +2634,7 @@ int main(int argc, const char** argv)
                 if (result != MXFFileReader::MXF_RESULT_SUCCESS) {
                     log_error("Failed to open MXF file '%s': %s\n", get_input_filename(input_filenames[i]),
                               MXFFileReader::ResultToString(result).c_str());
+                    delete grp_file_reader;
                     throw false;
                 }
                 disable_tracks(grp_file_reader, disable_track_indexes[i],
@@ -2629,6 +2647,7 @@ int main(int argc, const char** argv)
             reader = group_reader;
         } else if (input_filenames.size() > 1) {
             MXFSequenceReader *seq_reader = new MXFSequenceReader();
+            reader = seq_reader;
             MXFFileReader::OpenResult result;
             size_t i;
             for (i = 0; i < input_filenames.size(); i++) {
@@ -2641,6 +2660,7 @@ int main(int argc, const char** argv)
                 if (result != MXFFileReader::MXF_RESULT_SUCCESS) {
                     log_error("Failed to open MXF file '%s': %s\n", get_input_filename(input_filenames[i]),
                               MXFFileReader::ResultToString(result).c_str());
+                    delete seq_file_reader;
                     throw false;
                 }
                 disable_tracks(seq_file_reader, disable_track_indexes[i],
@@ -2654,6 +2674,7 @@ int main(int argc, const char** argv)
         } else {
             MXFFileReader::OpenResult result;
             file_reader = new MXFFileReader();
+            reader = file_reader;
             file_reader->SetFileFactory(&file_factory, false);
             file_reader->GetPackageResolver()->SetFileFactory(&file_factory, false);
             file_reader->SetST436ManifestFrameCount(st436_manifest_count);
@@ -3421,8 +3442,7 @@ int main(int argc, const char** argv)
             delete info_writer;
         }
 
-
-        delete reader;
+        // the reader is freed by its guard
     }
     catch (const MXFException &ex)
     {
