@@ -1,3 +1,9 @@
+# Copyright (C) 2026, Jaume Puig. All rights reserved.
+#
+# No licence is granted. Without the prior written permission of the copyright
+# holder, no one may use, copy, modify, merge, publish, distribute, sublicense
+# or sell this file or any part of it.
+
 # raw2bmx options that set the next input's values and the raw essence input options. The input
 # options are run on an input that is not of their essence type: the run must finish without a crash
 # or a sanitizer error, with exit status 0 or 1, as the parser finds no frames or the clip type does

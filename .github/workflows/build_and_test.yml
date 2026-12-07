@@ -18,6 +18,7 @@ jobs:
             cmake_config_args: >-
               -DCMAKE_BUILD_TYPE=Debug
               -DBMX_BUILD_WITH_LIBCURL=ON
+              -DBMX_WARNINGS_AS_ERRORS=ON
           - name: ubuntu-valgrind
             os: ubuntu-latest
             apt_installs: >-

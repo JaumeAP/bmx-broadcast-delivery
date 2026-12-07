@@ -1,3 +1,9 @@
+# Copyright (C) 2026, Jaume Puig. All rights reserved.
+#
+# No licence is granted. Without the prior written permission of the copyright
+# holder, no one may use, copy, modify, merge, publish, distribute, sublicense
+# or sell this file or any part of it.
+
 # raw2bmx essence type detection from the generic input options (--dv, --vc3, --d10, --mpeg2lg,
 # --avci, --avc), empty inputs and the picture descriptor options (--afd etc.) per essence type. The
 # essence type written is read back with mxf2raw.

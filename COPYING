@@ -24,3 +24,22 @@ INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
 CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
 ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
+
+----------------------------------------------------------------------------
+
+Modifications by Jaume Puig
+
+Copyright (C) 2026, Jaume Puig. All rights reserved.
+
+The notice above covers the code of the British Broadcasting Corporation and
+its contributors. It is not changed by this section.
+
+All modifications to that code made by Jaume Puig, as recorded in the git
+history of this repository, and all files created by Jaume Puig, are not
+licensed under the terms above. No licence is granted for them. Without the
+prior written permission of the copyright holder, no one may use, copy, modify,
+merge, publish, distribute, sublicense or sell these modifications or files, or
+any part of them.
+
+Rights that a person already received under the terms above, for versions
+distributed before this section was added, are not affected.

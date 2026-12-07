@@ -1,3 +1,9 @@
+# Copyright (C) 2026, Jaume Puig. All rights reserved.
+#
+# No licence is granted. Without the prior written permission of the copyright
+# holder, no one may use, copy, modify, merge, publish, distribute, sublicense
+# or sell this file or any part of it.
+
 # Tests raw2bmx --opatom: an SMPTE ST 390 OP-Atom file holding one clip-wrapped sound track.
 #
 # The file is checked byte for byte against the ST 390 constraints and its recommended partitioning for constant

@@ -295,3 +295,5 @@ Additionally bmx (including MXF and MXF++) is available via the Conan package ma
 ## License
 
 The bmx library is provided under the BSD 3-clause license. See the [COPYING](./COPYING) file provided with this library for more details.
+
+The modifications and files by Jaume Puig are not under that license: all rights are reserved. See the end of [COPYING](./COPYING).

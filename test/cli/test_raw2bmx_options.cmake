@@ -1,3 +1,9 @@
+# Copyright (C) 2026, Jaume Puig. All rights reserved.
+#
+# No licence is granted. Without the prior written permission of the copyright
+# holder, no one may use, copy, modify, merge, publish, distribute, sublicense
+# or sell this file or any part of it.
+
 # raw2bmx option values outside the range of the field they are stored in are rejected, and the
 # boundary values are accepted. Where mxf2raw --info shows the value, it is read back from the
 # output file to show that it did not wrap.
