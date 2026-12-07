@@ -287,7 +287,7 @@ void PutBitBuffer::PutBits(uint8_t num_bits, uint64_t value)
 {
     uint8_t byte_bitpos = (uint8_t)(mBitSize & 0x07);
     uint8_t next_byte_bitpos = (uint8_t)((mBitSize + num_bits) & 0x07);
-    uint8_t num_bytes = (byte_bitpos + num_bits + 7) / 8;
+    uint8_t num_bytes = (uint8_t)((byte_bitpos + num_bits + 7) / 8);
     uint8_t incr_size = num_bytes;
     if (byte_bitpos != 0)
         incr_size -= 1;

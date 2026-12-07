@@ -73,7 +73,7 @@ bool KLVParser::Parse(const unsigned char *bytes_in, uint32_t size_in, uint32_t 
                 if (k_size > size)
                     k_size = size;
                 memcpy(mKLBuffer, bytes, k_size);
-                mNumKLBytes += k_size;
+                mNumKLBytes = (uint8_t)(mNumKLBytes + k_size);
                 size -= k_size;
                 bytes += k_size;
             } else {
@@ -94,11 +94,11 @@ bool KLVParser::Parse(const unsigned char *bytes_in, uint32_t size_in, uint32_t 
                 }
 
                 if (mLLen > 1) {
-                    uint32_t l_bytes = mLLen - (mNumKLBytes - 16);
+                    uint32_t l_bytes = (uint32_t)(mLLen - (mNumKLBytes - 16));
                     if (l_bytes > size)
                         l_bytes = size;
                     memcpy(mKLBuffer + mNumKLBytes, bytes, l_bytes);
-                    mNumKLBytes += l_bytes;
+                    mNumKLBytes = (uint8_t)(mNumKLBytes + l_bytes);
                     size -= l_bytes;
                     bytes += l_bytes;
                 }

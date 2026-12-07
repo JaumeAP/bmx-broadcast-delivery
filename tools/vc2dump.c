@@ -315,7 +315,7 @@ static int backup_with_buffer(const uint8_t *buffer, size_t size)
             state.next_read_pos++; // don't include state.current_byte appended to end in adjustment below
     }
 
-    state.next_read_pos -= size;
+    state.next_read_pos -= (int64_t)size;
 
     return 1;
 }

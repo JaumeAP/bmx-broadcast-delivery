@@ -328,7 +328,7 @@ static uint32_t read_samples(MXFReader *reader, const vector<uint32_t> &sample_s
 
     if (max_samples_per_read == 1) {
         uint32_t num_frame_samples = sample_sequence[*sample_sequence_offset];
-        *sample_sequence_offset = (*sample_sequence_offset + 1) % sample_sequence.size();
+        *sample_sequence_offset = (uint32_t)((*sample_sequence_offset + 1) % sample_sequence.size());
 
         num_read = reader->Read(num_frame_samples);
         if (num_read != num_frame_samples)

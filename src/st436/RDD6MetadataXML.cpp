@@ -394,11 +394,11 @@ size_t bmx::parse_xml_bytes(const string &context, const string &str, unsigned c
 
 #define DECODE_HEX_CHAR(c)                                      \
     if ((c) >= '0' && (c) <= '9')                               \
-        bytes[s] |= ((c) - '0');                                \
+        bytes[s] |= (unsigned char)((c) - '0');                     \
     else if ((c) >= 'a' && (c) <= 'f')                          \
-        bytes[s] |= 10 + ((c) - 'a');                           \
+        bytes[s] |= (unsigned char)(10 + ((c) - 'a'));              \
     else if ((c) >= 'A' && (c) <= 'F')                          \
-        bytes[s] |= 10 + ((c) - 'A');                           \
+        bytes[s] |= (unsigned char)(10 + ((c) - 'A'));              \
     else                                                        \
         throw BMXException("Failed to parse bytes for '%s'",    \
                            context.c_str());

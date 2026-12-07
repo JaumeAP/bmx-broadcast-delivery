@@ -318,7 +318,7 @@ static uint32_t http_file_write(MXFFileSysData *sys_data, const uint8_t *data, u
     (void)sys_data;
     (void)data;
     (void)count;
-    return EOF;
+    return (uint32_t)EOF;
 }
 
 static int http_file_getc(MXFFileSysData *sys_data)

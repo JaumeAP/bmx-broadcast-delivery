@@ -249,7 +249,7 @@ void Timecode::CleanTimecode()
         mHour  %= 24;
         mMin   %= 60;
         mSec   %= 60;
-        mFrame %= mRoundedTCBase;
+        mFrame = (int16_t)(mFrame % mRoundedTCBase);
 
         // replace invalid drop frame hhmmssff with a valid one after it
         if (mDropFrame && mSec == 0 && (mMin % 10) && mFrame < mDropCount)
@@ -305,7 +305,7 @@ void Timecode::UpdateTimecode()
     if (frames_dropped) {
         mFrame += mDropCount;
         if (mFrame >= mRoundedTCBase) {
-            mFrame -= mRoundedTCBase;
+            mFrame = (int16_t)(mFrame - mRoundedTCBase);
             mSec++;
             if (mSec >= 60) {
                 mSec = 0;

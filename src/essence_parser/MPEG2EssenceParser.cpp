@@ -235,8 +235,8 @@ void MPEG2EssenceParser::ParseFrameInfo(const unsigned char *data, uint32_t data
                 mLowDelay = get_bits(data, data_size, (offset - 3) * 8 + 72, 1);
 
                 if (mFrameRate.numerator > 0) {
-                    mFrameRate.numerator   *= get_bits(data, data_size, (offset - 3) * 8 + 73, 2) + 1;
-                    mFrameRate.denominator *= get_bits(data, data_size, (offset - 3) * 8 + 75, 5) + 1;
+                    mFrameRate.numerator   *= (int32_t)(get_bits(data, data_size, (offset - 3) * 8 + 73, 2) + 1);
+                    mFrameRate.denominator *= (int32_t)(get_bits(data, data_size, (offset - 3) * 8 + 75, 5) + 1);
                 }
 
                 mProfileAndLevel = (uint8_t)get_bits(data, data_size, (offset - 3) * 8 + 36, 8);
@@ -333,8 +333,8 @@ void MPEG2EssenceParser::ParseFrameAllInfo(const unsigned char *data, uint32_t d
                 mLowDelay = get_bits(data, data_size, (offset - 3) * 8 + 72, 1);
 
                 if (mFrameRate.numerator > 0) {
-                    mFrameRate.numerator *= get_bits(data, data_size, (offset - 3) * 8 + 73, 2) + 1;
-                    mFrameRate.denominator *= get_bits(data, data_size, (offset - 3) * 8 + 75, 5) + 1;
+                    mFrameRate.numerator *= (int32_t)(get_bits(data, data_size, (offset - 3) * 8 + 73, 2) + 1);
+                    mFrameRate.denominator *= (int32_t)(get_bits(data, data_size, (offset - 3) * 8 + 75, 5) + 1);
                 }
 
                 mProfileAndLevel = (uint8_t)get_bits(data, data_size, (offset - 3) * 8 + 36, 8);

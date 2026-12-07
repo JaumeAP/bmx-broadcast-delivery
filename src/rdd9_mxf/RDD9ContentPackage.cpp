@@ -557,7 +557,7 @@ void RDD9ContentPackageManager::PrepareWrite()
         mSoundSequenceOffset    = 0;
         mSoundSequenceOffsetSet = true;
     } else if (mSoundSequenceOffsetSet) {
-        mSoundSequenceOffset   %= mSoundSequence.size();
+        mSoundSequenceOffset    = (uint8_t)(mSoundSequenceOffset % mSoundSequence.size());
     }
 
     if (mSoundSequenceOffsetSet) {

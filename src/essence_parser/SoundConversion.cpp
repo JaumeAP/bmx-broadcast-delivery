@@ -68,7 +68,7 @@ uint32_t bmx::convert_aes3_to_pcm(const unsigned char *aes3_data, uint32_t aes3_
 
     if (!(valid_flags & (1 << channel_num))) {
         memset(pcm_data, 0, sample_count * block_align);
-        return 4 + sample_count * 4 * 8;
+        return 4 + (uint32_t)sample_count * 4 * 8;
     }
 
     const unsigned char *aes_data_ptr = &aes3_data[4];
@@ -99,7 +99,7 @@ uint32_t bmx::convert_aes3_to_pcm(const unsigned char *aes3_data, uint32_t aes3_
         }
     }
 
-    return 4 + sample_count * 4 * 8;
+    return 4 + (uint32_t)sample_count * 4 * 8;
 }
 
 uint32_t bmx::convert_aes3_to_mc_pcm(const unsigned char *aes3_data, uint32_t aes3_data_size, bool ignore_valid_flags,
@@ -159,7 +159,7 @@ uint32_t bmx::convert_aes3_to_mc_pcm(const unsigned char *aes3_data, uint32_t ae
         }
     }
 
-    return 4 + sample_count * 4 * 8;
+    return 4 + (uint32_t)sample_count * 4 * 8;
 }
 
 void bmx::deinterleave_audio(const unsigned char *input_data, uint32_t input_data_size,

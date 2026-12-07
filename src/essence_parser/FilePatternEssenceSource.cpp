@@ -249,7 +249,7 @@ bool FilePatternEssenceSource::BufferFile()
             mErrno = errno;
 
         mFileBuffer.IncrementSize((uint32_t)num_read);
-        rem_read -= num_read;
+        rem_read -= (int64_t)num_read;
 
         if (num_read != next_read)
             break;

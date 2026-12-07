@@ -278,7 +278,7 @@ uint32_t AVCIWriterHelper::PassFrame(const unsigned char *data, uint32_t size, u
         mDataArray[0].data = (unsigned char*)AVCI_ACCESS_UNIT_DELIMITER;
         mDataArray[0].size = sizeof(AVCI_ACCESS_UNIT_DELIMITER);
         mDataArray[1].data = (unsigned char*)(data + sizeof(AVCI_ACCESS_UNIT_DELIMITER));
-        mDataArray[1].size = size - sizeof(AVCI_ACCESS_UNIT_DELIMITER);
+        mDataArray[1].size = (uint32_t)(size - sizeof(AVCI_ACCESS_UNIT_DELIMITER));
         *array_size = 2;
     } else {
         BMX_EXCEPTION(("AVCI frame does not start with access unit delimiter or filler"));
@@ -310,7 +310,7 @@ uint32_t AVCIWriterHelper::StripFrameHeader(const unsigned char *data, uint32_t 
         mDataArray[0].data = (unsigned char*)AVCI_ACCESS_UNIT_DELIMITER;
         mDataArray[0].size = sizeof(AVCI_ACCESS_UNIT_DELIMITER);
         mDataArray[1].data = (unsigned char*)(data + AVCI_HEADER_SIZE + sizeof(AVCI_ACCESS_UNIT_DELIMITER));
-        mDataArray[1].size = size - AVCI_HEADER_SIZE - sizeof(AVCI_ACCESS_UNIT_DELIMITER);
+        mDataArray[1].size = (uint32_t)(size - AVCI_HEADER_SIZE - sizeof(AVCI_ACCESS_UNIT_DELIMITER));
         *array_size = 2;
     }
 
@@ -337,7 +337,7 @@ uint32_t AVCIWriterHelper::PrependFrameHeader(const unsigned char *data, uint32_
             mDataArray[1].data = (unsigned char*)AVCI_FILLER;
             mDataArray[1].size = sizeof(AVCI_FILLER);
             mDataArray[2].data = (unsigned char*)(data + sizeof(AVCI_FILLER));
-            mDataArray[2].size = size - sizeof(AVCI_FILLER);
+            mDataArray[2].size = (uint32_t)(size - sizeof(AVCI_FILLER));
             *array_size = 3;
         } else {
             // replace access unit delimiter with padding
@@ -346,7 +346,7 @@ uint32_t AVCIWriterHelper::PrependFrameHeader(const unsigned char *data, uint32_
             mDataArray[1].data = (unsigned char*)aud_overwrite_padding;
             mDataArray[1].size = sizeof(aud_overwrite_padding);
             mDataArray[2].data = (unsigned char*)(data + sizeof(aud_overwrite_padding));
-            mDataArray[2].size = size - sizeof(aud_overwrite_padding);
+            mDataArray[2].size = (uint32_t)(size - sizeof(aud_overwrite_padding));
             *array_size = 3;
         }
     } else {

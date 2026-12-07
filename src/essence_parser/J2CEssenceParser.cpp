@@ -447,8 +447,8 @@ void J2CEssenceParser::ParseTLM(ByteBuffer &data_reader, uint16_t length, map<ui
     uint8_t sp = (tile_part_data.index >> 6) & 0x01;
 
     uint8_t ttlm_len = st;
-    uint8_t ptlm_len = (sp + 1) * 2;
-    uint16_t num_tile_parts = rem_len / (ttlm_len + ptlm_len);
+    uint8_t ptlm_len = (uint8_t)((sp + 1) * 2);
+    uint16_t num_tile_parts = (uint16_t)(rem_len / (ttlm_len + ptlm_len));
     if (rem_len != num_tile_parts * (ttlm_len + ptlm_len))
         throw InvalidData();
 

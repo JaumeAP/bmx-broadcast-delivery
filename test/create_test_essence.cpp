@@ -349,7 +349,7 @@ static void write_avci_frame(FILE *file, unsigned int non_vcl_size, unsigned int
         write_zeros(file, non_vcl_size - sizeof(AVCI_AUD_DATA));
     }
     write_buffer(file, AVCI_SLICE_DATA, sizeof(AVCI_SLICE_DATA));
-    write_data(file, vcl_size - sizeof(AVCI_SLICE_DATA));
+    write_data(file, vcl_size - (int64_t)sizeof(AVCI_SLICE_DATA));
 }
 
 static void write_avci200_1080(FILE *file, unsigned int duration)

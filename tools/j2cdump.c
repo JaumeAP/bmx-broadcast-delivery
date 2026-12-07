@@ -292,7 +292,7 @@ static int read_bytes(ParseContext *context, size_t count, uint8_t *bytes)
         return 0;
 
     num_read = fread(bytes, 1, count, context->file);
-    context->file_pos += num_read;
+    context->file_pos += (int64_t)num_read;
 
     if (num_read != count) {
         if (feof(context->file))
@@ -317,8 +317,8 @@ static int64_t read_skip_bytes(ParseContext *context, int64_t count)
             read_count = (size_t)rem_count;
 
         num_read = fread(buffer, 1, read_count, context->file);
-        rem_count -= num_read;
-        context->file_pos += num_read;
+        rem_count -= (int64_t)num_read;
+        context->file_pos += (int64_t)num_read;
 
         if (num_read != read_count)
             break;
@@ -826,8 +826,8 @@ static int parse_tlm(ParseContext *context, uint16_t length)
     sp = (context->value >> 6) & 0x01;
 
     ttlm_len = st;
-    ptlm_len = (sp + 1) * 2;
-    num_tile_parts = rem_len / (ttlm_len + ptlm_len);
+    ptlm_len = (uint16_t)((sp + 1) * 2);
+    num_tile_parts = (uint16_t)(rem_len / (ttlm_len + ptlm_len));
     if (rem_len != num_tile_parts * (ttlm_len + ptlm_len)) {
         fprintf(stderr, "TLM tile part lengths are invalid: %u != %u\n",
                 rem_len, num_tile_parts * (ttlm_len + ptlm_len));
