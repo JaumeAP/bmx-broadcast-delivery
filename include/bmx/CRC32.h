@@ -38,11 +38,8 @@
 
 #include <bmx/BMXTypes.h>
 
-
-
 namespace bmx
 {
-
 
 void crc32_init(uint32_t *crc32);
 void crc32_update(uint32_t *crc32, const unsigned char *data, size_t size);
@@ -53,10 +50,6 @@ std::string crc32_digest_str(uint32_t crc32);
 std::string crc32_calc_file(std::string filename);
 std::string crc32_calc_file(FILE *file);
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

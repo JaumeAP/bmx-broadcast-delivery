@@ -49,29 +49,25 @@
 #include <bmx/BMXTypes.h>
 #include <bmx/MXFChecksumFile.h>
 
-
-#define OP1A_DEFAULT_FLAVOUR                0x0000
-#define OP1A_MIN_PARTITIONS_FLAVOUR         0x0001      // header and footer partition only
-#define OP1A_512_KAG_FLAVOUR                0x0002
-#define OP1A_377_2004_FLAVOUR               0x0004
-#define OP1A_SINGLE_PASS_WRITE_FLAVOUR      0x0008
-#define OP1A_SINGLE_PASS_MD5_WRITE_FLAVOUR  0x0018
-#define OP1A_NO_BODY_PART_UPDATE_FLAVOUR    0x0020
-#define OP1A_BODY_PARTITIONS_FLAVOUR        0x0040      // separate body partitions; index tables not in separate partition
-#define OP1A_ARD_ZDF_HDF_PROFILE_FLAVOUR    0x0080
-#define OP1A_MP_TRACK_NUMBER_FLAVOUR        0x0100      // set the Material Package Track Number
-#define OP1A_AS11_FLAVOUR                   0x0200
-#define OP1A_AES_FLAVOUR                    0x0400
-#define OP1A_SYSTEM_ITEM_FLAVOUR            0x0800      // add system item
-#define OP1A_IMF_FLAVOUR                    0x1000
-#define OP1A_ARD_ZDF_XDF_PROFILE_FLAVOUR    0x2000
-#define OP1A_OP_ATOM_FLAVOUR                0x4000      // SMPTE ST 390 OP-Atom: one clip-wrapped sound track
-
-
+#define OP1A_DEFAULT_FLAVOUR 0x0000
+#define OP1A_MIN_PARTITIONS_FLAVOUR 0x0001 // header and footer partition only
+#define OP1A_512_KAG_FLAVOUR 0x0002
+#define OP1A_377_2004_FLAVOUR 0x0004
+#define OP1A_SINGLE_PASS_WRITE_FLAVOUR 0x0008
+#define OP1A_SINGLE_PASS_MD5_WRITE_FLAVOUR 0x0018
+#define OP1A_NO_BODY_PART_UPDATE_FLAVOUR 0x0020
+#define OP1A_BODY_PARTITIONS_FLAVOUR 0x0040 // separate body partitions; index tables not in separate partition
+#define OP1A_ARD_ZDF_HDF_PROFILE_FLAVOUR 0x0080
+#define OP1A_MP_TRACK_NUMBER_FLAVOUR 0x0100 // set the Material Package Track Number
+#define OP1A_AS11_FLAVOUR 0x0200
+#define OP1A_AES_FLAVOUR 0x0400
+#define OP1A_SYSTEM_ITEM_FLAVOUR 0x0800 // add system item
+#define OP1A_IMF_FLAVOUR 0x1000
+#define OP1A_ARD_ZDF_XDF_PROFILE_FLAVOUR 0x2000
+#define OP1A_OP_ATOM_FLAVOUR 0x4000 // SMPTE ST 390 OP-Atom: one clip-wrapped sound track
 
 namespace bmx
 {
-
 
 class OP1AFile
 {
@@ -88,28 +84,29 @@ public:
     OP1AFile(int flavour, mxfpp::File *mxf_file, mxfRational frame_rate);
     virtual ~OP1AFile();
 
-    void SetClipName(std::string name);                                 // default ""
-    void SetStartTimecode(Timecode start_timecode);                     // default 00:00:00:00, non-drop frame
-    void SetHaveInputUserTimecode(bool enable);                         // default false (generated)
-    void SetAddTimecodeTrack(bool enable);                              // default true
+    void SetClipName(std::string name);             // default ""
+    void SetStartTimecode(Timecode start_timecode); // default 00:00:00:00, non-drop frame
+    void SetHaveInputUserTimecode(bool enable);     // default false (generated)
+    void SetAddTimecodeTrack(bool enable);          // default true
     void SetProductInfo(std::string company_name, std::string product_name, mxfProductVersion product_version,
                         std::string version, mxfUUID product_uid);
-    void SetCreationDate(mxfTimestamp creation_date);                   // default generated ('now')
-    void SetGenerationUID(mxfUUID generation_uid);                      // default generated
-    void SetMaterialPackageUID(mxfUMID package_uid);                    // default generated
-    void SetFileSourcePackageUID(mxfUMID package_uid);                  // default generated
-    void ReserveHeaderMetadataSpace(uint32_t min_bytes);                // default 8192
-    void SetPartitionInterval(int64_t frame_count);                     // default 0 (single partition)
-    void SetInputDuration(int64_t duration);                            // single pass flavours only
-    void SetClipWrapped(bool enable);                                   // default false (frame wrapped)
-    void SetAddSystemItem(bool enable);                                 // default false, no system item
-    void SetFieldMark(bool enable);                                     // default false
-    void SetRepeatIndexTable(bool enable);                              // default false. Repeat index table in Footer if true
-    void ForceWriteCBEDuration0(bool enable);                           // force duration=0 for CBE index table
-    void ForceWriteEmptyIndexEntryArray(bool enable);                   // CBE index table with an empty entry array
-    void SetPrimaryPackage(bool enable);                                // default false
-    void SetIndexFollowsEssence(bool enable);                           // default false. If true then place index partition after the essence it indexes, even for CBE
-    void SetSignalST3792(bool enable);                                  // default false. If true then signal ST 379-2 compliance using sub-descriptor
+    void SetCreationDate(mxfTimestamp creation_date);    // default generated ('now')
+    void SetGenerationUID(mxfUUID generation_uid);       // default generated
+    void SetMaterialPackageUID(mxfUMID package_uid);     // default generated
+    void SetFileSourcePackageUID(mxfUMID package_uid);   // default generated
+    void ReserveHeaderMetadataSpace(uint32_t min_bytes); // default 8192
+    void SetPartitionInterval(int64_t frame_count);      // default 0 (single partition)
+    void SetInputDuration(int64_t duration);             // single pass flavours only
+    void SetClipWrapped(bool enable);                    // default false (frame wrapped)
+    void SetAddSystemItem(bool enable);                  // default false, no system item
+    void SetFieldMark(bool enable);                      // default false
+    void SetRepeatIndexTable(bool enable);               // default false. Repeat index table in Footer if true
+    void ForceWriteCBEDuration0(bool enable);            // force duration=0 for CBE index table
+    void ForceWriteEmptyIndexEntryArray(bool enable);    // CBE index table with an empty entry array
+    void SetPrimaryPackage(bool enable);                 // default false
+    void SetIndexFollowsEssence(
+        bool enable); // default false. If true then place index partition after the essence it indexes, even for CBE
+    void SetSignalST3792(bool enable); // default false. If true then signal ST 379-2 compliance using sub-descriptor
 
     uint32_t AddWaveChunk(WaveChunk *chunk, bool take_ownership);
     uint32_t AddADMWaveChunk(WaveChunk *chunk, bool take_ownership, const std::vector<UL> &profile_and_level_uls);
@@ -118,8 +115,8 @@ public:
     void SetOutputStartOffset(int64_t offset);
     void SetOutputEndOffset(int64_t offset);
 
-    OP1ATrack* CreateTrack(EssenceType essence_type);
-    OP1AXMLTrack* CreateXMLTrack();
+    OP1ATrack *CreateTrack(EssenceType essence_type);
+    OP1AXMLTrack *CreateXMLTrack();
 
 public:
     void PrepareHeaderMetadata();
@@ -130,12 +127,12 @@ public:
     void CompleteWrite();
 
 public:
-    bool HavePreparedHeaderMetadata() const          { return mHavePreparedHeaderMetadata; }
-    mxfpp::HeaderMetadata* GetHeaderMetadata() const { return mHeaderMetadata; }
-    mxfpp::DataModel* GetDataModel() const           { return mDataModel; }
+    bool HavePreparedHeaderMetadata() const { return mHavePreparedHeaderMetadata; }
+    mxfpp::HeaderMetadata *GetHeaderMetadata() const { return mHeaderMetadata; }
+    mxfpp::DataModel *GetDataModel() const { return mDataModel; }
 
     bool IsFrameWrapped() const { return mFrameWrapped; }
-    bool IsClipWrapped() const  { return !mFrameWrapped; }
+    bool IsClipWrapped() const { return !mFrameWrapped; }
 
     mxfRational GetFrameRate() const { return mEditRate; }
 
@@ -147,14 +144,14 @@ public:
     int64_t GetInputDuration() const { return mInputDuration; }
 
     uint32_t GetNumTracks() const { return (uint32_t)mTracks.size(); }
-    OP1ATrack* GetTrack(uint32_t track_index);
+    OP1ATrack *GetTrack(uint32_t track_index);
 
     std::string GetMD5DigestStr() const { return mMD5DigestStr; }
 
     int GetFlavour() const { return mFlavour; }
 
-    UniqueIdHelper* GetTrackIdHelper()  { return &mTrackIdHelper; }
-    UniqueIdHelper* GetStreamIdHelper() { return &mStreamIdHelper; }
+    UniqueIdHelper *GetTrackIdHelper() { return &mTrackIdHelper; }
+    UniqueIdHelper *GetStreamIdHelper() { return &mStreamIdHelper; }
 
     uint32_t CreateStreamId();
 
@@ -162,11 +159,11 @@ public:
     uint32_t GetADMWaveChunkStreamID(WaveChunkId chunk_id);
 
 private:
-    OP1AIndexTable* GetIndexTable() const { return mIndexTable; }
-    OP1AContentPackageManager* GetContentPackageManager() const { return mCPManager; }
+    OP1AIndexTable *GetIndexTable() const { return mIndexTable; }
+    OP1AContentPackageManager *GetContentPackageManager() const { return mCPManager; }
 
     void CreateHeaderMetadata();
-    mxfpp::SourcePackage* CreateFileSourcePackage(UMID package_uid, int64_t track_duration, int64_t track_origin);
+    mxfpp::SourcePackage *CreateFileSourcePackage(UMID package_uid, int64_t track_duration, int64_t track_origin);
     void CreateFile();
     void WriteTimedTextIndexTable(OP1ATimedTextTrack *tt_track);
 
@@ -180,7 +177,8 @@ private:
     void CheckMCALabels();
 
 private:
-    typedef struct {
+    typedef struct
+    {
         std::vector<UL> profile_and_level_uls;
     } ADMWaveChunkInfo;
 
@@ -214,12 +212,12 @@ private:
     int64_t mOutputStartOffset;
     int64_t mOutputEndOffset;
 
-    std::vector<OP1ATrack*> mTracks;
-    std::map<uint32_t, OP1ATrack*> mTrackMap;
+    std::vector<OP1ATrack *> mTracks;
+    std::map<uint32_t, OP1ATrack *> mTrackMap;
     std::map<MXFDataDefEnum, uint8_t> mTrackCounts;
     bool mHaveANCTrack;
     bool mHaveVBITrack;
-    std::vector<OP1AXMLTrack*> mXMLTracks;
+    std::vector<OP1AXMLTrack *> mXMLTracks;
     size_t mTimedTextTrackCount;
 
     mxfpp::DataModel *mDataModel;
@@ -255,15 +253,11 @@ private:
     UniqueIdHelper mTrackIdHelper;
     UniqueIdHelper mStreamIdHelper;
 
-    std::map<uint32_t, WaveChunk*> mWaveChunks;
-    std::vector<WaveChunk*> mOwnedWaveChunks;
+    std::map<uint32_t, WaveChunk *> mWaveChunks;
+    std::vector<WaveChunk *> mOwnedWaveChunks;
     std::map<uint32_t, ADMWaveChunkInfo> mADMWaveChunkInfo;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

@@ -45,8 +45,6 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 MXFReader::MXFReader()
 {
     mEditRate = ZERO_RATIONAL;
@@ -70,7 +68,7 @@ MXFReader::~MXFReader()
     delete mFileSourceStartTimecode;
     delete mPhysicalSourceStartTimecode;
     size_t i;
-    for (i = 0 ; i < mAvidAuxTimecodes.size(); i++)
+    for (i = 0; i < mAvidAuxTimecodes.size(); i++)
         delete mAvidAuxTimecodes[i];
     if (mOwnFileIndex)
         delete mFileIndex;
@@ -107,7 +105,7 @@ void MXFReader::SetMCALabelIndex(MXFMCALabelIndex *label_index, bool take_owners
 void MXFReader::ClearFrameBuffers(bool del_frames)
 {
     size_t i;
-    for (i = 0 ; i < GetNumTrackReaders(); i++)
+    for (i = 0; i < GetNumTrackReaders(); i++)
         GetTrackReader(i)->GetFrameBuffer()->Clear(del_frames);
 }
 
@@ -200,8 +198,7 @@ bool MXFReader::CheckReadLastFrame()
     int64_t last_pos = GetReadStartPosition() + GetReadDuration() - 1;
     int64_t current_pos = GetPosition();
 
-    try
-    {
+    try {
         SetTemporaryFrameBuffer(true);
         Seek(last_pos);
         uint32_t num_read = Read(1);
@@ -209,12 +206,9 @@ bool MXFReader::CheckReadLastFrame()
         Seek(current_pos);
 
         return num_read == 1;
-    }
-    catch (...)
-    {
+    } catch (...) {
         SetTemporaryFrameBuffer(false);
         Seek(current_pos);
         return false;
     }
 }
-

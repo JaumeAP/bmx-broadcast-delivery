@@ -33,10 +33,8 @@
 #include <stdio.h>
 #include <string>
 
-
 namespace bmx
 {
-
 
 class PropertyFileParser
 {
@@ -57,7 +55,6 @@ private:
     bool mHaveError;
 };
 
-
-};
+}; // namespace bmx
 
 #endif

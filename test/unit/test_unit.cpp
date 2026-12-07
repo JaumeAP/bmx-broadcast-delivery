@@ -43,41 +43,33 @@
 using namespace std;
 using namespace unit_test;
 
-
 struct TestGroup
 {
     const char *name;
     void (*get_tests)(vector<TestCase> *tests);
 };
 
-static const TestGroup TEST_GROUPS[] =
-{
-    {"common",          get_common_tests},
-    {"essence_parser",  get_essence_parser_tests},
-    {"mxf_helper",      get_mxf_helper_tests},
-    {"wave_sound",      get_wave_sound_tests},
-    {"writer_helper",   get_writer_helper_tests},
-    {"apps",            get_apps_tests},
+static const TestGroup TEST_GROUPS[] = {
+    {"common", get_common_tests},
+    {"essence_parser", get_essence_parser_tests},
+    {"mxf_helper", get_mxf_helper_tests},
+    {"wave_sound", get_wave_sound_tests},
+    {"writer_helper", get_writer_helper_tests},
+    {"apps", get_apps_tests},
 };
 
 static const size_t NUM_TEST_GROUPS = sizeof(TEST_GROUPS) / sizeof(TEST_GROUPS[0]);
-
 
 // Runs a test case and returns false if a check failed or an exception was not caught
 static bool run_test(const TestCase &test)
 {
     int failures_before = g_num_failures;
-    try
-    {
+    try {
         test.function();
-    }
-    catch (const std::exception &ex)
-    {
+    } catch (const std::exception &ex) {
         fprintf(stderr, "%s: unexpected exception: %s\n", test.name, ex.what());
         g_num_failures++;
-    }
-    catch (...)
-    {
+    } catch (...) {
         fprintf(stderr, "%s: unexpected exception\n", test.name);
         g_num_failures++;
     }
@@ -102,7 +94,7 @@ int main(int argc, const char **argv)
     }
     set_directories(argv[1], argv[2]);
 
-    vector<const TestGroup*> groups;
+    vector<const TestGroup *> groups;
     int i;
     for (i = 3; i < argc; i++) {
         size_t g;

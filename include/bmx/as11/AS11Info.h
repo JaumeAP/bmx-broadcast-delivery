@@ -32,16 +32,13 @@
 #ifndef BMX_AS11_INFO_H_
 #define BMX_AS11_INFO_H_
 
-
 #include <bmx/BMXTypes.h>
 #include <bmx/as11/AS11CoreFramework.h>
 #include <bmx/as11/UKDPPFramework.h>
 #include <bmx/as11/AS11SegmentationFramework.h>
 
-
 namespace bmx
 {
-
 
 class AS11Info
 {
@@ -57,21 +54,17 @@ public:
 public:
     AS11CoreFramework *core;
     UKDPPFramework *ukdpp;
-    std::vector<mxfpp::StructuralComponent*> segmentation;
+    std::vector<mxfpp::StructuralComponent *> segmentation;
     Rational segmentation_rate;
     std::vector<UL> spec_identifiers;
 
 private:
     void Reset();
 
-    void GetStaticFrameworks(std::vector<mxfpp::GenericTrack*> &tracks);
-    void GetSegmentation(std::vector<mxfpp::GenericTrack*> &tracks);
+    void GetStaticFrameworks(std::vector<mxfpp::GenericTrack *> &tracks);
+    void GetSegmentation(std::vector<mxfpp::GenericTrack *> &tracks);
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

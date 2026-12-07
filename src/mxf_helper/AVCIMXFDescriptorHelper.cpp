@@ -46,8 +46,6 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 typedef struct
 {
     mxfUL pc_label;
@@ -57,44 +55,43 @@ typedef struct
     int32_t avid_resolution_id;
 } SupportedEssence;
 
-static const SupportedEssence SUPPORTED_ESSENCE[] =
-{
-    {MXF_CMDEF_L(AVCI_100_1080_50_I),   AVCI100_1080I,   {25, 1},        568832,  0x0d58},
-    {MXF_CMDEF_L(AVCI_100_1080_60_I),   AVCI100_1080I,   {30000, 1001},  472576,  0x0d57},
-    {MXF_CMDEF_L(AVCI_100_1080_25_P),   AVCI100_1080P,   {50, 1},        568832,       0},
-    {MXF_CMDEF_L(AVCI_100_1080_25_P),   AVCI100_1080P,   {25, 1},        568832,  0x0d59},
-    {MXF_CMDEF_L(AVCI_100_1080_30_P),   AVCI100_1080P,   {60000, 1001},  472576,       0},
-    {MXF_CMDEF_L(AVCI_100_1080_30_P),   AVCI100_1080P,   {30000, 1001},  472576,  0x0d5a},
-    {MXF_CMDEF_L(AVCI_100_1080_30_P),   AVCI100_1080P,   {24000, 1001},  472576,  0x0d5b},
-    {MXF_CMDEF_L(AVCI_100_720_50_P),    AVCI100_720P,    {50, 1},        284672,  0x0d52},
-    {MXF_CMDEF_L(AVCI_100_720_50_P),    AVCI100_720P,    {25, 1},        284672,  0x0d54},
-    {MXF_CMDEF_L(AVCI_100_720_60_P),    AVCI100_720P,    {60000, 1001},  236544,  0x0d56},
-    {MXF_CMDEF_L(AVCI_100_720_60_P),    AVCI100_720P,    {30000, 1001},  236544,  0x0d53},
-    {MXF_CMDEF_L(AVCI_100_720_60_P),    AVCI100_720P,    {24000, 1001},  236544,  0x0d55},
-    {MXF_CMDEF_L(AVCI_50_1080_50_I),    AVCI50_1080I,    {25, 1},        281088,  0x0d4e},
-    {MXF_CMDEF_L(AVCI_50_1080_60_I),    AVCI50_1080I,    {30000, 1001},  232960,  0x0d4d},
-    {MXF_CMDEF_L(AVCI_50_1080_25_P),    AVCI50_1080P,    {50, 1},        281088,       0},
-    {MXF_CMDEF_L(AVCI_50_1080_25_P),    AVCI50_1080P,    {25, 1},        281088,  0x0d4f},
-    {MXF_CMDEF_L(AVCI_50_1080_30_P),    AVCI50_1080P,    {60000, 1001},  232960,       0},
-    {MXF_CMDEF_L(AVCI_50_1080_30_P),    AVCI50_1080P,    {30000, 1001},  232960,  0x0d50},
-    {MXF_CMDEF_L(AVCI_50_1080_30_P),    AVCI50_1080P,    {24000, 1001},  232960,  0x0d51},
-    {MXF_CMDEF_L(AVCI_50_720_50_P),     AVCI50_720P,     {50, 1},        140800,  0x0d48},
-    {MXF_CMDEF_L(AVCI_50_720_50_P),     AVCI50_720P,     {25, 1},        140800,  0x0d4a},
-    {MXF_CMDEF_L(AVCI_50_720_60_P),     AVCI50_720P,     {60000, 1001},  116736,  0x0d4c},
-    {MXF_CMDEF_L(AVCI_50_720_60_P),     AVCI50_720P,     {30000, 1001},  116736,  0x0d49},
-    {MXF_CMDEF_L(AVCI_50_720_60_P),     AVCI50_720P,     {24000, 1001},  116736,  0x0d4b},
-    {MXF_CMDEF_L(AVCI_200_1080_50_I),   AVCI200_1080I,   {25, 1},        1144320,      0},
-    {MXF_CMDEF_L(AVCI_200_1080_60_I),   AVCI200_1080I,   {30000, 1001},  952832,       0},
-    {MXF_CMDEF_L(AVCI_200_1080_25_P),   AVCI200_1080P,   {50, 1},        1144320,      0},
-    {MXF_CMDEF_L(AVCI_200_1080_25_P),   AVCI200_1080P,   {25, 1},        1144320,      0},
-    {MXF_CMDEF_L(AVCI_200_1080_30_P),   AVCI200_1080P,   {60000, 1001},  952832,       0},
-    {MXF_CMDEF_L(AVCI_200_1080_30_P),   AVCI200_1080P,   {30000, 1001},  952832,       0},
-    {MXF_CMDEF_L(AVCI_200_1080_30_P),   AVCI200_1080P,   {24000, 1001},  952832,       0},
-    {MXF_CMDEF_L(AVCI_200_720_50_P),    AVCI200_720P,    {50, 1},        572416,       0},
-    {MXF_CMDEF_L(AVCI_200_720_50_P),    AVCI200_720P,    {25, 1},        572416,       0},
-    {MXF_CMDEF_L(AVCI_200_720_60_P),    AVCI200_720P,    {60000, 1001},  476672,       0},
-    {MXF_CMDEF_L(AVCI_200_720_60_P),    AVCI200_720P,    {30000, 1001},  476672,       0},
-    {MXF_CMDEF_L(AVCI_200_720_60_P),    AVCI200_720P,    {24000, 1001},  476672,       0},
+static const SupportedEssence SUPPORTED_ESSENCE[] = {
+    {MXF_CMDEF_L(AVCI_100_1080_50_I), AVCI100_1080I, {25, 1}, 568832, 0x0d58},
+    {MXF_CMDEF_L(AVCI_100_1080_60_I), AVCI100_1080I, {30000, 1001}, 472576, 0x0d57},
+    {MXF_CMDEF_L(AVCI_100_1080_25_P), AVCI100_1080P, {50, 1}, 568832, 0},
+    {MXF_CMDEF_L(AVCI_100_1080_25_P), AVCI100_1080P, {25, 1}, 568832, 0x0d59},
+    {MXF_CMDEF_L(AVCI_100_1080_30_P), AVCI100_1080P, {60000, 1001}, 472576, 0},
+    {MXF_CMDEF_L(AVCI_100_1080_30_P), AVCI100_1080P, {30000, 1001}, 472576, 0x0d5a},
+    {MXF_CMDEF_L(AVCI_100_1080_30_P), AVCI100_1080P, {24000, 1001}, 472576, 0x0d5b},
+    {MXF_CMDEF_L(AVCI_100_720_50_P), AVCI100_720P, {50, 1}, 284672, 0x0d52},
+    {MXF_CMDEF_L(AVCI_100_720_50_P), AVCI100_720P, {25, 1}, 284672, 0x0d54},
+    {MXF_CMDEF_L(AVCI_100_720_60_P), AVCI100_720P, {60000, 1001}, 236544, 0x0d56},
+    {MXF_CMDEF_L(AVCI_100_720_60_P), AVCI100_720P, {30000, 1001}, 236544, 0x0d53},
+    {MXF_CMDEF_L(AVCI_100_720_60_P), AVCI100_720P, {24000, 1001}, 236544, 0x0d55},
+    {MXF_CMDEF_L(AVCI_50_1080_50_I), AVCI50_1080I, {25, 1}, 281088, 0x0d4e},
+    {MXF_CMDEF_L(AVCI_50_1080_60_I), AVCI50_1080I, {30000, 1001}, 232960, 0x0d4d},
+    {MXF_CMDEF_L(AVCI_50_1080_25_P), AVCI50_1080P, {50, 1}, 281088, 0},
+    {MXF_CMDEF_L(AVCI_50_1080_25_P), AVCI50_1080P, {25, 1}, 281088, 0x0d4f},
+    {MXF_CMDEF_L(AVCI_50_1080_30_P), AVCI50_1080P, {60000, 1001}, 232960, 0},
+    {MXF_CMDEF_L(AVCI_50_1080_30_P), AVCI50_1080P, {30000, 1001}, 232960, 0x0d50},
+    {MXF_CMDEF_L(AVCI_50_1080_30_P), AVCI50_1080P, {24000, 1001}, 232960, 0x0d51},
+    {MXF_CMDEF_L(AVCI_50_720_50_P), AVCI50_720P, {50, 1}, 140800, 0x0d48},
+    {MXF_CMDEF_L(AVCI_50_720_50_P), AVCI50_720P, {25, 1}, 140800, 0x0d4a},
+    {MXF_CMDEF_L(AVCI_50_720_60_P), AVCI50_720P, {60000, 1001}, 116736, 0x0d4c},
+    {MXF_CMDEF_L(AVCI_50_720_60_P), AVCI50_720P, {30000, 1001}, 116736, 0x0d49},
+    {MXF_CMDEF_L(AVCI_50_720_60_P), AVCI50_720P, {24000, 1001}, 116736, 0x0d4b},
+    {MXF_CMDEF_L(AVCI_200_1080_50_I), AVCI200_1080I, {25, 1}, 1144320, 0},
+    {MXF_CMDEF_L(AVCI_200_1080_60_I), AVCI200_1080I, {30000, 1001}, 952832, 0},
+    {MXF_CMDEF_L(AVCI_200_1080_25_P), AVCI200_1080P, {50, 1}, 1144320, 0},
+    {MXF_CMDEF_L(AVCI_200_1080_25_P), AVCI200_1080P, {25, 1}, 1144320, 0},
+    {MXF_CMDEF_L(AVCI_200_1080_30_P), AVCI200_1080P, {60000, 1001}, 952832, 0},
+    {MXF_CMDEF_L(AVCI_200_1080_30_P), AVCI200_1080P, {30000, 1001}, 952832, 0},
+    {MXF_CMDEF_L(AVCI_200_1080_30_P), AVCI200_1080P, {24000, 1001}, 952832, 0},
+    {MXF_CMDEF_L(AVCI_200_720_50_P), AVCI200_720P, {50, 1}, 572416, 0},
+    {MXF_CMDEF_L(AVCI_200_720_50_P), AVCI200_720P, {25, 1}, 572416, 0},
+    {MXF_CMDEF_L(AVCI_200_720_60_P), AVCI200_720P, {60000, 1001}, 476672, 0},
+    {MXF_CMDEF_L(AVCI_200_720_60_P), AVCI200_720P, {30000, 1001}, 476672, 0},
+    {MXF_CMDEF_L(AVCI_200_720_60_P), AVCI200_720P, {24000, 1001}, 476672, 0},
 };
 
 typedef struct
@@ -108,62 +105,56 @@ typedef struct
     uint8_t level;
 } AVCDescriptorInfo;
 
-static const AVCDescriptorInfo AVC_DESCRIPTOR_INFO[] =
-{
-    {AVCI100_1080I,   {25, 1},        MXF_AVC_INTERLACED_FRAME_PICTURE,   111820800,  122, 0x10, 41},
-    {AVCI100_1080I,   {30000, 1001},  MXF_AVC_INTERLACED_FRAME_PICTURE,   110972544,  122, 0x10, 41},
-    {AVCI100_1080P,   {50, 1},        MXF_AVC_PROGRESSIVE_FRAME_PICTURE,  223641600,  122, 0x10, 42},
-    {AVCI100_1080P,   {25, 1},        MXF_AVC_PROGRESSIVE_FRAME_PICTURE,  111820800,  122, 0x10, 41},
-    {AVCI100_1080P,   {60000, 1001},  MXF_AVC_PROGRESSIVE_FRAME_PICTURE,  221945088,  122, 0x10, 42},
-    {AVCI100_1080P,   {30000, 1001},  MXF_AVC_PROGRESSIVE_FRAME_PICTURE,  110972544,  122, 0x10, 41},
-    {AVCI100_1080P,   {24000, 1001},  MXF_AVC_PROGRESSIVE_FRAME_PICTURE,   88777984,  122, 0x10, 41},
-    {AVCI100_720P,    {50, 1},        MXF_AVC_PROGRESSIVE_FRAME_PICTURE,  111616000,  122, 0x10, 41},
-    {AVCI100_720P,    {25, 1},        MXF_AVC_PROGRESSIVE_FRAME_PICTURE,   55808000,  122, 0x10, 41},
-    {AVCI100_720P,    {60000, 1001},  MXF_AVC_PROGRESSIVE_FRAME_PICTURE,  110726976,  122, 0x10, 41},
-    {AVCI100_720P,    {30000, 1001},  MXF_AVC_PROGRESSIVE_FRAME_PICTURE,   55363456,  122, 0x10, 41},
-    {AVCI100_720P,    {24000, 1001},  MXF_AVC_PROGRESSIVE_FRAME_PICTURE,   44290752,  122, 0x10, 41},
-    {AVCI50_1080I,    {25, 1},        MXF_AVC_INTERLACED_FRAME_PICTURE,    54272000,  110, 0x10, 40},
-    {AVCI50_1080I,    {30000, 1001},  MXF_AVC_INTERLACED_FRAME_PICTURE,    53522112,  110, 0x10, 40},
-    {AVCI50_1080P,    {50, 1},        MXF_AVC_PROGRESSIVE_FRAME_PICTURE,  108544000,  110, 0x10, 42},
-    {AVCI50_1080P,    {25, 1},        MXF_AVC_PROGRESSIVE_FRAME_PICTURE,   54272000,  110, 0x10, 40},
-    {AVCI50_1080P,    {60000, 1001},  MXF_AVC_PROGRESSIVE_FRAME_PICTURE,  107044288,  110, 0x10, 42},
-    {AVCI50_1080P,    {30000, 1001},  MXF_AVC_PROGRESSIVE_FRAME_PICTURE,   53522112,  110, 0x10, 40},
-    {AVCI50_1080P,    {24000, 1001},  MXF_AVC_PROGRESSIVE_FRAME_PICTURE,   42817664,  110, 0x10, 40},
-    {AVCI50_720P,     {50, 1},        MXF_AVC_PROGRESSIVE_FRAME_PICTURE,   54067200,  110, 0x10, 32},
-    {AVCI50_720P,     {25, 1},        MXF_AVC_PROGRESSIVE_FRAME_PICTURE,   27033600,  110, 0x10, 32},
-    {AVCI50_720P,     {60000, 1001},  MXF_AVC_PROGRESSIVE_FRAME_PICTURE,   53276608,  110, 0x10, 32},
-    {AVCI50_720P,     {30000, 1001},  MXF_AVC_PROGRESSIVE_FRAME_PICTURE,   26638272,  110, 0x10, 32},
-    {AVCI50_720P,     {24000, 1001},  MXF_AVC_PROGRESSIVE_FRAME_PICTURE,   21310656,  110, 0x10, 32},
-    {AVCI200_1080I,   {25, 1},        MXF_AVC_INTERLACED_FRAME_PICTURE,   226918400,  122, 0x10, 41},
-    {AVCI200_1080I,   {30000, 1001},  MXF_AVC_INTERLACED_FRAME_PICTURE,   226118784,  122, 0x10, 41},
-    {AVCI200_1080P,   {50, 1},        MXF_AVC_PROGRESSIVE_FRAME_PICTURE,  453836800,  122, 0x10, 50},
-    {AVCI200_1080P,   {25, 1},        MXF_AVC_PROGRESSIVE_FRAME_PICTURE,  226918400,  122, 0x10, 41},
-    {AVCI200_1080P,   {60000, 1001},  MXF_AVC_PROGRESSIVE_FRAME_PICTURE,  452237632,  122, 0x10, 50},
-    {AVCI200_1080P,   {30000, 1001},  MXF_AVC_PROGRESSIVE_FRAME_PICTURE,  226118784,  122, 0x10, 41},
-    {AVCI200_1080P,   {24000, 1001},  MXF_AVC_PROGRESSIVE_FRAME_PICTURE,  180895040,  122, 0x10, 41},
-    {AVCI200_720P,    {50, 1},        MXF_AVC_PROGRESSIVE_FRAME_PICTURE,  226713600,  122, 0x10, 41},
-    {AVCI200_720P,    {25, 1},        MXF_AVC_PROGRESSIVE_FRAME_PICTURE,  113356800,  122, 0x10, 41},
-    {AVCI200_720P,    {60000, 1001},  MXF_AVC_PROGRESSIVE_FRAME_PICTURE,  225873280,  122, 0x10, 41},
-    {AVCI200_720P,    {30000, 1001},  MXF_AVC_PROGRESSIVE_FRAME_PICTURE,  112936640,  122, 0x10, 41},
-    {AVCI200_720P,    {24000, 1001},  MXF_AVC_PROGRESSIVE_FRAME_PICTURE,   90349312,  122, 0x10, 41},
+static const AVCDescriptorInfo AVC_DESCRIPTOR_INFO[] = {
+    {AVCI100_1080I, {25, 1}, MXF_AVC_INTERLACED_FRAME_PICTURE, 111820800, 122, 0x10, 41},
+    {AVCI100_1080I, {30000, 1001}, MXF_AVC_INTERLACED_FRAME_PICTURE, 110972544, 122, 0x10, 41},
+    {AVCI100_1080P, {50, 1}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 223641600, 122, 0x10, 42},
+    {AVCI100_1080P, {25, 1}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 111820800, 122, 0x10, 41},
+    {AVCI100_1080P, {60000, 1001}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 221945088, 122, 0x10, 42},
+    {AVCI100_1080P, {30000, 1001}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 110972544, 122, 0x10, 41},
+    {AVCI100_1080P, {24000, 1001}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 88777984, 122, 0x10, 41},
+    {AVCI100_720P, {50, 1}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 111616000, 122, 0x10, 41},
+    {AVCI100_720P, {25, 1}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 55808000, 122, 0x10, 41},
+    {AVCI100_720P, {60000, 1001}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 110726976, 122, 0x10, 41},
+    {AVCI100_720P, {30000, 1001}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 55363456, 122, 0x10, 41},
+    {AVCI100_720P, {24000, 1001}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 44290752, 122, 0x10, 41},
+    {AVCI50_1080I, {25, 1}, MXF_AVC_INTERLACED_FRAME_PICTURE, 54272000, 110, 0x10, 40},
+    {AVCI50_1080I, {30000, 1001}, MXF_AVC_INTERLACED_FRAME_PICTURE, 53522112, 110, 0x10, 40},
+    {AVCI50_1080P, {50, 1}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 108544000, 110, 0x10, 42},
+    {AVCI50_1080P, {25, 1}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 54272000, 110, 0x10, 40},
+    {AVCI50_1080P, {60000, 1001}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 107044288, 110, 0x10, 42},
+    {AVCI50_1080P, {30000, 1001}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 53522112, 110, 0x10, 40},
+    {AVCI50_1080P, {24000, 1001}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 42817664, 110, 0x10, 40},
+    {AVCI50_720P, {50, 1}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 54067200, 110, 0x10, 32},
+    {AVCI50_720P, {25, 1}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 27033600, 110, 0x10, 32},
+    {AVCI50_720P, {60000, 1001}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 53276608, 110, 0x10, 32},
+    {AVCI50_720P, {30000, 1001}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 26638272, 110, 0x10, 32},
+    {AVCI50_720P, {24000, 1001}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 21310656, 110, 0x10, 32},
+    {AVCI200_1080I, {25, 1}, MXF_AVC_INTERLACED_FRAME_PICTURE, 226918400, 122, 0x10, 41},
+    {AVCI200_1080I, {30000, 1001}, MXF_AVC_INTERLACED_FRAME_PICTURE, 226118784, 122, 0x10, 41},
+    {AVCI200_1080P, {50, 1}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 453836800, 122, 0x10, 50},
+    {AVCI200_1080P, {25, 1}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 226918400, 122, 0x10, 41},
+    {AVCI200_1080P, {60000, 1001}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 452237632, 122, 0x10, 50},
+    {AVCI200_1080P, {30000, 1001}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 226118784, 122, 0x10, 41},
+    {AVCI200_1080P, {24000, 1001}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 180895040, 122, 0x10, 41},
+    {AVCI200_720P, {50, 1}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 226713600, 122, 0x10, 41},
+    {AVCI200_720P, {25, 1}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 113356800, 122, 0x10, 41},
+    {AVCI200_720P, {60000, 1001}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 225873280, 122, 0x10, 41},
+    {AVCI200_720P, {30000, 1001}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 112936640, 122, 0x10, 41},
+    {AVCI200_720P, {24000, 1001}, MXF_AVC_PROGRESSIVE_FRAME_PICTURE, 90349312, 122, 0x10, 41},
 };
-
 
 EssenceType AVCIMXFDescriptorHelper::IsSupported(FileDescriptor *file_descriptor, mxfUL alternative_ec_label)
 {
     mxfUL ec_label = file_descriptor->getEssenceContainer();
-    if (!mxf_is_avc_ec(&ec_label, 0) &&
-        !mxf_is_avc_ec(&ec_label, 1) &&
-        !mxf_is_avc_ec(&alternative_ec_label, 0) &&
-        !mxf_is_avc_ec(&alternative_ec_label, 1) &&
-        !IsNullAvidECUL(ec_label, alternative_ec_label))
-    {
+    if (!mxf_is_avc_ec(&ec_label, 0) && !mxf_is_avc_ec(&ec_label, 1) && !mxf_is_avc_ec(&alternative_ec_label, 0) &&
+        !mxf_is_avc_ec(&alternative_ec_label, 1) && !IsNullAvidECUL(ec_label, alternative_ec_label)) {
         return UNKNOWN_ESSENCE_TYPE;
     }
 
     mxfRational sample_rate = normalize_rate(file_descriptor->getSampleRate());
 
-    GenericPictureEssenceDescriptor *pic_descriptor = dynamic_cast<GenericPictureEssenceDescriptor*>(file_descriptor);
+    GenericPictureEssenceDescriptor *pic_descriptor = dynamic_cast<GenericPictureEssenceDescriptor *>(file_descriptor);
     if (!pic_descriptor || !pic_descriptor->havePictureEssenceCoding())
         return UNKNOWN_ESSENCE_TYPE;
 
@@ -171,8 +162,7 @@ EssenceType AVCIMXFDescriptorHelper::IsSupported(FileDescriptor *file_descriptor
     size_t i;
     for (i = 0; i < BMX_ARRAY_SIZE(SUPPORTED_ESSENCE); i++) {
         if (mxf_equals_ul_mod_regver(&pc_label, &SUPPORTED_ESSENCE[i].pc_label) &&
-            SUPPORTED_ESSENCE[i].sample_rate == sample_rate)
-        {
+            SUPPORTED_ESSENCE[i].sample_rate == sample_rate) {
             return SUPPORTED_ESSENCE[i].essence_type;
         }
     }
@@ -195,9 +185,7 @@ uint32_t AVCIMXFDescriptorHelper::GetSampleSize(EssenceType essence_type, mxfRat
 {
     size_t i;
     for (i = 0; i < BMX_ARRAY_SIZE(SUPPORTED_ESSENCE); i++) {
-        if (essence_type == SUPPORTED_ESSENCE[i].essence_type &&
-            sample_rate  == SUPPORTED_ESSENCE[i].sample_rate)
-        {
+        if (essence_type == SUPPORTED_ESSENCE[i].essence_type && sample_rate == SUPPORTED_ESSENCE[i].sample_rate) {
             return SUPPORTED_ESSENCE[i].frame_size;
         }
     }
@@ -205,8 +193,7 @@ uint32_t AVCIMXFDescriptorHelper::GetSampleSize(EssenceType essence_type, mxfRat
     return 0;
 }
 
-AVCIMXFDescriptorHelper::AVCIMXFDescriptorHelper()
-: PictureMXFDescriptorHelper()
+AVCIMXFDescriptorHelper::AVCIMXFDescriptorHelper() : PictureMXFDescriptorHelper()
 {
     mEssenceIndex = 0;
     mEssenceType = SUPPORTED_ESSENCE[0].essence_type;
@@ -216,9 +203,7 @@ AVCIMXFDescriptorHelper::AVCIMXFDescriptorHelper()
     mAVCSubDescriptor = 0;
 }
 
-AVCIMXFDescriptorHelper::~AVCIMXFDescriptorHelper()
-{
-}
+AVCIMXFDescriptorHelper::~AVCIMXFDescriptorHelper() {}
 
 void AVCIMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_t mxf_version,
                                          mxfUL alternative_ec_label)
@@ -232,13 +217,12 @@ void AVCIMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16
     mxfUL ec_label = file_descriptor->getEssenceContainer();
     mFrameWrapped = (mxf_is_avc_ec(&ec_label, 1) || mxf_is_avc_ec(&alternative_ec_label, 1));
 
-    GenericPictureEssenceDescriptor *pic_descriptor = dynamic_cast<GenericPictureEssenceDescriptor*>(file_descriptor);
+    GenericPictureEssenceDescriptor *pic_descriptor = dynamic_cast<GenericPictureEssenceDescriptor *>(file_descriptor);
     mxfUL pc_label = pic_descriptor->getPictureEssenceCoding();
     size_t i;
     for (i = 0; i < BMX_ARRAY_SIZE(SUPPORTED_ESSENCE); i++) {
         if (mxf_equals_ul_mod_regver(&pc_label, &SUPPORTED_ESSENCE[i].pc_label) &&
-            SUPPORTED_ESSENCE[i].sample_rate == sample_rate)
-        {
+            SUPPORTED_ESSENCE[i].sample_rate == sample_rate) {
             mEssenceIndex = i;
             mEssenceType = SUPPORTED_ESSENCE[i].essence_type;
             mAvidResolutionId = SUPPORTED_ESSENCE[i].avid_resolution_id;
@@ -247,9 +231,9 @@ void AVCIMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16
     }
 
     if (file_descriptor->haveSubDescriptors()) {
-        vector<SubDescriptor*> sub_descriptors = file_descriptor->getSubDescriptors();
+        vector<SubDescriptor *> sub_descriptors = file_descriptor->getSubDescriptors();
         for (i = 0; i < sub_descriptors.size(); i++) {
-            mAVCSubDescriptor = dynamic_cast<AVCSubDescriptor*>(sub_descriptors[i]);
+            mAVCSubDescriptor = dynamic_cast<AVCSubDescriptor *>(sub_descriptors[i]);
             if (mAVCSubDescriptor)
                 break;
         }
@@ -289,7 +273,7 @@ void AVCIMXFDescriptorHelper::SetUseAVCSubDescriptor(bool enable)
     mUseAVCSubDescriptor = enable;
 }
 
-FileDescriptor* AVCIMXFDescriptorHelper::CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata)
+FileDescriptor *AVCIMXFDescriptorHelper::CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata)
 {
     UpdateEssenceIndex();
 
@@ -312,19 +296,17 @@ void AVCIMXFDescriptorHelper::UpdateFileDescriptor()
 
     // override the default Avid frame sample size set in PictureMXFDescriptorHelper
     if ((mFlavour & MXFDESC_AVID_FLAVOUR) && mIncludeHeaderSet) {
-        SetAvidFrameSampleSize((int32_t)(mIncludeHeader ? GetSampleSize() :
-                                                          GetSampleWithoutHeaderSize()));
+        SetAvidFrameSampleSize((int32_t)(mIncludeHeader ? GetSampleSize() : GetSampleWithoutHeaderSize()));
     }
 
-    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor*>(mFileDescriptor);
+    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor *>(mFileDescriptor);
     BMX_ASSERT(cdci_descriptor);
-    MPEGVideoDescriptor *mpeg_descriptor = dynamic_cast<MPEGVideoDescriptor*>(mFileDescriptor);
-    BMX_ASSERT(mUseAVCSubDescriptor || (mFlavour & MXFDESC_AVID_FLAVOUR) || (mFlavour & MXFDESC_ARD_ZDF_HDF_PROFILE_FLAVOUR) ||
-               mpeg_descriptor);
+    MPEGVideoDescriptor *mpeg_descriptor = dynamic_cast<MPEGVideoDescriptor *>(mFileDescriptor);
+    BMX_ASSERT(mUseAVCSubDescriptor || (mFlavour & MXFDESC_AVID_FLAVOUR) ||
+               (mFlavour & MXFDESC_ARD_ZDF_HDF_PROFILE_FLAVOUR) || mpeg_descriptor);
 
     cdci_descriptor->setPictureEssenceCoding(SUPPORTED_ESSENCE[mEssenceIndex].pc_label);
-    switch (mEssenceType)
-    {
+    switch (mEssenceType) {
         case AVCI200_1080I:
         case AVCI200_1080P:
         case AVCI100_1080I:
@@ -341,8 +323,7 @@ void AVCIMXFDescriptorHelper::UpdateFileDescriptor()
         default:
             BMX_ASSERT(false);
     }
-    switch (mEssenceType)
-    {
+    switch (mEssenceType) {
         case AVCI200_1080I:
         case AVCI100_1080I:
         case AVCI50_1080I:
@@ -369,8 +350,7 @@ void AVCIMXFDescriptorHelper::UpdateFileDescriptor()
     cdci_descriptor->setBlackRefLevel(64);
     cdci_descriptor->setWhiteReflevel(940);
     cdci_descriptor->setColorRange(897);
-    switch (mEssenceType)
-    {
+    switch (mEssenceType) {
         case AVCI200_1080I:
         case AVCI100_1080I:
         case AVCI50_1080I:
@@ -401,8 +381,7 @@ void AVCIMXFDescriptorHelper::UpdateFileDescriptor()
         default:
             BMX_ASSERT(false);
     }
-    switch (mEssenceType)
-    {
+    switch (mEssenceType) {
         case AVCI200_1080I:
         case AVCI100_1080I:
         case AVCI50_1080I:
@@ -441,8 +420,7 @@ void AVCIMXFDescriptorHelper::UpdateFileDescriptor()
             cdci_descriptor->setPaddingBits(0);
         }
     }
-    switch (mEssenceType)
-    {
+    switch (mEssenceType) {
         case AVCI200_1080I:
         case AVCI200_1080P:
         case AVCI200_720P:
@@ -482,8 +460,8 @@ void AVCIMXFDescriptorHelper::UpdateFileDescriptor()
 
         // SPS and PPS flags are (also) set in the writer helper
         if ((mFlavour & MXFDESC_ARD_ZDF_HDF_PROFILE_FLAVOUR)) {
-           mAVCSubDescriptor->setAVCSequenceParameterSetFlag(0xa0);    // constant and present in every access unit
-           mAVCSubDescriptor->setAVCPictureParameterSetFlag(0xa0);     // constant and present in every access unit
+            mAVCSubDescriptor->setAVCSequenceParameterSetFlag(0xa0); // constant and present in every access unit
+            mAVCSubDescriptor->setAVCPictureParameterSetFlag(0xa0);  // constant and present in every access unit
         }
     }
 }
@@ -492,7 +470,7 @@ void AVCIMXFDescriptorHelper::UpdateFileDescriptor(AVCEssenceParser *essence_par
 {
     UpdateFileDescriptor();
 
-    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor*>(mFileDescriptor);
+    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor *>(mFileDescriptor);
     BMX_ASSERT(cdci_descriptor);
 
     if (!cdci_descriptor->haveColorPrimaries())
@@ -534,9 +512,7 @@ void AVCIMXFDescriptorHelper::UpdateEssenceIndex()
 {
     size_t i;
     for (i = 0; i < BMX_ARRAY_SIZE(SUPPORTED_ESSENCE); i++) {
-        if (SUPPORTED_ESSENCE[i].essence_type == mEssenceType &&
-            SUPPORTED_ESSENCE[i].sample_rate == mSampleRate)
-        {
+        if (SUPPORTED_ESSENCE[i].essence_type == mEssenceType && SUPPORTED_ESSENCE[i].sample_rate == mSampleRate) {
             mEssenceIndex = i;
             mAvidResolutionId = SUPPORTED_ESSENCE[i].avid_resolution_id;
             break;
@@ -544,4 +520,3 @@ void AVCIMXFDescriptorHelper::UpdateEssenceIndex()
     }
     BMX_CHECK(i < BMX_ARRAY_SIZE(SUPPORTED_ESSENCE));
 }
-

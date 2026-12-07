@@ -43,15 +43,9 @@
 using namespace std;
 using namespace bmx;
 
+BMXException::BMXException() : exception() {}
 
-
-BMXException::BMXException()
-: exception()
-{
-}
-
-BMXException::BMXException(const char *format, ...)
-: exception()
+BMXException::BMXException(const char *format, ...) : exception()
 {
     char message[1024];
 
@@ -63,30 +57,24 @@ BMXException::BMXException(const char *format, ...)
     mMessage = message;
 }
 
-BMXException::BMXException(const std::string &message)
-: exception()
+BMXException::BMXException(const std::string &message) : exception()
 {
     mMessage = message;
 }
 
-BMXException::~BMXException() throw()
-{
-}
+BMXException::~BMXException() throw() {}
 
-const char* BMXException::what() const throw()
+const char *BMXException::what() const throw()
 {
     return mMessage.c_str();
 }
 
-
-BMXIOException::BMXIOException()
-: BMXException()
+BMXIOException::BMXIOException() : BMXException()
 {
     mErrno = errno;
 }
 
-BMXIOException::BMXIOException(const char *format, ...)
-: BMXException()
+BMXIOException::BMXIOException(const char *format, ...) : BMXException()
 {
     mErrno = errno;
 
@@ -100,16 +88,13 @@ BMXIOException::BMXIOException(const char *format, ...)
     mMessage = message;
 }
 
-BMXIOException::BMXIOException(const std::string &message)
-: BMXException()
+BMXIOException::BMXIOException(const std::string &message) : BMXException()
 {
     mErrno = errno;
     mMessage = message;
 }
 
-BMXIOException::~BMXIOException() throw()
-{
-}
+BMXIOException::~BMXIOException() throw() {}
 
 string BMXIOException::GetStrError() const
 {

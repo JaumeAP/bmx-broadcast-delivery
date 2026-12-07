@@ -37,23 +37,21 @@
 #include <assert.h>
 #include <ctype.h>
 
+#define PRINT_UINT(name) printf("%*c " name ": %" PRIu64 "\n", context->indent * 4, ' ', context->value)
+#define PRINT_UINT8_HEX(name) printf("%*c " name ": 0x%02" PRIx64 "\n", context->indent * 4, ' ', context->value)
 
-#define PRINT_UINT(name)        printf("%*c " name ": %"      PRIu64 "\n", context->indent * 4, ' ', context->value)
-#define PRINT_UINT8_HEX(name)   printf("%*c " name ": 0x%02"  PRIx64 "\n", context->indent * 4, ' ', context->value)
-
-#define PRINT_ENUM(name, strings, default_string) \
+#define PRINT_ENUM(name, strings, default_string)                                                                      \
     print_enum(context, name, strings, ARRAY_SIZE(strings), default_string)
 
-#define ARRAY_SIZE(array)       (sizeof(array) / sizeof((array)[0]))
+#define ARRAY_SIZE(array) (sizeof(array) / sizeof((array)[0]))
 
-#define CHK(cmd)                                                                    \
-    do {                                                                            \
-        if (!(cmd)) {                                                               \
-            fprintf(stderr, "'%s' check failed at line %d\n", #cmd, __LINE__);      \
-            return 0;                                                               \
-        }                                                                           \
+#define CHK(cmd)                                                                                                       \
+    do {                                                                                                               \
+        if (!(cmd)) {                                                                                                  \
+            fprintf(stderr, "'%s' check failed at line %d\n", #cmd, __LINE__);                                         \
+            return 0;                                                                                                  \
+        }                                                                                                              \
     } while (0)
-
 
 typedef struct
 {
@@ -72,52 +70,35 @@ typedef struct
     uint32_t picture_size;
 } ParseContext;
 
-
 static const uint32_t RDD36_FRAME_ID = 0x69637066; // 'icpf'
 
-static const char *CHROMA_FORMAT_STRINGS[] =
-{
+static const char *CHROMA_FORMAT_STRINGS[] = {
     "Reserved",
     "Reserved",
     "4:2:2",
     "4:4:4",
 };
 
-static const char *INTERLACE_MODE_STRINGS[] =
-{
+static const char *INTERLACE_MODE_STRINGS[] = {
     "Progressive frame",
     "Interlaced frame (TFF)",
     "Interlaced frame (BFF)",
     "Reserved",
 };
 
-static const char *ASPECT_RATIO_STRINGS[] =
-{
+static const char *ASPECT_RATIO_STRINGS[] = {
     "Unknown/unspecified",
     "Square pixels",
     "4:3",
     "16:9",
 };
 
-static const char *FRAME_RATE_STRINGS[] =
-{
-    "Unknown/unspecified",
-    "24/1.001",
-    "24",
-    "25",
-    "30/1.001",
-    "30",
-    "50",
-    "60/1.001",
-    "60",
-    "100",
-    "120/1.001",
-    "120",
+static const char *FRAME_RATE_STRINGS[] = {
+    "Unknown/unspecified", "24/1.001", "24", "25", "30/1.001", "30", "50", "60/1.001", "60", "100", "120/1.001", "120",
 };
 
 // strings with (reserved) are not specified in RDD-36
-static const char *COLOR_PRIMARY_STRINGS[] =
-{
+static const char *COLOR_PRIMARY_STRINGS[] = {
     "Unknown/unspecified",
     "ITU-R BT.709",
     "Unknown/unspecified",
@@ -134,8 +115,7 @@ static const char *COLOR_PRIMARY_STRINGS[] =
 };
 
 // strings with (reserved) are not specified in RDD-36
-static const char *TRANSFER_CHAR_STRINGS[] =
-{
+static const char *TRANSFER_CHAR_STRINGS[] = {
     "Unknown/unspecified",
     "ITU-R BT.601/BT.709/BT.2020",
     "Unknown/unspecified",
@@ -158,8 +138,7 @@ static const char *TRANSFER_CHAR_STRINGS[] =
 };
 
 // strings with (unknown/unspecified) or (reserved) are not specified in RDD-36
-static const char *MATRIX_COEFF_STRINGS[] =
-{
+static const char *MATRIX_COEFF_STRINGS[] = {
     "GBR (unknown/unspecified)",
     "ITU-R BT.709",
     "Unknown/unspecified",
@@ -174,14 +153,11 @@ static const char *MATRIX_COEFF_STRINGS[] =
     "SMPTE ST 2085 (reserved)",
 };
 
-static const char *ALPHA_CHANNEL_TYPE_STRINGS[] =
-{
+static const char *ALPHA_CHANNEL_TYPE_STRINGS[] = {
     "Not present",
     "8 bits/sample integral",
     "16 bits/sample integral",
 };
-
-
 
 static int read_next_byte(ParseContext *context)
 {
@@ -254,8 +230,7 @@ static int skip_bytes_align(ParseContext *context, int64_t count, int silent)
     context->next_bit = -1;
 
     if (!silent && (offset > 0 || skipped_bits > 0)) {
-      printf("%*c (skipped: %" PRId64 " bytes + %d bits)\n", (context->indent + 1) * 4, ' ',
-             offset, skipped_bits);
+        printf("%*c (skipped: %" PRId64 " bytes + %d bits)\n", (context->indent + 1) * 4, ' ', offset, skipped_bits);
     }
 
     return 1;
@@ -279,8 +254,8 @@ static int read_bits(ParseContext *context, int n)
     return 1;
 }
 
-#define f(a)  CHK(read_bits(context, a))
-#define u(a)  CHK(read_bits(context, a))
+#define f(a) CHK(read_bits(context, a))
+#define u(a) CHK(read_bits(context, a))
 
 static void print_structure_start(ParseContext *context, const char *name)
 {
@@ -311,7 +286,7 @@ static void print_enum(ParseContext *context, const char *name, const char **str
 {
     uint8_t value = (uint8_t)context->value;
 
-    printf("%*c %s: %" PRIu64 , context->indent * 4, ' ', name, context->value);
+    printf("%*c %s: %" PRIu64, context->indent * 4, ' ', name, context->value);
 
     if (value < strings_size)
         printf(" (%s)\n", strings[value]);
@@ -330,7 +305,8 @@ static int dump_quantization_matrix(ParseContext *context, const char *name)
     for (v = 0; v < 8; v++) {
         printf("%*c ", context->indent * 4, ' ');
         for (u = 0; u < 8; u++) {
-            u(8); printf(" %02x", (uint8_t)context->value);
+            u(8);
+            printf(" %02x", (uint8_t)context->value);
         }
         printf("\n");
     }
@@ -360,15 +336,22 @@ static int picture_header(ParseContext *context)
     int64_t rem_picture_header;
     int64_t picture_header_pos = get_file_pos(context);
 
-    u(5);  PRINT_UINT("picture_header_size");
+    u(5);
+    PRINT_UINT("picture_header_size");
     context->picture_header_size = (uint8_t)context->value;
-    u(3);  PRINT_UINT8_HEX("reserved");
-    u(32); PRINT_UINT("picture_size");
+    u(3);
+    PRINT_UINT8_HEX("reserved");
+    u(32);
+    PRINT_UINT("picture_size");
     context->picture_size = (uint32_t)context->value;
-    u(16); PRINT_UINT("deprecated_number_of_slices");
-    u(2);  PRINT_UINT8_HEX("reserved");
-    u(2);  PRINT_UINT("log2_desired_slice_size_in_mb");
-    u(4);  PRINT_UINT8_HEX("reserved");
+    u(16);
+    PRINT_UINT("deprecated_number_of_slices");
+    u(2);
+    PRINT_UINT8_HEX("reserved");
+    u(2);
+    PRINT_UINT("log2_desired_slice_size_in_mb");
+    u(4);
+    PRINT_UINT8_HEX("reserved");
 
     CHK(context->picture_size >= context->picture_header_size);
     rem_picture_header = context->picture_header_size - (get_file_pos(context) - picture_header_pos);
@@ -408,31 +391,51 @@ static int frame_header(ParseContext *context)
 
     context->indent++;
 
-    u(16); PRINT_UINT("frame_header_size");
+    u(16);
+    PRINT_UINT("frame_header_size");
     frame_header_size = (uint16_t)context->value;
-    u(8);  PRINT_UINT8_HEX("reserved");
-    u(8);  PRINT_UINT("bitstream_version");
+    u(8);
+    PRINT_UINT8_HEX("reserved");
+    u(8);
+    PRINT_UINT("bitstream_version");
     if (context->value > 1)
-      fprintf(stderr, "incompatible bitstream_version %u, line %d\n", (uint8_t)context->value, __LINE__);
-    f(32); print_fourcc(context, "encoder_identifier");
-    u(16); PRINT_UINT("horizontal_size");
-    u(16); PRINT_UINT("vertical_size");
-    u(2);  PRINT_ENUM("chroma_format", CHROMA_FORMAT_STRINGS, "");
-    u(2);  PRINT_UINT8_HEX("reserved");
-    u(2);  PRINT_ENUM("interlace_mode", INTERLACE_MODE_STRINGS, "");
+        fprintf(stderr, "incompatible bitstream_version %u, line %d\n", (uint8_t)context->value, __LINE__);
+    f(32);
+    print_fourcc(context, "encoder_identifier");
+    u(16);
+    PRINT_UINT("horizontal_size");
+    u(16);
+    PRINT_UINT("vertical_size");
+    u(2);
+    PRINT_ENUM("chroma_format", CHROMA_FORMAT_STRINGS, "");
+    u(2);
+    PRINT_UINT8_HEX("reserved");
+    u(2);
+    PRINT_ENUM("interlace_mode", INTERLACE_MODE_STRINGS, "");
     context->interlace_mode = (uint8_t)context->value;
-    u(2);  PRINT_UINT8_HEX("reserved");
-    u(4);  PRINT_ENUM("aspect_ratio_information", ASPECT_RATIO_STRINGS, "Reserved");
-    u(4);  PRINT_ENUM("frame_rate_code", FRAME_RATE_STRINGS, "Reserved");
-    u(8);  PRINT_ENUM("color_primaries", COLOR_PRIMARY_STRINGS, "Reserved");
-    u(8);  PRINT_ENUM("transfer_characteristic", TRANSFER_CHAR_STRINGS, "Reserved");
-    u(8);  PRINT_ENUM("matrix_coefficients", MATRIX_COEFF_STRINGS, "Reserved");
-    u(4);  PRINT_UINT8_HEX("reserved");
-    u(4);  PRINT_ENUM("alpha_channel_type", ALPHA_CHANNEL_TYPE_STRINGS, "Reserved");
-    u(14); PRINT_UINT8_HEX("reserved");
-    u(1);  PRINT_UINT("load_luma_quantization_matrix");
+    u(2);
+    PRINT_UINT8_HEX("reserved");
+    u(4);
+    PRINT_ENUM("aspect_ratio_information", ASPECT_RATIO_STRINGS, "Reserved");
+    u(4);
+    PRINT_ENUM("frame_rate_code", FRAME_RATE_STRINGS, "Reserved");
+    u(8);
+    PRINT_ENUM("color_primaries", COLOR_PRIMARY_STRINGS, "Reserved");
+    u(8);
+    PRINT_ENUM("transfer_characteristic", TRANSFER_CHAR_STRINGS, "Reserved");
+    u(8);
+    PRINT_ENUM("matrix_coefficients", MATRIX_COEFF_STRINGS, "Reserved");
+    u(4);
+    PRINT_UINT8_HEX("reserved");
+    u(4);
+    PRINT_ENUM("alpha_channel_type", ALPHA_CHANNEL_TYPE_STRINGS, "Reserved");
+    u(14);
+    PRINT_UINT8_HEX("reserved");
+    u(1);
+    PRINT_UINT("load_luma_quantization_matrix");
     load_luma_quantization_matrix = !!context->value;
-    u(1);  PRINT_UINT("load_chroma_quantization_matrix");
+    u(1);
+    PRINT_UINT("load_chroma_quantization_matrix");
     load_chroma_quantization_matrix = !!context->value;
     if (load_luma_quantization_matrix)
         CHK(dump_quantization_matrix(context, "luma_quantization_matrix"));
@@ -459,9 +462,11 @@ static int frame(ParseContext *context)
 
     context->indent++;
 
-    u(32);  PRINT_UINT("frame_size");
+    u(32);
+    PRINT_UINT("frame_size");
     frame_size = (uint32_t)context->value;
-    f(32);  print_fourcc(context, "frame_identifier");
+    f(32);
+    print_fourcc(context, "frame_identifier");
     CHK(context->value == RDD36_FRAME_ID);
     CHK(frame_header(context));
     CHK(picture(context, 1));
@@ -515,7 +520,7 @@ static int read_next_frame_offset(FILE *offsets_file, int64_t *offset_out)
 
 static void print_usage(const char *cmd, int error)
 {
-    FILE *output = error ? stderr: stdout;
+    FILE *output = error ? stderr : stdout;
 
     fprintf(output, "Text dump SMPTE RDD 36 (Apple ProRes) bitstream files\n");
     fprintf(output, "\n");
@@ -524,9 +529,11 @@ static void print_usage(const char *cmd, int error)
     fprintf(output, "  -h | --help        Show help and exit\n");
     fprintf(output, "  --start <frame>    Skip <frame>s before dumping\n");
     fprintf(output, "  --dur <frame>      Limit dump to <frame> count\n");
-    fprintf(output, "  --offsets <file>   Text file containing decimal file offsets for each frame separated by a newline\n");
+    fprintf(output,
+            "  --offsets <file>   Text file containing decimal file offsets for each frame separated by a newline\n");
     fprintf(output, "                     E.g. using ffprobe to extract offsets from a Quicktime file:\n");
-    fprintf(output, "                       'ffprobe -show_packets -select_streams v:0 example.mov | grep pos >offsets.txt'\n");
+    fprintf(output,
+            "                       'ffprobe -show_packets -select_streams v:0 example.mov | grep pos >offsets.txt'\n");
     if (error)
         fprintf(output, "\n");
 }
@@ -551,57 +558,42 @@ int main(int argc, const char **argv)
     }
 
     for (cmdln_index = 1; cmdln_index < argc; cmdln_index++) {
-        if (strcmp(argv[cmdln_index], "-h") == 0 ||
-            strcmp(argv[cmdln_index], "--help") == 0)
-        {
+        if (strcmp(argv[cmdln_index], "-h") == 0 || strcmp(argv[cmdln_index], "--help") == 0) {
             print_usage(argv[0], 0);
             return 0;
-        }
-        else if (strcmp(argv[cmdln_index], "--start") == 0)
-        {
-            if (cmdln_index + 1 >= argc)
-            {
+        } else if (strcmp(argv[cmdln_index], "--start") == 0) {
+            if (cmdln_index + 1 >= argc) {
                 print_usage(argv[0], 1);
                 fprintf(stderr, "Missing argument for option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (sscanf(argv[cmdln_index + 1], "%" PRId64, &start) != 1 || start < 0)
-            {
+            if (sscanf(argv[cmdln_index + 1], "%" PRId64, &start) != 1 || start < 0) {
                 print_usage(argv[0], 1);
                 fprintf(stderr, "Invalid value '%s' for option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
             cmdln_index++;
-        }
-        else if (strcmp(argv[cmdln_index], "--dur") == 0)
-        {
-            if (cmdln_index + 1 >= argc)
-            {
+        } else if (strcmp(argv[cmdln_index], "--dur") == 0) {
+            if (cmdln_index + 1 >= argc) {
                 print_usage(argv[0], 1);
                 fprintf(stderr, "Missing argument for option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (sscanf(argv[cmdln_index + 1], "%" PRId64, &duration) != 1 || duration < 0)
-            {
+            if (sscanf(argv[cmdln_index + 1], "%" PRId64, &duration) != 1 || duration < 0) {
                 print_usage(argv[0], 1);
                 fprintf(stderr, "Invalid value '%s' for option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
             cmdln_index++;
-        }
-        else if (strcmp(argv[cmdln_index], "--offsets") == 0)
-        {
-            if (cmdln_index + 1 >= argc)
-            {
+        } else if (strcmp(argv[cmdln_index], "--offsets") == 0) {
+            if (cmdln_index + 1 >= argc) {
                 print_usage(argv[0], 1);
                 fprintf(stderr, "Missing argument for option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
             offsets_filename = argv[cmdln_index + 1];
             cmdln_index++;
-        }
-        else
-        {
+        } else {
             break;
         }
     }
@@ -618,7 +610,6 @@ int main(int argc, const char **argv)
     }
 
     filename = argv[cmdln_index];
-
 
     context.file = fopen(filename, "rb");
     if (!context.file) {
@@ -644,10 +635,9 @@ int main(int argc, const char **argv)
         if (!have_bits(&context))
             break;
         if ((context.frame_count < start && !skip_frame(&context)) ||
-            (context.frame_count >= start && !frame(&context)))
-        {
-          result = 1;
-          break;
+            (context.frame_count >= start && !frame(&context))) {
+            result = 1;
+            break;
         }
         context.frame_count++;
     }
@@ -656,7 +646,6 @@ int main(int argc, const char **argv)
         fclose(context.file);
     if (offsets_file)
         fclose(offsets_file);
-
 
     return result;
 }

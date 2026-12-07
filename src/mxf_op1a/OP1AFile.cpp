@@ -59,15 +59,13 @@ using namespace mxfpp;
 
 // some large number that is not expected to be exceeded and avoids memory allocation exceptions
 // maximum buffer requirement is expected to be the coding delay / maximum temporal offset
-#define MAX_BUFFERED_CONTENT_PACKAGES   200
+#define MAX_BUFFERED_CONTENT_PACKAGES 200
 
-#define HAVE_PRIMARY_EC   (mIndexTable != 0)
+#define HAVE_PRIMARY_EC (mIndexTable != 0)
 
-static const char TIMECODE_TRACK_NAME[]         = "TC1";
-static const uint8_t MIN_LLEN                   = 4;
-static const uint32_t MEMORY_WRITE_CHUNK_SIZE   = 8192;
-
-
+static const char TIMECODE_TRACK_NAME[] = "TC1";
+static const uint8_t MIN_LLEN = 4;
+static const uint32_t MEMORY_WRITE_CHUNK_SIZE = 8192;
 
 // The edit rate of the timecode tracks. A sound-only OP-Atom file is clip wrapped at the sound sample rate, so its
 // edit rate is not the timecode frame rate: the timecode tracks then run at the frame rate, which is the rate of the
@@ -89,8 +87,6 @@ static bool compare_track(OP1ATrack *left, OP1ATrack *right)
     return left->GetDataDef() < right->GetDataDef();
 }
 
-
-
 mxfUMID OP1AFile::CreatePackageUID()
 {
     mxfUMID package_uid;
@@ -104,8 +100,7 @@ OP1AFile::OP1AFile(int flavour, mxfpp::File *mxf_file, mxfRational frame_rate)
     // owns mxf_file, so it is closed here.
     if ((flavour & OP1A_OP_ATOM_FLAVOUR) &&
         (flavour & (OP1A_MIN_PARTITIONS_FLAVOUR | OP1A_ARD_ZDF_HDF_PROFILE_FLAVOUR | OP1A_ARD_ZDF_XDF_PROFILE_FLAVOUR |
-                    OP1A_AS11_FLAVOUR | OP1A_IMF_FLAVOUR | OP1A_SYSTEM_ITEM_FLAVOUR)))
-    {
+                    OP1A_AS11_FLAVOUR | OP1A_IMF_FLAVOUR | OP1A_SYSTEM_ITEM_FLAVOUR))) {
         delete mxf_file;
         BMX_EXCEPTION(("OP-Atom is not supported with the minimal partitions, ARD ZDF, AS-11, IMF or system item "
                        "flavours"));
@@ -158,19 +153,20 @@ OP1AFile::OP1AFile(int flavour, mxfpp::File *mxf_file, mxfRational frame_rate)
 
     mTrackIdHelper.SetId("TimecodeTrack", 901);
     mTrackIdHelper.SetStartId(MXF_PICTURE_DDEF, 1001);
-    mTrackIdHelper.SetStartId(MXF_SOUND_DDEF,   2001);
-    mTrackIdHelper.SetStartId(MXF_DATA_DDEF,    3001);
-    mTrackIdHelper.SetStartId(XML_TRACK_TYPE,   9001);
+    mTrackIdHelper.SetStartId(MXF_SOUND_DDEF, 2001);
+    mTrackIdHelper.SetStartId(MXF_DATA_DDEF, 3001);
+    mTrackIdHelper.SetStartId(XML_TRACK_TYPE, 9001);
 
     mStreamIdHelper.SetId("IndexStream", 1);
-    mStreamIdHelper.SetId("BodyStream",  2);
+    mStreamIdHelper.SetId("BodyStream", 2);
     mStreamIdHelper.SetStartId(STREAM_TYPE, 10);
 
     mDataModel = new DataModel();
     mHeaderMetadata = new HeaderMetadata(mDataModel);
 
-    mIndexTable = new OP1AIndexTable(mStreamIdHelper.GetId("IndexStream"), mStreamIdHelper.GetId("BodyStream"), frame_rate,
-                                     (flavour & OP1A_ARD_ZDF_HDF_PROFILE_FLAVOUR) || (flavour & OP1A_ARD_ZDF_XDF_PROFILE_FLAVOUR));
+    mIndexTable = new OP1AIndexTable(
+        mStreamIdHelper.GetId("IndexStream"), mStreamIdHelper.GetId("BodyStream"), frame_rate,
+        (flavour & OP1A_ARD_ZDF_HDF_PROFILE_FLAVOUR) || (flavour & OP1A_ARD_ZDF_XDF_PROFILE_FLAVOUR));
     mCPManager = new OP1AContentPackageManager(mMXFFile, mIndexTable, frame_rate, mEssencePartitionKAGSize, MIN_LLEN);
 
     if (flavour & OP1A_SINGLE_PASS_MD5_WRITE_FLAVOUR) {
@@ -195,7 +191,7 @@ OP1AFile::OP1AFile(int flavour, mxfpp::File *mxf_file, mxfRational frame_rate)
     } else if ((flavour & OP1A_AS11_FLAVOUR)) {
         ReserveHeaderMetadataSpace(4 * 1024 * 1024 + 8192);
     } else if ((flavour & OP1A_IMF_FLAVOUR)) {
-        mReserveMinBytes = mReserveMinBytes < 8192 ? 8192: mReserveMinBytes;
+        mReserveMinBytes = mReserveMinBytes < 8192 ? 8192 : mReserveMinBytes;
         SetPrimaryPackage(true);
         SetAddTimecodeTrack(false);
         SetIndexFollowsEssence(true);
@@ -392,7 +388,7 @@ void OP1AFile::SetOutputEndOffset(int64_t offset)
     mOutputEndOffset = offset;
 }
 
-OP1ATrack* OP1AFile::CreateTrack(EssenceType essence_type)
+OP1ATrack *OP1AFile::CreateTrack(EssenceType essence_type)
 {
     if (essence_type == ANC_DATA) {
         if (mHaveANCTrack)
@@ -419,8 +415,8 @@ OP1ATrack* OP1AFile::CreateTrack(EssenceType essence_type)
     BMX_CHECK_M(mFrameWrapped || (mTracks.empty() && data_def == MXF_SOUND_DDEF && mTrackCounts[data_def] == 1),
                 ("OP-1A clip wrapping only supported for a single sound track"));
 
-    mTracks.push_back(OP1ATrack::Create(this, (uint32_t)mTracks.size(), track_id, track_type_number, mEditRate,
-                                        essence_type));
+    mTracks.push_back(
+        OP1ATrack::Create(this, (uint32_t)mTracks.size(), track_id, track_type_number, mEditRate, essence_type));
     mTrackMap[mTracks.back()->GetTrackIndex()] = mTracks.back();
 
     if (essence_type != TIMED_TEXT && !mFrameWrapped) {
@@ -431,11 +427,11 @@ OP1ATrack* OP1AFile::CreateTrack(EssenceType essence_type)
     return mTracks.back();
 }
 
-OP1AXMLTrack* OP1AFile::CreateXMLTrack()
+OP1AXMLTrack *OP1AFile::CreateXMLTrack()
 {
-    uint32_t track_id    = mTrackIdHelper.GetNextId(XML_TRACK_TYPE);
+    uint32_t track_id = mTrackIdHelper.GetNextId(XML_TRACK_TYPE);
     uint32_t track_index = (uint32_t)mTracks.size();
-    uint32_t stream_id   = mStreamIdHelper.GetNextId(STREAM_TYPE);
+    uint32_t stream_id = mStreamIdHelper.GetNextId(STREAM_TYPE);
 
     mXMLTracks.push_back(new OP1AXMLTrack(this, track_index, track_id, stream_id));
     return mXMLTracks.back();
@@ -450,8 +446,7 @@ void OP1AFile::PrepareHeaderMetadata()
 
     if ((mFlavour & OP1A_OP_ATOM_FLAVOUR)) {
         // One essence container in one partition (SMPTE ST 390 6) and the index table in the footer partition
-        BMX_CHECK_M(!mFrameWrapped && mTracks.size() == 1,
-                    ("OP-Atom requires a single clip-wrapped sound track"));
+        BMX_CHECK_M(!mFrameWrapped && mTracks.size() == 1, ("OP-Atom requires a single clip-wrapped sound track"));
         BMX_CHECK_M(mPartitionInterval == 0, ("OP-Atom does not support a partition interval"));
         BMX_CHECK_M(!mIndexFollowsEssence, ("OP-Atom does not support an index table that follows the essence"));
     }
@@ -477,9 +472,7 @@ void OP1AFile::PrepareHeaderMetadata()
         last_track_number[mTracks[i]->GetDataDef()] = mTracks[i]->GetOutputTrackNumber();
     }
 
-    if (HAVE_PRIMARY_EC &&
-        (mFlavour & OP1A_ARD_ZDF_HDF_PROFILE_FLAVOUR))
-    {
+    if (HAVE_PRIMARY_EC && (mFlavour & OP1A_ARD_ZDF_HDF_PROFILE_FLAVOUR)) {
         if (mIndexTable->IsCBE() && !(mFlavour & OP1A_ARD_ZDF_XDF_PROFILE_FLAVOUR))
             mIndexTable->SetExtensions(MXF_OPT_BOOL_TRUE, MXF_OPT_BOOL_TRUE, MXF_OPT_BOOL_TRUE);
         else
@@ -490,7 +483,7 @@ void OP1AFile::PrepareHeaderMetadata()
         mTracks[i]->PrepareWrite(mTrackCounts[mTracks[i]->GetDataDef()]);
     if (HAVE_PRIMARY_EC) {
         Timecode start_timecode = mStartTimecode;
-        start_timecode.AddOffset(- mOutputStartOffset, mFrameRate);
+        start_timecode.AddOffset(-mOutputStartOffset, mFrameRate);
         mCPManager->SetStartTimecode(start_timecode);
         // The Body UMID's basic part is the material package UMID (SMPTE ER 0998 4.5.3.3.1)
         if (mAddBodyUMID)
@@ -504,19 +497,11 @@ void OP1AFile::PrepareHeaderMetadata()
     for (i = 0; i < mTracks.size(); i++)
         mEssenceContainerULs.insert(mTracks[i]->GetEssenceContainerUL());
 
-    if (HAVE_PRIMARY_EC &&
-        (mFlavour & OP1A_SINGLE_PASS_WRITE_FLAVOUR) && mInputDuration >= 0)
-    {
-        if (mPartitionInterval == 0 &&
-                mIndexTable->IsCBE() &&
-                !mIndexFollowsEssence &&
-                mTimedTextTrackCount == 0)
-        {
+    if (HAVE_PRIMARY_EC && (mFlavour & OP1A_SINGLE_PASS_WRITE_FLAVOUR) && mInputDuration >= 0) {
+        if (mPartitionInterval == 0 && mIndexTable->IsCBE() && !mIndexFollowsEssence && mTimedTextTrackCount == 0) {
             mSupportCompleteSinglePass = true;
             mIndexTable->SetInputDuration(mInputDuration);
-        }
-        else
-        {
+        } else {
             if (mIndexTable && !mIndexTable->IsCBE()) {
                 log_warn("Closing and completing the header partition in a single pass write is not supported "
                          "because essence edit unit size is variable\n");
@@ -541,7 +526,7 @@ void OP1AFile::PrepareHeaderMetadata()
         }
         size_t track_index;
         for (track_index = 0; track_index < mTracks.size(); track_index++) {
-            OP1ATimedTextTrack *tt_track = dynamic_cast<OP1ATimedTextTrack*>(mTracks[track_index]);
+            OP1ATimedTextTrack *tt_track = dynamic_cast<OP1ATimedTextTrack *>(mTracks[track_index]);
             if (tt_track) {
                 tt_track->SetDuration(mInputDuration);
             }
@@ -616,13 +601,11 @@ void OP1AFile::CompleteWrite()
 {
     BMX_ASSERT(mMXFFile);
 
-
     // complete metadata for tracks
 
     size_t i;
     for (i = 0; i < mTracks.size(); i++)
         mTracks[i]->CompleteWrite();
-
 
     if (HAVE_PRIMARY_EC) {
         // warn if the index table requires updates (e.g. temporal offsets)
@@ -632,17 +615,16 @@ void OP1AFile::CompleteWrite()
         }
         mIndexTable->IgnoreRequiredUpdates();
 
-
         // write any remaining content packages (e.g. first AVCI cp if duration equals 1)
 
         WriteContentPackages(true);
 
-
         // check that the duration is valid
 
-        BMX_CHECK_M(mIndexTable->GetDuration() - mOutputStartOffset + mOutputEndOffset >= 0,
-                    ("Invalid output start %" PRId64 " / end %" PRId64 " offsets. Output duration %" PRId64 " is negative",
-                     mOutputStartOffset, mOutputEndOffset, mIndexTable->GetDuration() - mOutputStartOffset + mOutputEndOffset));
+        BMX_CHECK_M(
+            mIndexTable->GetDuration() - mOutputStartOffset + mOutputEndOffset >= 0,
+            ("Invalid output start %" PRId64 " / end %" PRId64 " offsets. Output duration %" PRId64 " is negative",
+             mOutputStartOffset, mOutputEndOffset, mIndexTable->GetDuration() - mOutputStartOffset + mOutputEndOffset));
 
         if (mSupportCompleteSinglePass) {
             BMX_CHECK_M(mIndexTable->GetDuration() == mInputDuration,
@@ -652,27 +634,22 @@ void OP1AFile::CompleteWrite()
         }
     }
 
-
     // update metadata sets with duration
 
     if (!mSupportCompleteSinglePass)
         UpdatePackageMetadata();
 
-
     // first write and complete last part to memory
 
     mMXFFile->openMemoryFile(MEMORY_WRITE_CHUNK_SIZE);
 
-
     // write any remaining VBE index segments or follow CBE index segments
 
-    if (HAVE_PRIMARY_EC &&
-        !(mFlavour & OP1A_MIN_PARTITIONS_FLAVOUR) &&
+    if (HAVE_PRIMARY_EC && !(mFlavour & OP1A_MIN_PARTITIONS_FLAVOUR) &&
         (!(mFlavour & OP1A_BODY_PARTITIONS_FLAVOUR) || (mFlavour & OP1A_ARD_ZDF_XDF_PROFILE_FLAVOUR) ||
-            (mIndexTable->RepeatIndexTable() && mIndexTable->HaveWritten())) &&
+         (mIndexTable->RepeatIndexTable() && mIndexTable->HaveWritten())) &&
         ((mIndexTable->IsVBE() && mIndexTable->HaveSegments()) ||
-            (mIndexTable->IsCBE() && !mIndexTable->HaveWritten() && mIndexTable->GetDuration() > 0)))
-    {
+         (mIndexTable->IsCBE() && !mIndexTable->HaveWritten() && mIndexTable->GetDuration() > 0))) {
         Partition &index_partition = mMXFFile->createPartition();
         index_partition.setKey(&MXF_PP_K(ClosedComplete, Body)); // will be complete when memory flushed
         index_partition.setIndexSID(mStreamIdHelper.GetId("IndexStream"));
@@ -686,7 +663,6 @@ void OP1AFile::CompleteWrite()
 
         mIndexTable->WriteSegments(mMXFFile, &index_partition, true);
     }
-
 
     // write the footer partition pack
 
@@ -707,14 +683,12 @@ void OP1AFile::CompleteWrite()
     footer_partition.setKagSize(mKAGSize);
     footer_partition.write(mMXFFile);
 
-
     // write (complete) header metadata if it is a single pass write and the header partition is incomplete
 
     if ((mFlavour & OP1A_SINGLE_PASS_WRITE_FLAVOUR) && !mSupportCompleteSinglePass) {
         KAGFillerWriter reserve_filler_writer(&footer_partition, mReserveMinBytes);
         mHeaderMetadata->write(mMXFFile, &footer_partition, &reserve_filler_writer);
     }
-
 
     // minimal/body partitions flavour: write any remaining index segments
 
@@ -727,18 +701,14 @@ void OP1AFile::CompleteWrite()
         mIndexTable->WriteSegments(mMXFFile, &footer_partition, true);
     }
 
-
     // write the RIP
 
     mMXFFile->writeRIP();
-
 
     // update final in-memory partitions and flush to file
 
     mMXFFile->updatePartitions();
     mMXFFile->closeMemoryFile();
-
-
 
     // update previous partitions if not writing in a single pass
 
@@ -749,7 +719,6 @@ void OP1AFile::CompleteWrite()
         mMXFFile->openMemoryFile(MEMORY_WRITE_CHUNK_SIZE);
         mMXFFile->setMemoryPartitionIndexes(0, 0); // overwriting and updating from header pp
 
-
         // re-write the header partition pack
 
         Partition &header_partition = mMXFFile->getPartition(0);
@@ -757,42 +726,31 @@ void OP1AFile::CompleteWrite()
         header_partition.setFooterPartition(footer_partition.getThisPartition());
         header_partition.write(mMXFFile);
 
-
         // re-write the header metadata
 
         PositionFillerWriter pos_filler_writer(mHeaderMetadataEndPos);
         mHeaderMetadata->write(mMXFFile, &header_partition, &pos_filler_writer);
 
-
         // re-write the CBE index table segment(s) in the header partition
 
-        if (HAVE_PRIMARY_EC &&
-            !mFirstWrite && mIndexTable->IsCBE() && mCBEIndexPartitionIndex == 0)
-        {
+        if (HAVE_PRIMARY_EC && !mFirstWrite && mIndexTable->IsCBE() && mCBEIndexPartitionIndex == 0) {
             Partition &index_partition = mMXFFile->getPartition(mCBEIndexPartitionIndex);
             mIndexTable->WriteSegments(mMXFFile, &index_partition, true);
         }
-
 
         // update header and index partition packs and flush memory writes to file
 
         mMXFFile->updatePartitions();
         mMXFFile->closeMemoryFile();
 
-
         // update and re-write the generic stream partition packs
 
         mMXFFile->updateGenericStreamPartitions();
 
-
         // re-write the CBE index table segment(s) that are not in the header or footer partition
 
-        if (HAVE_PRIMARY_EC &&
-                !mFirstWrite &&
-                mIndexTable->IsCBE() &&
-                mCBEIndexPartitionIndex > 0 &&
-                mCBEIndexPartitionIndex < mMXFFile->getPartitions().size() - 1)
-        {
+        if (HAVE_PRIMARY_EC && !mFirstWrite && mIndexTable->IsCBE() && mCBEIndexPartitionIndex > 0 &&
+            mCBEIndexPartitionIndex < mMXFFile->getPartitions().size() - 1) {
             Partition &index_partition = mMXFFile->getPartition(mCBEIndexPartitionIndex);
             mMXFFile->seek((int64_t)index_partition.getThisPartition(), SEEK_SET);
             index_partition.setKey(&MXF_PP_K(ClosedComplete, Body));
@@ -801,13 +759,11 @@ void OP1AFile::CompleteWrite()
             mIndexTable->WriteSegments(mMXFFile, &index_partition, true);
         }
 
-
         // update and re-write the body partition packs
 
         if (!(mFlavour & OP1A_NO_BODY_PART_UPDATE_FLAVOUR))
             mMXFFile->updateBodyPartitions(&MXF_PP_K(ClosedComplete, Body));
     }
-
 
     // finalize md5
 
@@ -815,7 +771,6 @@ void OP1AFile::CompleteWrite()
         mxf_checksum_file_final(mMXFChecksumFile);
         mMD5DigestStr = mxf_checksum_file_digest_str(mMXFChecksumFile);
     }
-
 
     // done with the file
     delete mMXFFile;
@@ -840,7 +795,7 @@ int64_t OP1AFile::GetContainerDuration() const
         return mInputDuration; // timed text tracks only file
 }
 
-OP1ATrack* OP1AFile::GetTrack(uint32_t track_index)
+OP1ATrack *OP1AFile::GetTrack(uint32_t track_index)
 {
     BMX_ASSERT(track_index < mTracks.size());
     return mTrackMap[track_index];
@@ -854,11 +809,12 @@ uint32_t OP1AFile::CreateStreamId()
 uint32_t OP1AFile::GetWaveChunkStreamID(WaveChunkId chunk_id)
 {
     uint32_t stream_id = (uint32_t)(-1);
-    map<uint32_t, WaveChunk*>::const_iterator iter;
+    map<uint32_t, WaveChunk *>::const_iterator iter;
     for (iter = mWaveChunks.begin(); iter != mWaveChunks.end(); iter++) {
         if (iter->second->Id() == chunk_id) {
             if (stream_id != (uint32_t)(-1)) {
-                BMX_EXCEPTION(("Multiple wave chunks with ID '%s' exist in OP1a output file", get_wave_chunk_id_str(chunk_id).c_str()));
+                BMX_EXCEPTION(("Multiple wave chunks with ID '%s' exist in OP1a output file",
+                               get_wave_chunk_id_str(chunk_id).c_str()));
             }
             stream_id = iter->first;
         }
@@ -876,7 +832,9 @@ uint32_t OP1AFile::GetADMWaveChunkStreamID(WaveChunkId chunk_id)
     uint32_t stream_id = GetWaveChunkStreamID(chunk_id);
 
     if (mADMWaveChunkInfo.count(stream_id) == 0) {
-        BMX_EXCEPTION(("Wave chunk '%s' is not identified as containing ADM audio metadata (using an ADMAudioMetadataSubDescriptor)", get_wave_chunk_id_str(chunk_id).c_str()));
+        BMX_EXCEPTION(("Wave chunk '%s' is not identified as containing ADM audio metadata (using an "
+                       "ADMAudioMetadataSubDescriptor)",
+                       get_wave_chunk_id_str(chunk_id).c_str()));
     }
 
     return stream_id;
@@ -887,8 +845,8 @@ void OP1AFile::CreateHeaderMetadata()
     BMX_ASSERT(!mHavePreparedHeaderMetadata);
 
     int64_t material_track_duration = -1; // unknown - could be updated if not writing in a single pass
-    int64_t source_track_duration = -1; // unknown - could be updated if not writing in a single pass
-    int64_t source_track_origin = 0; // could be updated if not writing in a single pass
+    int64_t source_track_duration = -1;   // unknown - could be updated if not writing in a single pass
+    int64_t source_track_origin = 0;      // could be updated if not writing in a single pass
     if (mSupportCompleteSinglePass) {
         // values are known and will not be updated
         material_track_duration = mInputDuration - mOutputStartOffset + mOutputEndOffset;
@@ -899,7 +857,7 @@ void OP1AFile::CreateHeaderMetadata()
     }
     if (mTracks.size() <= 1) {
         if (mTimedTextTrackCount > 0) {
-            OP1ATimedTextTrack *tt_track = dynamic_cast<OP1ATimedTextTrack*>(mTracks[0]);
+            OP1ATimedTextTrack *tt_track = dynamic_cast<OP1ATimedTextTrack *>(mTracks[0]);
             if (tt_track->GetStart() > 0) {
                 mOPLabel = MXF_OP_L(2a, UniTrack_Stream_Internal);
             } else {
@@ -914,7 +872,7 @@ void OP1AFile::CreateHeaderMetadata()
             int complexity = 1;
             size_t i;
             for (i = 0; i < mTracks.size() && complexity < 3; i++) {
-                OP1ATimedTextTrack *tt_track = dynamic_cast<OP1ATimedTextTrack*>(mTracks[i]);
+                OP1ATimedTextTrack *tt_track = dynamic_cast<OP1ATimedTextTrack *>(mTracks[i]);
                 if (tt_track) {
                     if (tt_track->GetStart() > 0) {
                         if (start < 0 || tt_track->GetStart() == start) {
@@ -964,15 +922,14 @@ void OP1AFile::CreateHeaderMetadata()
     preface->appendIdentifications(ident);
     ident->initialise(mCompanyName, mProductName, mVersionString, mProductUID);
     if (mProductVersion.major != 0 || mProductVersion.minor != 0 || mProductVersion.patch != 0 ||
-        mProductVersion.build != 0 || mProductVersion.release != 0)
-    {
+        mProductVersion.build != 0 || mProductVersion.release != 0) {
         ident->setProductVersion(mProductVersion);
     }
     ident->setModificationDate(mCreationDate);
     ident->setThisGenerationUID(mGenerationUID);
 
     // Preface - ContentStorage
-    ContentStorage* content_storage = new ContentStorage(mHeaderMetadata);
+    ContentStorage *content_storage = new ContentStorage(mHeaderMetadata);
     preface->setContentStorage(content_storage);
 
     // Preface - ContentStorage - EssenceContainerData
@@ -1060,7 +1017,7 @@ void OP1AFile::CreateHeaderMetadata()
             timecode_component->setDataDefinition(MXF_DDEF_L(Timecode));
             timecode_component->setDuration(source_tc_duration);
             Timecode sp_start_timecode = mStartTimecode;
-            sp_start_timecode.AddOffset(- source_tc_origin, mFrameRate);
+            sp_start_timecode.AddOffset(-source_tc_origin, mFrameRate);
             timecode_component->setRoundedTimecodeBase(sp_start_timecode.GetRoundedTCBase());
             timecode_component->setDropFrame(sp_start_timecode.IsDropFrame());
             timecode_component->setStartTimecode(sp_start_timecode.GetOffset());
@@ -1080,7 +1037,7 @@ void OP1AFile::CreateHeaderMetadata()
     // MaterialPackage and file SourcePackage Tracks and FileDescriptor
     size_t i;
     for (i = 0; i < mTracks.size(); i++) {
-        OP1ATimedTextTrack *tt_track = dynamic_cast<OP1ATimedTextTrack*>(mTracks[i]);
+        OP1ATimedTextTrack *tt_track = dynamic_cast<OP1ATimedTextTrack *>(mTracks[i]);
         if (tt_track) {
             UMID tt_package_uid;
             if (HAVE_PRIMARY_EC) {
@@ -1112,9 +1069,10 @@ void OP1AFile::CreateHeaderMetadata()
     // Preface - ContentStorage - SourcePackage - File Descriptor - Wave Chunk sub-descriptors
     if (mFileSourcePackage && mFileSourcePackage->getDescriptor()) {
         GenericDescriptor *descriptor = mFileSourcePackage->getDescriptor();
-        map<uint32_t, WaveChunk*>::const_iterator wave_chunk_iter;
+        map<uint32_t, WaveChunk *>::const_iterator wave_chunk_iter;
         for (wave_chunk_iter = mWaveChunks.begin(); wave_chunk_iter != mWaveChunks.end(); wave_chunk_iter++) {
-            RIFFChunkDefinitionSubDescriptor *wave_chunk_subdesc = new RIFFChunkDefinitionSubDescriptor(mHeaderMetadata);
+            RIFFChunkDefinitionSubDescriptor *wave_chunk_subdesc =
+                new RIFFChunkDefinitionSubDescriptor(mHeaderMetadata);
             descriptor->appendSubDescriptors(wave_chunk_subdesc);
             wave_chunk_subdesc->setRIFFChunkStreamID(wave_chunk_iter->first);
             wave_chunk_subdesc->setRIFFChunkID(wave_chunk_iter->second->Id());
@@ -1135,14 +1093,14 @@ void OP1AFile::CreateHeaderMetadata()
     // RDD 44 (RDD 36 / ProRes in MXF) requires ST 379-2 and specifically mentions ContainerConstraintSubDescriptor.
     bool have_rdd36 = false;
     for (i = 0; i < mTracks.size(); i++) {
-        if (dynamic_cast<OP1ARDD36Track*>(mTracks[i])) {
+        if (dynamic_cast<OP1ARDD36Track *>(mTracks[i])) {
             have_rdd36 = true;
             break;
         }
     }
     // mFileSourcePackage is null when every track is Timed Text
     if ((mSignalST3792 || have_rdd36) && mFileSourcePackage) {
-        GenericDescriptor *descriptor = dynamic_cast<GenericDescriptor*>(mFileSourcePackage->getDescriptor());
+        GenericDescriptor *descriptor = dynamic_cast<GenericDescriptor *>(mFileSourcePackage->getDescriptor());
         descriptor->appendSubDescriptors(new ContainerConstraintsSubDescriptor(mHeaderMetadata));
     }
 }
@@ -1155,16 +1113,14 @@ void OP1AFile::CreateFile()
 
     CheckMCALabels();
 
-
     // set minimum llen
 
     mMXFFile->setMinLLen(MIN_LLEN);
 
-
-    // write to memory until generic stream / essence data writing starts or there is no essence and the file is completed
+    // write to memory until generic stream / essence data writing starts or there is no essence and the file is
+    // completed
 
     mMXFFile->openMemoryFile(MEMORY_WRITE_CHUNK_SIZE);
-
 
     // write the header metadata
 
@@ -1174,14 +1130,10 @@ void OP1AFile::CreateFile()
     else
         header_partition.setKey(&MXF_PP_K(OpenIncomplete, Header));
     header_partition.setVersion(1, ((mFlavour & OP1A_377_2004_FLAVOUR) ? 2 : 3));
-    if (HAVE_PRIMARY_EC &&
-        ((mFlavour & OP1A_MIN_PARTITIONS_FLAVOUR) || (mFlavour & OP1A_BODY_PARTITIONS_FLAVOUR)) &&
-        (mIndexTable->IsCBE() && !mIndexFollowsEssence))
-    {
+    if (HAVE_PRIMARY_EC && ((mFlavour & OP1A_MIN_PARTITIONS_FLAVOUR) || (mFlavour & OP1A_BODY_PARTITIONS_FLAVOUR)) &&
+        (mIndexTable->IsCBE() && !mIndexFollowsEssence)) {
         header_partition.setIndexSID(mStreamIdHelper.GetId("IndexStream"));
-    }
-    else
-    {
+    } else {
         header_partition.setIndexSID(0);
     }
     if (HAVE_PRIMARY_EC && (mFlavour & OP1A_MIN_PARTITIONS_FLAVOUR))
@@ -1197,8 +1149,7 @@ void OP1AFile::CreateFile()
 
     KAGFillerWriter reserve_filler_writer(&header_partition, mReserveMinBytes);
     mHeaderMetadata->write(mMXFFile, &header_partition, &reserve_filler_writer);
-    mHeaderMetadataEndPos = mMXFFile->tell();  // need this position when we re-write the header metadata
-
+    mHeaderMetadataEndPos = mMXFFile->tell(); // need this position when we re-write the header metadata
 
     // write XML generic stream partitions
 
@@ -1207,9 +1158,11 @@ void OP1AFile::CreateFile()
         OP1AXMLTrack *xml_track = mXMLTracks[i];
         if (xml_track->RequireStreamPartition()) {
             if (header_partition.getIndexSID() || header_partition.getBodySID())
-                BMX_EXCEPTION(("XML track's Generic Stream partition is currently incompatible with minimal partitions flavour"));
+                BMX_EXCEPTION(
+                    ("XML track's Generic Stream partition is currently incompatible with minimal partitions flavour"));
             if (mSupportCompleteSinglePass)
-                BMX_EXCEPTION(("XML track's Generic Stream partition is currently incompatible with single pass flavour"));
+                BMX_EXCEPTION(
+                    ("XML track's Generic Stream partition is currently incompatible with single pass flavour"));
 
             if (mMXFFile->isMemoryFileOpen())
                 mMXFFile->closeMemoryFile();
@@ -1223,13 +1176,13 @@ void OP1AFile::CreateFile()
         }
     }
 
-
     // write Wave chunk generic stream partitions
 
-    map<uint32_t, WaveChunk*>::const_iterator wave_chunk_iter;
+    map<uint32_t, WaveChunk *>::const_iterator wave_chunk_iter;
     for (wave_chunk_iter = mWaveChunks.begin(); wave_chunk_iter != mWaveChunks.end(); wave_chunk_iter++) {
         if (header_partition.getIndexSID() || header_partition.getBodySID())
-            BMX_EXCEPTION(("Wave chunk's Generic Stream partition is currently incompatible with minimal partitions flavour"));
+            BMX_EXCEPTION(
+                ("Wave chunk's Generic Stream partition is currently incompatible with minimal partitions flavour"));
         if (mSupportCompleteSinglePass)
             BMX_EXCEPTION(("Wave chunk's Generic Stream partition is currently incompatible with single pass flavour"));
 
@@ -1247,16 +1200,15 @@ void OP1AFile::CreateFile()
         mMXFFile->writeFixedKL(&MXF_EE_K(WaveChunk), llen, (uint64_t)wave_chunk_iter->second->Size());
 
         BMXMXFIO bmx_mxf_io(mMXFFile);
-        dynamic_cast<BMXIO*>(&bmx_mxf_io)->Write(wave_chunk_iter->second);
+        dynamic_cast<BMXIO *>(&bmx_mxf_io)->Write(wave_chunk_iter->second);
 
         stream_partition.fillToKag(mMXFFile);
     }
 
-
     // write timed text track index and essence container
 
     for (i = 0; i < mTracks.size(); i++) {
-        OP1ATimedTextTrack *tt_track = dynamic_cast<OP1ATimedTextTrack*>(mTracks[i]);
+        OP1ATimedTextTrack *tt_track = dynamic_cast<OP1ATimedTextTrack *>(mTracks[i]);
         if (!tt_track) {
             continue;
         }
@@ -1337,16 +1289,16 @@ void OP1AFile::UpdatePackageMetadata()
         container_duration = GetContainerDuration();
 
         BMX_ASSERT(mFileSourcePackage->haveDescriptor());
-        FileDescriptor *file_descriptor = dynamic_cast<FileDescriptor*>(mFileSourcePackage->getDescriptor());
+        FileDescriptor *file_descriptor = dynamic_cast<FileDescriptor *>(mFileSourcePackage->getDescriptor());
         if (file_descriptor)
             file_descriptor->setContainerDuration(container_duration);
 
-        MultipleDescriptor *mult_descriptor = dynamic_cast<MultipleDescriptor*>(file_descriptor);
+        MultipleDescriptor *mult_descriptor = dynamic_cast<MultipleDescriptor *>(file_descriptor);
         if (mult_descriptor) {
-            vector<GenericDescriptor*> sub_descriptors = mult_descriptor->getSubDescriptorUIDs();
+            vector<GenericDescriptor *> sub_descriptors = mult_descriptor->getSubDescriptorUIDs();
             size_t i;
             for (i = 0; i < sub_descriptors.size(); i++) {
-                file_descriptor = dynamic_cast<FileDescriptor*>(sub_descriptors[i]);
+                file_descriptor = dynamic_cast<FileDescriptor *>(sub_descriptors[i]);
                 if (file_descriptor)
                     file_descriptor->setContainerDuration(container_duration);
             }
@@ -1357,7 +1309,7 @@ void OP1AFile::UpdatePackageMetadata()
 
     size_t i;
     for (i = 0; i < mTracks.size(); i++) {
-        OP1ATimedTextTrack *tt_track = dynamic_cast<OP1ATimedTextTrack*>(mTracks[i]);
+        OP1ATimedTextTrack *tt_track = dynamic_cast<OP1ATimedTextTrack *>(mTracks[i]);
         if (tt_track) {
             tt_track->UpdateTrackMetadata(output_duration);
         }
@@ -1366,21 +1318,21 @@ void OP1AFile::UpdatePackageMetadata()
 
 void OP1AFile::UpdateTrackMetadata(GenericPackage *package, int64_t origin, int64_t duration)
 {
-    vector<GenericTrack*> tracks = package->getTracks();
+    vector<GenericTrack *> tracks = package->getTracks();
     size_t i;
     for (i = 0; i < tracks.size(); i++) {
-        Track *track = dynamic_cast<Track*>(tracks[i]);
+        Track *track = dynamic_cast<Track *>(tracks[i]);
         if (!track)
             continue;
 
-        Sequence *sequence = dynamic_cast<Sequence*>(track->getSequence());
+        Sequence *sequence = dynamic_cast<Sequence *>(track->getSequence());
         BMX_ASSERT(sequence);
-        vector<StructuralComponent*> components = sequence->getStructuralComponents();
+        vector<StructuralComponent *> components = sequence->getStructuralComponents();
 
         // origin and duration are in the file's edit rate; a timecode track may run at another rate
         int64_t track_origin = origin;
         int64_t track_duration = duration;
-        if (components.size() == 1 && dynamic_cast<TimecodeComponent*>(components[0])) {
+        if (components.size() == 1 && dynamic_cast<TimecodeComponent *>(components[0])) {
             mxfRational tc_edit_rate = get_timecode_edit_rate(mFlavour, mFrameRate, mEditRate);
             track_origin = convert_timecode_track_value(origin, mEditRate, tc_edit_rate);
             track_duration = convert_timecode_track_value(duration, mEditRate, tc_edit_rate);
@@ -1395,10 +1347,10 @@ void OP1AFile::UpdateTrackMetadata(GenericPackage *package, int64_t origin, int6
             } // else it's a Timed Text track which is handled separately
         }
         if (components.size() == 1) {
-            TimecodeComponent *timecode_component = dynamic_cast<TimecodeComponent*>(components[0]);
+            TimecodeComponent *timecode_component = dynamic_cast<TimecodeComponent *>(components[0]);
             if (timecode_component) {
                 Timecode start_timecode = mStartTimecode;
-                start_timecode.AddOffset(- track_origin, mFrameRate);
+                start_timecode.AddOffset(-track_origin, mFrameRate);
                 timecode_component->setRoundedTimecodeBase(start_timecode.GetRoundedTCBase());
                 timecode_component->setDropFrame(start_timecode.IsDropFrame());
                 timecode_component->setStartTimecode(start_timecode.GetOffset());
@@ -1414,9 +1366,8 @@ void OP1AFile::WriteContentPackages(bool end_of_samples)
     }
 
     // for dual segment index tables (eg. AVCI), wait for first 2 content packages before writing
-    if (!end_of_samples && mIndexTable->RequireIndexTableSegmentPair() &&
-        mCPManager->GetPosition() == 0 && !mCPManager->HaveContentPackages(2))
-    {
+    if (!end_of_samples && mIndexTable->RequireIndexTableSegmentPair() && mCPManager->GetPosition() == 0 &&
+        !mCPManager->HaveContentPackages(2)) {
         return;
     }
 
@@ -1425,8 +1376,7 @@ void OP1AFile::WriteContentPackages(bool end_of_samples)
         bool start_ess_partition = false;
         int64_t ess_partition_body_offset = mIndexTable->GetStreamOffset(); // get before UpdateIndexTable below
 
-        if (mFirstWrite)
-        {
+        if (mFirstWrite) {
             // write CBE index table segments (if it doesn't follow essence) and ensure new essence partition is started
 
             if (mIndexTable->IsCBE() && !mIndexFollowsEssence) {
@@ -1454,9 +1404,7 @@ void OP1AFile::WriteContentPackages(bool end_of_samples)
             if (!(mFlavour & OP1A_MIN_PARTITIONS_FLAVOUR))
                 start_ess_partition = true;
             mFirstWrite = false;
-        }
-        else if (mWaitForIndexComplete)
-        {
+        } else if (mWaitForIndexComplete) {
             if (!mIndexTable->RequireUpdatesAtPos(mCPManager->GetPosition() - 1)) {
                 mWaitForIndexComplete = false;
                 start_ess_partition = true;
@@ -1469,10 +1417,8 @@ void OP1AFile::WriteContentPackages(bool end_of_samples)
                 }
                 break;
             }
-        }
-        else if (mPartitionInterval > 0 &&
-                 mPartitionFrameCount >= mPartitionInterval && mIndexTable->CanStartPartition())
-        {
+        } else if (mPartitionInterval > 0 && mPartitionFrameCount >= mPartitionInterval &&
+                   mIndexTable->CanStartPartition()) {
             BMX_ASSERT(!mSupportCompleteSinglePass);
 
             mPartitionFrameCount = 0;
@@ -1571,17 +1517,17 @@ void OP1AFile::SetPartitionsFooterOffset()
 
 void OP1AFile::CheckMCALabels()
 {
-    vector<MCALabelSubDescriptor*> mca_labels;
+    vector<MCALabelSubDescriptor *> mca_labels;
     size_t t;
     for (t = 0; t < mTracks.size(); t++) {
-        OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack*>(mTracks[t]);
+        OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack *>(mTracks[t]);
         if (!pcm_track)
             continue;
 
-        const vector<MCALabelSubDescriptor*> &track_mca_labels = pcm_track->GetMCALabels();
+        const vector<MCALabelSubDescriptor *> &track_mca_labels = pcm_track->GetMCALabels();
         mca_labels.insert(mca_labels.end(), track_mca_labels.begin(), track_mca_labels.end());
     }
 
     if (!check_mca_labels(mca_labels))
-      BMX_EXCEPTION(("Invalid MCA labels"));
+        BMX_EXCEPTION(("Invalid MCA labels"));
 }

@@ -32,18 +32,14 @@
 #ifndef BMX_RDD9_TRACK_H_
 #define BMX_RDD9_TRACK_H_
 
-
 #include <libMXF++/MXF.h>
 
 #include <bmx/mxf_helper/MXFDescriptorHelper.h>
 #include <bmx/rdd9_mxf/RDD9ContentPackage.h>
 #include <bmx/rdd9_mxf/RDD9IndexTable.h>
 
-
-
 namespace bmx
 {
-
 
 class RDD9File;
 
@@ -55,7 +51,7 @@ public:
 public:
     static bool IsSupported(EssenceType essence_type, Rational sample_rate);
 
-    static RDD9Track* Create(RDD9File *file, uint32_t track_index, uint32_t track_id, uint8_t track_type_number,
+    static RDD9Track *Create(RDD9File *file, uint32_t track_index, uint32_t track_id, uint8_t track_type_number,
                              Rational frame_rate, EssenceType essence_type);
 
 public:
@@ -63,7 +59,7 @@ public:
 
     void SetOutputTrackNumber(uint32_t track_number);
 
-    MXFDescriptorHelper* GetMXFDescriptorHelper() { return mDescriptorHelper; }
+    MXFDescriptorHelper *GetMXFDescriptorHelper() { return mDescriptorHelper; }
 
 public:
     void WriteSamples(const unsigned char *data, uint32_t size, uint32_t num_samples);
@@ -82,8 +78,8 @@ public:
     int64_t GetContainerDuration() const;
 
 protected:
-    RDD9Track(RDD9File *file, uint32_t track_index, uint32_t track_id, uint8_t track_type_number,
-              Rational frame_rate, EssenceType essence_type);
+    RDD9Track(RDD9File *file, uint32_t track_index, uint32_t track_id, uint8_t track_type_number, Rational frame_rate,
+              EssenceType essence_type);
 
 protected:
     virtual void AddHeaderMetadata(mxfpp::HeaderMetadata *header_metadata, mxfpp::MaterialPackage *material_package,
@@ -95,7 +91,7 @@ protected:
 
     void CompleteEssenceKeyAndTrackNum(uint8_t track_count);
 
-    bool IsOutputTrackNumberSet() const   { return mOutputTrackNumberSet; }
+    bool IsOutputTrackNumberSet() const { return mOutputTrackNumberSet; }
     uint32_t GetOutputTrackNumber() const { return mOutputTrackNumber; }
 
 protected:
@@ -117,10 +113,6 @@ protected:
     MXFDescriptorHelper *mDescriptorHelper;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

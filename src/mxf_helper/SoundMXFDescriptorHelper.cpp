@@ -45,8 +45,6 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 typedef struct
 {
     mxfUL ec_label;
@@ -54,22 +52,18 @@ typedef struct
     bool frame_wrapped;
 } SupportedEssence;
 
-static const SupportedEssence SUPPORTED_ESSENCE[] =
-{
-    {MXF_EC_L(D10_30_625_50_defined_template),  D10_AES3_PCM,     true},
-    {MXF_EC_L(D10_30_525_60_defined_template),  D10_AES3_PCM,     true},
-    {MXF_EC_L(D10_40_625_50_defined_template),  D10_AES3_PCM,     true},
-    {MXF_EC_L(D10_40_525_60_defined_template),  D10_AES3_PCM,     true},
-    {MXF_EC_L(D10_50_625_50_defined_template),  D10_AES3_PCM,     true},
-    {MXF_EC_L(D10_50_525_60_defined_template),  D10_AES3_PCM,     true},
+static const SupportedEssence SUPPORTED_ESSENCE[] = {
+    {MXF_EC_L(D10_30_625_50_defined_template), D10_AES3_PCM, true},
+    {MXF_EC_L(D10_30_525_60_defined_template), D10_AES3_PCM, true},
+    {MXF_EC_L(D10_40_625_50_defined_template), D10_AES3_PCM, true},
+    {MXF_EC_L(D10_40_525_60_defined_template), D10_AES3_PCM, true},
+    {MXF_EC_L(D10_50_625_50_defined_template), D10_AES3_PCM, true},
+    {MXF_EC_L(D10_50_525_60_defined_template), D10_AES3_PCM, true},
 };
-
-
 
 EssenceType SoundMXFDescriptorHelper::IsSupported(FileDescriptor *file_descriptor, mxfUL alternative_ec_label)
 {
-    GenericSoundEssenceDescriptor *sound_descriptor =
-        dynamic_cast<GenericSoundEssenceDescriptor*>(file_descriptor);
+    GenericSoundEssenceDescriptor *sound_descriptor = dynamic_cast<GenericSoundEssenceDescriptor *>(file_descriptor);
     if (!sound_descriptor)
         return UNKNOWN_ESSENCE_TYPE;
 
@@ -90,7 +84,7 @@ EssenceType SoundMXFDescriptorHelper::IsSupported(FileDescriptor *file_descripto
     return SOUND_ESSENCE;
 }
 
-SoundMXFDescriptorHelper* SoundMXFDescriptorHelper::Create(FileDescriptor *file_descriptor, uint16_t mxf_version,
+SoundMXFDescriptorHelper *SoundMXFDescriptorHelper::Create(FileDescriptor *file_descriptor, uint16_t mxf_version,
                                                            mxfUL alternative_ec_label)
 {
     SoundMXFDescriptorHelper *helper;
@@ -115,7 +109,7 @@ bool SoundMXFDescriptorHelper::IsSupported(EssenceType essence_type)
     return WaveMXFDescriptorHelper::IsSupported(essence_type);
 }
 
-MXFDescriptorHelper* SoundMXFDescriptorHelper::Create(EssenceType essence_type)
+MXFDescriptorHelper *SoundMXFDescriptorHelper::Create(EssenceType essence_type)
 {
     BMX_ASSERT(IsSupported(essence_type));
 
@@ -129,8 +123,7 @@ MXFDescriptorHelper* SoundMXFDescriptorHelper::Create(EssenceType essence_type)
     return helper;
 }
 
-SoundMXFDescriptorHelper::SoundMXFDescriptorHelper()
-: MXFDescriptorHelper()
+SoundMXFDescriptorHelper::SoundMXFDescriptorHelper() : MXFDescriptorHelper()
 {
     mEssenceType = SOUND_ESSENCE;
     mSamplingRate = SAMPLING_RATE_48K;
@@ -147,17 +140,14 @@ SoundMXFDescriptorHelper::SoundMXFDescriptorHelper()
     BMX_OPT_PROP_DEFAULT(mRefAudioAlignLevel, 0);
 }
 
-SoundMXFDescriptorHelper::~SoundMXFDescriptorHelper()
-{
-}
+SoundMXFDescriptorHelper::~SoundMXFDescriptorHelper() {}
 
 void SoundMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_t mxf_version,
                                           mxfUL alternative_ec_label)
 {
     MXFDescriptorHelper::Initialize(file_descriptor, mxf_version, alternative_ec_label);
 
-    GenericSoundEssenceDescriptor *sound_descriptor =
-        dynamic_cast<GenericSoundEssenceDescriptor*>(file_descriptor);
+    GenericSoundEssenceDescriptor *sound_descriptor = dynamic_cast<GenericSoundEssenceDescriptor *>(file_descriptor);
     BMX_ASSERT(sound_descriptor);
 
     mxfUL ec_label = file_descriptor->getEssenceContainer();
@@ -270,7 +260,7 @@ void SoundMXFDescriptorHelper::SetReferenceAudioAlignmentLevel(int8_t level)
     BMX_OPT_PROP_SET(mRefAudioAlignLevel, level);
 }
 
-FileDescriptor* SoundMXFDescriptorHelper::CreateFileDescriptor(HeaderMetadata *header_metadata)
+FileDescriptor *SoundMXFDescriptorHelper::CreateFileDescriptor(HeaderMetadata *header_metadata)
 {
     (void)header_metadata;
 
@@ -283,8 +273,7 @@ void SoundMXFDescriptorHelper::UpdateFileDescriptor()
 {
     MXFDescriptorHelper::UpdateFileDescriptor();
 
-    GenericSoundEssenceDescriptor *sound_descriptor =
-        dynamic_cast<GenericSoundEssenceDescriptor*>(mFileDescriptor);
+    GenericSoundEssenceDescriptor *sound_descriptor = dynamic_cast<GenericSoundEssenceDescriptor *>(mFileDescriptor);
     BMX_ASSERT(sound_descriptor);
 
     sound_descriptor->setAudioSamplingRate(mSamplingRate);
@@ -308,14 +297,14 @@ void SoundMXFDescriptorHelper::UpdateFileDescriptor()
 
 void SoundMXFDescriptorHelper::UpdateFileDescriptor(FileDescriptor *file_desc_in)
 {
-    GenericSoundEssenceDescriptor *sound_descriptor = dynamic_cast<GenericSoundEssenceDescriptor*>(mFileDescriptor);
+    GenericSoundEssenceDescriptor *sound_descriptor = dynamic_cast<GenericSoundEssenceDescriptor *>(mFileDescriptor);
     BMX_ASSERT(sound_descriptor);
 
-    GenericSoundEssenceDescriptor *sound_desc_in = dynamic_cast<GenericSoundEssenceDescriptor*>(file_desc_in);
+    GenericSoundEssenceDescriptor *sound_desc_in = dynamic_cast<GenericSoundEssenceDescriptor *>(file_desc_in);
     BMX_ASSERT(sound_desc_in);
 
-#define SET_PROPERTY(name)                                                  \
-    if (sound_desc_in->have##name() && !sound_descriptor->have##name())     \
+#define SET_PROPERTY(name)                                                                                             \
+    if (sound_desc_in->have##name() && !sound_descriptor->have##name())                                                \
         sound_descriptor->set##name(sound_desc_in->get##name());
 
     SET_PROPERTY(ReferenceImageEditRate);

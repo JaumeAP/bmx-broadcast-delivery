@@ -32,23 +32,34 @@
 #ifndef BMX_TYPES_H_
 #define BMX_TYPES_H_
 
-
 #include <libMXF++/MXFTypes.h>
 
-
-#define BMX_OPT_PROP_DECL(type, name)           type name; bool name##_set
-#define BMX_OPT_PROP_DECL_DEF(type, name, val)  type name = val; bool name##_set = false
-#define BMX_OPT_PROP_IS_SET(prop)               prop##_set
-#define BMX_OPT_PROP_SET(prop, val)             do { prop = val; prop##_set = true; } while (0)
-#define BMX_OPT_PROP_MARK(prop, isset)          prop##_set = isset
-#define BMX_OPT_PROP_DEFAULT(prop, val)         do { prop = val; prop##_set = false; } while (0)
-#define BMX_OPT_PROP_COPY(to, from)             do { to = from; to##_set = from##_set; } while (0)
-
-
+#define BMX_OPT_PROP_DECL(type, name)                                                                                  \
+    type name;                                                                                                         \
+    bool name##_set
+#define BMX_OPT_PROP_DECL_DEF(type, name, val)                                                                         \
+    type name = val;                                                                                                   \
+    bool name##_set = false
+#define BMX_OPT_PROP_IS_SET(prop) prop##_set
+#define BMX_OPT_PROP_SET(prop, val)                                                                                    \
+    do {                                                                                                               \
+        prop = val;                                                                                                    \
+        prop##_set = true;                                                                                             \
+    } while (0)
+#define BMX_OPT_PROP_MARK(prop, isset) prop##_set = isset
+#define BMX_OPT_PROP_DEFAULT(prop, val)                                                                                \
+    do {                                                                                                               \
+        prop = val;                                                                                                    \
+        prop##_set = false;                                                                                            \
+    } while (0)
+#define BMX_OPT_PROP_COPY(to, from)                                                                                    \
+    do {                                                                                                               \
+        to = from;                                                                                                     \
+        to##_set = from##_set;                                                                                         \
+    } while (0)
 
 namespace bmx
 {
-
 
 typedef enum
 {
@@ -85,37 +96,34 @@ typedef enum
     BMX_LITTLE_ENDIAN,
 } ByteOrder;
 
-
-typedef mxfRational         Rational;
-typedef mxfTimestamp        Timestamp;
-typedef mxfUL               UL;
-typedef mxfUUID             UUID;
-typedef mxfUMID             UMID;
-typedef mxfExtendedUMID     ExtendedUMID;
-typedef mxfRIFFChunkIDType  WaveChunkId;
+typedef mxfRational Rational;
+typedef mxfTimestamp Timestamp;
+typedef mxfUL UL;
+typedef mxfUUID UUID;
+typedef mxfUMID UMID;
+typedef mxfExtendedUMID ExtendedUMID;
+typedef mxfRIFFChunkIDType WaveChunkId;
 
 typedef struct
 {
     unsigned char bytes[8];
 } SMPTE12MTimecode;
 
-
-static const Rational FRAME_RATE_23976  = {24000, 1001};
-static const Rational FRAME_RATE_24     = {24, 1};
-static const Rational FRAME_RATE_25     = {25, 1};
-static const Rational FRAME_RATE_2997   = {30000, 1001};
-static const Rational FRAME_RATE_30     = {30, 1};
-static const Rational FRAME_RATE_50     = {50, 1};
-static const Rational FRAME_RATE_5994   = {60000, 1001};
-static const Rational FRAME_RATE_60     = {60, 1};
+static const Rational FRAME_RATE_23976 = {24000, 1001};
+static const Rational FRAME_RATE_24 = {24, 1};
+static const Rational FRAME_RATE_25 = {25, 1};
+static const Rational FRAME_RATE_2997 = {30000, 1001};
+static const Rational FRAME_RATE_30 = {30, 1};
+static const Rational FRAME_RATE_50 = {50, 1};
+static const Rational FRAME_RATE_5994 = {60000, 1001};
+static const Rational FRAME_RATE_60 = {60, 1};
 
 static const Rational SAMPLING_RATE_48K = {48000, 1};
 
-static const Rational ASPECT_RATIO_4_3  = {4, 3};
+static const Rational ASPECT_RATIO_4_3 = {4, 3};
 static const Rational ASPECT_RATIO_16_9 = {16, 9};
 
-static const Rational ZERO_RATIONAL     = {0, 1};
-
+static const Rational ZERO_RATIONAL = {0, 1};
 
 class Timecode
 {
@@ -127,14 +135,14 @@ public:
     Timecode(Rational rate, bool drop_frame, int64_t offset);
     Timecode(Rational rate, bool drop_frame, int16_t hour, int16_t min, int16_t sec, int16_t frame);
 
-    bool IsInvalid()            const { return mRoundedTCBase == 0; }
+    bool IsInvalid() const { return mRoundedTCBase == 0; }
     uint16_t GetRoundedTCBase() const { return mRoundedTCBase; }
-    bool IsDropFrame()          const { return mDropFrame; }
-    int16_t GetHour()           const { return mHour; }
-    int16_t GetMin()            const { return mMin; }
-    int16_t GetSec()            const { return mSec; }
-    int16_t GetFrame()          const { return mFrame; }
-    int64_t GetOffset()         const { return mOffset; }
+    bool IsDropFrame() const { return mDropFrame; }
+    int16_t GetHour() const { return mHour; }
+    int16_t GetMin() const { return mMin; }
+    int16_t GetSec() const { return mSec; }
+    int16_t GetFrame() const { return mFrame; }
+    int64_t GetOffset() const { return mOffset; }
 
     void SetInvalid();
     void Init(uint16_t rounded_rate, bool drop_frame);
@@ -151,9 +159,9 @@ public:
 
     int64_t GetMaxOffset() const;
 
-    bool operator ==(const Timecode &right) const;
-    bool operator !=(const Timecode &right) const;
-    bool operator  <(const Timecode &right) const;
+    bool operator==(const Timecode &right) const;
+    bool operator!=(const Timecode &right) const;
+    bool operator<(const Timecode &right) const;
 
 private:
     void CleanOffset();
@@ -178,11 +186,6 @@ private:
     int16_t mDropCount;
 };
 
-
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

@@ -34,11 +34,8 @@
 
 #include <bmx/rdd9_mxf/RDD9DataTrack.h>
 
-
-
 namespace bmx
 {
-
 
 class RDD9VBIDataTrack : public RDD9DataTrack
 {
@@ -48,9 +45,6 @@ public:
     virtual ~RDD9VBIDataTrack();
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif

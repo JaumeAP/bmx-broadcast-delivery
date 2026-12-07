@@ -46,16 +46,12 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 static const mxfKey VIDEO_ELEMENT_KEY = MXF_MPEG_PICT_EE_K(0x01, MXF_MPEG_PICT_CLIP_WRAPPED_EE_TYPE, 0x01);
 
-
-
 AvidAVCITrack::AvidAVCITrack(AvidClip *clip, uint32_t track_index, EssenceType essence_type, File *file)
-: AvidPictureTrack(clip, track_index, essence_type, file)
+    : AvidPictureTrack(clip, track_index, essence_type, file)
 {
-    mAVCIDescriptorHelper = dynamic_cast<AVCIMXFDescriptorHelper*>(mDescriptorHelper);
+    mAVCIDescriptorHelper = dynamic_cast<AVCIMXFDescriptorHelper *>(mDescriptorHelper);
     BMX_ASSERT(mAVCIDescriptorHelper);
 
     mWriterHelper.SetMode(AVCI_NO_OR_ALL_FRAME_HEADER_MODE);
@@ -64,14 +60,11 @@ AvidAVCITrack::AvidAVCITrack(AvidClip *clip, uint32_t track_index, EssenceType e
     mEssenceElementKey = VIDEO_ELEMENT_KEY;
 }
 
-AvidAVCITrack::~AvidAVCITrack()
-{
-}
+AvidAVCITrack::~AvidAVCITrack() {}
 
 void AvidAVCITrack::SetMode(AvidAVCIMode mode)
 {
-    switch (mode)
-    {
+    switch (mode) {
         case AVID_AVCI_NO_OR_ALL_FRAME_HEADER_MODE:
             mWriterHelper.SetMode(AVCI_NO_OR_ALL_FRAME_HEADER_MODE);
             break;
@@ -106,7 +99,6 @@ void AvidAVCITrack::WriteSamples(const unsigned char *data, uint32_t size, uint3
     BMX_CHECK(sample_size * num_samples == size);
     BMX_CHECK(sample_size == GetSampleSize() || sample_size == GetSampleWithoutHeaderSize());
 
-
     const unsigned char *sample_data = data;
     const CDataBuffer *data_array;
     uint32_t array_size;
@@ -134,4 +126,3 @@ void AvidAVCITrack::PostSampleWriting(Partition *partition)
     // reset sample size here because mSampleSize might have changed from GetSampleSize() when metadata was created
     mAVCIDescriptorHelper->SetAvidFrameSampleSize((int32_t)mSampleSize);
 }
-

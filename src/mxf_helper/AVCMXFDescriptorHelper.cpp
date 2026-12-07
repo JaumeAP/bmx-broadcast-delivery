@@ -43,45 +43,36 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 typedef struct
 {
     mxfUL pc_label;
     EssenceType essence_type;
 } SupportedEssence;
 
-static const SupportedEssence SUPPORTED_ESSENCE[] =
-{
-    {MXF_CMDEF_L(AVC_BASELINE),             AVC_BASELINE},
+static const SupportedEssence SUPPORTED_ESSENCE[] = {
+    {MXF_CMDEF_L(AVC_BASELINE), AVC_BASELINE},
     {MXF_CMDEF_L(AVC_CONSTRAINED_BASELINE), AVC_CONSTRAINED_BASELINE},
-    {MXF_CMDEF_L(AVC_MAIN),                 AVC_MAIN},
-    {MXF_CMDEF_L(AVC_EXTENDED),             AVC_EXTENDED},
-    {MXF_CMDEF_L(AVC_HIGH),                 AVC_HIGH},
-    {MXF_CMDEF_L(AVC_HIGH_10),              AVC_HIGH_10},
-    {MXF_CMDEF_L(AVC_HIGH_422),             AVC_HIGH_422},
-    {MXF_CMDEF_L(AVC_HIGH_444),             AVC_HIGH_444},
-    {MXF_CMDEF_L(AVC_HIGH_10_INTRA),        AVC_HIGH_10_INTRA},
-    {MXF_CMDEF_L(AVC_HIGH_422_INTRA),       AVC_HIGH_422_INTRA},
-    {MXF_CMDEF_L(AVC_HIGH_444_INTRA),       AVC_HIGH_444_INTRA},
-    {MXF_CMDEF_L(AVC_CAVLC_444_INTRA),      AVC_CAVLC_444_INTRA},
+    {MXF_CMDEF_L(AVC_MAIN), AVC_MAIN},
+    {MXF_CMDEF_L(AVC_EXTENDED), AVC_EXTENDED},
+    {MXF_CMDEF_L(AVC_HIGH), AVC_HIGH},
+    {MXF_CMDEF_L(AVC_HIGH_10), AVC_HIGH_10},
+    {MXF_CMDEF_L(AVC_HIGH_422), AVC_HIGH_422},
+    {MXF_CMDEF_L(AVC_HIGH_444), AVC_HIGH_444},
+    {MXF_CMDEF_L(AVC_HIGH_10_INTRA), AVC_HIGH_10_INTRA},
+    {MXF_CMDEF_L(AVC_HIGH_422_INTRA), AVC_HIGH_422_INTRA},
+    {MXF_CMDEF_L(AVC_HIGH_444_INTRA), AVC_HIGH_444_INTRA},
+    {MXF_CMDEF_L(AVC_CAVLC_444_INTRA), AVC_CAVLC_444_INTRA},
 };
-
-
 
 EssenceType AVCMXFDescriptorHelper::IsSupported(FileDescriptor *file_descriptor, mxfUL alternative_ec_label)
 {
     mxfUL ec_label = file_descriptor->getEssenceContainer();
-    if (!mxf_is_avc_ec(&ec_label, 0) &&
-        !mxf_is_avc_ec(&ec_label, 1) &&
-        !mxf_is_avc_ec(&alternative_ec_label, 0) &&
-        !mxf_is_avc_ec(&alternative_ec_label, 1) &&
-        !IsNullAvidECUL(ec_label, alternative_ec_label))
-    {
+    if (!mxf_is_avc_ec(&ec_label, 0) && !mxf_is_avc_ec(&ec_label, 1) && !mxf_is_avc_ec(&alternative_ec_label, 0) &&
+        !mxf_is_avc_ec(&alternative_ec_label, 1) && !IsNullAvidECUL(ec_label, alternative_ec_label)) {
         return UNKNOWN_ESSENCE_TYPE;
     }
 
-    GenericPictureEssenceDescriptor *pic_descriptor = dynamic_cast<GenericPictureEssenceDescriptor*>(file_descriptor);
+    GenericPictureEssenceDescriptor *pic_descriptor = dynamic_cast<GenericPictureEssenceDescriptor *>(file_descriptor);
     if (!pic_descriptor || !pic_descriptor->havePictureEssenceCoding())
         return UNKNOWN_ESSENCE_TYPE;
 
@@ -108,7 +99,7 @@ bool AVCMXFDescriptorHelper::IsSupported(EssenceType essence_type)
 
 void AVCMXFDescriptorHelper::MapColorPrimaries(uint8_t avc_value, PictureMXFDescriptorHelper *pict_helper)
 {
-    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor*>(pict_helper->GetFileDescriptor());
+    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor *>(pict_helper->GetFileDescriptor());
     BMX_ASSERT(cdci_descriptor);
 
     switch (avc_value) {
@@ -136,7 +127,7 @@ void AVCMXFDescriptorHelper::MapColorPrimaries(uint8_t avc_value, PictureMXFDesc
 
 void AVCMXFDescriptorHelper::MapTransferCharacteristic(uint8_t avc_value, PictureMXFDescriptorHelper *pict_helper)
 {
-    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor*>(pict_helper->GetFileDescriptor());
+    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor *>(pict_helper->GetFileDescriptor());
     BMX_ASSERT(cdci_descriptor);
 
     switch (avc_value) {
@@ -205,17 +196,14 @@ void AVCMXFDescriptorHelper::MapMatrixCoefficients(uint8_t avc_value, PictureMXF
     }
 }
 
-AVCMXFDescriptorHelper::AVCMXFDescriptorHelper()
-: PictureMXFDescriptorHelper()
+AVCMXFDescriptorHelper::AVCMXFDescriptorHelper() : PictureMXFDescriptorHelper()
 {
     mEssenceIndex = 0;
     mEssenceType = SUPPORTED_ESSENCE[0].essence_type;
     mAVCSubDescriptor = 0;
 }
 
-AVCMXFDescriptorHelper::~AVCMXFDescriptorHelper()
-{
-}
+AVCMXFDescriptorHelper::~AVCMXFDescriptorHelper() {}
 
 void AVCMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_t mxf_version,
                                         mxfUL alternative_ec_label)
@@ -227,12 +215,11 @@ void AVCMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_
     mxfUL ec_label = file_descriptor->getEssenceContainer();
     mFrameWrapped = (mxf_is_avc_ec(&ec_label, 1) || mxf_is_avc_ec(&alternative_ec_label, 1));
 
-    GenericPictureEssenceDescriptor *pic_descriptor = dynamic_cast<GenericPictureEssenceDescriptor*>(file_descriptor);
+    GenericPictureEssenceDescriptor *pic_descriptor = dynamic_cast<GenericPictureEssenceDescriptor *>(file_descriptor);
     mxfUL pc_label = pic_descriptor->getPictureEssenceCoding();
     size_t i;
     for (i = 0; i < BMX_ARRAY_SIZE(SUPPORTED_ESSENCE); i++) {
-        if (mxf_equals_ul_mod_regver(&pc_label, &SUPPORTED_ESSENCE[i].pc_label))
-        {
+        if (mxf_equals_ul_mod_regver(&pc_label, &SUPPORTED_ESSENCE[i].pc_label)) {
             mEssenceIndex = i;
             mEssenceType = SUPPORTED_ESSENCE[i].essence_type;
             break;
@@ -240,9 +227,9 @@ void AVCMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_
     }
 
     if (file_descriptor->haveSubDescriptors()) {
-        vector<SubDescriptor*> sub_descriptors = file_descriptor->getSubDescriptors();
+        vector<SubDescriptor *> sub_descriptors = file_descriptor->getSubDescriptors();
         for (i = 0; i < sub_descriptors.size(); i++) {
-            mAVCSubDescriptor = dynamic_cast<AVCSubDescriptor*>(sub_descriptors[i]);
+            mAVCSubDescriptor = dynamic_cast<AVCSubDescriptor *>(sub_descriptors[i]);
             if (mAVCSubDescriptor)
                 break;
         }
@@ -258,7 +245,7 @@ void AVCMXFDescriptorHelper::SetEssenceType(EssenceType essence_type)
     UpdateEssenceIndex();
 }
 
-FileDescriptor* AVCMXFDescriptorHelper::CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata)
+FileDescriptor *AVCMXFDescriptorHelper::CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata)
 {
     UpdateEssenceIndex();
 
@@ -275,7 +262,7 @@ void AVCMXFDescriptorHelper::UpdateFileDescriptor()
 {
     PictureMXFDescriptorHelper::UpdateFileDescriptor();
 
-    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor*>(mFileDescriptor);
+    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor *>(mFileDescriptor);
     BMX_ASSERT(cdci_descriptor);
 
     cdci_descriptor->setPictureEssenceCoding(SUPPORTED_ESSENCE[mEssenceIndex].pc_label);
@@ -287,14 +274,14 @@ void AVCMXFDescriptorHelper::UpdateFileDescriptor()
 
 void AVCMXFDescriptorHelper::UpdateFileDescriptor(FileDescriptor *file_desc_in)
 {
-    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor*>(mFileDescriptor);
+    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor *>(mFileDescriptor);
     BMX_ASSERT(cdci_descriptor);
 
-    CDCIEssenceDescriptor *cdci_desc_in = dynamic_cast<CDCIEssenceDescriptor*>(file_desc_in);
+    CDCIEssenceDescriptor *cdci_desc_in = dynamic_cast<CDCIEssenceDescriptor *>(file_desc_in);
     BMX_CHECK(cdci_desc_in);
 
-#define SET_PROPERTY(name)                                                \
-    if (cdci_desc_in->have##name() && !cdci_descriptor->have##name())     \
+#define SET_PROPERTY(name)                                                                                             \
+    if (cdci_desc_in->have##name() && !cdci_descriptor->have##name())                                                  \
         cdci_descriptor->set##name(cdci_desc_in->get##name());
 
     // TODO: move these to PictureMXFDescriptorHelper once this update is supported across all formats
@@ -319,7 +306,7 @@ void AVCMXFDescriptorHelper::UpdateFileDescriptor(AVCEssenceParser *essence_pars
 {
     UpdateFileDescriptor();
 
-    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor*>(mFileDescriptor);
+    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor *>(mFileDescriptor);
     BMX_ASSERT(cdci_descriptor);
 
     cdci_descriptor->setStoredWidth(essence_parser->GetStoredWidth());
@@ -331,8 +318,7 @@ void AVCMXFDescriptorHelper::UpdateFileDescriptor(AVCEssenceParser *essence_pars
     if ((mFlavour & MXFDESC_ARD_ZDF_XDF_PROFILE_FLAVOUR)) {
         cdci_descriptor->setSampledWidth(essence_parser->GetDisplayWidth());
         cdci_descriptor->setSampledHeight(essence_parser->GetDisplayHeight());
-    }
-    else {
+    } else {
         cdci_descriptor->setSampledWidth(essence_parser->GetStoredWidth());
         cdci_descriptor->setSampledHeight(essence_parser->GetStoredHeight());
     }
@@ -352,8 +338,7 @@ void AVCMXFDescriptorHelper::UpdateFileDescriptor(AVCEssenceParser *essence_pars
                 cdci_descriptor->setSignalStandard(MXF_SIGNAL_STANDARD_SMPTE274M);
 
             cdci_descriptor->setVideoLineMap(42, 0);
-        }
-        else {
+        } else {
             cdci_descriptor->setSignalStandard(MXF_SIGNAL_STANDARD_SMPTE296M);
             cdci_descriptor->setVideoLineMap(26, 0);
         }
@@ -361,8 +346,7 @@ void AVCMXFDescriptorHelper::UpdateFileDescriptor(AVCEssenceParser *essence_pars
             cdci_descriptor->setBlackRefLevel(64);
             cdci_descriptor->setWhiteReflevel(940);
             cdci_descriptor->setColorRange(897);
-        }
-        else {
+        } else {
             cdci_descriptor->setBlackRefLevel(16);
             cdci_descriptor->setWhiteReflevel(235);
             cdci_descriptor->setColorRange(225);
@@ -371,20 +355,18 @@ void AVCMXFDescriptorHelper::UpdateFileDescriptor(AVCEssenceParser *essence_pars
 
     // TODO: Display/StoredF2Offset
     // TODO: need to parse the pic_timing SEI to set this
-    //if (!cdci_descriptor->haveFieldDominance()) ...
+    // if (!cdci_descriptor->haveFieldDominance()) ...
 
     cdci_descriptor->setComponentDepth(essence_parser->GetComponentDepth());
 
     // TODO: check existing chroma siting doesn't contradict chroma format
-    switch (essence_parser->GetChromaFormat())
-    {
+    switch (essence_parser->GetChromaFormat()) {
         case 1: // 4:2:0
             cdci_descriptor->setHorizontalSubsampling(2);
             cdci_descriptor->setVerticalSubsampling(2);
             // TODO: assuming chroma sample locations are identical on both fields
             if (!cdci_descriptor->haveColorSiting()) {
-                switch (essence_parser->GetChromaLocation())
-                {
+                switch (essence_parser->GetChromaLocation()) {
                     case 0:
                         SetColorSitingMod(MXF_COLOR_SITING_VERT_MIDPOINT);
                         break;
@@ -486,4 +468,3 @@ void AVCMXFDescriptorHelper::UpdateEssenceIndex()
     }
     BMX_CHECK(i < BMX_ARRAY_SIZE(SUPPORTED_ESSENCE));
 }
-

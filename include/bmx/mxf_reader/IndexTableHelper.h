@@ -39,14 +39,10 @@
 
 #include <bmx/mxf_reader/MXFIndexEntryExt.h>
 
-
-
 namespace bmx
 {
 
-
 class MXFFileReader;
-
 
 class IndexTableHelperSegment : public mxfpp::IndexTableSegment
 {
@@ -58,7 +54,7 @@ public:
     void ProcessIndexTableSegment(Rational expected_edit_rate);
 
     bool HaveExtraIndexEntries() const { return mHaveExtraIndexEntries; }
-    int64_t GetIndexEndOffset() const  { return mIndexEndOffset; }
+    int64_t GetIndexEndOffset() const { return mIndexEndOffset; }
 
     int GetEditUnit(int64_t position, int8_t *temporal_offset, int8_t *key_frame_offset, uint8_t *flags,
                     int64_t *stream_offset);
@@ -99,7 +95,6 @@ private:
     bool mIsFileIndexSegment;
 };
 
-
 class IndexTableHelper
 {
 public:
@@ -121,10 +116,10 @@ public:
     bool IsComplete() const { return mIsComplete; }
 
     Rational GetEditRate() const { return mEditRate; }
-    int64_t GetDuration() const  { return mDuration; }
+    int64_t GetDuration() const { return mDuration; }
 
     bool HaveConstantEditUnitSize() const { return mEditUnitSize > 0; }
-    uint32_t GetEditUnitSize()      const { return mEditUnitSize; }
+    uint32_t GetEditUnitSize() const { return mEditUnitSize; }
 
     bool HaveEditUnit(int64_t position) const;
     void GetEditUnit(int64_t position, int8_t *temporal_offset, int8_t *key_frame_offset, uint8_t *flags,
@@ -142,7 +137,7 @@ private:
     void InsertCBEIndexSegment(std::unique_ptr<IndexTableHelperSegment> &new_segment_up);
     void InsertVBEIndexSegment(std::unique_ptr<IndexTableHelperSegment> &new_segment_up);
 
-    IndexTableHelperSegment* CreateStartSegment(IndexTableHelperSegment *segment, uint32_t duration);
+    IndexTableHelperSegment *CreateStartSegment(IndexTableHelperSegment *segment, uint32_t duration);
 
 private:
     MXFFileReader *mFileReader;
@@ -150,7 +145,7 @@ private:
 
     bool mIsComplete;
 
-    std::vector<IndexTableHelperSegment*> mSegments;
+    std::vector<IndexTableHelperSegment *> mSegments;
     size_t mLastEditUnitSegment;
 
     uint32_t mEditUnitSize;
@@ -161,10 +156,6 @@ private:
     int64_t mDuration;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

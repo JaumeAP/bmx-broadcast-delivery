@@ -40,9 +40,7 @@
 using namespace std;
 using namespace bmx;
 
-
-WaveFileChunk::WaveFileChunk(WaveChunkId id, BMXIO *file, bool own_file, int64_t offset, uint32_t size)
-: WaveChunk(id)
+WaveFileChunk::WaveFileChunk(WaveChunkId id, BMXIO *file, bool own_file, int64_t offset, uint32_t size) : WaveChunk(id)
 {
     mFile = file;
     mOwnFile = own_file;

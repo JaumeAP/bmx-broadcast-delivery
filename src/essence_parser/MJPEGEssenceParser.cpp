@@ -40,17 +40,13 @@
 using namespace std;
 using namespace bmx;
 
-
-
 MJPEGEssenceParser::MJPEGEssenceParser(bool single_field)
 {
     mSingleField = single_field;
     ResetParseFrameSize();
 }
 
-MJPEGEssenceParser::~MJPEGEssenceParser()
-{
-}
+MJPEGEssenceParser::~MJPEGEssenceParser() {}
 
 uint32_t MJPEGEssenceParser::ParseFrameStart(const unsigned char *data, uint32_t data_size)
 {
@@ -89,8 +85,7 @@ uint32_t MJPEGEssenceParser::ParseFrameSize(const unsigned char *data, uint32_t 
     // 3 -> 4 (else and data != 0xff)
 
     while (mOffset < data_size) {
-        switch (mState)
-        {
+        switch (mState) {
             case 0:
                 if (data[mOffset] == 0xff) {
                     mState = 1;
@@ -122,13 +117,10 @@ uint32_t MJPEGEssenceParser::ParseFrameSize(const unsigned char *data, uint32_t 
                     mState = 0;
                 }
                 // 0xd0-0xd7 and 0x01 are empty markers and 0x00 is stuffed zero
-                else if ((data[mOffset] >= 0xd0 && data[mOffset] <= 0xd7) ||
-                         data[mOffset] == 0x01 ||
-                         data[mOffset] == 0x00)
-                {
+                else if ((data[mOffset] >= 0xd0 && data[mOffset] <= 0xd7) || data[mOffset] == 0x01 ||
+                         data[mOffset] == 0x00) {
                     mState = 2;
-                }
-                else if (data[mOffset] != 0xff) // 0xff is fill byte
+                } else if (data[mOffset] != 0xff) // 0xff is fill byte
                 {
                     mState = 4;
                     // initializations for state 4

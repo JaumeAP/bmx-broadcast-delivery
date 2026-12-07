@@ -37,18 +37,15 @@
 #include <bmx/BMXTypes.h>
 #include <bmx/BMXIO.h>
 
-
 namespace bmx
 {
 
-
-#define WAVE_CHUNK_ID(cstr)    WaveChunkId({(uint8_t)((cstr)[0]), (uint8_t)((cstr)[1]), (uint8_t)((cstr)[2]), (uint8_t)((cstr)[3])})
+#define WAVE_CHUNK_ID(cstr)                                                                                            \
+    WaveChunkId({(uint8_t)((cstr)[0]), (uint8_t)((cstr)[1]), (uint8_t)((cstr)[2]), (uint8_t)((cstr)[3])})
 
 std::string get_wave_chunk_id_str(WaveChunkId id);
 
-
-};
-
+}; // namespace bmx
 
 bool operator==(const bmx::WaveChunkId &left, const bmx::WaveChunkId &right);
 bool operator!=(const bmx::WaveChunkId &left, const bmx::WaveChunkId &right);
@@ -57,10 +54,8 @@ bool operator<(const bmx::WaveChunkId &left, const bmx::WaveChunkId &right);
 bool operator==(const bmx::WaveChunkId &left, const char *right);
 bool operator!=(const bmx::WaveChunkId &left, const char *right);
 
-
 namespace bmx
 {
-
 
 class WaveChunk : public BMXIO
 {
@@ -81,8 +76,6 @@ protected:
     WaveChunkId mId;
 };
 
-
-};
-
+}; // namespace bmx
 
 #endif

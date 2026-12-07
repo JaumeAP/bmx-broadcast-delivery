@@ -38,11 +38,8 @@
 
 #include <bmx/BMXTypes.h>
 
-
-
 namespace bmx
 {
-
 
 typedef struct
 {
@@ -50,7 +47,6 @@ typedef struct
     uint32_t count[2];
     unsigned char buffer[64];
 } SHA1Context;
-
 
 void sha1_init(SHA1Context *context);
 void sha1_update(SHA1Context *context, const unsigned char *data, uint32_t len);
@@ -61,10 +57,6 @@ std::string sha1_digest_str(const unsigned char digest[20]);
 std::string sha1_calc_file(std::string filename);
 std::string sha1_calc_file(FILE *file);
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

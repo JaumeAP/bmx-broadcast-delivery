@@ -65,8 +65,6 @@
 using namespace std;
 using namespace bmx;
 
-
-
 typedef struct
 {
     const char *color_str;
@@ -92,90 +90,77 @@ typedef struct
     UL label;
 } NameLabelMap;
 
-
-static const ColorMap COLOR_MAP[] =
-{
-    {"white",   COLOR_WHITE},
-    {"red",     COLOR_RED},
-    {"yellow",  COLOR_YELLOW},
-    {"green",   COLOR_GREEN},
-    {"cyan",    COLOR_CYAN},
-    {"blue",    COLOR_BLUE},
-    {"magenta", COLOR_MAGENTA},
-    {"black",   COLOR_BLACK},
+static const ColorMap COLOR_MAP[] = {
+    {"white", COLOR_WHITE}, {"red", COLOR_RED},   {"yellow", COLOR_YELLOW},   {"green", COLOR_GREEN},
+    {"cyan", COLOR_CYAN},   {"blue", COLOR_BLUE}, {"magenta", COLOR_MAGENTA}, {"black", COLOR_BLACK},
 };
 
-static const AVCIHeaderFormatInfo AVCI_HEADER_FORMAT_INFO[] =
-{
-    {"AVC-Intra 100 1080i50",     {AVCI100_1080I,  {25, 1}}},
-    {"AVC-Intra 100 1080i59.94",  {AVCI100_1080I,  {30000, 1001}}},
-    {"AVC-Intra 100 1080p25",     {AVCI100_1080P,  {25, 1}}},
-    {"AVC-Intra 100 1080p29.97",  {AVCI100_1080P,  {30000, 1001}}},
-    {"AVC-Intra 100 720p25",      {AVCI100_720P,   {25, 1}}},
-    {"AVC-Intra 100 720p50",      {AVCI100_720P,   {50, 1}}},
-    {"AVC-Intra 100 720p29.97",   {AVCI100_720P,   {30000, 1001}}},
-    {"AVC-Intra 100 720p59.94",   {AVCI100_720P,   {60000, 1001}}},
-    {"AVC-Intra 50 1080i50",      {AVCI50_1080I,   {25, 1}}},
-    {"AVC-Intra 50 1080i29.97",   {AVCI50_1080I,   {30000, 1001}}},
-    {"AVC-Intra 50 1080p25",      {AVCI50_1080P,   {25, 1}}},
-    {"AVC-Intra 50 1080p29.97",   {AVCI50_1080P,   {30000, 1001}}},
-    {"AVC-Intra 50 720p25",       {AVCI50_720P,    {25, 1}}},
-    {"AVC-Intra 50 720p50",       {AVCI50_720P,    {50, 1}}},
-    {"AVC-Intra 50 720p29.97",    {AVCI50_720P,    {30000, 1001}}},
-    {"AVC-Intra 50 720p59.94",    {AVCI50_720P,    {60000, 1001}}},
-    {"AVC-Intra 100 1080p50",     {AVCI100_1080P,  {50, 1}}},
-    {"AVC-Intra 100 1080p59.94",  {AVCI100_1080P,  {60000, 1001}}},
-    {"AVC-Intra 50 1080p50",      {AVCI50_1080P,   {50, 1}}},
-    {"AVC-Intra 50 1080p59.94",   {AVCI50_1080P,   {60000, 1001}}},
-    {"AVC-Intra 50 1080p23.98",   {AVCI50_1080P,   {24000, 1001}}},
-    {"AVC-Intra 50 720p23.98",    {AVCI50_720P,    {24000, 1001}}},
-    {"AVC-Intra 100 1080p23.98",  {AVCI100_1080P,  {24000, 1001}}},
-    {"AVC-Intra 100 720p23.98",   {AVCI100_720P,   {24000, 1001}}},
-    {"AVC-Intra 200 1080i50",     {AVCI200_1080I,  {25, 1}}},
-    {"AVC-Intra 200 1080i59.94",  {AVCI200_1080I,  {30000, 1001}}},
-    {"AVC-Intra 200 1080p25",     {AVCI200_1080P,  {25, 1}}},
-    {"AVC-Intra 200 1080p29.97",  {AVCI200_1080P,  {30000, 1001}}},
-    {"AVC-Intra 200 1080p23.98",  {AVCI200_1080P,  {24000, 1001}}},
-    {"AVC-Intra 200 720p25",      {AVCI200_720P,   {25, 1}}},
-    {"AVC-Intra 200 720p50",      {AVCI200_720P,   {50, 1}}},
-    {"AVC-Intra 200 720p29.97",   {AVCI200_720P,   {30000, 1001}}},
-    {"AVC-Intra 200 720p59.94",   {AVCI200_720P,   {60000, 1001}}},
-    {"AVC-Intra 200 720p23.98",   {AVCI200_720P,   {24000, 1001}}},
-    {"AVC-Intra 200 1080p50",     {AVCI200_1080P,  {50, 1}}},
-    {"AVC-Intra 200 1080p59.94",  {AVCI200_1080P,  {60000, 1001}}},
+static const AVCIHeaderFormatInfo AVCI_HEADER_FORMAT_INFO[] = {
+    {"AVC-Intra 100 1080i50", {AVCI100_1080I, {25, 1}}},
+    {"AVC-Intra 100 1080i59.94", {AVCI100_1080I, {30000, 1001}}},
+    {"AVC-Intra 100 1080p25", {AVCI100_1080P, {25, 1}}},
+    {"AVC-Intra 100 1080p29.97", {AVCI100_1080P, {30000, 1001}}},
+    {"AVC-Intra 100 720p25", {AVCI100_720P, {25, 1}}},
+    {"AVC-Intra 100 720p50", {AVCI100_720P, {50, 1}}},
+    {"AVC-Intra 100 720p29.97", {AVCI100_720P, {30000, 1001}}},
+    {"AVC-Intra 100 720p59.94", {AVCI100_720P, {60000, 1001}}},
+    {"AVC-Intra 50 1080i50", {AVCI50_1080I, {25, 1}}},
+    {"AVC-Intra 50 1080i29.97", {AVCI50_1080I, {30000, 1001}}},
+    {"AVC-Intra 50 1080p25", {AVCI50_1080P, {25, 1}}},
+    {"AVC-Intra 50 1080p29.97", {AVCI50_1080P, {30000, 1001}}},
+    {"AVC-Intra 50 720p25", {AVCI50_720P, {25, 1}}},
+    {"AVC-Intra 50 720p50", {AVCI50_720P, {50, 1}}},
+    {"AVC-Intra 50 720p29.97", {AVCI50_720P, {30000, 1001}}},
+    {"AVC-Intra 50 720p59.94", {AVCI50_720P, {60000, 1001}}},
+    {"AVC-Intra 100 1080p50", {AVCI100_1080P, {50, 1}}},
+    {"AVC-Intra 100 1080p59.94", {AVCI100_1080P, {60000, 1001}}},
+    {"AVC-Intra 50 1080p50", {AVCI50_1080P, {50, 1}}},
+    {"AVC-Intra 50 1080p59.94", {AVCI50_1080P, {60000, 1001}}},
+    {"AVC-Intra 50 1080p23.98", {AVCI50_1080P, {24000, 1001}}},
+    {"AVC-Intra 50 720p23.98", {AVCI50_720P, {24000, 1001}}},
+    {"AVC-Intra 100 1080p23.98", {AVCI100_1080P, {24000, 1001}}},
+    {"AVC-Intra 100 720p23.98", {AVCI100_720P, {24000, 1001}}},
+    {"AVC-Intra 200 1080i50", {AVCI200_1080I, {25, 1}}},
+    {"AVC-Intra 200 1080i59.94", {AVCI200_1080I, {30000, 1001}}},
+    {"AVC-Intra 200 1080p25", {AVCI200_1080P, {25, 1}}},
+    {"AVC-Intra 200 1080p29.97", {AVCI200_1080P, {30000, 1001}}},
+    {"AVC-Intra 200 1080p23.98", {AVCI200_1080P, {24000, 1001}}},
+    {"AVC-Intra 200 720p25", {AVCI200_720P, {25, 1}}},
+    {"AVC-Intra 200 720p50", {AVCI200_720P, {50, 1}}},
+    {"AVC-Intra 200 720p29.97", {AVCI200_720P, {30000, 1001}}},
+    {"AVC-Intra 200 720p59.94", {AVCI200_720P, {60000, 1001}}},
+    {"AVC-Intra 200 720p23.98", {AVCI200_720P, {24000, 1001}}},
+    {"AVC-Intra 200 1080p50", {AVCI200_1080P, {50, 1}}},
+    {"AVC-Intra 200 1080p59.94", {AVCI200_1080P, {60000, 1001}}},
 };
 
-static const ClipWriterTypeStringMap CLIP_WRITER_TYPE_STRING_MAP[] =
-{
-    {CW_UNKNOWN_CLIP_TYPE,   NO_CLIP_SUB_TYPE,    "unknown"},
-    {CW_AS02_CLIP_TYPE,      NO_CLIP_SUB_TYPE,    "AS-02"},
-    {CW_OP1A_CLIP_TYPE,      NO_CLIP_SUB_TYPE,    "MXF OP-1A"},
-    {CW_OP1A_CLIP_TYPE,      AS11_CLIP_SUB_TYPE,  "AS-11 MXF OP-1A"},
-    {CW_OP1A_CLIP_TYPE,      IMF_CLIP_SUB_TYPE,   "IMF MXF"},
-    {CW_AVID_CLIP_TYPE,      NO_CLIP_SUB_TYPE,    "Avid MXF"},
-    {CW_D10_CLIP_TYPE,       AS11_CLIP_SUB_TYPE,  "AS-11 D-10 MXF"},
-    {CW_D10_CLIP_TYPE,       NO_CLIP_SUB_TYPE,    "D-10 MXF"},
-    {CW_RDD9_CLIP_TYPE,      AS10_CLIP_SUB_TYPE,  "AS-10 RDD9 MXF"},
-    {CW_RDD9_CLIP_TYPE,      AS11_CLIP_SUB_TYPE,  "AS-11 RDD9 MXF"},
-    {CW_RDD9_CLIP_TYPE,      NO_CLIP_SUB_TYPE,    "RDD9 MXF"},
-    {CW_WAVE_CLIP_TYPE,      NO_CLIP_SUB_TYPE,    "Wave"},
+static const ClipWriterTypeStringMap CLIP_WRITER_TYPE_STRING_MAP[] = {
+    {CW_UNKNOWN_CLIP_TYPE, NO_CLIP_SUB_TYPE, "unknown"},
+    {CW_AS02_CLIP_TYPE, NO_CLIP_SUB_TYPE, "AS-02"},
+    {CW_OP1A_CLIP_TYPE, NO_CLIP_SUB_TYPE, "MXF OP-1A"},
+    {CW_OP1A_CLIP_TYPE, AS11_CLIP_SUB_TYPE, "AS-11 MXF OP-1A"},
+    {CW_OP1A_CLIP_TYPE, IMF_CLIP_SUB_TYPE, "IMF MXF"},
+    {CW_AVID_CLIP_TYPE, NO_CLIP_SUB_TYPE, "Avid MXF"},
+    {CW_D10_CLIP_TYPE, AS11_CLIP_SUB_TYPE, "AS-11 D-10 MXF"},
+    {CW_D10_CLIP_TYPE, NO_CLIP_SUB_TYPE, "D-10 MXF"},
+    {CW_RDD9_CLIP_TYPE, AS10_CLIP_SUB_TYPE, "AS-10 RDD9 MXF"},
+    {CW_RDD9_CLIP_TYPE, AS11_CLIP_SUB_TYPE, "AS-11 RDD9 MXF"},
+    {CW_RDD9_CLIP_TYPE, NO_CLIP_SUB_TYPE, "RDD9 MXF"},
+    {CW_WAVE_CLIP_TYPE, NO_CLIP_SUB_TYPE, "Wave"},
 };
-
-
-
 
 static bool parse_hex_string(const char *hex_str, unsigned char *octets, size_t octets_size)
 {
     size_t i = 0, s = 0;
 
-#define DECODE_HEX_CHAR(c)                  \
-    if ((c) >= 'a' && (c) <= 'f')           \
-        octets[i] |= (unsigned char)(10 + ((c) - 'a')); \
-    else if ((c) >= 'A' && (c) <= 'F')      \
-        octets[i] |= (unsigned char)(10 + ((c) - 'A')); \
-    else if ((c) >= '0' && (c) <= '9')      \
-        octets[i] |= (unsigned char)((c) - '0'); \
-    else                                    \
+#define DECODE_HEX_CHAR(c)                                                                                             \
+    if ((c) >= 'a' && (c) <= 'f')                                                                                      \
+        octets[i] |= (unsigned char)(10 + ((c) - 'a'));                                                                \
+    else if ((c) >= 'A' && (c) <= 'F')                                                                                 \
+        octets[i] |= (unsigned char)(10 + ((c) - 'A'));                                                                \
+    else if ((c) >= '0' && (c) <= '9')                                                                                 \
+        octets[i] |= (unsigned char)((c) - '0');                                                                       \
+    else                                                                                                               \
         break;
 
     while (hex_str[s] && i < octets_size) {
@@ -193,16 +178,12 @@ static bool parse_hex_string(const char *hex_str, unsigned char *octets, size_t 
     return i == octets_size;
 }
 
-
 string bmx::get_app_version_info(const char *app_name)
 {
     char buffer[256];
 
-    bmx_snprintf(buffer, sizeof(buffer), "%s, %s v%s, %s %s",
-                 app_name,
-                 get_bmx_library_name().c_str(),
-                 get_bmx_version_string().c_str(),
-                 __DATE__, __TIME__);
+    bmx_snprintf(buffer, sizeof(buffer), "%s, %s v%s, %s %s", app_name, get_bmx_library_name().c_str(),
+                 get_bmx_version_string().c_str(), __DATE__, __TIME__);
 
     if (!get_bmx_scm_version_string().empty()) {
         size_t len = strlen(buffer);
@@ -212,14 +193,12 @@ string bmx::get_app_version_info(const char *app_name)
     return buffer;
 }
 
-
-const char* bmx::clip_type_to_string(ClipWriterType clip_type, ClipSubType sub_clip_type)
+const char *bmx::clip_type_to_string(ClipWriterType clip_type, ClipSubType sub_clip_type)
 {
     size_t i;
     for (i = 0; i < BMX_ARRAY_SIZE(CLIP_WRITER_TYPE_STRING_MAP); i++) {
-        if (clip_type     == CLIP_WRITER_TYPE_STRING_MAP[i].type &&
-            sub_clip_type == CLIP_WRITER_TYPE_STRING_MAP[i].sub_type)
-        {
+        if (clip_type == CLIP_WRITER_TYPE_STRING_MAP[i].type &&
+            sub_clip_type == CLIP_WRITER_TYPE_STRING_MAP[i].sub_type) {
             return CLIP_WRITER_TYPE_STRING_MAP[i].str;
         }
     }
@@ -227,25 +206,23 @@ const char* bmx::clip_type_to_string(ClipWriterType clip_type, ClipSubType sub_c
     return "";
 }
 
-
 size_t bmx::get_num_avci_header_formats()
 {
     return BMX_ARRAY_SIZE(AVCI_HEADER_FORMAT_INFO);
 }
 
-const char* bmx::get_avci_header_format_string(size_t index)
+const char *bmx::get_avci_header_format_string(size_t index)
 {
     BMX_ASSERT(index < BMX_ARRAY_SIZE(AVCI_HEADER_FORMAT_INFO));
     return AVCI_HEADER_FORMAT_INFO[index].format_str;
 }
-
 
 size_t bmx::get_num_ps_avci_header_formats()
 {
     return BMX_ARRAY_SIZE(PS_AVCI_HEADER_DATA);
 }
 
-const char* bmx::get_ps_avci_header_format_string(size_t index)
+const char *bmx::get_ps_avci_header_format_string(size_t index)
 {
     BMX_ASSERT(index < BMX_ARRAY_SIZE(PS_AVCI_HEADER_DATA));
     return PS_AVCI_HEADER_DATA[index].format_str;
@@ -268,12 +245,12 @@ void bmx::check_avid_avci_stop_bit(const unsigned char *input_data, const unsign
     }
     if (diff_offset >= AVCI_HEADER_SIZE) {
         // no differences
-        *missing_stop_bit  = false;
+        *missing_stop_bit = false;
         *other_differences = false;
         return;
     } else if (i < AVCI_HEADER_SIZE) {
         // multiple differences
-        *missing_stop_bit  = false;
+        *missing_stop_bit = false;
         *other_differences = true;
         return;
     }
@@ -292,7 +269,7 @@ void bmx::check_avid_avci_stop_bit(const unsigned char *input_data, const unsign
         }
     }
     if (s < 8) {
-        *missing_stop_bit  = false;
+        *missing_stop_bit = false;
         *other_differences = true;
         return;
     }
@@ -305,19 +282,16 @@ void bmx::check_avid_avci_stop_bit(const unsigned char *input_data, const unsign
         if (input_data[i])
             break;
     }
-    if ((state & 0x00ffffff) == 0x000001 &&     // start prefix
-        (input_data[i + 1] & 0x1f) == 8)        // PPS == 8
+    if ((state & 0x00ffffff) == 0x000001 && // start prefix
+        (input_data[i + 1] & 0x1f) == 8)    // PPS == 8
     {
-        *missing_stop_bit  = true;
+        *missing_stop_bit = true;
         *other_differences = false;
-    }
-    else
-    {
-        *missing_stop_bit  = false;
+    } else {
+        *missing_stop_bit = false;
         *other_differences = true;
     }
 }
-
 
 bool bmx::parse_int(const char *int_str, int *value)
 {
@@ -359,8 +333,7 @@ bool bmx::parse_int_pair(const char *int_pair_str, char separator, int *first, i
 {
     int len;
     char sep_char;
-    return sscanf(int_pair_str, "%d%c%d%n", first, &sep_char, second, &len) == 3 &&
-           sep_char == separator &&
+    return sscanf(int_pair_str, "%d%c%d%n", first, &sep_char, second, &len) == 3 && sep_char == separator &&
            len == (int)strlen(int_pair_str);
 }
 
@@ -368,8 +341,7 @@ bool bmx::parse_int_pair(const char *int_pair_str, char separator, unsigned int 
 {
     int len;
     char sep_char;
-    return sscanf(int_pair_str, "%u%c%u%n", first, &sep_char, second, &len) == 3 &&
-           sep_char == separator &&
+    return sscanf(int_pair_str, "%u%c%u%n", first, &sep_char, second, &len) == 3 && sep_char == separator &&
            len == (int)strlen(int_pair_str);
 }
 
@@ -378,8 +350,7 @@ bool bmx::parse_int_pair(const char *int_pair_str, char separator, int64_t *firs
     int len;
     char sep_char;
     return sscanf(int_pair_str, "%" PRId64 "%c%" PRId64 "%n", first, &sep_char, second, &len) == 3 &&
-           sep_char == separator &&
-           len == (int)strlen(int_pair_str);
+           sep_char == separator && len == (int)strlen(int_pair_str);
 }
 
 bool bmx::parse_size_pair(const char *size_pair_str, char separator, size_t *first, size_t *second)
@@ -387,8 +358,7 @@ bool bmx::parse_size_pair(const char *size_pair_str, char separator, size_t *fir
     int len;
     char sep_char;
     return sscanf(size_pair_str, "%" PRIszt "%c%" PRIszt "%n", first, &sep_char, second, &len) == 3 &&
-           sep_char == separator &&
-           len == (int)strlen(size_pair_str);
+           sep_char == separator && len == (int)strlen(size_pair_str);
 }
 
 bool bmx::parse_log_level(const char *level_str, LogLevel *level)
@@ -411,7 +381,7 @@ bool bmx::parse_frame_rate(const char *rate_str, Rational *frame_rate)
     if (parse_int_pair(rate_str, '/', &num, &den)) {
         if (num > INT32_MAX || den > INT32_MAX)
             return false;
-        frame_rate->numerator   = (int32_t)num;
+        frame_rate->numerator = (int32_t)num;
         frame_rate->denominator = (int32_t)den;
         return true;
     } else if (parse_int(rate_str, &num)) {
@@ -424,7 +394,7 @@ bool bmx::parse_frame_rate(const char *rate_str, Rational *frame_rate)
         } else if (num == 5994) {
             *frame_rate = FRAME_RATE_5994;
         } else {
-            frame_rate->numerator   = (int32_t)num;
+            frame_rate->numerator = (int32_t)num;
             frame_rate->denominator = 1;
         }
         return true;
@@ -435,9 +405,7 @@ bool bmx::parse_frame_rate(const char *rate_str, Rational *frame_rate)
 
 static bool is_int16_timecode_fields(int hour, int min, int sec, int frame)
 {
-    return hour >= 0 && hour <= INT16_MAX &&
-           min >= 0 && min <= INT16_MAX &&
-           sec >= 0 && sec <= INT16_MAX &&
+    return hour >= 0 && hour <= INT16_MAX && min >= 0 && min <= INT16_MAX && sec >= 0 && sec <= INT16_MAX &&
            frame >= 0 && frame <= INT16_MAX;
 }
 
@@ -465,9 +433,7 @@ bool bmx::parse_timecode(const char *tc_str, Rational frame_rate, Timecode *time
     char c;
     int len;
 
-    if (sscanf(tc_str, "%d:%d:%d%c%d%n", &hour, &min, &sec, &c, &frame, &len) != 5 ||
-        len != (int)strlen(tc_str))
-    {
+    if (sscanf(tc_str, "%d:%d:%d%c%d%n", &hour, &min, &sec, &c, &frame, &len) != 5 || len != (int)strlen(tc_str)) {
         return false;
     }
 
@@ -566,8 +532,7 @@ bool bmx::parse_avci_header(const char *format_str, const char *filename, const 
         for (size_t i = 0; i < format_index_strings.size(); i++) {
             size_t index;
             if (!parse_size(format_index_strings[i].c_str(), &index) ||
-                index >= BMX_ARRAY_SIZE(AVCI_HEADER_FORMAT_INFO))
-            {
+                index >= BMX_ARRAY_SIZE(AVCI_HEADER_FORMAT_INFO)) {
                 return false;
             }
             input.formats.push_back(AVCI_HEADER_FORMAT_INFO[index].format);
@@ -609,13 +574,12 @@ bool bmx::parse_timestamp(const char *timestamp_str, Timestamp *timestamp)
 
     // init_timestamp() rejects a date or time outside the calendar ranges
     return sscanf(timestamp_str, "%d-%u-%uT%u:%u:%u:%u%n", &year, &month, &day, &hour, &min, &sec, &qmsec, &len) == 7 &&
-           len == (int)strlen(timestamp_str) &&
-           init_timestamp(timestamp, year, month, day, hour, min, sec, qmsec);
+           len == (int)strlen(timestamp_str) && init_timestamp(timestamp, year, month, day, hour, min, sec, qmsec);
 }
 
 bool bmx::parse_umid(const char *umid_str, UMID *umid)
 {
-    return parse_hex_string(umid_str, (unsigned char*)&umid->octet0, 32);
+    return parse_hex_string(umid_str, (unsigned char *)&umid->octet0, 32);
 }
 
 bool bmx::parse_uuid(const char *uuid_str_in, UUID *uuid)
@@ -624,7 +588,7 @@ bool bmx::parse_uuid(const char *uuid_str_in, UUID *uuid)
     if (strncmp(uuid_str, "urn:uuid:", 9) == 0)
         uuid_str = &uuid_str[9];
 
-    return parse_hex_string(uuid_str, (unsigned char*)&uuid->octet0, 16);
+    return parse_hex_string(uuid_str, (unsigned char *)&uuid->octet0, 16);
 }
 
 bool bmx::parse_product_version(const char *version_str, mxfProductVersion *version)
@@ -633,25 +597,24 @@ bool bmx::parse_product_version(const char *version_str, mxfProductVersion *vers
     int len;
 
     if (sscanf(version_str, "%u.%u.%u.%u.%u%n", &major, &minor, &patch, &build, &release, &len) != 5 ||
-        len != (int)strlen(version_str))
-    {
+        len != (int)strlen(version_str)) {
         return false;
     }
     if (major > UINT16_MAX || minor > UINT16_MAX || patch > UINT16_MAX || build > UINT16_MAX || release > UINT16_MAX)
         return false;
 
-    version->major   = (uint16_t)major;
-    version->minor   = (uint16_t)minor;
-    version->patch   = (uint16_t)patch;
-    version->build   = (uint16_t)build;
+    version->major = (uint16_t)major;
+    version->minor = (uint16_t)minor;
+    version->patch = (uint16_t)patch;
+    version->build = (uint16_t)build;
     version->release = (uint16_t)release;
 
     return true;
 }
 
-bool bmx::parse_product_info(const char **info_strings, size_t info_strings_size,
-                             string *company_name, string *product_name, mxfProductVersion *product_version,
-                             string *version, UUID *product_uid)
+bool bmx::parse_product_info(const char **info_strings, size_t info_strings_size, string *company_name,
+                             string *product_name, mxfProductVersion *product_version, string *version,
+                             UUID *product_uid)
 {
     if (info_strings_size > 0)
         *company_name = info_strings[0];
@@ -683,24 +646,16 @@ bool bmx::parse_product_info(const char **info_strings, size_t info_strings_size
 
 bool bmx::parse_avid_import_name(const char *import_name, URI *uri)
 {
-    if (strncmp(import_name, "file://", strlen("file://")) == 0)
-    {
+    if (strncmp(import_name, "file://", strlen("file://")) == 0) {
         return uri->Parse(import_name);
-    }
-    else if (((import_name[0] >= 'A' && import_name[0] <= 'Z') ||
-                 (import_name[0] >= 'a' && import_name[0] <= 'z')) &&
-             import_name[1] == ':')
-    {
+    } else if (((import_name[0] >= 'A' && import_name[0] <= 'Z') || (import_name[0] >= 'a' && import_name[0] <= 'z')) &&
+               import_name[1] == ':') {
         uri->SetWindowsNameConvert(true);
         return uri->ParseFilename(import_name);
-    }
-    else if (import_name[0] == '/')
-    {
+    } else if (import_name[0] == '/') {
         uri->SetWindowsNameConvert(false);
         return uri->ParseFilename(import_name);
-    }
-    else
-    {
+    } else {
         if (!uri->ParseFilename(import_name))
             return false;
 
@@ -717,37 +672,37 @@ bool bmx::parse_avid_import_name(const char *import_name, URI *uri)
 bool bmx::parse_clip_type(const char *clip_type_str, ClipWriterType *clip_type, ClipSubType *clip_sub_type)
 {
     if (strcmp(clip_type_str, "as02") == 0) {
-        *clip_type     = CW_AS02_CLIP_TYPE;
+        *clip_type = CW_AS02_CLIP_TYPE;
         *clip_sub_type = NO_CLIP_SUB_TYPE;
     } else if (strcmp(clip_type_str, "as11op1a") == 0) {
-        *clip_type     = CW_OP1A_CLIP_TYPE;
+        *clip_type = CW_OP1A_CLIP_TYPE;
         *clip_sub_type = AS11_CLIP_SUB_TYPE;
     } else if (strcmp(clip_type_str, "as11d10") == 0) {
-        *clip_type     = CW_D10_CLIP_TYPE;
+        *clip_type = CW_D10_CLIP_TYPE;
         *clip_sub_type = AS11_CLIP_SUB_TYPE;
     } else if (strcmp(clip_type_str, "as11rdd9") == 0) {
-        *clip_type     = CW_RDD9_CLIP_TYPE;
+        *clip_type = CW_RDD9_CLIP_TYPE;
         *clip_sub_type = AS11_CLIP_SUB_TYPE;
     } else if (strcmp(clip_type_str, "op1a") == 0) {
-        *clip_type     = CW_OP1A_CLIP_TYPE;
+        *clip_type = CW_OP1A_CLIP_TYPE;
         *clip_sub_type = NO_CLIP_SUB_TYPE;
     } else if (strcmp(clip_type_str, "imf") == 0) {
-        *clip_type     = CW_OP1A_CLIP_TYPE;
+        *clip_type = CW_OP1A_CLIP_TYPE;
         *clip_sub_type = IMF_CLIP_SUB_TYPE;
     } else if (strcmp(clip_type_str, "avid") == 0) {
-        *clip_type     = CW_AVID_CLIP_TYPE;
+        *clip_type = CW_AVID_CLIP_TYPE;
         *clip_sub_type = NO_CLIP_SUB_TYPE;
     } else if (strcmp(clip_type_str, "d10") == 0) {
-        *clip_type     = CW_D10_CLIP_TYPE;
+        *clip_type = CW_D10_CLIP_TYPE;
         *clip_sub_type = NO_CLIP_SUB_TYPE;
     } else if (strcmp(clip_type_str, "rdd9") == 0) {
-        *clip_type     = CW_RDD9_CLIP_TYPE;
+        *clip_type = CW_RDD9_CLIP_TYPE;
         *clip_sub_type = NO_CLIP_SUB_TYPE;
     } else if (strcmp(clip_type_str, "as10") == 0) {
-        *clip_type     = CW_RDD9_CLIP_TYPE;
+        *clip_type = CW_RDD9_CLIP_TYPE;
         *clip_sub_type = AS10_CLIP_SUB_TYPE;
     } else if (strcmp(clip_type_str, "wave") == 0) {
-        *clip_type     = CW_WAVE_CLIP_TYPE;
+        *clip_type = CW_WAVE_CLIP_TYPE;
         *clip_sub_type = NO_CLIP_SUB_TYPE;
     } else {
         return false;
@@ -777,7 +732,7 @@ bool bmx::parse_klv_opt(const char *klv_opt_str, mxfKey *key, uint32_t *track_nu
         *track_num = 0;
         *key = g_Null_Key;
     } else if (len >= 32) {
-        if (!parse_hex_string(klv_opt_str, (unsigned char*)&key->octet0, 16))
+        if (!parse_hex_string(klv_opt_str, (unsigned char *)&key->octet0, 16))
             return false;
         *track_num = 0;
     } else if (len >= 8) {
@@ -787,10 +742,8 @@ bool bmx::parse_klv_opt(const char *klv_opt_str, mxfKey *key, uint32_t *track_nu
             parse_offset = 2;
         if (!parse_hex_string(&klv_opt_str[parse_offset], buffer, sizeof(buffer)))
             return false;
-        *track_num = ((uint32_t)buffer[0] << 24) |
-                     ((uint32_t)buffer[1] << 16) |
-                     ((uint32_t)buffer[2] << 8) |
-                      (uint32_t)buffer[3];
+        *track_num = ((uint32_t)buffer[0] << 24) | ((uint32_t)buffer[1] << 16) | ((uint32_t)buffer[2] << 8) |
+                     (uint32_t)buffer[3];
         *key = g_Null_Key;
     } else {
         return false;
@@ -894,13 +847,13 @@ bool bmx::parse_track_indexes(const char *tracks_str, set<size_t> *track_indexes
 bool bmx::parse_mxf_auid(const char *mxf_auid_str, UL *mxf_auid)
 {
     if (strncmp(mxf_auid_str, "urn:smpte:ul:", 13) == 0)
-        return parse_uuid(&mxf_auid_str[13], (UUID*)mxf_auid);
+        return parse_uuid(&mxf_auid_str[13], (UUID *)mxf_auid);
 
     // MXF AUID type has UL as-is and UUID half-swapped
     UUID uuid;
     if (!parse_uuid(mxf_auid_str, &uuid))
         return false;
-    mxf_swap_uid(mxf_auid, (const mxfUID*)&uuid);
+    mxf_swap_uid(mxf_auid, (const mxfUID *)&uuid);
 
     return true;
 }
@@ -932,10 +885,7 @@ bool bmx::parse_bytes_size(const char *size_str, int64_t *size_out)
 
 bool bmx::parse_signal_standard(const char *str, MXFSignalStandard *value)
 {
-    static const char* enum_strings[] =
-    {
-        "none", "bt601", "bt1358", "st347", "st274", "st296", "st349", "st428"
-    };
+    static const char *enum_strings[] = {"none", "bt601", "bt1358", "st347", "st274", "st296", "st349", "st428"};
 
     size_t i;
     for (i = 0; i < BMX_ARRAY_SIZE(enum_strings); i++) {
@@ -950,10 +900,7 @@ bool bmx::parse_signal_standard(const char *str, MXFSignalStandard *value)
 
 bool bmx::parse_frame_layout(const char *str, MXFFrameLayout *value)
 {
-    static const char* enum_strings[] =
-    {
-        "fullframe", "separatefield", "singlefield", "mixedfield", "segmentedframe"
-    };
+    static const char *enum_strings[] = {"fullframe", "separatefield", "singlefield", "mixedfield", "segmentedframe"};
 
     size_t i;
     for (i = 0; i < BMX_ARRAY_SIZE(enum_strings); i++) {
@@ -979,19 +926,13 @@ bool bmx::parse_field_dominance(const char *str, uint8_t *field_num)
 
 bool bmx::parse_transfer_ch(const char *str, UL *label)
 {
-    static const NameLabelMap name_label_map[] =
-    {
-        {"bt470",     ITUR_BT470_TRANSFER_CH},
-        {"bt709",     ITUR_BT709_TRANSFER_CH},
-        {"st240",     SMPTE240M_TRANSFER_CH},
-        {"st274",     SMPTE_274M_296M_TRANSFER_CH},
-        {"bt1361",    ITU1361_TRANSFER_CH},
-        {"linear",    LINEAR_TRANSFER_CH},
-        {"dcdm",      SMPTE_DCDM_TRANSFER_CH},
-        {"iec61966",  IEC6196624_XVYCC_TRANSFER_CH},
-        {"bt2020",    ITU2020_TRANSFER_CH},
-        {"st2084",    SMPTE_ST2084_TRANSFER_CH},
-        {"hlg",       HLG_OETF_TRANSFER_CH},
+    static const NameLabelMap name_label_map[] = {
+        {"bt470", ITUR_BT470_TRANSFER_CH}, {"bt709", ITUR_BT709_TRANSFER_CH},
+        {"st240", SMPTE240M_TRANSFER_CH},  {"st274", SMPTE_274M_296M_TRANSFER_CH},
+        {"bt1361", ITU1361_TRANSFER_CH},   {"linear", LINEAR_TRANSFER_CH},
+        {"dcdm", SMPTE_DCDM_TRANSFER_CH},  {"iec61966", IEC6196624_XVYCC_TRANSFER_CH},
+        {"bt2020", ITU2020_TRANSFER_CH},   {"st2084", SMPTE_ST2084_TRANSFER_CH},
+        {"hlg", HLG_OETF_TRANSFER_CH},
     };
 
     size_t i;
@@ -1007,14 +948,9 @@ bool bmx::parse_transfer_ch(const char *str, UL *label)
 
 bool bmx::parse_coding_equations(const char *str, UL *label)
 {
-    static const NameLabelMap name_label_map[] =
-    {
-        {"bt601",   ITUR_BT601_CODING_EQ},
-        {"bt709",   ITUR_BT709_CODING_EQ},
-        {"st240",   SMPTE_240M_CODING_EQ},
-        {"ycgco",   Y_CG_CO_CODING_EQ},
-        {"gbr",     GBR_CODING_EQ},
-        {"bt2020",  ITU2020_NCL_CODING_EQ},
+    static const NameLabelMap name_label_map[] = {
+        {"bt601", ITUR_BT601_CODING_EQ}, {"bt709", ITUR_BT709_CODING_EQ}, {"st240", SMPTE_240M_CODING_EQ},
+        {"ycgco", Y_CG_CO_CODING_EQ},    {"gbr", GBR_CODING_EQ},          {"bt2020", ITU2020_NCL_CODING_EQ},
     };
 
     size_t i;
@@ -1030,14 +966,9 @@ bool bmx::parse_coding_equations(const char *str, UL *label)
 
 bool bmx::parse_color_primaries(const char *str, UL *label)
 {
-    static const NameLabelMap name_label_map[] =
-    {
-        {"st170",   SMPTE170M_COLOR_PRIM},
-        {"bt470",   ITU470_PAL_COLOR_PRIM},
-        {"bt709",   ITU709_COLOR_PRIM},
-        {"bt2020",  ITU2020_COLOR_PRIM},
-        {"dcdm",    SMPTE_DCDM_COLOR_PRIM},
-        {"p3",      P3D65_COLOR_PRIM},
+    static const NameLabelMap name_label_map[] = {
+        {"st170", SMPTE170M_COLOR_PRIM}, {"bt470", ITU470_PAL_COLOR_PRIM}, {"bt709", ITU709_COLOR_PRIM},
+        {"bt2020", ITU2020_COLOR_PRIM},  {"dcdm", SMPTE_DCDM_COLOR_PRIM},  {"p3", P3D65_COLOR_PRIM},
     };
 
     size_t i;
@@ -1053,10 +984,7 @@ bool bmx::parse_color_primaries(const char *str, UL *label)
 
 bool bmx::parse_color_siting(const char *str, MXFColorSiting *value)
 {
-    static const char* enum_strings[] =
-    {
-        "cositing", "horizmp", "3tap", "quincunx", "bt601", "linealt", "vertmp"
-    };
+    static const char *enum_strings[] = {"cositing", "horizmp", "3tap", "quincunx", "bt601", "linealt", "vertmp"};
 
     size_t i;
     for (i = 0; i < BMX_ARRAY_SIZE(enum_strings); i++) {
@@ -1091,10 +1019,7 @@ bool bmx::parse_vc2_mode(const char *mode_str, int *vc2_mode_flags)
 
 bool bmx::parse_avid_umid_type(const char *str, AvidUMIDType *value)
 {
-    static const char* enum_strings[] =
-    {
-        "uuid", "aafsdk", "old-aafsdk"
-    };
+    static const char *enum_strings[] = {"uuid", "aafsdk", "old-aafsdk"};
 
     size_t i;
     for (i = 0; i < BMX_ARRAY_SIZE(enum_strings); i++) {
@@ -1133,9 +1058,7 @@ bool bmx::parse_three_color_primaries(const char *str, mxfThreeColorPrimaries *t
 bool bmx::parse_color_primary(const char *str, mxfColorPrimary *color_primary)
 {
     unsigned int value[2];
-    if (!parse_int_pair(str, ',', &value[0], &value[1]) ||
-        value[0] > UINT16_MAX || value[1] > UINT16_MAX)
-    {
+    if (!parse_int_pair(str, ',', &value[0], &value[1]) || value[0] > UINT16_MAX || value[1] > UINT16_MAX) {
         return false;
     }
 
@@ -1237,18 +1160,28 @@ bool bmx::parse_wave_chunk_ids(const char *str, std::set<WaveChunkId> *ids_out, 
     return true;
 }
 
-
 string bmx::create_mxf_track_filename(const char *prefix, uint32_t track_number, MXFDataDefEnum data_def)
 {
     const char *ddef_letter = "x";
-    switch (data_def)
-    {
-        case MXF_PICTURE_DDEF:  ddef_letter = "v"; break;
-        case MXF_SOUND_DDEF:    ddef_letter = "a"; break;
-        case MXF_DATA_DDEF:     ddef_letter = "d"; break;
-        case MXF_TIMECODE_DDEF: ddef_letter = "t"; break;
-        case MXF_DM_DDEF:       ddef_letter = "m"; break;
-        case MXF_UNKNOWN_DDEF:  ddef_letter = "x"; break;
+    switch (data_def) {
+        case MXF_PICTURE_DDEF:
+            ddef_letter = "v";
+            break;
+        case MXF_SOUND_DDEF:
+            ddef_letter = "a";
+            break;
+        case MXF_DATA_DDEF:
+            ddef_letter = "d";
+            break;
+        case MXF_TIMECODE_DDEF:
+            ddef_letter = "t";
+            break;
+        case MXF_DM_DDEF:
+            ddef_letter = "m";
+            break;
+        case MXF_UNKNOWN_DDEF:
+            ddef_letter = "x";
+            break;
     }
 
     char buffer[16];
@@ -1258,15 +1191,12 @@ string bmx::create_mxf_track_filename(const char *prefix, uint32_t track_number,
     return filename.append(buffer);
 }
 
-
 bool bmx::uses_filename_pattern_variables(const string &pattern)
 {
-    static const char* pattern_variables[] = {
-        "{type}", "{mp_uuid}", "{mp_umid}", "{fp_uuid}", "{fp_umid}"
-    };
+    static const char *pattern_variables[] = {"{type}", "{mp_uuid}", "{mp_umid}", "{fp_uuid}", "{fp_umid}"};
 
     string lc_pattern = lowercase(pattern);
-    for(size_t i = 0; i < BMX_ARRAY_SIZE(pattern_variables); i++) {
+    for (size_t i = 0; i < BMX_ARRAY_SIZE(pattern_variables); i++) {
         if (lc_pattern.find(pattern_variables[i]) != string::npos)
             return true;
     }
@@ -1282,8 +1212,7 @@ static bool is_variable_prefix(const string &name, const char *variable)
 }
 
 string bmx::create_filename_from_pattern(const string &pattern, EssenceType generic_essence_type_in,
-                                         const map<EssenceType, string> &essence_type_names,
-                                         UMID mp_uid, UMID fp_uid)
+                                         const map<EssenceType, string> &essence_type_names, UMID mp_uid, UMID fp_uid)
 {
     EssenceType generic_essence_type = get_generic_essence_type(generic_essence_type_in);
     string type_variable_value = essence_type_names.at(generic_essence_type);
@@ -1294,7 +1223,7 @@ string bmx::create_filename_from_pattern(const string &pattern, EssenceType gene
         mp_umid_variable_value = get_umid_string_2(mp_uid);
         if (mxf_is_simple_idau_umid(&mp_uid)) {
             UUID uuid;
-            mxf_extract_umid_material_number((mxfUID*)&uuid, &mp_uid);
+            mxf_extract_umid_material_number((mxfUID *)&uuid, &mp_uid);
             mp_uuid_variable_value = get_uuid_string(uuid);
         }
     }
@@ -1305,7 +1234,7 @@ string bmx::create_filename_from_pattern(const string &pattern, EssenceType gene
         fp_umid_variable_value = get_umid_string_2(fp_uid);
         if (mxf_is_simple_idau_umid(&fp_uid)) {
             UUID uuid;
-            mxf_extract_umid_material_number((mxfUID*)&uuid, &fp_uid);
+            mxf_extract_umid_material_number((mxfUID *)&uuid, &fp_uid);
             fp_uuid_variable_value = get_uuid_string(uuid);
         }
     }
@@ -1402,11 +1331,9 @@ string bmx::create_filename_from_pattern(const string &pattern, EssenceType gene
     return result;
 }
 
-
 void bmx::set_avid_umid_type(AvidUMIDType type)
 {
-    switch (type)
-    {
+    switch (type) {
         case UUID_UMID_TYPE:
             mxf_generate_aafsdk_umid = mxf_default_generate_umid;
             break;
@@ -1419,7 +1346,6 @@ void bmx::set_avid_umid_type(AvidUMIDType type)
     }
 }
 
-
 bool bmx::have_avci_header_data(EssenceType essence_type, Rational sample_rate,
                                 vector<AVCIHeaderInput> &avci_header_inputs)
 {
@@ -1427,16 +1353,14 @@ bool bmx::have_avci_header_data(EssenceType essence_type, Rational sample_rate,
 }
 
 bool bmx::read_avci_header_data(EssenceType essence_type, Rational sample_rate,
-                                vector<AVCIHeaderInput> &avci_header_inputs,
-                                unsigned char *buffer, size_t buffer_size)
+                                vector<AVCIHeaderInput> &avci_header_inputs, unsigned char *buffer, size_t buffer_size)
 {
     size_t i;
     size_t j = 0;
     for (i = 0; i < avci_header_inputs.size(); i++) {
         for (j = 0; j < avci_header_inputs[i].formats.size(); j++) {
             if (avci_header_inputs[i].formats[j].essence_type == essence_type &&
-                avci_header_inputs[i].formats[j].sample_rate == sample_rate)
-            {
+                avci_header_inputs[i].formats[j].sample_rate == sample_rate) {
                 break;
             }
         }
@@ -1452,8 +1376,8 @@ bool bmx::read_avci_header_data(EssenceType essence_type, Rational sample_rate,
 
     FILE *file = fopen(avci_header_inputs[i].filename, "rb");
     if (!file) {
-        log_error("Failed to open AVC-Intra header data input file '%s': %s\n",
-                  avci_header_inputs[i].filename, bmx_strerror(errno).c_str());
+        log_error("Failed to open AVC-Intra header data input file '%s': %s\n", avci_header_inputs[i].filename,
+                  bmx_strerror(errno).c_str());
         return false;
     }
 
@@ -1463,16 +1387,15 @@ bool bmx::read_avci_header_data(EssenceType essence_type, Rational sample_rate,
 #else
     if (fseeko(file, offset, SEEK_SET) != 0) {
 #endif
-        log_error("Failed to seek to offset %" PRId64 " in AVC-Intra header data input file '%s': %s\n",
-                  offset, avci_header_inputs[i].filename, bmx_strerror(errno).c_str());
+        log_error("Failed to seek to offset %" PRId64 " in AVC-Intra header data input file '%s': %s\n", offset,
+                  avci_header_inputs[i].filename, bmx_strerror(errno).c_str());
         fclose(file);
         return false;
     }
 
     if (fread(buffer, 512, 1, file) != 1) {
         log_error("Failed to read 512 bytes from AVC-Intra header data input file '%s' at offset %" PRId64 ": %s\n",
-                  avci_header_inputs[i].filename, offset,
-                  ferror(file) ? "read error" : "end of file");
+                  avci_header_inputs[i].filename, offset, ferror(file) ? "read error" : "end of file");
         fclose(file);
         return false;
     }
@@ -1482,20 +1405,17 @@ bool bmx::read_avci_header_data(EssenceType essence_type, Rational sample_rate,
     return true;
 }
 
-
 bool bmx::have_ps_avci_header_data(EssenceType essence_type, Rational sample_rate)
 {
     return get_ps_avci_header_data(essence_type, sample_rate, 0, 0);
 }
 
-bool bmx::get_ps_avci_header_data(EssenceType essence_type, Rational sample_rate,
-                                  unsigned char *buffer, size_t buffer_size)
+bool bmx::get_ps_avci_header_data(EssenceType essence_type, Rational sample_rate, unsigned char *buffer,
+                                  size_t buffer_size)
 {
     size_t i;
     for (i = 0; i < BMX_ARRAY_SIZE(PS_AVCI_HEADER_DATA); i++) {
-        if (PS_AVCI_HEADER_DATA[i].essence_type == essence_type &&
-            PS_AVCI_HEADER_DATA[i].sample_rate  == sample_rate)
-        {
+        if (PS_AVCI_HEADER_DATA[i].essence_type == essence_type && PS_AVCI_HEADER_DATA[i].sample_rate == sample_rate) {
             break;
         }
     }
@@ -1517,7 +1437,6 @@ bool bmx::get_ps_avci_header_data(EssenceType essence_type, Rational sample_rate
 
     return true;
 }
-
 
 void bmx::init_progress(float *next_update)
 {
@@ -1553,7 +1472,7 @@ void bmx::sleep_msec(uint32_t msec)
 #if HAVE_NANOSLEEP
     struct timespec req, rem;
     int result;
-    req.tv_sec  = msec / 1000;
+    req.tv_sec = msec / 1000;
     req.tv_nsec = (msec % 1000) * 1000000L;
     while (true) {
         result = nanosleep(&req, &rem);
@@ -1609,4 +1528,3 @@ void bmx::rt_sleep(float rt_factor, uint64_t start_tick, Rational sample_rate, i
     if (delta_tick)
         sleep_msec((delta_tick <= UINT32_MAX ? (uint32_t)delta_tick : UINT32_MAX));
 }
-

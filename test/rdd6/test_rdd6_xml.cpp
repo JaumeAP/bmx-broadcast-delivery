@@ -44,9 +44,7 @@
 using namespace std;
 using namespace bmx;
 
-
-
-static void print_usage(const char* cmd)
+static void print_usage(const char *cmd)
 {
     fprintf(stderr, "Usage: %s [options] <xml in> <xml out>\n", cmd);
     fprintf(stderr, "Options:\n");
@@ -64,16 +62,11 @@ int main(int argc, const char **argv)
         return 0;
     }
 
-    for (cmdln_index = 1; cmdln_index < argc; cmdln_index++)
-    {
-        if (strcmp(argv[cmdln_index], "--help") == 0 ||
-            strcmp(argv[cmdln_index], "-h") == 0)
-        {
+    for (cmdln_index = 1; cmdln_index < argc; cmdln_index++) {
+        if (strcmp(argv[cmdln_index], "--help") == 0 || strcmp(argv[cmdln_index], "-h") == 0) {
             print_usage(argv[0]);
             return 0;
-        }
-        else
-        {
+        } else {
             break;
         }
     }
@@ -101,7 +94,6 @@ int main(int argc, const char **argv)
         return 1;
     }
 
-
     RDD6MetadataFrame rdd6;
     if (!rdd6.ParseXML(in_filename)) {
         fprintf(stderr, "Failed to parse\n");
@@ -117,4 +109,3 @@ int main(int argc, const char **argv)
 
     return 0;
 }
-

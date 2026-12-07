@@ -45,12 +45,10 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 AvidAlphaTrack::AvidAlphaTrack(AvidClip *clip, uint32_t track_index, EssenceType essence_type, File *file)
-: AvidPictureTrack(clip, track_index, essence_type, file)
+    : AvidPictureTrack(clip, track_index, essence_type, file)
 {
-    mRGBADescriptorHelper = dynamic_cast<UncRGBAMXFDescriptorHelper*>(mDescriptorHelper);
+    mRGBADescriptorHelper = dynamic_cast<UncRGBAMXFDescriptorHelper *>(mDescriptorHelper);
     BMX_ASSERT(mRGBADescriptorHelper);
 
     mEssenceElementKey = MXF_EE_K(AvidUncRGBA);
@@ -63,9 +61,7 @@ AvidAlphaTrack::AvidAlphaTrack(AvidClip *clip, uint32_t track_index, EssenceType
     mSkipSize = 0;
 }
 
-AvidAlphaTrack::~AvidAlphaTrack()
-{
-}
+AvidAlphaTrack::~AvidAlphaTrack() {}
 
 void AvidAlphaTrack::SetInputHeight(uint32_t height)
 {
@@ -119,4 +115,3 @@ void AvidAlphaTrack::WriteSamples(const unsigned char *data, uint32_t size, uint
         mContainerDuration++;
     }
 }
-

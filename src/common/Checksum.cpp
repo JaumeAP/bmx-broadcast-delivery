@@ -44,8 +44,6 @@
 using namespace std;
 using namespace bmx;
 
-
-
 string Checksum::CalcFileChecksum(const string &filename, ChecksumType type)
 {
     vector<ChecksumType> types;
@@ -101,7 +99,7 @@ vector<string> Checksum::CalcFileChecksums(FILE *file, const vector<ChecksumType
         num_read = fread(buffer, 1, buffer_size, file);
         if (num_read != buffer_size && ferror(file)) {
             log_warn("Read failure when calculating checksum: %s\n", bmx_strerror(errno).c_str());
-            delete [] buffer;
+            delete[] buffer;
             return vector<string>();
         }
 
@@ -110,7 +108,7 @@ vector<string> Checksum::CalcFileChecksums(FILE *file, const vector<ChecksumType
                 checksums[i].Update(buffer, (uint32_t)num_read);
         }
     }
-    delete [] buffer;
+    delete[] buffer;
 
     vector<string> result;
     for (i = 0; i < checksums.size(); i++) {
@@ -120,7 +118,6 @@ vector<string> Checksum::CalcFileChecksums(FILE *file, const vector<ChecksumType
 
     return result;
 }
-
 
 Checksum::Checksum()
 {
@@ -132,9 +129,7 @@ Checksum::Checksum(ChecksumType type)
     Init(type);
 }
 
-Checksum::~Checksum()
-{
-}
+Checksum::~Checksum() {}
 
 void Checksum::Init(ChecksumType type)
 {
@@ -144,55 +139,72 @@ void Checksum::Init(ChecksumType type)
     memset(&mSHA1Context, 0, sizeof(mSHA1Context));
     memset(mDigest, 0, sizeof(mDigest));
 
-    switch (type)
-    {
-        case CRC32_CHECKSUM: crc32_init(&mCRC32Context); break;
-        case MD5_CHECKSUM:   md5_init(&mMD5Context); break;
-        case SHA1_CHECKSUM:  sha1_init(&mSHA1Context); break;
+    switch (type) {
+        case CRC32_CHECKSUM:
+            crc32_init(&mCRC32Context);
+            break;
+        case MD5_CHECKSUM:
+            md5_init(&mMD5Context);
+            break;
+        case SHA1_CHECKSUM:
+            sha1_init(&mSHA1Context);
+            break;
     }
 }
 
 void Checksum::Update(const unsigned char *data, uint32_t size)
 {
-    switch (mType)
-    {
-        case CRC32_CHECKSUM: crc32_update(&mCRC32Context, data, size); break;
-        case MD5_CHECKSUM:   md5_update(&mMD5Context, data, size); break;
-        case SHA1_CHECKSUM:  sha1_update(&mSHA1Context, data, size); break;
+    switch (mType) {
+        case CRC32_CHECKSUM:
+            crc32_update(&mCRC32Context, data, size);
+            break;
+        case MD5_CHECKSUM:
+            md5_update(&mMD5Context, data, size);
+            break;
+        case SHA1_CHECKSUM:
+            sha1_update(&mSHA1Context, data, size);
+            break;
     }
 }
 
 void Checksum::Final()
 {
-    switch (mType)
-    {
-        case CRC32_CHECKSUM: crc32_final(&mCRC32Context); break;
-        case MD5_CHECKSUM:   md5_final(mDigest, &mMD5Context); break;
-        case SHA1_CHECKSUM:  sha1_final(mDigest, &mSHA1Context); break;
+    switch (mType) {
+        case CRC32_CHECKSUM:
+            crc32_final(&mCRC32Context);
+            break;
+        case MD5_CHECKSUM:
+            md5_final(mDigest, &mMD5Context);
+            break;
+        case SHA1_CHECKSUM:
+            sha1_final(mDigest, &mSHA1Context);
+            break;
     }
 }
 
 size_t Checksum::GetDigestSize() const
 {
-    switch (mType)
-    {
-        case CRC32_CHECKSUM: return 4;
-        case MD5_CHECKSUM:   return 16;
-        case SHA1_CHECKSUM:  return 20;
-        default:             return 0;
+    switch (mType) {
+        case CRC32_CHECKSUM:
+            return 4;
+        case MD5_CHECKSUM:
+            return 16;
+        case SHA1_CHECKSUM:
+            return 20;
+        default:
+            return 0;
     }
 }
 
 void Checksum::GetDigest(unsigned char *digest, size_t size) const
 {
-    switch (mType)
-    {
+    switch (mType) {
         case CRC32_CHECKSUM:
             BMX_CHECK(size >= 4);
             digest[0] = (unsigned char)((mCRC32Context >> 24) & 0xff);
             digest[1] = (unsigned char)((mCRC32Context >> 16) & 0xff);
-            digest[2] = (unsigned char)((mCRC32Context >> 8)  & 0xff);
-            digest[3] = (unsigned char)( mCRC32Context        & 0xff);
+            digest[2] = (unsigned char)((mCRC32Context >> 8) & 0xff);
+            digest[3] = (unsigned char)(mCRC32Context & 0xff);
             break;
         case MD5_CHECKSUM:
             BMX_CHECK(size >= 16);
@@ -207,12 +219,14 @@ void Checksum::GetDigest(unsigned char *digest, size_t size) const
 
 string Checksum::GetDigestString() const
 {
-    switch (mType)
-    {
-        case CRC32_CHECKSUM: return crc32_digest_str(mCRC32Context);
-        case MD5_CHECKSUM:   return md5_digest_str(mDigest);
-        case SHA1_CHECKSUM:  return sha1_digest_str(mDigest);
-        default:             return "";
+    switch (mType) {
+        case CRC32_CHECKSUM:
+            return crc32_digest_str(mCRC32Context);
+        case MD5_CHECKSUM:
+            return md5_digest_str(mDigest);
+        case SHA1_CHECKSUM:
+            return sha1_digest_str(mDigest);
+        default:
+            return "";
     }
 }
-

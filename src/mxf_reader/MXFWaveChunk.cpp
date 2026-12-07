@@ -45,9 +45,8 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
 MXFWaveChunk::MXFWaveChunk(File *mxf_file, const RIFFChunkDefinitionSubDescriptor *riff_chunk_descriptor)
-: WaveChunk(riff_chunk_descriptor->getRIFFChunkID())
+    : WaveChunk(riff_chunk_descriptor->getRIFFChunkID())
 {
     mGSReader = new GenericStreamReader(mxf_file, riff_chunk_descriptor->getRIFFChunkStreamID(), vector<mxfKey>());
 }

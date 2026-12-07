@@ -32,24 +32,20 @@
 #ifndef BMX_DATA_MXF_DESCRIPTOR_HELPER_H_
 #define BMX_DATA_MXF_DESCRIPTOR_HELPER_H_
 
-
 #include <bmx/mxf_helper/MXFDescriptorHelper.h>
-
-
 
 namespace bmx
 {
-
 
 class DataMXFDescriptorHelper : public MXFDescriptorHelper
 {
 public:
     static EssenceType IsSupported(mxfpp::FileDescriptor *file_descriptor, mxfUL alternative_ec_label);
-    static DataMXFDescriptorHelper* Create(mxfpp::FileDescriptor *file_descriptor, uint16_t mxf_version,
+    static DataMXFDescriptorHelper *Create(mxfpp::FileDescriptor *file_descriptor, uint16_t mxf_version,
                                            mxfUL alternative_ec_label);
 
     static bool IsSupported(EssenceType essence_type);
-    static MXFDescriptorHelper* Create(EssenceType essence_type);
+    static MXFDescriptorHelper *Create(EssenceType essence_type);
 
 public:
     DataMXFDescriptorHelper();
@@ -64,7 +60,7 @@ public:
 
 public:
     // configure and create new descriptor
-    virtual mxfpp::FileDescriptor* CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata);
+    virtual mxfpp::FileDescriptor *CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata);
 
 public:
     virtual uint32_t GetSampleSize();
@@ -73,10 +69,6 @@ protected:
     virtual mxfUL ChooseEssenceContainerUL() const;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

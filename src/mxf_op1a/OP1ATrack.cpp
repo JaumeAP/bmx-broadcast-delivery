@@ -63,94 +63,89 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 typedef struct
 {
     EssenceType essence_type;
     mxfRational sample_rate[10];
 } OP1ASampleRateSupport;
 
-static const OP1ASampleRateSupport OP1A_SAMPLE_RATE_SUPPORT[] =
-{
-    {IEC_DV25,                 {{25, 1}, {30000, 1001}, {0, 0}}},
-    {DVBASED_DV25,             {{25, 1}, {30000, 1001}, {0, 0}}},
-    {DV50,                     {{25, 1}, {30000, 1001}, {0, 0}}},
-    {DV100_1080I,              {{25, 1}, {30000, 1001}, {0, 0}}},
-    {DV100_720P,               {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {D10_30,                   {{25, 1}, {30000, 1001}, {0, 0}}},
-    {D10_40,                   {{25, 1}, {30000, 1001}, {0, 0}}},
-    {D10_50,                   {{25, 1}, {30000, 1001}, {0, 0}}},
-    {AVCI200_1080I,            {{25, 1}, {30000, 1001}, {0, 0}}},
-    {AVCI200_1080P,            {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {AVCI200_720P,             {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {AVCI100_1080I,            {{25, 1}, {30000, 1001}, {0, 0}}},
-    {AVCI100_1080P,            {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {AVCI100_720P,             {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {AVCI50_1080I,             {{25, 1}, {30000, 1001}, {0, 0}}},
-    {AVCI50_1080P,             {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {AVCI50_720P,              {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {AVC_BASELINE,             {{-1, -1}, {0, 0}}},
+static const OP1ASampleRateSupport OP1A_SAMPLE_RATE_SUPPORT[] = {
+    {IEC_DV25, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {DVBASED_DV25, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {DV50, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {DV100_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {DV100_720P, {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {D10_30, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {D10_40, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {D10_50, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {AVCI200_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {AVCI200_1080P, {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {AVCI200_720P, {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {AVCI100_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {AVCI100_1080P, {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {AVCI100_720P, {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {AVCI50_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {AVCI50_1080P, {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {AVCI50_720P, {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {AVC_BASELINE, {{-1, -1}, {0, 0}}},
     {AVC_CONSTRAINED_BASELINE, {{-1, -1}, {0, 0}}},
-    {AVC_MAIN,                 {{-1, -1}, {0, 0}}},
-    {AVC_EXTENDED,             {{-1, -1}, {0, 0}}},
-    {AVC_HIGH,                 {{-1, -1}, {0, 0}}},
-    {AVC_HIGH_10,              {{-1, -1}, {0, 0}}},
-    {AVC_HIGH_422,             {{-1, -1}, {0, 0}}},
-    {AVC_HIGH_444,             {{-1, -1}, {0, 0}}},
-    {AVC_HIGH_10_INTRA,        {{-1, -1}, {0, 0}}},
-    {AVC_HIGH_422_INTRA,       {{-1, -1}, {0, 0}}},
-    {AVC_HIGH_444_INTRA,       {{-1, -1}, {0, 0}}},
-    {AVC_CAVLC_444_INTRA,      {{-1, -1}, {0, 0}}},
-    {UNC_SD,                   {{25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {UNC_HD_1080I,             {{25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {UNC_HD_1080P,             {{25, 1}, {30000, 1001}, {30, 1}, {50, 1}, {60000, 1001}, {60, 1}, {0, 0}}},
-    {UNC_HD_720P,              {{25, 1}, {30000, 1001}, {30, 1}, {50, 1}, {60000, 1001}, {60, 1}, {0, 0}}},
-    {UNC_UHD_3840,             {{-1, -1}, {0, 0}}},
-    {MPEG2LG_422P_ML_576I,     {{25, 1}, {0, 0}}},
-    {MPEG2LG_MP_ML_576I,       {{25, 1}, {0, 0}}},
-    {MPEG2LG_422P_HL_1080I,    {{25, 1}, {30000, 1001}, {0, 0}}},
-    {MPEG2LG_422P_HL_1080P,    {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {0, 0}}},
-    {MPEG2LG_422P_HL_720P,     {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {AVC_MAIN, {{-1, -1}, {0, 0}}},
+    {AVC_EXTENDED, {{-1, -1}, {0, 0}}},
+    {AVC_HIGH, {{-1, -1}, {0, 0}}},
+    {AVC_HIGH_10, {{-1, -1}, {0, 0}}},
+    {AVC_HIGH_422, {{-1, -1}, {0, 0}}},
+    {AVC_HIGH_444, {{-1, -1}, {0, 0}}},
+    {AVC_HIGH_10_INTRA, {{-1, -1}, {0, 0}}},
+    {AVC_HIGH_422_INTRA, {{-1, -1}, {0, 0}}},
+    {AVC_HIGH_444_INTRA, {{-1, -1}, {0, 0}}},
+    {AVC_CAVLC_444_INTRA, {{-1, -1}, {0, 0}}},
+    {UNC_SD, {{25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {UNC_HD_1080I, {{25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {UNC_HD_1080P, {{25, 1}, {30000, 1001}, {30, 1}, {50, 1}, {60000, 1001}, {60, 1}, {0, 0}}},
+    {UNC_HD_720P, {{25, 1}, {30000, 1001}, {30, 1}, {50, 1}, {60000, 1001}, {60, 1}, {0, 0}}},
+    {UNC_UHD_3840, {{-1, -1}, {0, 0}}},
+    {MPEG2LG_422P_ML_576I, {{25, 1}, {0, 0}}},
+    {MPEG2LG_MP_ML_576I, {{25, 1}, {0, 0}}},
+    {MPEG2LG_422P_HL_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {MPEG2LG_422P_HL_1080P, {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {0, 0}}},
+    {MPEG2LG_422P_HL_720P, {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
     {MPEG2LG_MP_HL_1920_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
     {MPEG2LG_MP_HL_1920_1080P, {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {0, 0}}},
     {MPEG2LG_MP_HL_1440_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
     {MPEG2LG_MP_HL_1440_1080P, {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {0, 0}}},
-    {MPEG2LG_MP_HL_720P,       {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {MPEG2LG_MP_H14_1080I,     {{25, 1}, {30000, 1001}, {0, 0}}},
-    {MPEG2LG_MP_H14_1080P,     {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {0, 0}}},
-    {RDD36_422_PROXY,          {{-1, -1}, {0, 0}}},
-    {RDD36_422_LT,             {{-1, -1}, {0, 0}}},
-    {RDD36_422,                {{-1, -1}, {0, 0}}},
-    {RDD36_422_HQ,             {{-1, -1}, {0, 0}}},
-    {RDD36_4444,               {{-1, -1}, {0, 0}}},
-    {RDD36_4444_XQ,            {{-1, -1}, {0, 0}}},
-    {JPEG2000_CDCI,            {{-1, -1}, {0, 0}}},
-    {JPEG2000_RGBA,            {{-1, -1}, {0, 0}}},
-    {JPEGXS_CDCI,              {{-1, -1}, {0, 0}}},
-    {JPEGXS_RGBA,              {{-1, -1}, {0, 0}}},
-    {VC2,                      {{-1, -1}, {0, 0}}},
-    {VC3_1080P_1235,           {{-1, -1}, {0, 0}}},
-    {VC3_1080P_1237,           {{-1, -1}, {0, 0}}},
-    {VC3_1080P_1238,           {{-1, -1}, {0, 0}}},
-    {VC3_1080I_1241,           {{-1, -1}, {0, 0}}},
-    {VC3_1080I_1242,           {{-1, -1}, {0, 0}}},
-    {VC3_1080I_1243,           {{-1, -1}, {0, 0}}},
-    {VC3_1080I_1244,           {{-1, -1}, {0, 0}}},
-    {VC3_720P_1250,            {{-1, -1}, {0, 0}}},
-    {VC3_720P_1251,            {{-1, -1}, {0, 0}}},
-    {VC3_720P_1252,            {{-1, -1}, {0, 0}}},
-    {VC3_1080P_1253,           {{-1, -1}, {0, 0}}},
-    {VC3_720P_1258,            {{-1, -1}, {0, 0}}},
-    {VC3_1080P_1259,           {{-1, -1}, {0, 0}}},
-    {VC3_1080I_1260,           {{-1, -1}, {0, 0}}},
-    {WAVE_PCM,                 {{48000, 1}, {0, 0}}},
-    {ANC_DATA,                 {{-1, -1}, {0, 0}}},
-    {VBI_DATA,                 {{-1, -1}, {0, 0}}},
-    {TIMED_TEXT,               {{-1, -1}, {0, 0}}},
+    {MPEG2LG_MP_HL_720P, {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {MPEG2LG_MP_H14_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {MPEG2LG_MP_H14_1080P, {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {0, 0}}},
+    {RDD36_422_PROXY, {{-1, -1}, {0, 0}}},
+    {RDD36_422_LT, {{-1, -1}, {0, 0}}},
+    {RDD36_422, {{-1, -1}, {0, 0}}},
+    {RDD36_422_HQ, {{-1, -1}, {0, 0}}},
+    {RDD36_4444, {{-1, -1}, {0, 0}}},
+    {RDD36_4444_XQ, {{-1, -1}, {0, 0}}},
+    {JPEG2000_CDCI, {{-1, -1}, {0, 0}}},
+    {JPEG2000_RGBA, {{-1, -1}, {0, 0}}},
+    {JPEGXS_CDCI, {{-1, -1}, {0, 0}}},
+    {JPEGXS_RGBA, {{-1, -1}, {0, 0}}},
+    {VC2, {{-1, -1}, {0, 0}}},
+    {VC3_1080P_1235, {{-1, -1}, {0, 0}}},
+    {VC3_1080P_1237, {{-1, -1}, {0, 0}}},
+    {VC3_1080P_1238, {{-1, -1}, {0, 0}}},
+    {VC3_1080I_1241, {{-1, -1}, {0, 0}}},
+    {VC3_1080I_1242, {{-1, -1}, {0, 0}}},
+    {VC3_1080I_1243, {{-1, -1}, {0, 0}}},
+    {VC3_1080I_1244, {{-1, -1}, {0, 0}}},
+    {VC3_720P_1250, {{-1, -1}, {0, 0}}},
+    {VC3_720P_1251, {{-1, -1}, {0, 0}}},
+    {VC3_720P_1252, {{-1, -1}, {0, 0}}},
+    {VC3_1080P_1253, {{-1, -1}, {0, 0}}},
+    {VC3_720P_1258, {{-1, -1}, {0, 0}}},
+    {VC3_1080P_1259, {{-1, -1}, {0, 0}}},
+    {VC3_1080I_1260, {{-1, -1}, {0, 0}}},
+    {WAVE_PCM, {{48000, 1}, {0, 0}}},
+    {ANC_DATA, {{-1, -1}, {0, 0}}},
+    {VBI_DATA, {{-1, -1}, {0, 0}}},
+    {TIMED_TEXT, {{-1, -1}, {0, 0}}},
 };
-
-
 
 bool OP1ATrack::IsSupported(EssenceType essence_type, mxfRational sample_rate)
 {
@@ -172,11 +167,10 @@ bool OP1ATrack::IsSupported(EssenceType essence_type, mxfRational sample_rate)
     return false;
 }
 
-OP1ATrack* OP1ATrack::Create(OP1AFile *file, uint32_t track_index, uint32_t track_id, uint8_t track_type_number,
+OP1ATrack *OP1ATrack::Create(OP1AFile *file, uint32_t track_index, uint32_t track_id, uint8_t track_type_number,
                              mxfRational frame_rate, EssenceType essence_type)
 {
-    switch (essence_type)
-    {
+    switch (essence_type) {
         case IEC_DV25:
         case DVBASED_DV25:
         case DV50:
@@ -334,7 +328,7 @@ void OP1ATrack::SetLowerLevelSourcePackage(SourcePackage *package, uint32_t trac
 {
     BMX_CHECK(!mHaveLowerLevelSourcePackage);
 
-#if 0   // TODO: allow dark strong referenced sets to be cloned without resulting in an error
+#if 0 // TODO: allow dark strong referenced sets to be cloned without resulting in an error
     mLowerLevelSourcePackage = dynamic_cast<SourcePackage*>(package->clone(mHeaderMetadata));
 #else
     mLowerLevelSourcePackage = 0;
@@ -388,11 +382,11 @@ void OP1ATrack::AddHeaderMetadata(HeaderMetadata *header_metadata, MaterialPacka
     BMX_CHECK(mxf_get_ddef_label(mDataDef, &data_def_ul));
 
     int64_t material_track_duration = -1; // unknown - could be updated if not writing in a single pass
-    int64_t source_track_duration = -1; // unknown - could be updated if not writing in a single pass
-    int64_t source_track_origin = 0; // could be updated if not writing in a single pass
+    int64_t source_track_duration = -1;   // unknown - could be updated if not writing in a single pass
+    int64_t source_track_origin = 0;      // could be updated if not writing in a single pass
     if (mOP1AFile->mSupportCompleteSinglePass) {
-        material_track_duration = mOP1AFile->mInputDuration - mOP1AFile->mOutputStartOffset +
-                                  mOP1AFile->mOutputEndOffset;
+        material_track_duration =
+            mOP1AFile->mInputDuration - mOP1AFile->mOutputStartOffset + mOP1AFile->mOutputEndOffset;
         if (material_track_duration < 0)
             material_track_duration = 0;
         source_track_duration = mOP1AFile->mInputDuration + mOP1AFile->mOutputEndOffset;
@@ -426,7 +420,6 @@ void OP1ATrack::AddHeaderMetadata(HeaderMetadata *header_metadata, MaterialPacka
     source_clip->setSourcePackageID(file_source_package->getPackageUID());
     source_clip->setSourceTrackID(mTrackId);
 
-
     // Preface - ContentStorage - SourcePackage - Timeline Track
     track = new Track(header_metadata);
     file_source_package->appendTracks(track);
@@ -459,7 +452,7 @@ void OP1ATrack::AddHeaderMetadata(HeaderMetadata *header_metadata, MaterialPacka
     // Preface - ContentStorage - SourcePackage - FileDescriptor
     FileDescriptor *descriptor = mDescriptorHelper->CreateFileDescriptor(header_metadata);
     if (file_source_package->haveDescriptor()) {
-        MultipleDescriptor *mult_descriptor = dynamic_cast<MultipleDescriptor*>(file_source_package->getDescriptor());
+        MultipleDescriptor *mult_descriptor = dynamic_cast<MultipleDescriptor *>(file_source_package->getDescriptor());
         BMX_ASSERT(mult_descriptor);
         mult_descriptor->appendSubDescriptorUIDs(descriptor);
     } else {
@@ -496,12 +489,8 @@ void OP1ATrack::WriteSampleInt(const CDataBuffer *data_array, uint32_t array_siz
 
 void OP1ATrack::CompleteEssenceKeyAndTrackNum(uint8_t track_count)
 {
-    mxf_complete_essence_element_key(&mEssenceElementKey,
-                                     track_count,
-                                     mxf_get_essence_element_type(mTrackNumber),
+    mxf_complete_essence_element_key(&mEssenceElementKey, track_count, mxf_get_essence_element_type(mTrackNumber),
                                      mTrackTypeNumber);
-    mxf_complete_essence_element_track_num(&mTrackNumber,
-                                           track_count,
-                                           mxf_get_essence_element_type(mTrackNumber),
+    mxf_complete_essence_element_track_num(&mTrackNumber, track_count, mxf_get_essence_element_type(mTrackNumber),
                                            mTrackTypeNumber);
 }

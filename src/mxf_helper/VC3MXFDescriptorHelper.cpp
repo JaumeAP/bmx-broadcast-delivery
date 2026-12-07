@@ -46,8 +46,6 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 typedef struct
 {
     mxfUL pc_label;
@@ -67,32 +65,224 @@ typedef struct
     mxfUL avid_ec_label;
 } SupportedEssence;
 
-static const SupportedEssence SUPPORTED_ESSENCE[] =
-{
-    {MXF_CMDEF_L(VC3_1080P_1235),  VC3_1080P_1235, 1235,   10,  2,  917504,  1920,   1080,   1920,   1080,   {42, 0},    MXF_FULL_FRAME,       MXF_SIGNAL_STANDARD_SMPTE274M,    MXF_CMDEF_L(DNxHD), MXF_EC_L(DNxHD1080p1235ClipWrapped)},
-    {MXF_CMDEF_L(VC3_1080P_1237),  VC3_1080P_1237, 1237,   8,   2,  606208,  1920,   1080,   1920,   1080,   {42, 0},    MXF_FULL_FRAME,       MXF_SIGNAL_STANDARD_SMPTE274M,    MXF_CMDEF_L(DNxHD), MXF_EC_L(DNxHD1080p1237ClipWrapped)},
-    {MXF_CMDEF_L(VC3_1080P_1238),  VC3_1080P_1238, 1238,   8,   2,  917504,  1920,   1080,   1920,   1080,   {42, 0},    MXF_FULL_FRAME,       MXF_SIGNAL_STANDARD_SMPTE274M,    MXF_CMDEF_L(DNxHD), MXF_EC_L(DNxHD1080p1238ClipWrapped)},
-    {MXF_CMDEF_L(VC3_1080I_1241),  VC3_1080I_1241, 1241,   10,  2,  917504,  1920,   540,    1920,   540,    {21, 584},  MXF_SEPARATE_FIELDS,  MXF_SIGNAL_STANDARD_SMPTE274M,    MXF_CMDEF_L(DNxHD), MXF_EC_L(DNxHD1080i1241ClipWrapped)},
-    {MXF_CMDEF_L(VC3_1080I_1242),  VC3_1080I_1242, 1242,   8,   2,  606208,  1920,   540,    1920,   540,    {21, 584},  MXF_SEPARATE_FIELDS,  MXF_SIGNAL_STANDARD_SMPTE274M,    MXF_CMDEF_L(DNxHD), MXF_EC_L(DNxHD1080i1242ClipWrapped)},
-    {MXF_CMDEF_L(VC3_1080I_1243),  VC3_1080I_1243, 1243,   8,   2,  917504,  1920,   540,    1920,   540,    {21, 584},  MXF_SEPARATE_FIELDS,  MXF_SIGNAL_STANDARD_SMPTE274M,    MXF_CMDEF_L(DNxHD), MXF_EC_L(DNxHD1080i1243ClipWrapped)},
-    {MXF_CMDEF_L(VC3_1080I_1244),  VC3_1080I_1244, 1244,   8,   2,  606208,  1440,   540,    1920,   540,    {21, 584},  MXF_SEPARATE_FIELDS,  MXF_SIGNAL_STANDARD_SMPTE274M,    MXF_CMDEF_L(DNxHD), MXF_EC_L(DNxHD1080i1244ClipWrapped)},
-    {MXF_CMDEF_L(VC3_720P_1250),   VC3_720P_1250,  1250,   10,  2,  458752,  1280,   720,    1280,   720,    {26, 0},    MXF_FULL_FRAME,       MXF_SIGNAL_STANDARD_SMPTE296M,    MXF_CMDEF_L(DNxHD), MXF_EC_L(DNxHD720p1250ClipWrapped)},
-    {MXF_CMDEF_L(VC3_720P_1251),   VC3_720P_1251,  1251,   8,   2,  458752,  1280,   720,    1280,   720,    {26, 0},    MXF_FULL_FRAME,       MXF_SIGNAL_STANDARD_SMPTE296M,    MXF_CMDEF_L(DNxHD), MXF_EC_L(DNxHD720p1251ClipWrapped)},
-    {MXF_CMDEF_L(VC3_720P_1252),   VC3_720P_1252,  1252,   8,   2,  303104,  1280,   720,    1280,   720,    {26, 0},    MXF_FULL_FRAME,       MXF_SIGNAL_STANDARD_SMPTE296M,    MXF_CMDEF_L(DNxHD), MXF_EC_L(DNxHD720p1252ClipWrapped)},
-    {MXF_CMDEF_L(VC3_1080P_1253),  VC3_1080P_1253, 1253,   8,   2,  188416,  1920,   1080,   1920,   1080,   {42, 0},    MXF_FULL_FRAME,       MXF_SIGNAL_STANDARD_SMPTE274M,    MXF_CMDEF_L(DNxHD), MXF_EC_L(DNxHD1080p1253ClipWrapped)},
-    {MXF_CMDEF_L(VC3_720P_1258),   VC3_720P_1258,  1258,   8,   2,  212992,  960,    720,    1280,   720,    {26, 0},    MXF_FULL_FRAME,       MXF_SIGNAL_STANDARD_SMPTE296M,    MXF_CMDEF_L(DNxHD), MXF_EC_L(DNxHD720p1258ClipWrapped)},
-    {MXF_CMDEF_L(VC3_1080P_1259),  VC3_1080P_1259, 1259,   8,   2,  417792,  1440,   1080,   1920,   1080,   {42, 0},    MXF_FULL_FRAME,       MXF_SIGNAL_STANDARD_SMPTE274M,    MXF_CMDEF_L(DNxHD), MXF_EC_L(DNxHD1080p1259ClipWrapped)},
-    {MXF_CMDEF_L(VC3_1080I_1260),  VC3_1080I_1260, 1260,   8,   2,  417792,  1440,   540,    1920,   540,    {21, 584},  MXF_SEPARATE_FIELDS,  MXF_SIGNAL_STANDARD_SMPTE274M,    MXF_CMDEF_L(DNxHD), MXF_EC_L(DNxHD1080i1260ClipWrapped)},
+static const SupportedEssence SUPPORTED_ESSENCE[] = {
+    {MXF_CMDEF_L(VC3_1080P_1235),
+     VC3_1080P_1235,
+     1235,
+     10,
+     2,
+     917504,
+     1920,
+     1080,
+     1920,
+     1080,
+     {42, 0},
+     MXF_FULL_FRAME,
+     MXF_SIGNAL_STANDARD_SMPTE274M,
+     MXF_CMDEF_L(DNxHD),
+     MXF_EC_L(DNxHD1080p1235ClipWrapped)},
+    {MXF_CMDEF_L(VC3_1080P_1237),
+     VC3_1080P_1237,
+     1237,
+     8,
+     2,
+     606208,
+     1920,
+     1080,
+     1920,
+     1080,
+     {42, 0},
+     MXF_FULL_FRAME,
+     MXF_SIGNAL_STANDARD_SMPTE274M,
+     MXF_CMDEF_L(DNxHD),
+     MXF_EC_L(DNxHD1080p1237ClipWrapped)},
+    {MXF_CMDEF_L(VC3_1080P_1238),
+     VC3_1080P_1238,
+     1238,
+     8,
+     2,
+     917504,
+     1920,
+     1080,
+     1920,
+     1080,
+     {42, 0},
+     MXF_FULL_FRAME,
+     MXF_SIGNAL_STANDARD_SMPTE274M,
+     MXF_CMDEF_L(DNxHD),
+     MXF_EC_L(DNxHD1080p1238ClipWrapped)},
+    {MXF_CMDEF_L(VC3_1080I_1241),
+     VC3_1080I_1241,
+     1241,
+     10,
+     2,
+     917504,
+     1920,
+     540,
+     1920,
+     540,
+     {21, 584},
+     MXF_SEPARATE_FIELDS,
+     MXF_SIGNAL_STANDARD_SMPTE274M,
+     MXF_CMDEF_L(DNxHD),
+     MXF_EC_L(DNxHD1080i1241ClipWrapped)},
+    {MXF_CMDEF_L(VC3_1080I_1242),
+     VC3_1080I_1242,
+     1242,
+     8,
+     2,
+     606208,
+     1920,
+     540,
+     1920,
+     540,
+     {21, 584},
+     MXF_SEPARATE_FIELDS,
+     MXF_SIGNAL_STANDARD_SMPTE274M,
+     MXF_CMDEF_L(DNxHD),
+     MXF_EC_L(DNxHD1080i1242ClipWrapped)},
+    {MXF_CMDEF_L(VC3_1080I_1243),
+     VC3_1080I_1243,
+     1243,
+     8,
+     2,
+     917504,
+     1920,
+     540,
+     1920,
+     540,
+     {21, 584},
+     MXF_SEPARATE_FIELDS,
+     MXF_SIGNAL_STANDARD_SMPTE274M,
+     MXF_CMDEF_L(DNxHD),
+     MXF_EC_L(DNxHD1080i1243ClipWrapped)},
+    {MXF_CMDEF_L(VC3_1080I_1244),
+     VC3_1080I_1244,
+     1244,
+     8,
+     2,
+     606208,
+     1440,
+     540,
+     1920,
+     540,
+     {21, 584},
+     MXF_SEPARATE_FIELDS,
+     MXF_SIGNAL_STANDARD_SMPTE274M,
+     MXF_CMDEF_L(DNxHD),
+     MXF_EC_L(DNxHD1080i1244ClipWrapped)},
+    {MXF_CMDEF_L(VC3_720P_1250),
+     VC3_720P_1250,
+     1250,
+     10,
+     2,
+     458752,
+     1280,
+     720,
+     1280,
+     720,
+     {26, 0},
+     MXF_FULL_FRAME,
+     MXF_SIGNAL_STANDARD_SMPTE296M,
+     MXF_CMDEF_L(DNxHD),
+     MXF_EC_L(DNxHD720p1250ClipWrapped)},
+    {MXF_CMDEF_L(VC3_720P_1251),
+     VC3_720P_1251,
+     1251,
+     8,
+     2,
+     458752,
+     1280,
+     720,
+     1280,
+     720,
+     {26, 0},
+     MXF_FULL_FRAME,
+     MXF_SIGNAL_STANDARD_SMPTE296M,
+     MXF_CMDEF_L(DNxHD),
+     MXF_EC_L(DNxHD720p1251ClipWrapped)},
+    {MXF_CMDEF_L(VC3_720P_1252),
+     VC3_720P_1252,
+     1252,
+     8,
+     2,
+     303104,
+     1280,
+     720,
+     1280,
+     720,
+     {26, 0},
+     MXF_FULL_FRAME,
+     MXF_SIGNAL_STANDARD_SMPTE296M,
+     MXF_CMDEF_L(DNxHD),
+     MXF_EC_L(DNxHD720p1252ClipWrapped)},
+    {MXF_CMDEF_L(VC3_1080P_1253),
+     VC3_1080P_1253,
+     1253,
+     8,
+     2,
+     188416,
+     1920,
+     1080,
+     1920,
+     1080,
+     {42, 0},
+     MXF_FULL_FRAME,
+     MXF_SIGNAL_STANDARD_SMPTE274M,
+     MXF_CMDEF_L(DNxHD),
+     MXF_EC_L(DNxHD1080p1253ClipWrapped)},
+    {MXF_CMDEF_L(VC3_720P_1258),
+     VC3_720P_1258,
+     1258,
+     8,
+     2,
+     212992,
+     960,
+     720,
+     1280,
+     720,
+     {26, 0},
+     MXF_FULL_FRAME,
+     MXF_SIGNAL_STANDARD_SMPTE296M,
+     MXF_CMDEF_L(DNxHD),
+     MXF_EC_L(DNxHD720p1258ClipWrapped)},
+    {MXF_CMDEF_L(VC3_1080P_1259),
+     VC3_1080P_1259,
+     1259,
+     8,
+     2,
+     417792,
+     1440,
+     1080,
+     1920,
+     1080,
+     {42, 0},
+     MXF_FULL_FRAME,
+     MXF_SIGNAL_STANDARD_SMPTE274M,
+     MXF_CMDEF_L(DNxHD),
+     MXF_EC_L(DNxHD1080p1259ClipWrapped)},
+    {MXF_CMDEF_L(VC3_1080I_1260),
+     VC3_1080I_1260,
+     1260,
+     8,
+     2,
+     417792,
+     1440,
+     540,
+     1920,
+     540,
+     {21, 584},
+     MXF_SEPARATE_FIELDS,
+     MXF_SIGNAL_STANDARD_SMPTE274M,
+     MXF_CMDEF_L(DNxHD),
+     MXF_EC_L(DNxHD1080i1260ClipWrapped)},
 };
-
-
 
 EssenceType VC3MXFDescriptorHelper::IsSupported(FileDescriptor *file_descriptor, mxfUL alternative_ec_label)
 {
     mxfUL ec_label = file_descriptor->getEssenceContainer();
     if (!CompareECULs(ec_label, alternative_ec_label, MXF_EC_L(VC3FrameWrapped)) &&
-        !CompareECULs(ec_label, alternative_ec_label, MXF_EC_L(VC3ClipWrapped)))
-    {
+        !CompareECULs(ec_label, alternative_ec_label, MXF_EC_L(VC3ClipWrapped))) {
         size_t index;
         if (IsAvidDNxHD(file_descriptor, alternative_ec_label, &index))
             return SUPPORTED_ESSENCE[index].essence_type;
@@ -100,7 +290,7 @@ EssenceType VC3MXFDescriptorHelper::IsSupported(FileDescriptor *file_descriptor,
         return UNKNOWN_ESSENCE_TYPE;
     }
 
-    GenericPictureEssenceDescriptor *pic_descriptor = dynamic_cast<GenericPictureEssenceDescriptor*>(file_descriptor);
+    GenericPictureEssenceDescriptor *pic_descriptor = dynamic_cast<GenericPictureEssenceDescriptor *>(file_descriptor);
     if (!pic_descriptor || !pic_descriptor->havePictureEssenceCoding())
         return UNKNOWN_ESSENCE_TYPE;
 
@@ -135,7 +325,7 @@ bool VC3MXFDescriptorHelper::IsAvidDNxHD(FileDescriptor *file_descriptor, mxfUL 
     if (i >= BMX_ARRAY_SIZE(SUPPORTED_ESSENCE))
         return false;
 
-    GenericPictureEssenceDescriptor *pic_descriptor = dynamic_cast<GenericPictureEssenceDescriptor*>(file_descriptor);
+    GenericPictureEssenceDescriptor *pic_descriptor = dynamic_cast<GenericPictureEssenceDescriptor *>(file_descriptor);
     if (!pic_descriptor || !pic_descriptor->havePictureEssenceCoding())
         return false;
     mxfUL pc_label = pic_descriptor->getPictureEssenceCoding();
@@ -147,16 +337,13 @@ bool VC3MXFDescriptorHelper::IsAvidDNxHD(FileDescriptor *file_descriptor, mxfUL 
     return result;
 }
 
-VC3MXFDescriptorHelper::VC3MXFDescriptorHelper()
-: PictureMXFDescriptorHelper()
+VC3MXFDescriptorHelper::VC3MXFDescriptorHelper() : PictureMXFDescriptorHelper()
 {
     mEssenceIndex = 0;
     mEssenceType = SUPPORTED_ESSENCE[0].essence_type;
 }
 
-VC3MXFDescriptorHelper::~VC3MXFDescriptorHelper()
-{
-}
+VC3MXFDescriptorHelper::~VC3MXFDescriptorHelper() {}
 
 void VC3MXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_t mxf_version,
                                         mxfUL alternative_ec_label)
@@ -173,7 +360,8 @@ void VC3MXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_
         mxfUL ec_label = file_descriptor->getEssenceContainer();
         mFrameWrapped = CompareECULs(ec_label, alternative_ec_label, MXF_EC_L(VC3FrameWrapped));
 
-        GenericPictureEssenceDescriptor *pic_descriptor = dynamic_cast<GenericPictureEssenceDescriptor*>(file_descriptor);
+        GenericPictureEssenceDescriptor *pic_descriptor =
+            dynamic_cast<GenericPictureEssenceDescriptor *>(file_descriptor);
         mxfUL pc_label = pic_descriptor->getPictureEssenceCoding();
         size_t i;
         for (i = 0; i < BMX_ARRAY_SIZE(SUPPORTED_ESSENCE); i++) {
@@ -204,7 +392,7 @@ void VC3MXFDescriptorHelper::SetEssenceType(EssenceType essence_type)
     PictureMXFDescriptorHelper::SetEssenceType(essence_type);
 }
 
-FileDescriptor* VC3MXFDescriptorHelper::CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata)
+FileDescriptor *VC3MXFDescriptorHelper::CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata)
 {
     mFileDescriptor = new CDCIEssenceDescriptor(header_metadata);
     UpdateFileDescriptor();
@@ -215,7 +403,7 @@ void VC3MXFDescriptorHelper::UpdateFileDescriptor()
 {
     PictureMXFDescriptorHelper::UpdateFileDescriptor();
 
-    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor*>(mFileDescriptor);
+    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor *>(mFileDescriptor);
     BMX_ASSERT(cdci_descriptor);
 
     if ((mFlavour & MXFDESC_AVID_FLAVOUR))
@@ -272,4 +460,3 @@ mxfUL VC3MXFDescriptorHelper::ChooseEssenceContainerUL() const
             return MXF_EC_L(VC3ClipWrapped);
     }
 }
-

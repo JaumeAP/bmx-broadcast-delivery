@@ -38,16 +38,13 @@
 
 #include <bmx/apps/AppInfoWriter.h>
 
-
-
 namespace bmx
 {
-
 
 class AppTextInfoWriter : public AppInfoWriter
 {
 public:
-    static AppTextInfoWriter* Open(const std::string &filename);
+    static AppTextInfoWriter *Open(const std::string &filename);
 
 public:
     AppTextInfoWriter(FILE *text_file);
@@ -83,9 +80,6 @@ private:
     std::stack<int> mItemValueIndent;
 };
 
-
-};
-
+}; // namespace bmx
 
 #endif
-

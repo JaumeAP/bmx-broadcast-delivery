@@ -42,12 +42,10 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 AvidPictureTrack::AvidPictureTrack(AvidClip *clip, uint32_t track_index, EssenceType essence_type, File *file)
-: AvidTrack(clip, track_index, essence_type, file)
+    : AvidTrack(clip, track_index, essence_type, file)
 {
-    mPictureDescriptorHelper = dynamic_cast<PictureMXFDescriptorHelper*>(mDescriptorHelper);
+    mPictureDescriptorHelper = dynamic_cast<PictureMXFDescriptorHelper *>(mDescriptorHelper);
     BMX_ASSERT(mPictureDescriptorHelper);
 
     mPictureDescriptorHelper->SetFrameWrapped(false);
@@ -55,9 +53,7 @@ AvidPictureTrack::AvidPictureTrack(AvidClip *clip, uint32_t track_index, Essence
     mPictureDescriptorHelper->SetAspectRatio(ASPECT_RATIO_16_9);
 }
 
-AvidPictureTrack::~AvidPictureTrack()
-{
-}
+AvidPictureTrack::~AvidPictureTrack() {}
 
 void AvidPictureTrack::SetAspectRatio(mxfRational aspect_ratio)
 {
@@ -71,4 +67,3 @@ void AvidPictureTrack::PostSampleWriting(mxfpp::Partition *partition)
     // ImageSize is an int32, but Avid sample files have shown it holds the lower 32-bits of the actual size
     mPictureDescriptorHelper->SetAvidImageSize((int32_t)mContainerSize);
 }
-

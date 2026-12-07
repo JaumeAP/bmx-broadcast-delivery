@@ -44,11 +44,9 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 EssenceType DataMXFDescriptorHelper::IsSupported(mxfpp::FileDescriptor *file_descriptor, mxfUL alternative_ec_label)
 {
-    GenericDataEssenceDescriptor *data_descriptor = dynamic_cast<GenericDataEssenceDescriptor*>(file_descriptor);
+    GenericDataEssenceDescriptor *data_descriptor = dynamic_cast<GenericDataEssenceDescriptor *>(file_descriptor);
     if (!data_descriptor)
         return UNKNOWN_ESSENCE_TYPE;
 
@@ -65,7 +63,7 @@ EssenceType DataMXFDescriptorHelper::IsSupported(mxfpp::FileDescriptor *file_des
     return DATA_ESSENCE;
 }
 
-DataMXFDescriptorHelper* DataMXFDescriptorHelper::Create(mxfpp::FileDescriptor *file_descriptor, uint16_t mxf_version,
+DataMXFDescriptorHelper *DataMXFDescriptorHelper::Create(mxfpp::FileDescriptor *file_descriptor, uint16_t mxf_version,
                                                          mxfUL alternative_ec_label)
 {
     DataMXFDescriptorHelper *helper;
@@ -90,7 +88,7 @@ bool DataMXFDescriptorHelper::IsSupported(EssenceType essence_type)
            TimedTextMXFDescriptorHelper::IsSupported(essence_type);
 }
 
-MXFDescriptorHelper* DataMXFDescriptorHelper::Create(EssenceType essence_type)
+MXFDescriptorHelper *DataMXFDescriptorHelper::Create(EssenceType essence_type)
 {
     BMX_ASSERT(IsSupported(essence_type));
 
@@ -107,24 +105,22 @@ MXFDescriptorHelper* DataMXFDescriptorHelper::Create(EssenceType essence_type)
     return helper;
 }
 
-DataMXFDescriptorHelper::DataMXFDescriptorHelper()
-: MXFDescriptorHelper()
+DataMXFDescriptorHelper::DataMXFDescriptorHelper() : MXFDescriptorHelper()
 {
     mEssenceType = DATA_ESSENCE;
 }
 
-DataMXFDescriptorHelper::~DataMXFDescriptorHelper()
-{
-}
+DataMXFDescriptorHelper::~DataMXFDescriptorHelper() {}
 
-void DataMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_t mxf_version, mxfUL alternative_ec_label)
+void DataMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_t mxf_version,
+                                         mxfUL alternative_ec_label)
 {
     MXFDescriptorHelper::Initialize(file_descriptor, mxf_version, alternative_ec_label);
 
     mEssenceType = DATA_ESSENCE;
 }
 
-FileDescriptor* DataMXFDescriptorHelper::CreateFileDescriptor(HeaderMetadata *header_metadata)
+FileDescriptor *DataMXFDescriptorHelper::CreateFileDescriptor(HeaderMetadata *header_metadata)
 {
     (void)header_metadata;
 
@@ -146,4 +142,3 @@ mxfUL DataMXFDescriptorHelper::ChooseEssenceContainerUL() const
     BMX_ASSERT(false);
     return g_Null_UL;
 }
-

@@ -41,16 +41,12 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 RDD9VBIDataTrack::RDD9VBIDataTrack(RDD9File *file, uint32_t track_index, uint32_t track_id, uint8_t track_type_number,
                                    mxfRational frame_rate, EssenceType essence_type)
-: RDD9DataTrack(file, track_index, track_id, track_type_number, frame_rate, essence_type)
+    : RDD9DataTrack(file, track_index, track_id, track_type_number, frame_rate, essence_type)
 {
     mTrackNumber = MXF_EE_TRACKNUM(VBIData);
     mEssenceElementKey = MXF_EE_K(VBIData);
 }
 
-RDD9VBIDataTrack::~RDD9VBIDataTrack()
-{
-}
+RDD9VBIDataTrack::~RDD9VBIDataTrack() {}

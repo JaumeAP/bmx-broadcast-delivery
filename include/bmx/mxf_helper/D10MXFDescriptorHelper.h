@@ -32,14 +32,10 @@
 #ifndef BMX_D10_MXF_DESCRIPTOR_HELPER_H_
 #define BMX_D10_MXF_DESCRIPTOR_HELPER_H_
 
-
 #include <bmx/mxf_helper/PictureMXFDescriptorHelper.h>
-
-
 
 namespace bmx
 {
-
 
 class D10MXFDescriptorHelper : public PictureMXFDescriptorHelper
 {
@@ -63,7 +59,7 @@ public:
     virtual void SetFlavour(int flavour);
     void SetSampleSize(uint32_t size);
 
-    virtual mxfpp::FileDescriptor* CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata);
+    virtual mxfpp::FileDescriptor *CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata);
     virtual void UpdateFileDescriptor();
 
 public:
@@ -81,10 +77,6 @@ private:
     uint32_t mSampleSize;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

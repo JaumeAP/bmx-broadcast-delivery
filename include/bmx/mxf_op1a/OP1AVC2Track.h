@@ -36,11 +36,8 @@
 #include <bmx/writer_helper/VC2WriterHelper.h>
 #include <bmx/mxf_op1a/OP1APictureTrack.h>
 
-
-
 namespace bmx
 {
-
 
 class OP1AVC2Track : public OP1APictureTrack
 {
@@ -62,10 +59,6 @@ private:
     VC2WriterHelper mWriterHelper;
 };
 
-
-
-};
-
-
+}; // namespace bmx
 
 #endif

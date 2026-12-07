@@ -46,7 +46,6 @@
 using namespace std;
 using namespace bmx;
 
-
 OutputTrackSoundInfo::OutputTrackSoundInfo()
 {
     sampling_rate = ZERO_RATIONAL;
@@ -63,18 +62,17 @@ OutputTrackSoundInfo::OutputTrackSoundInfo()
 
 void OutputTrackSoundInfo::Copy(const OutputTrackSoundInfo &from)
 {
-    sampling_rate   = from.sampling_rate;
+    sampling_rate = from.sampling_rate;
     bits_per_sample = from.bits_per_sample;
     sequence_offset = from.sequence_offset;
-    BMX_OPT_PROP_COPY(locked,                from.locked);
-    BMX_OPT_PROP_COPY(aes3_non_audio,        from.aes3_non_audio);
-    BMX_OPT_PROP_COPY(sound_coding,          from.sound_coding);
-    BMX_OPT_PROP_COPY(audio_ref_level,       from.audio_ref_level);
-    BMX_OPT_PROP_COPY(dial_norm,             from.dial_norm);
-    BMX_OPT_PROP_COPY(ref_image_edit_rate,   from.ref_image_edit_rate);
+    BMX_OPT_PROP_COPY(locked, from.locked);
+    BMX_OPT_PROP_COPY(aes3_non_audio, from.aes3_non_audio);
+    BMX_OPT_PROP_COPY(sound_coding, from.sound_coding);
+    BMX_OPT_PROP_COPY(audio_ref_level, from.audio_ref_level);
+    BMX_OPT_PROP_COPY(dial_norm, from.dial_norm);
+    BMX_OPT_PROP_COPY(ref_image_edit_rate, from.ref_image_edit_rate);
     BMX_OPT_PROP_COPY(ref_audio_align_level, from.ref_audio_align_level);
 }
-
 
 OutputTrack::OutputTrack(ClipWriterTrack *clip_writer_track)
 {
@@ -97,9 +95,9 @@ void OutputTrack::AddInput(InputTrack *input_track, uint32_t input_channel_index
     BMX_ASSERT(mInputMaps.count(output_channel_index) == 0);
 
     InputMap input_map;
-    input_map.input_track         = input_track;
+    input_map.input_track = input_track;
     input_map.input_channel_index = input_channel_index;
-    input_map.have_sample_data    = false;
+    input_map.have_sample_data = false;
 
     mInputMaps[output_channel_index] = input_map;
 
@@ -137,7 +135,7 @@ bool OutputTrack::IsSilenceTrack()
     return mInputMaps.empty() && GetSoundInfo();
 }
 
-OutputTrackSoundInfo* OutputTrack::GetSoundInfo()
+OutputTrackSoundInfo *OutputTrack::GetSoundInfo()
 {
     if (convert_essence_type_to_data_def(mClipWriterTrack->GetEssenceType()) == MXF_SOUND_DDEF)
         return &mSoundInfo;
@@ -145,14 +143,14 @@ OutputTrackSoundInfo* OutputTrack::GetSoundInfo()
         return 0;
 }
 
-InputTrack* OutputTrack::GetFirstInputTrack()
+InputTrack *OutputTrack::GetFirstInputTrack()
 {
     BMX_ASSERT(!mInputMaps.empty());
     return mInputMaps.begin()->second.input_track;
 }
 
-void OutputTrack::WriteSamples(uint32_t output_channel_index,
-                               unsigned char *input_data, uint32_t input_size, uint32_t num_samples)
+void OutputTrack::WriteSamples(uint32_t output_channel_index, unsigned char *input_data, uint32_t input_size,
+                               uint32_t num_samples)
 {
     if (mInputMaps.empty()) {
         mClipWriterTrack->WriteSamples(input_data, input_size, num_samples);
@@ -177,8 +175,7 @@ void OutputTrack::WriteSamples(uint32_t output_channel_index,
         }
         if (input_data) {
             uint32_t bits_per_sample = mClipWriterTrack->GetSampleSize() / mChannelCount * 8;
-            interleave_audio(input_data, input_size,
-                             bits_per_sample, mChannelCount, output_channel_index,
+            interleave_audio(input_data, input_size, bits_per_sample, mChannelCount, output_channel_index,
                              mSampleBuffer.GetBytes(), mSampleBuffer.GetSize());
         }
     } else if (!input_data) {
@@ -191,7 +188,6 @@ void OutputTrack::WriteSamples(uint32_t output_channel_index,
     mAvailableChannelCount++;
     if (mAvailableChannelCount < mInputMaps.size())
         return;
-
 
     unsigned char *output_data;
     uint32_t output_size;
@@ -209,16 +205,13 @@ void OutputTrack::WriteSamples(uint32_t output_channel_index,
             mClipWriterTrack->WriteSamples(output_data, output_size, mNumSamples);
         } else {
             unsigned char *f_data = 0;
-            try
-            {
+            try {
                 uint32_t f_size;
                 mFilter->Filter(output_data, output_size, &f_data, &f_size);
                 mClipWriterTrack->WriteSamples(f_data, f_size, mNumSamples);
-                delete [] f_data;
-            }
-            catch (...)
-            {
-                delete [] f_data;
+                delete[] f_data;
+            } catch (...) {
+                delete[] f_data;
                 throw;
             }
         }
@@ -253,16 +246,13 @@ void OutputTrack::WriteSilenceSamples(uint32_t num_samples)
             mClipWriterTrack->WriteSamples(mSampleBuffer.GetBytes(), mSampleBuffer.GetSize(), num_samples);
         } else {
             unsigned char *f_data = 0;
-            try
-            {
+            try {
                 uint32_t f_size;
                 mFilter->Filter(mSampleBuffer.GetBytes(), mSampleBuffer.GetSize(), &f_data, &f_size);
                 mClipWriterTrack->WriteSamples(f_data, f_size, num_samples);
-                delete [] f_data;
-            }
-            catch (...)
-            {
-                delete [] f_data;
+                delete[] f_data;
+            } catch (...) {
+                delete[] f_data;
                 throw;
             }
         }

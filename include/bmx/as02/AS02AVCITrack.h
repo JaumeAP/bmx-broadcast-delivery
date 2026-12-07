@@ -36,11 +36,8 @@
 #include <bmx/writer_helper/AVCIWriterHelper.h>
 #include <bmx/as02/AS02PictureTrack.h>
 
-
-
 namespace bmx
 {
-
 
 typedef enum
 {
@@ -49,7 +46,6 @@ typedef enum
     AS02_AVCI_ALL_FRAME_HEADER_MODE,
 } AS02AVCIMode;
 
-
 class AS02AVCITrack : public AS02PictureTrack
 {
 public:
@@ -57,7 +53,7 @@ public:
                   std::string rel_uri);
     virtual ~AS02AVCITrack();
 
-    void SetMode(AS02AVCIMode mode);                            // default AS02_AVCI_ALL_FRAME_HEADER_MODE
+    void SetMode(AS02AVCIMode mode); // default AS02_AVCI_ALL_FRAME_HEADER_MODE
     void SetHeader(const unsigned char *data, uint32_t size);
     void SetUseAVCSubDescriptor(bool enable);
 
@@ -82,11 +78,6 @@ private:
     int64_t mEndOfIndexTablePosition;
 };
 
-
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

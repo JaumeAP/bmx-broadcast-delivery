@@ -36,11 +36,8 @@
 #include <bmx/writer_helper/MPEG2LGWriterHelper.h>
 #include <bmx/ByteArray.h>
 
-
-
 namespace bmx
 {
-
 
 class AvidMPEG2LGTrack : public AvidPictureTrack
 {
@@ -64,10 +61,6 @@ private:
     ByteArray mIndexSegment;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

@@ -43,17 +43,14 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-#define INDEX_ENTRY_SIZE            11
-#define INDEX_ENTRIES_INCREMENT     250
-#define NULL_TEMPORAL_OFFSET        127
-
-
+#define INDEX_ENTRY_SIZE 11
+#define INDEX_ENTRIES_INCREMENT 250
+#define NULL_TEMPORAL_OFFSET 127
 
 AvidMPEG2LGTrack::AvidMPEG2LGTrack(AvidClip *clip, uint32_t track_index, EssenceType essence_type, File *file)
-: AvidPictureTrack(clip, track_index, essence_type, file)
+    : AvidPictureTrack(clip, track_index, essence_type, file)
 {
-    mWriterHelper.SetDescriptorHelper(dynamic_cast<MPEG2LGMXFDescriptorHelper*>(mDescriptorHelper));
+    mWriterHelper.SetDescriptorHelper(dynamic_cast<MPEG2LGMXFDescriptorHelper *>(mDescriptorHelper));
     mWriterHelper.SetFlavour(MPEG2LGWriterHelper::AVID_FLAVOUR);
 
     mTrackNumber = MXF_AVID_MPEG_PICT_TRACK_NUM;
@@ -62,9 +59,7 @@ AvidMPEG2LGTrack::AvidMPEG2LGTrack(AvidClip *clip, uint32_t track_index, Essence
     mIndexSegment.SetAllocBlockSize(INDEX_ENTRIES_INCREMENT * INDEX_ENTRY_SIZE);
 }
 
-AvidMPEG2LGTrack::~AvidMPEG2LGTrack()
-{
-}
+AvidMPEG2LGTrack::~AvidMPEG2LGTrack() {}
 
 void AvidMPEG2LGTrack::WriteSamples(const unsigned char *data, uint32_t size, uint32_t num_samples)
 {
@@ -73,7 +68,6 @@ void AvidMPEG2LGTrack::WriteSamples(const unsigned char *data, uint32_t size, ui
     BMX_CHECK(data && size);
 
     mWriterHelper.ProcessFrame(data, size);
-
 
     // update previous index entry pair if temporal offset now known
 
@@ -87,28 +81,26 @@ void AvidMPEG2LGTrack::WriteSamples(const unsigned char *data, uint32_t size, ui
         uint32_t segment_offset = mIndexSegment.GetSize();
         segment_offset -= (uint32_t)(2 * mWriterHelper.GetPrevTemporalOffset() * INDEX_ENTRY_SIZE);
         mxf_set_int8(mWriterHelper.GetPrevTemporalOffset() * 2, &mIndexSegment.GetBytes()[segment_offset]);
-        mxf_set_int8(mWriterHelper.GetPrevTemporalOffset() * 2, &mIndexSegment.GetBytes()[segment_offset] + INDEX_ENTRY_SIZE);
+        mxf_set_int8(mWriterHelper.GetPrevTemporalOffset() * 2,
+                     &mIndexSegment.GetBytes()[segment_offset] + INDEX_ENTRY_SIZE);
     }
-
 
     // write frame
 
     BMX_CHECK(mMXFFile->write(data, size) == size);
-
 
     // add index entry pair
     // Avid has 2 entries, presumably because it is separate fields
     // Note that the Avid flags have bits 0-3 to to zero. These are reserved in 377 but defined in S381 (MPEG mapping)
 
     unsigned char entry[INDEX_ENTRY_SIZE];
-    mxf_set_int8(mWriterHelper.GetTemporalOffset() * 2, &entry[0]);  // temporal offset
-    mxf_set_int8(mWriterHelper.GetKeyFrameOffset() * 2, &entry[1]);  // key frame offset
-    mxf_set_uint8(mWriterHelper.GetFlags() & 0xf0,      &entry[2]);  // flags
-    mxf_set_int64(mContainerSize,                       &entry[3]);  // stream offset
+    mxf_set_int8(mWriterHelper.GetTemporalOffset() * 2, &entry[0]); // temporal offset
+    mxf_set_int8(mWriterHelper.GetKeyFrameOffset() * 2, &entry[1]); // key frame offset
+    mxf_set_uint8(mWriterHelper.GetFlags() & 0xf0, &entry[2]);      // flags
+    mxf_set_int64(mContainerSize, &entry[3]);                       // stream offset
 
     mIndexSegment.Append(entry, sizeof(entry));
     mIndexSegment.Append(entry, sizeof(entry));
-
 
     mContainerDuration++;
     mContainerSize += size;
@@ -150,17 +142,14 @@ void AvidMPEG2LGTrack::PostSampleWriting(mxfpp::Partition *partition)
 
     // append final (single) index entry providing the total size / end of last frame
     unsigned char entry[INDEX_ENTRY_SIZE];
-    mxf_set_int8(0,                 &entry[0]);
-    mxf_set_int8(0,                 &entry[1]);
-    mxf_set_uint8(0xc0,             &entry[2]);
-    mxf_set_int64(mContainerSize,   &entry[3]);
+    mxf_set_int8(0, &entry[0]);
+    mxf_set_int8(0, &entry[1]);
+    mxf_set_uint8(0xc0, &entry[2]);
+    mxf_set_int64(mContainerSize, &entry[3]);
     mIndexSegment.Append(entry, sizeof(entry));
-
 
     // Note: no need to update the file descriptor with MPEG info extracted from the essence data because
     // Avid uses the CDCIDescriptor
 
-
     AvidPictureTrack::PostSampleWriting(partition);
 }
-

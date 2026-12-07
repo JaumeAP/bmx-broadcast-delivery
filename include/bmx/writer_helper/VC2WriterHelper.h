@@ -39,15 +39,12 @@
 #include <bmx/essence_parser/VC2EssenceParser.h>
 #include <bmx/mxf_helper/VC2MXFDescriptorHelper.h>
 
-
-#define VC2_PASSTHROUGH            0x0000
-#define VC2_PICTURE_ONLY           0x0001
-#define VC2_COMPLETE_SEQUENCES     0x0002
-
+#define VC2_PASSTHROUGH 0x0000
+#define VC2_PICTURE_ONLY 0x0001
+#define VC2_COMPLETE_SEQUENCES 0x0002
 
 namespace bmx
 {
-
 
 class VC2WriterHelper
 {
@@ -61,8 +58,8 @@ public:
     void SetSequenceHeader(const unsigned char *data, uint32_t size);
 
 public:
-    uint32_t ProcessFrame(const unsigned char *data, uint32_t size,
-                          const CDataBuffer **data_array, uint32_t *array_size);
+    uint32_t ProcessFrame(const unsigned char *data, uint32_t size, const CDataBuffer **data_array,
+                          uint32_t *array_size);
     void CompleteProcess();
 
     int64_t GetProcessFrameCount() const { return mProcessCount; }
@@ -95,9 +92,6 @@ private:
     uint32_t mWorkspaceSize;
 };
 
-
-
-};
-
+}; // namespace bmx
 
 #endif

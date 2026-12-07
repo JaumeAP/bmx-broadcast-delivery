@@ -35,8 +35,6 @@
 #include <bmx/essence_parser/EssenceSource.h>
 #include <bmx/ByteArray.h>
 
-
-
 namespace bmx
 {
 
@@ -54,7 +52,7 @@ public:
     virtual bool Skip(int64_t offset);
 
     virtual bool HaveError() const { return mErrno != 0; }
-    virtual int GetErrno() const   { return mErrno; }
+    virtual int GetErrno() const { return mErrno; }
     virtual std::string GetStrError() const;
 
 private:
@@ -78,8 +76,6 @@ private:
     uint32_t mFileBufferOffset;
 };
 
-
-};
-
+}; // namespace bmx
 
 #endif

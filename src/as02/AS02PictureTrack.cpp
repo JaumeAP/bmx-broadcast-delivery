@@ -41,13 +41,11 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 AS02PictureTrack::AS02PictureTrack(AS02Clip *clip, uint32_t track_index, EssenceType essence_type, File *file,
                                    string rel_uri)
-: AS02Track(clip, track_index, essence_type, file, rel_uri)
+    : AS02Track(clip, track_index, essence_type, file, rel_uri)
 {
-    mPictureDescriptorHelper = dynamic_cast<PictureMXFDescriptorHelper*>(mDescriptorHelper);
+    mPictureDescriptorHelper = dynamic_cast<PictureMXFDescriptorHelper *>(mDescriptorHelper);
     BMX_ASSERT(mPictureDescriptorHelper);
 
     mPartitionInterval = 0;
@@ -60,9 +58,7 @@ AS02PictureTrack::AS02PictureTrack(AS02Clip *clip, uint32_t track_index, Essence
     mIsPicture = true;
 }
 
-AS02PictureTrack::~AS02PictureTrack()
-{
-}
+AS02PictureTrack::~AS02PictureTrack() {}
 
 void AS02PictureTrack::SetAspectRatio(mxfRational aspect_ratio)
 {
@@ -90,7 +86,7 @@ void AS02PictureTrack::WriteSamples(const unsigned char *data, uint32_t size, ui
     CDataBuffer data_array[1];
     uint32_t i;
     for (i = 0; i < num_samples; i++) {
-        data_array[0].data = (unsigned char*)&data[i * mSampleSize];
+        data_array[0].data = (unsigned char *)&data[i * mSampleSize];
         data_array[0].size = mSampleSize;
         WriteSample(data_array, 1);
     }
@@ -153,4 +149,3 @@ void AS02PictureTrack::HandlePartitionInterval(bool can_start_partition)
 
     mPartitionFrameCount++;
 }
-

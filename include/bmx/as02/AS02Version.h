@@ -41,17 +41,14 @@
 #include <bmx/as02/AS02Clip.h>
 #include <bmx/as02/AS02Manifest.h>
 
-
-
 namespace bmx
 {
-
 
 class AS02Version : public AS02Clip
 {
 public:
-    static AS02Version* OpenNewPrimary(AS02Bundle *bundle, mxfRational frame_rate);
-    static AS02Version* OpenNew(AS02Bundle *bundle, std::string name, mxfRational frame_rate);
+    static AS02Version *OpenNewPrimary(AS02Bundle *bundle, mxfRational frame_rate);
+    static AS02Version *OpenNew(AS02Bundle *bundle, std::string name, mxfRational frame_rate);
 
 public:
     virtual ~AS02Version();
@@ -61,8 +58,8 @@ public:
     virtual void PrepareWrite();
     virtual void CompleteWrite();
 
-    virtual UniqueIdHelper* GetTrackIdHelper()  { return &mTrackIdHelper; }
-    virtual UniqueIdHelper* GetStreamIdHelper() { return &mStreamIdHelper; }
+    virtual UniqueIdHelper *GetTrackIdHelper() { return &mTrackIdHelper; }
+    virtual UniqueIdHelper *GetStreamIdHelper() { return &mStreamIdHelper; }
 
 private:
     AS02Version(AS02Bundle *bundle, std::string filepath, std::string rel_uri, mxfpp::File *mxf_file,
@@ -86,16 +83,12 @@ private:
 
     mxfpp::MaterialPackage *mMaterialPackage;
 
-    std::vector<mxfpp::SourcePackage*> mFilePackages;
+    std::vector<mxfpp::SourcePackage *> mFilePackages;
 
     UniqueIdHelper mTrackIdHelper;
     UniqueIdHelper mStreamIdHelper;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

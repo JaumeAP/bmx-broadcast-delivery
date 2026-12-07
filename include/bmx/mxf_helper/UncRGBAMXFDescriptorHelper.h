@@ -32,14 +32,10 @@
 #ifndef BMX_UNC_RGBA_MXF_DESCRIPTOR_HELPER_H_
 #define BMX_UNC_RGBA_MXF_DESCRIPTOR_HELPER_H_
 
-
 #include <bmx/mxf_helper/PictureMXFDescriptorHelper.h>
-
-
 
 namespace bmx
 {
-
 
 class UncRGBAMXFDescriptorHelper : public PictureMXFDescriptorHelper
 {
@@ -66,7 +62,7 @@ public:
     virtual void SetEssenceType(EssenceType essence_type);
     virtual void SetSampleRate(mxfRational sample_rate);
 
-    virtual mxfpp::FileDescriptor* CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata);
+    virtual mxfpp::FileDescriptor *CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata);
     virtual void UpdateFileDescriptor();
 
 public:
@@ -100,10 +96,6 @@ private:
     int32_t mSampledYOffset;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

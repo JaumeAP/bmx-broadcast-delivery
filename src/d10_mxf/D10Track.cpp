@@ -50,23 +50,18 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 typedef struct
 {
     EssenceType essence_type;
     mxfRational sample_rate[10];
 } D10SampleRateSupport;
 
-static const D10SampleRateSupport D10_SAMPLE_RATE_SUPPORT[] =
-{
-    {D10_30,    {{25, 1}, {30000, 1001}, {0, 0}}},
-    {D10_40,    {{25, 1}, {30000, 1001}, {0, 0}}},
-    {D10_50,    {{25, 1}, {30000, 1001}, {0, 0}}},
-    {WAVE_PCM,  {{48000, 1}, {0, 0}}},
+static const D10SampleRateSupport D10_SAMPLE_RATE_SUPPORT[] = {
+    {D10_30, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {D10_40, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {D10_50, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {WAVE_PCM, {{48000, 1}, {0, 0}}},
 };
-
-
 
 bool D10Track::IsSupported(EssenceType essence_type, mxfRational sample_rate)
 {
@@ -85,10 +80,9 @@ bool D10Track::IsSupported(EssenceType essence_type, mxfRational sample_rate)
     return false;
 }
 
-D10Track* D10Track::Create(D10File *file, uint32_t track_index, mxfRational frame_rate, EssenceType essence_type)
+D10Track *D10Track::Create(D10File *file, uint32_t track_index, mxfRational frame_rate, EssenceType essence_type)
 {
-    switch (essence_type)
-    {
+    switch (essence_type) {
         case D10_30:
         case D10_40:
         case D10_50:
@@ -158,4 +152,3 @@ void D10Track::WriteSampleInt(const CDataBuffer *data_array, uint32_t array_size
 
     mCPManager->WriteSample(mTrackIndex, data_array, array_size);
 }
-

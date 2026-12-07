@@ -60,12 +60,10 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 EssenceType PictureMXFDescriptorHelper::IsSupported(FileDescriptor *file_descriptor, mxfUL alternative_ec_label)
 {
     GenericPictureEssenceDescriptor *picture_descriptor =
-        dynamic_cast<GenericPictureEssenceDescriptor*>(file_descriptor);
+        dynamic_cast<GenericPictureEssenceDescriptor *>(file_descriptor);
     if (!picture_descriptor)
         return UNKNOWN_ESSENCE_TYPE;
 
@@ -112,7 +110,7 @@ EssenceType PictureMXFDescriptorHelper::IsSupported(FileDescriptor *file_descrip
     return PICTURE_ESSENCE;
 }
 
-PictureMXFDescriptorHelper* PictureMXFDescriptorHelper::Create(FileDescriptor *file_descriptor, uint16_t mxf_version,
+PictureMXFDescriptorHelper *PictureMXFDescriptorHelper::Create(FileDescriptor *file_descriptor, uint16_t mxf_version,
                                                                mxfUL alternative_ec_label)
 {
     PictureMXFDescriptorHelper *helper;
@@ -152,22 +150,18 @@ PictureMXFDescriptorHelper* PictureMXFDescriptorHelper::Create(FileDescriptor *f
 
 bool PictureMXFDescriptorHelper::IsSupported(EssenceType essence_type)
 {
-    return D10MXFDescriptorHelper::IsSupported(essence_type) ||
-           DVMXFDescriptorHelper::IsSupported(essence_type) ||
-           AVCIMXFDescriptorHelper::IsSupported(essence_type) ||
-           AVCMXFDescriptorHelper::IsSupported(essence_type) ||
+    return D10MXFDescriptorHelper::IsSupported(essence_type) || DVMXFDescriptorHelper::IsSupported(essence_type) ||
+           AVCIMXFDescriptorHelper::IsSupported(essence_type) || AVCMXFDescriptorHelper::IsSupported(essence_type) ||
            UncCDCIMXFDescriptorHelper::IsSupported(essence_type) ||
            UncRGBAMXFDescriptorHelper::IsSupported(essence_type) ||
            MPEG2LGMXFDescriptorHelper::IsSupported(essence_type) ||
            RDD36MXFDescriptorHelper::IsSupported(essence_type) ||
            JPEG2000MXFDescriptorHelper::IsSupported(essence_type) ||
-           JPEGXSMXFDescriptorHelper::IsSupported(essence_type) ||
-           VC2MXFDescriptorHelper::IsSupported(essence_type) ||
-           VC3MXFDescriptorHelper::IsSupported(essence_type) ||
-           MJPEGMXFDescriptorHelper::IsSupported(essence_type);
+           JPEGXSMXFDescriptorHelper::IsSupported(essence_type) || VC2MXFDescriptorHelper::IsSupported(essence_type) ||
+           VC3MXFDescriptorHelper::IsSupported(essence_type) || MJPEGMXFDescriptorHelper::IsSupported(essence_type);
 }
 
-MXFDescriptorHelper* PictureMXFDescriptorHelper::Create(EssenceType essence_type)
+MXFDescriptorHelper *PictureMXFDescriptorHelper::Create(EssenceType essence_type)
 {
     BMX_ASSERT(IsSupported(essence_type));
 
@@ -206,8 +200,7 @@ MXFDescriptorHelper* PictureMXFDescriptorHelper::Create(EssenceType essence_type
     return helper;
 }
 
-PictureMXFDescriptorHelper::PictureMXFDescriptorHelper()
-: MXFDescriptorHelper()
+PictureMXFDescriptorHelper::PictureMXFDescriptorHelper() : MXFDescriptorHelper()
 {
     mEssenceType = PICTURE_ESSENCE;
     mAvidResolutionId = 0;
@@ -242,19 +235,18 @@ PictureMXFDescriptorHelper::PictureMXFDescriptorHelper()
     BMX_OPT_PROP_DEFAULT(mAlternativeCenterCuts, vector<mxfUL>());
 }
 
-PictureMXFDescriptorHelper::~PictureMXFDescriptorHelper()
-{
-}
+PictureMXFDescriptorHelper::~PictureMXFDescriptorHelper() {}
 
 void PictureMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_t mxf_version,
                                             mxfUL alternative_ec_label)
 {
     MXFDescriptorHelper::Initialize(file_descriptor, mxf_version, alternative_ec_label);
 
-    GenericPictureEssenceDescriptor *picture_descriptor = dynamic_cast<GenericPictureEssenceDescriptor*>(file_descriptor);
+    GenericPictureEssenceDescriptor *picture_descriptor =
+        dynamic_cast<GenericPictureEssenceDescriptor *>(file_descriptor);
     BMX_ASSERT(picture_descriptor);
-    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor*>(picture_descriptor);
-    RGBAEssenceDescriptor *rgba_descriptor = dynamic_cast<RGBAEssenceDescriptor*>(picture_descriptor);
+    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor *>(picture_descriptor);
+    RGBAEssenceDescriptor *rgba_descriptor = dynamic_cast<RGBAEssenceDescriptor *>(picture_descriptor);
 
     if (picture_descriptor->haveAspectRatio())
         BMX_OPT_PROP_SET(mAspectRatio, picture_descriptor->getAspectRatio());
@@ -290,7 +282,8 @@ void PictureMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uin
     if (picture_descriptor->haveMasteringDisplayPrimaries())
         BMX_OPT_PROP_SET(mMasteringDisplayPrimaries, picture_descriptor->getMasteringDisplayPrimaries());
     if (picture_descriptor->haveMasteringDisplayWhitePointChromaticity())
-        BMX_OPT_PROP_SET(mMasteringDisplayWhitePointChromaticity, picture_descriptor->getMasteringDisplayWhitePointChromaticity());
+        BMX_OPT_PROP_SET(mMasteringDisplayWhitePointChromaticity,
+                         picture_descriptor->getMasteringDisplayWhitePointChromaticity());
     if (picture_descriptor->haveMasteringDisplayMaximumLuminance())
         BMX_OPT_PROP_SET(mMasteringDisplayMaximumLuminance, picture_descriptor->getMasteringDisplayMaximumLuminance());
     if (picture_descriptor->haveMasteringDisplayMinimumLuminance())
@@ -305,11 +298,9 @@ void PictureMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uin
     if (picture_descriptor->haveActiveYOffset())
         BMX_OPT_PROP_SET(mActiveYOffset, picture_descriptor->getActiveYOffset());
 
-    if (picture_descriptor->haveDisplayF2Offset() &&
-            picture_descriptor->haveFrameLayout() &&
-            (picture_descriptor->getFrameLayout() == MXF_SEPARATE_FIELDS ||
-             picture_descriptor->getFrameLayout() == MXF_MIXED_FIELDS))
-    {
+    if (picture_descriptor->haveDisplayF2Offset() && picture_descriptor->haveFrameLayout() &&
+        (picture_descriptor->getFrameLayout() == MXF_SEPARATE_FIELDS ||
+         picture_descriptor->getFrameLayout() == MXF_MIXED_FIELDS)) {
         BMX_OPT_PROP_SET(mDisplayF2Offset, picture_descriptor->getDisplayF2Offset());
     }
 
@@ -472,7 +463,7 @@ void PictureMXFDescriptorHelper::SetAlternativeCenterCuts(vector<mxfUL> &cuts)
     BMX_OPT_PROP_SET(mAlternativeCenterCuts, cuts);
 }
 
-FileDescriptor* PictureMXFDescriptorHelper::CreateFileDescriptor(HeaderMetadata *header_metadata)
+FileDescriptor *PictureMXFDescriptorHelper::CreateFileDescriptor(HeaderMetadata *header_metadata)
 {
     (void)header_metadata;
 
@@ -485,10 +476,11 @@ void PictureMXFDescriptorHelper::UpdateFileDescriptor()
 {
     MXFDescriptorHelper::UpdateFileDescriptor();
 
-    GenericPictureEssenceDescriptor *picture_descriptor = dynamic_cast<GenericPictureEssenceDescriptor*>(mFileDescriptor);
+    GenericPictureEssenceDescriptor *picture_descriptor =
+        dynamic_cast<GenericPictureEssenceDescriptor *>(mFileDescriptor);
     BMX_ASSERT(picture_descriptor);
-    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor*>(mFileDescriptor);
-    RGBAEssenceDescriptor *rgba_descriptor = dynamic_cast<RGBAEssenceDescriptor*>(mFileDescriptor);
+    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor *>(mFileDescriptor);
+    RGBAEssenceDescriptor *rgba_descriptor = dynamic_cast<RGBAEssenceDescriptor *>(mFileDescriptor);
 
     picture_descriptor->setAspectRatio(mAspectRatio);
     // TODO: what should be done if the source AFD value's aspect ratio != mAspectRatio?
@@ -645,7 +637,8 @@ mxfUL PictureMXFDescriptorHelper::ChooseEssenceContainerUL() const
 
 void PictureMXFDescriptorHelper::SetCodingEquationsMod(mxfUL label)
 {
-    GenericPictureEssenceDescriptor *picture_descriptor = dynamic_cast<GenericPictureEssenceDescriptor*>(mFileDescriptor);
+    GenericPictureEssenceDescriptor *picture_descriptor =
+        dynamic_cast<GenericPictureEssenceDescriptor *>(mFileDescriptor);
     BMX_ASSERT(picture_descriptor);
 
     mxfAUID auid;
@@ -663,7 +656,7 @@ void PictureMXFDescriptorHelper::SetCodingEquationsMod(mxfUL label)
 
 void PictureMXFDescriptorHelper::SetColorSitingMod(uint8_t color_siting)
 {
-    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor*>(mFileDescriptor);
+    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor *>(mFileDescriptor);
     BMX_ASSERT(cdci_descriptor);
 
     if ((mFlavour & MXFDESC_SMPTE_377_2004_FLAVOUR)) {

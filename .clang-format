@@ -1,5 +1,5 @@
-# Style of the existing bmx sources. The tree is not reformatted as a whole:
-# check only the lines a change touches, e.g. `git clang-format --diff main`.
+# Style of the bmx sources. apps/, src/, include/, tools/ and test/ are formatted with it;
+# check the lines a change touches, e.g. `git clang-format --diff main`.
 # Vendored code under deps/ keeps its own style.
 Language: Cpp
 BasedOnStyle: LLVM

@@ -39,8 +39,6 @@
 #include <bmx/BMXException.h>
 #include <bmx/Logging.h>
 
-
-
 uint8_t bmx::get_aes3_channel_valid_flags(const unsigned char *aes3_data, uint32_t aes3_data_size)
 {
     BMX_CHECK(aes3_data_size >= 3);
@@ -54,20 +52,20 @@ uint16_t bmx::get_aes3_sample_count(const unsigned char *aes3_data, uint32_t aes
 }
 
 uint32_t bmx::convert_aes3_to_pcm(const unsigned char *aes3_data, uint32_t aes3_data_size, bool ignore_valid_flags,
-                                 uint32_t bits_per_sample, uint32_t channel_num,
-                                 unsigned char *pcm_data, uint32_t pcm_data_size)
+                                  uint32_t bits_per_sample, uint32_t channel_num, unsigned char *pcm_data,
+                                  uint32_t pcm_data_size)
 {
-    uint16_t sample_count   = get_aes3_sample_count(aes3_data, aes3_data_size);
-    uint8_t valid_flags     = (ignore_valid_flags ? 0xff : get_aes3_channel_valid_flags(aes3_data, aes3_data_size));
-    uint32_t block_align    = (bits_per_sample + 7) / 8;
+    uint16_t sample_count = get_aes3_sample_count(aes3_data, aes3_data_size);
+    uint8_t valid_flags = (ignore_valid_flags ? 0xff : get_aes3_channel_valid_flags(aes3_data, aes3_data_size));
+    uint32_t block_align = (bits_per_sample + 7) / 8;
 
     BMX_CHECK(sample_count <= (aes3_data_size - 4) / (8 * 4)); // 4 bytes per sample, 8 channels
-    BMX_CHECK(block_align == 2 || block_align == 3); // only 16-bit to 24-bit sample size allowed
+    BMX_CHECK(block_align == 2 || block_align == 3);           // only 16-bit to 24-bit sample size allowed
     BMX_CHECK(channel_num < 8);
     BMX_CHECK(pcm_data_size >= block_align * sample_count);
 
     if (!(valid_flags & (1 << channel_num))) {
-        memset(pcm_data, 0, sample_count * block_align);
+        memset(pcm_data, 0, (size_t)sample_count * block_align);
         return 4 + (uint32_t)sample_count * 4 * 8;
     }
 
@@ -78,22 +76,17 @@ uint32_t bmx::convert_aes3_to_pcm(const unsigned char *aes3_data, uint32_t aes3_
     if (block_align == 2) {
         for (sample_num = 0; sample_num < sample_count; sample_num++) {
             aes_data_ptr += channel_num * 4;
-            pcm_data_ptr[0] = (unsigned char)((aes_data_ptr[1] >> 4) |
-                                              (aes_data_ptr[2] << 4));
-            pcm_data_ptr[1] = (unsigned char)((aes_data_ptr[2] >> 4) |
-                                              (aes_data_ptr[3] << 4));
+            pcm_data_ptr[0] = (unsigned char)((aes_data_ptr[1] >> 4) | (aes_data_ptr[2] << 4));
+            pcm_data_ptr[1] = (unsigned char)((aes_data_ptr[2] >> 4) | (aes_data_ptr[3] << 4));
             pcm_data_ptr += 2;
             aes_data_ptr += (8 - channel_num) * 4;
         }
     } else {
         for (sample_num = 0; sample_num < sample_count; sample_num++) {
             aes_data_ptr += channel_num * 4;
-            pcm_data_ptr[0] = (unsigned char)((aes_data_ptr[0] >> 4) |
-                                              (aes_data_ptr[1] << 4));
-            pcm_data_ptr[1] = (unsigned char)((aes_data_ptr[1] >> 4) |
-                                              (aes_data_ptr[2] << 4));
-            pcm_data_ptr[2] = (unsigned char)((aes_data_ptr[2] >> 4) |
-                                              (aes_data_ptr[3] << 4));
+            pcm_data_ptr[0] = (unsigned char)((aes_data_ptr[0] >> 4) | (aes_data_ptr[1] << 4));
+            pcm_data_ptr[1] = (unsigned char)((aes_data_ptr[1] >> 4) | (aes_data_ptr[2] << 4));
+            pcm_data_ptr[2] = (unsigned char)((aes_data_ptr[2] >> 4) | (aes_data_ptr[3] << 4));
             pcm_data_ptr += 3;
             aes_data_ptr += (8 - channel_num) * 4;
         }
@@ -103,12 +96,12 @@ uint32_t bmx::convert_aes3_to_pcm(const unsigned char *aes3_data, uint32_t aes3_
 }
 
 uint32_t bmx::convert_aes3_to_mc_pcm(const unsigned char *aes3_data, uint32_t aes3_data_size, bool ignore_valid_flags,
-                                    uint32_t bits_per_sample, uint32_t channel_count,
-                                    unsigned char *pcm_data, uint32_t pcm_data_size)
+                                     uint32_t bits_per_sample, uint32_t channel_count, unsigned char *pcm_data,
+                                     uint32_t pcm_data_size)
 {
-    uint16_t sample_count       = get_aes3_sample_count(aes3_data, aes3_data_size);
-    uint8_t valid_flags         = (ignore_valid_flags ? 0xff : get_aes3_channel_valid_flags(aes3_data, aes3_data_size));
-    uint32_t bytes_per_sample   = (bits_per_sample + 7) / 8;
+    uint16_t sample_count = get_aes3_sample_count(aes3_data, aes3_data_size);
+    uint8_t valid_flags = (ignore_valid_flags ? 0xff : get_aes3_channel_valid_flags(aes3_data, aes3_data_size));
+    uint32_t bytes_per_sample = (bits_per_sample + 7) / 8;
 
     BMX_CHECK(sample_count <= (aes3_data_size - 4) / (8 * 4)); // 4 bytes per sample, 8 channels
     BMX_CHECK(bytes_per_sample == 2 || bytes_per_sample == 3); // only 16-bit to 24-bit sample size allowed
@@ -124,10 +117,8 @@ uint32_t bmx::convert_aes3_to_mc_pcm(const unsigned char *aes3_data, uint32_t ae
         for (sample_num = 0; sample_num < sample_count; sample_num++) {
             for (channel_num = 0; channel_num < channel_count; channel_num++) {
                 if (valid_flags & (1 << channel_num)) {
-                    pcm_data_ptr[0] = (unsigned char)((aes_data_ptr[1] >> 4) |
-                                                      (aes_data_ptr[2] << 4));
-                    pcm_data_ptr[1] = (unsigned char)((aes_data_ptr[2] >> 4) |
-                                                      (aes_data_ptr[3] << 4));
+                    pcm_data_ptr[0] = (unsigned char)((aes_data_ptr[1] >> 4) | (aes_data_ptr[2] << 4));
+                    pcm_data_ptr[1] = (unsigned char)((aes_data_ptr[2] >> 4) | (aes_data_ptr[3] << 4));
                 } else {
                     pcm_data_ptr[0] = 0x00;
                     pcm_data_ptr[1] = 0x00;
@@ -141,12 +132,9 @@ uint32_t bmx::convert_aes3_to_mc_pcm(const unsigned char *aes3_data, uint32_t ae
         for (sample_num = 0; sample_num < sample_count; sample_num++) {
             for (channel_num = 0; channel_num < channel_count; channel_num++) {
                 if (valid_flags & (1 << channel_num)) {
-                    pcm_data_ptr[0] = (unsigned char)((aes_data_ptr[0] >> 4) |
-                                                      (aes_data_ptr[1] << 4));
-                    pcm_data_ptr[1] = (unsigned char)((aes_data_ptr[1] >> 4) |
-                                                      (aes_data_ptr[2] << 4));
-                    pcm_data_ptr[2] = (unsigned char)((aes_data_ptr[2] >> 4) |
-                                                      (aes_data_ptr[3] << 4));
+                    pcm_data_ptr[0] = (unsigned char)((aes_data_ptr[0] >> 4) | (aes_data_ptr[1] << 4));
+                    pcm_data_ptr[1] = (unsigned char)((aes_data_ptr[1] >> 4) | (aes_data_ptr[2] << 4));
+                    pcm_data_ptr[2] = (unsigned char)((aes_data_ptr[2] >> 4) | (aes_data_ptr[3] << 4));
                 } else {
                     pcm_data_ptr[0] = 0x00;
                     pcm_data_ptr[1] = 0x00;
@@ -162,9 +150,9 @@ uint32_t bmx::convert_aes3_to_mc_pcm(const unsigned char *aes3_data, uint32_t ae
     return 4 + (uint32_t)sample_count * 4 * 8;
 }
 
-void bmx::deinterleave_audio(const unsigned char *input_data, uint32_t input_data_size,
-                            uint32_t bits_per_sample, uint32_t channel_count, uint32_t channel_num,
-                            unsigned char *output_data, uint32_t output_data_size)
+void bmx::deinterleave_audio(const unsigned char *input_data, uint32_t input_data_size, uint32_t bits_per_sample,
+                             uint32_t channel_count, uint32_t channel_num, unsigned char *output_data,
+                             uint32_t output_data_size)
 {
     BMX_CHECK(channel_num < channel_count);
     uint32_t input_block_align = channel_count * ((bits_per_sample + 7) / 8);
@@ -181,9 +169,9 @@ void bmx::deinterleave_audio(const unsigned char *input_data, uint32_t input_dat
     }
 }
 
-void bmx::interleave_audio(const unsigned char *input_data, uint32_t input_data_size,
-                           uint32_t bits_per_sample, uint32_t channel_count, uint32_t channel_num,
-                           unsigned char *output_data, uint32_t output_data_size)
+void bmx::interleave_audio(const unsigned char *input_data, uint32_t input_data_size, uint32_t bits_per_sample,
+                           uint32_t channel_count, uint32_t channel_num, unsigned char *output_data,
+                           uint32_t output_data_size)
 {
     BMX_CHECK(channel_num < channel_count);
     uint32_t input_block_align = (bits_per_sample + 7) / 8;

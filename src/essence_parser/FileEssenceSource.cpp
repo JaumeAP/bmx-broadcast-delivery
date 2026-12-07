@@ -50,9 +50,7 @@
 using namespace bmx;
 using namespace std;
 
-
 static const int MAX_FIFO_SIZE = 50000000; // 50MB
-
 
 FileEssenceSource::FileEssenceSource()
 {
@@ -111,21 +109,21 @@ uint32_t FileEssenceSource::Read(unsigned char *data, uint32_t size)
     mErrno = 0;
 
     if (mIsFifoSeek && mFifoBuffer.size() > 0) {
-       size_t len = min((size_t)size, mFifoBuffer.size());
-       memcpy(data, &mFifoBuffer[0], len);
-       mFifoBuffer = std::vector<unsigned char>(mFifoBuffer.begin() + (ptrdiff_t)len, mFifoBuffer.end());
+        size_t len = min((size_t)size, mFifoBuffer.size());
+        memcpy(data, &mFifoBuffer[0], len);
+        mFifoBuffer = std::vector<unsigned char>(mFifoBuffer.begin() + (ptrdiff_t)len, mFifoBuffer.end());
 
-       if (mFifoBuffer.size() > 0) {
-         return (uint32_t)len;
-       }
+        if (mFifoBuffer.size() > 0) {
+            return (uint32_t)len;
+        }
 
-       size -= (uint32_t)len;
-       data += len;
-       size_t num_read = fread(data, 1, size, mFile);
-       if (num_read < size && ferror(mFile))
-          mErrno = errno;
+        size -= (uint32_t)len;
+        data += len;
+        size_t num_read = fread(data, 1, size, mFile);
+        if (num_read < size && ferror(mFile))
+            mErrno = errno;
 
-       return (uint32_t)(num_read + len);
+        return (uint32_t)(num_read + len);
     }
 
     size_t num_read = fread(data, 1, size, mFile);
@@ -146,8 +144,8 @@ bool FileEssenceSource::SeekStart()
     mErrno = 0;
 
     if (mIsFifo) {
-       mIsFifoSeek = true;
-       return true;
+        mIsFifoSeek = true;
+        return true;
     }
 
     int res;
@@ -167,12 +165,7 @@ bool FileEssenceSource::Skip(int64_t offset)
     BMX_ASSERT(mFile);
     mErrno = 0;
 
-    while (mIsFifo &&
-           !mIsFifoSeek &&
-           mErrno == 0 &&
-           offset > 0 &&
-           mFifoBuffer.size() < MAX_FIFO_SIZE)
-    {
+    while (mIsFifo && !mIsFifoSeek && mErrno == 0 && offset > 0 && mFifoBuffer.size() < MAX_FIFO_SIZE) {
         unsigned char buffer[8192];
         uint32_t next_read = sizeof(buffer);
         if (next_read > offset) {
@@ -201,4 +194,3 @@ string FileEssenceSource::GetStrError() const
 {
     return bmx_strerror(mErrno);
 }
-

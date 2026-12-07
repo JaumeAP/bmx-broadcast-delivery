@@ -40,37 +40,35 @@ using namespace std;
 using namespace mxfpp;
 using namespace bmx;
 
-
-
-ClipWriter* ClipWriter::OpenNewAS02Clip(string bundle_directory, bool create_bundle_dir, Rational frame_rate,
+ClipWriter *ClipWriter::OpenNewAS02Clip(string bundle_directory, bool create_bundle_dir, Rational frame_rate,
                                         MXFFileFactory *file_factory, bool take_factory_ownership)
 {
     AS02Bundle *bundle = AS02Bundle::OpenNew(bundle_directory, create_bundle_dir, file_factory, take_factory_ownership);
     return new ClipWriter(bundle, AS02Version::OpenNewPrimary(bundle, frame_rate));
 }
 
-ClipWriter* ClipWriter::OpenNewOP1AClip(int flavour, File *file, Rational frame_rate)
+ClipWriter *ClipWriter::OpenNewOP1AClip(int flavour, File *file, Rational frame_rate)
 {
     return new ClipWriter(new OP1AFile(flavour, file, frame_rate));
 }
 
-ClipWriter* ClipWriter::OpenNewAvidClip(int flavour, Rational frame_rate, MXFFileFactory *file_factory,
+ClipWriter *ClipWriter::OpenNewAvidClip(int flavour, Rational frame_rate, MXFFileFactory *file_factory,
                                         bool take_factory_ownership, string filename_prefix)
 {
     return new ClipWriter(new AvidClip(flavour, frame_rate, file_factory, take_factory_ownership, filename_prefix));
 }
 
-ClipWriter* ClipWriter::OpenNewD10Clip(int flavour, File *file, Rational frame_rate)
+ClipWriter *ClipWriter::OpenNewD10Clip(int flavour, File *file, Rational frame_rate)
 {
     return new ClipWriter(new D10File(flavour, file, frame_rate));
 }
 
-ClipWriter* ClipWriter::OpenNewRDD9Clip(int flavour, File *file, Rational frame_rate)
+ClipWriter *ClipWriter::OpenNewRDD9Clip(int flavour, File *file, Rational frame_rate)
 {
     return new ClipWriter(new RDD9File(flavour, file, frame_rate));
 }
 
-ClipWriter* ClipWriter::OpenNewWaveClip(WaveIO *file)
+ClipWriter *ClipWriter::OpenNewWaveClip(WaveIO *file)
 {
     return new ClipWriter(new WaveWriter(file, true));
 }
@@ -164,8 +162,7 @@ ClipWriter::~ClipWriter()
 
 void ClipWriter::SetClipName(string name)
 {
-    switch (mType)
-    {
+    switch (mType) {
         case CW_AS02_CLIP_TYPE:
             mAS02Clip->SetClipName(name);
             break;
@@ -191,8 +188,7 @@ void ClipWriter::SetClipName(string name)
 
 void ClipWriter::SetStartTimecode(Timecode start_timecode)
 {
-    switch (mType)
-    {
+    switch (mType) {
         case CW_AS02_CLIP_TYPE:
             mAS02Clip->SetStartTimecode(start_timecode);
             break;
@@ -219,8 +215,7 @@ void ClipWriter::SetStartTimecode(Timecode start_timecode)
 
 void ClipWriter::SetAuxiliaryTimecodes(const vector<Timecode> &aux_timecodes)
 {
-    switch (mType)
-    {
+    switch (mType) {
         case CW_AVID_CLIP_TYPE:
             mAvidClip->SetAuxiliaryTimecodes(aux_timecodes);
             break;
@@ -232,8 +227,7 @@ void ClipWriter::SetAuxiliaryTimecodes(const vector<Timecode> &aux_timecodes)
 void ClipWriter::SetProductInfo(string company_name, string product_name, mxfProductVersion product_version,
                                 string version, mxfUUID product_uid)
 {
-    switch (mType)
-    {
+    switch (mType) {
         case CW_AS02_CLIP_TYPE:
             mAS02Clip->SetProductInfo(company_name, product_name, product_version, version, product_uid);
             break;
@@ -259,8 +253,7 @@ void ClipWriter::SetProductInfo(string company_name, string product_name, mxfPro
 
 void ClipWriter::SetCreationDate(mxfTimestamp creation_date)
 {
-    switch (mType)
-    {
+    switch (mType) {
         case CW_AS02_CLIP_TYPE:
             mAS02Clip->SetCreationDate(creation_date);
             break;
@@ -286,8 +279,7 @@ void ClipWriter::SetCreationDate(mxfTimestamp creation_date)
 
 void ClipWriter::ReserveHeaderMetadataSpace(uint32_t min_bytes)
 {
-    switch (mType)
-    {
+    switch (mType) {
         case CW_AS02_CLIP_TYPE:
             mAS02Clip->ReserveHeaderMetadataSpace(min_bytes);
             break;
@@ -311,8 +303,7 @@ void ClipWriter::ReserveHeaderMetadataSpace(uint32_t min_bytes)
 
 void ClipWriter::ForceWriteCBEDuration0(bool enable)
 {
-    switch (mType)
-    {
+    switch (mType) {
         case CW_OP1A_CLIP_TYPE:
             mOP1AClip->ForceWriteCBEDuration0(enable);
             break;
@@ -334,8 +325,7 @@ uint32_t ClipWriter::AddWaveChunk(WaveChunk *chunk, bool take_ownership)
 {
     uint32_t id = 0;
 
-    switch (mType)
-    {
+    switch (mType) {
         case CW_OP1A_CLIP_TYPE:
             id = mOP1AClip->AddWaveChunk(chunk, take_ownership);
             break;
@@ -356,12 +346,12 @@ uint32_t ClipWriter::AddWaveChunk(WaveChunk *chunk, bool take_ownership)
     return id;
 }
 
-uint32_t ClipWriter::AddADMWaveChunk(WaveChunk *chunk, bool take_ownership, const std::vector<UL> &profile_and_level_uls)
+uint32_t ClipWriter::AddADMWaveChunk(WaveChunk *chunk, bool take_ownership,
+                                     const std::vector<UL> &profile_and_level_uls)
 {
     uint32_t id = 0;
 
-    switch (mType)
-    {
+    switch (mType) {
         case CW_OP1A_CLIP_TYPE:
             id = mOP1AClip->AddADMWaveChunk(chunk, take_ownership, profile_and_level_uls);
             break;
@@ -383,11 +373,10 @@ uint32_t ClipWriter::AddADMWaveChunk(WaveChunk *chunk, bool take_ownership, cons
     return id;
 }
 
-ClipWriterTrack* ClipWriter::CreateTrack(EssenceType essence_type, string track_filename)
+ClipWriterTrack *ClipWriter::CreateTrack(EssenceType essence_type, string track_filename)
 {
     ClipWriterTrack *track = 0;
-    switch (mType)
-    {
+    switch (mType) {
         case CW_AS02_CLIP_TYPE:
             track = new ClipWriterTrack(essence_type, mAS02Clip->CreateTrack(essence_type));
             break;
@@ -419,11 +408,10 @@ ClipWriterTrack* ClipWriter::CreateTrack(EssenceType essence_type, string track_
     return track;
 }
 
-ClipWriterTrack* ClipWriter::CreateXMLTrack()
+ClipWriterTrack *ClipWriter::CreateXMLTrack()
 {
     ClipWriterTrack *track = 0;
-    switch (mType)
-    {
+    switch (mType) {
         case CW_OP1A_CLIP_TYPE:
             track = new ClipWriterTrack(mOP1AClip->CreateXMLTrack());
             break;
@@ -447,8 +435,7 @@ ClipWriterTrack* ClipWriter::CreateXMLTrack()
 
 void ClipWriter::PrepareHeaderMetadata()
 {
-    switch (mType)
-    {
+    switch (mType) {
         case CW_AS02_CLIP_TYPE:
             mAS02Clip->PrepareHeaderMetadata();
             break;
@@ -474,8 +461,7 @@ void ClipWriter::PrepareHeaderMetadata()
 
 void ClipWriter::PrepareWrite()
 {
-    switch (mType)
-    {
+    switch (mType) {
         case CW_AS02_CLIP_TYPE:
             mAS02Clip->PrepareWrite();
             break;
@@ -508,8 +494,7 @@ void ClipWriter::WriteSamples(uint32_t track_index, const unsigned char *data, u
 
 void ClipWriter::CompleteWrite()
 {
-    switch (mType)
-    {
+    switch (mType) {
         case CW_AS02_CLIP_TYPE:
             mAS02Clip->CompleteWrite();
             mAS02Bundle->FinalizeBundle();
@@ -537,8 +522,7 @@ void ClipWriter::CompleteWrite()
 
 void ClipWriter::UpdateHeaderMetadata()
 {
-    switch (mType)
-    {
+    switch (mType) {
         case CW_OP1A_CLIP_TYPE:
             mOP1AClip->UpdateHeaderMetadata();
             break;
@@ -554,10 +538,9 @@ void ClipWriter::UpdateHeaderMetadata()
     }
 }
 
-HeaderMetadata* ClipWriter::GetHeaderMetadata() const
+HeaderMetadata *ClipWriter::GetHeaderMetadata() const
 {
-    switch (mType)
-    {
+    switch (mType) {
         case CW_OP1A_CLIP_TYPE:
             return mOP1AClip->GetHeaderMetadata();
         case CW_D10_CLIP_TYPE:
@@ -576,10 +559,9 @@ HeaderMetadata* ClipWriter::GetHeaderMetadata() const
     return 0;
 }
 
-DataModel* ClipWriter::GetDataModel() const
+DataModel *ClipWriter::GetDataModel() const
 {
-    switch (mType)
-    {
+    switch (mType) {
         case CW_OP1A_CLIP_TYPE:
             return mOP1AClip->GetDataModel();
         case CW_D10_CLIP_TYPE:
@@ -598,10 +580,9 @@ DataModel* ClipWriter::GetDataModel() const
     return 0;
 }
 
-UniqueIdHelper* ClipWriter::GetTrackIdHelper()
+UniqueIdHelper *ClipWriter::GetTrackIdHelper()
 {
-    switch (mType)
-    {
+    switch (mType) {
         case CW_OP1A_CLIP_TYPE:
             return mOP1AClip->GetTrackIdHelper();
         case CW_RDD9_CLIP_TYPE:
@@ -621,10 +602,9 @@ UniqueIdHelper* ClipWriter::GetTrackIdHelper()
     return 0; // for the compiler
 }
 
-UniqueIdHelper* ClipWriter::GetStreamIdHelper()
+UniqueIdHelper *ClipWriter::GetStreamIdHelper()
 {
-    switch (mType)
-    {
+    switch (mType) {
         case CW_OP1A_CLIP_TYPE:
             return mOP1AClip->GetStreamIdHelper();
         case CW_RDD9_CLIP_TYPE:
@@ -646,8 +626,7 @@ UniqueIdHelper* ClipWriter::GetStreamIdHelper()
 
 Rational ClipWriter::GetFrameRate() const
 {
-    switch (mType)
-    {
+    switch (mType) {
         case CW_AS02_CLIP_TYPE:
             return mAS02Clip->GetFrameRate();
         case CW_OP1A_CLIP_TYPE:
@@ -670,8 +649,7 @@ Rational ClipWriter::GetFrameRate() const
 
 Timecode ClipWriter::GetStartTimecode() const
 {
-    switch (mType)
-    {
+    switch (mType) {
         case CW_OP1A_CLIP_TYPE:
             return mOP1AClip->GetStartTimecode();
         case CW_D10_CLIP_TYPE:
@@ -692,8 +670,7 @@ Timecode ClipWriter::GetStartTimecode() const
 
 int64_t ClipWriter::GetDuration() const
 {
-    switch (mType)
-    {
+    switch (mType) {
         case CW_AS02_CLIP_TYPE:
             return mAS02Clip->GetDuration();
         case CW_OP1A_CLIP_TYPE:
@@ -716,8 +693,7 @@ int64_t ClipWriter::GetDuration() const
 
 int64_t ClipWriter::GetInputDuration() const
 {
-    switch (mType)
-    {
+    switch (mType) {
         case CW_OP1A_CLIP_TYPE:
             return mOP1AClip->GetInputDuration();
         case CW_D10_CLIP_TYPE:
@@ -737,8 +713,7 @@ int64_t ClipWriter::GetInputDuration() const
 
 uint32_t ClipWriter::GetWaveChunkStreamID(WaveChunkId chunk_id)
 {
-    switch (mType)
-    {
+    switch (mType) {
         case CW_OP1A_CLIP_TYPE:
             return mOP1AClip->GetWaveChunkStreamID(chunk_id);
         case CW_D10_CLIP_TYPE:
@@ -758,8 +733,7 @@ uint32_t ClipWriter::GetWaveChunkStreamID(WaveChunkId chunk_id)
 
 uint32_t ClipWriter::GetADMWaveChunkStreamID(WaveChunkId chunk_id)
 {
-    switch (mType)
-    {
+    switch (mType) {
         case CW_OP1A_CLIP_TYPE:
             return mOP1AClip->GetADMWaveChunkStreamID(chunk_id);
         case CW_D10_CLIP_TYPE:
@@ -777,9 +751,8 @@ uint32_t ClipWriter::GetADMWaveChunkStreamID(WaveChunkId chunk_id)
     return 0;
 }
 
-ClipWriterTrack* ClipWriter::GetTrack(uint32_t track_index)
+ClipWriterTrack *ClipWriter::GetTrack(uint32_t track_index)
 {
     BMX_CHECK(track_index < mTracks.size());
     return mTracks[track_index];
 }
-

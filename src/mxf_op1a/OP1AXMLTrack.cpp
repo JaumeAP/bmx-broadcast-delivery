@@ -51,8 +51,7 @@ using namespace bmx;
 using namespace mxfpp;
 
 static const char *DEFAULT_SCHEME_ID_NAME = "Default_BMX_Payload_Scheme_ID";
-static const char *XML_MIME_TYPE          = "application/xml";
-
+static const char *XML_MIME_TYPE = "application/xml";
 
 OP1AXMLTrack::OP1AXMLTrack(OP1AFile *file, uint32_t track_index, uint32_t track_id, uint32_t stream_id)
 {
@@ -76,7 +75,7 @@ OP1AXMLTrack::OP1AXMLTrack(OP1AFile *file, uint32_t track_index, uint32_t track_
 
 OP1AXMLTrack::~OP1AXMLTrack()
 {
-    delete [] mDataBuffer;
+    delete[] mDataBuffer;
 }
 
 void OP1AXMLTrack::SetSource(const string &filename)
@@ -86,8 +85,7 @@ void OP1AXMLTrack::SetSource(const string &filename)
 
     if (mXMLWriterHelper.GetSize() < UINT16_MAX) {
         FILE *file = 0;
-        try
-        {
+        try {
             file = fopen(mFilename.c_str(), "rb");
             if (!file)
                 BMX_EXCEPTION(("Failed to open XML file '%s': %s", mFilename.c_str(), bmx_strerror(errno).c_str()));
@@ -95,23 +93,21 @@ void OP1AXMLTrack::SetSource(const string &filename)
             mDataBuffer = new unsigned char[(size_t)mXMLWriterHelper.GetSize()];
             size_t num_read = fread(mDataBuffer, 1, (size_t)mXMLWriterHelper.GetSize(), file);
             if (num_read < (size_t)mXMLWriterHelper.GetSize() && ferror(file)) {
-                BMX_EXCEPTION(("Failed to read %" PRId64 " bytes from '%s': %s",
-                               mXMLWriterHelper.GetSize(), mFilename.c_str(), bmx_strerror(errno).c_str()));
+                BMX_EXCEPTION(("Failed to read %" PRId64 " bytes from '%s': %s", mXMLWriterHelper.GetSize(),
+                               mFilename.c_str(), bmx_strerror(errno).c_str()));
             }
 
-            mData     = mDataBuffer;
+            mData = mDataBuffer;
             mDataSize = (uint32_t)num_read;
 
             fclose(file);
-        }
-        catch (...)
-        {
+        } catch (...) {
             if (file)
                 fclose(file);
             throw;
         }
     } else {
-        mData     = 0;
+        mData = 0;
         mDataSize = mXMLWriterHelper.GetSize();
     }
 }
@@ -138,7 +134,7 @@ void OP1AXMLTrack::SetSchemeId(UL id)
 void OP1AXMLTrack::SetSchemeId(const string &name)
 {
     UUID uuid = create_uuid_from_name(name);
-    mxf_swap_uid(&mSchemeId, (const mxfUID*)&uuid);
+    mxf_swap_uid(&mSchemeId, (const mxfUID *)&uuid);
     BMX_OPT_PROP_MARK(mSchemeId, true);
 }
 
@@ -198,7 +194,8 @@ void OP1AXMLTrack::AddHeaderMetadata(HeaderMetadata *header_metadata, MaterialPa
     TextBasedDMFramework *dm_framework = new TextBasedDMFramework(header_metadata);
     dm_segment->setDMFramework(dm_framework);
 
-    // Preface - ContentStorage - Package - DM Static Track - Sequence - DMSegment - TextBasedDMFramework - TextBasedObject
+    // Preface - ContentStorage - Package - DM Static Track - Sequence - DMSegment - TextBasedDMFramework -
+    // TextBasedObject
     TextBasedObject *xml_obj;
     if (mDataSize < UINT16_MAX && mXMLWriterHelper.GetTextEncoding() == UTF8) {
         UTF8TextBasedSet *utf8_xml = new UTF8TextBasedSet(header_metadata);
@@ -217,22 +214,22 @@ void OP1AXMLTrack::AddHeaderMetadata(HeaderMetadata *header_metadata, MaterialPa
     if (!mNamespace.empty())
         xml_obj->setTextDataDescription(mNamespace);
 
-    if (dynamic_cast<UTF8TextBasedSet*>(xml_obj)) {
-        UTF8TextBasedSet *utf8_xml = dynamic_cast<UTF8TextBasedSet*>(xml_obj);
+    if (dynamic_cast<UTF8TextBasedSet *>(xml_obj)) {
+        UTF8TextBasedSet *utf8_xml = dynamic_cast<UTF8TextBasedSet *>(xml_obj);
         mxfpp::ByteArray utf8_bytes;
-        utf8_bytes.data   = (uint8_t*)mData;
+        utf8_bytes.data = (uint8_t *)mData;
         utf8_bytes.length = (uint16_t)mDataSize;
         utf8_xml->setUTF8TextData(utf8_bytes);
         mRequireStreamPartition = false;
-    } else if (dynamic_cast<UTF16TextBasedSet*>(xml_obj)) {
-        UTF16TextBasedSet *utf16_xml = dynamic_cast<UTF16TextBasedSet*>(xml_obj);
+    } else if (dynamic_cast<UTF16TextBasedSet *>(xml_obj)) {
+        UTF16TextBasedSet *utf16_xml = dynamic_cast<UTF16TextBasedSet *>(xml_obj);
         mxfpp::ByteArray utf16_bytes;
-        utf16_bytes.data   = (uint8_t*)mData;
+        utf16_bytes.data = (uint8_t *)mData;
         utf16_bytes.length = (uint16_t)mDataSize;
         utf16_xml->setUTF16TextData(utf16_bytes);
         mRequireStreamPartition = false;
     } else {
-        GenericStreamTextBasedSet *stream_xml = dynamic_cast<GenericStreamTextBasedSet*>(xml_obj);
+        GenericStreamTextBasedSet *stream_xml = dynamic_cast<GenericStreamTextBasedSet *>(xml_obj);
         stream_xml->setGenericStreamSID(mStreamId);
         mRequireStreamPartition = true;
     }
@@ -245,8 +242,7 @@ void OP1AXMLTrack::WriteStreamXMLData(File *mxf_file)
     if (llen < 4)
         llen = 4;
 
-    switch (mXMLWriterHelper.GetByteOrder())
-    {
+    switch (mXMLWriterHelper.GetByteOrder()) {
         case UNKNOWN_BYTE_ORDER:
             mxf_file->writeFixedKL(&MXF_EE_K(RP2057_ENDIAN_UNK), llen, data_size);
             break;
@@ -265,8 +261,7 @@ void OP1AXMLTrack::WriteStreamXMLData(File *mxf_file)
         mxf_file->write(mData, (uint32_t)mDataSize);
     } else {
         FILE *file = 0;
-        try
-        {
+        try {
             unsigned char buffer[8192];
 
             file = fopen(mFilename.c_str(), "rb");
@@ -280,16 +275,14 @@ void OP1AXMLTrack::WriteStreamXMLData(File *mxf_file)
                     read_count = (size_t)rem_size;
                 size_t num_read = fread(buffer, 1, read_count, file);
                 if (num_read < read_count) {
-                    BMX_EXCEPTION(("Failed to read %" PRIszt " bytes from '%s': %s",
-                                   read_count, mFilename.c_str(), bmx_strerror(errno).c_str()));
+                    BMX_EXCEPTION(("Failed to read %" PRIszt " bytes from '%s': %s", read_count, mFilename.c_str(),
+                                   bmx_strerror(errno).c_str()));
                 }
                 mxf_file->write(buffer, (uint32_t)num_read);
                 rem_size -= (int64_t)num_read;
             }
             fclose(file);
-        }
-        catch (...)
-        {
+        } catch (...) {
             if (file)
                 fclose(file);
             throw;

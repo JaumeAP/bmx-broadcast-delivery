@@ -48,10 +48,8 @@
 using namespace std;
 using namespace bmx;
 
-
-
-RDD6GetBitBuffer::RDD6GetBitBuffer(const unsigned char *data_a, uint32_t size_a,
-                                   const unsigned char *data_b, uint32_t size_b)
+RDD6GetBitBuffer::RDD6GetBitBuffer(const unsigned char *data_a, uint32_t size_a, const unsigned char *data_b,
+                                   uint32_t size_b)
 {
     BMX_ASSERT((uint64_t)size_a + (uint64_t)size_b < UINT32_MAX);
 
@@ -77,8 +75,7 @@ uint64_t RDD6GetBitBuffer::GetRemBitSize() const
     return (mBitSizeA - mBitPosA) + (mBitSizeB - mBitPosB);
 }
 
-void RDD6GetBitBuffer::GetBytes(uint32_t size,
-                                const unsigned char **data_a, uint32_t *size_a,
+void RDD6GetBitBuffer::GetBytes(uint32_t size, const unsigned char **data_a, uint32_t *size_a,
                                 const unsigned char **data_b, uint32_t *size_b)
 {
     BMX_ASSERT(!((mBitPosA & 0x07) || (mBitPosB & 0x07)));
@@ -258,6 +255,5 @@ void RDD6GetBitBuffer::GetBits(const unsigned char *data, uint32_t *pos_io, uint
     *value &= UINT64_MAX >> (64 - num_bits);
 
     *bit_pos_io += num_bits;
-    *pos_io      = (uint32_t)((*bit_pos_io) >> 3);
+    *pos_io = (uint32_t)((*bit_pos_io) >> 3);
 }
-

@@ -46,12 +46,9 @@
 using namespace std;
 using namespace bmx;
 
-
-
-WaveReader* WaveReader::Open(WaveIO *input, bool take_ownership)
+WaveReader *WaveReader::Open(WaveIO *input, bool take_ownership)
 {
-    try
-    {
+    try {
         WaveChunkId id;
         if (!input->ReadId(&id)) {
             log_error("File is not a Wave file\n");
@@ -76,16 +73,12 @@ WaveReader* WaveReader::Open(WaveIO *input, bool take_ownership)
         }
 
         return new WaveReader(input, take_ownership, require_ds64, size);
-    }
-    catch (const BMXException &ex)
-    {
+    } catch (const BMXException &ex) {
         log_error("Wave file open exception: %s\n", ex.what());
         if (take_ownership)
             delete input;
         return 0;
-    }
-    catch (...)
-    {
+    } catch (...) {
         log_error("Unknown Wave file open exception\n");
         if (take_ownership)
             delete input;
@@ -164,12 +157,8 @@ uint32_t WaveReader::Read(uint32_t num_samples)
     int64_t end_position = mPosition + num_samples;
 
     // check read limits
-    if (mSampleCount <= 0 ||
-        mPosition >= mSampleCount ||
-        mPosition >= mReadStartPosition + mReadDuration ||
-        end_position <= 0 ||
-        end_position <= mReadStartPosition)
-    {
+    if (mSampleCount <= 0 || mPosition >= mSampleCount || mPosition >= mReadStartPosition + mReadDuration ||
+        end_position <= 0 || end_position <= mReadStartPosition) {
         // always be positioned num_samples after previous position
         Seek(end_position);
         return 0;
@@ -187,7 +176,6 @@ uint32_t WaveReader::Read(uint32_t num_samples)
     if (end_position > mReadStartPosition + mReadDuration)
         read_num_samples -= (uint32_t)(end_position - (mReadStartPosition + mReadDuration));
     BMX_ASSERT(read_num_samples > 0);
-
 
     // read samples
     bool have_read = false;
@@ -211,8 +199,8 @@ uint32_t WaveReader::Read(uint32_t num_samples)
 
             uint32_t bytes_read = mInput->Read(buffer, read_num_samples * mBlockAlign);
             if (bytes_read < read_num_samples * mBlockAlign) {
-                log_error("Failed to read %u samples of %u\n",
-                          read_num_samples - bytes_read / mBlockAlign, read_num_samples);
+                log_error("Failed to read %u samples of %u\n", read_num_samples - bytes_read / mBlockAlign,
+                          read_num_samples);
                 read_num_samples = bytes_read / mBlockAlign;
             }
 
@@ -223,47 +211,43 @@ uint32_t WaveReader::Read(uint32_t num_samples)
         }
 
         if (mTracks.size() > 1) {
-            deinterleave_audio(mReadBuffer.GetBytes(), mReadBuffer.GetSize(),
-                               mQuantizationBits, mChannelCount, (uint16_t)i,
-                               frame->GetBytesAvailable(), frame->GetSizeAvailable());
+            deinterleave_audio(mReadBuffer.GetBytes(), mReadBuffer.GetSize(), mQuantizationBits, mChannelCount,
+                               (uint16_t)i, frame->GetBytesAvailable(), frame->GetSizeAvailable());
         }
 
         frame->SetSize(read_num_samples * mTracks[i]->GetBlockAlign());
 
-        frame->edit_rate            = mSamplingRate;
-        frame->position             = mPosition;
-        frame->track_edit_rate      = mSamplingRate;
-        frame->track_position       = mPosition;
-        frame->request_num_samples  = num_samples;
-        frame->first_sample_offset  = first_sample_offset;
-        frame->num_samples          = read_num_samples;
-        frame->file_position        = mDataStartFilePosition + mPosition * mBlockAlign;
+        frame->edit_rate = mSamplingRate;
+        frame->position = mPosition;
+        frame->track_edit_rate = mSamplingRate;
+        frame->track_position = mPosition;
+        frame->request_num_samples = num_samples;
+        frame->first_sample_offset = first_sample_offset;
+        frame->num_samples = read_num_samples;
+        frame->file_position = mDataStartFilePosition + mPosition * mBlockAlign;
 
         mTracks[i]->GetFrameBuffer()->PushFrame(frame);
     }
     if (have_read)
         mPosition += read_num_samples;
 
-
     // always be positioned num_samples after previous position
     if (mPosition < end_position)
         Seek(end_position);
-
 
     return read_num_samples;
 }
 
 void WaveReader::Seek(int64_t position)
 {
-    if (position >= 0 && position < mSampleCount &&
-        position >= mReadStartPosition && position < mReadStartPosition + mReadDuration)
-    {
+    if (position >= 0 && position < mSampleCount && position >= mReadStartPosition &&
+        position < mReadStartPosition + mReadDuration) {
         mInput->Seek(mDataStartFilePosition + position * mBlockAlign, SEEK_SET);
     }
     mPosition = position;
 }
 
-WaveTrackReader* WaveReader::GetTrack(uint32_t track_index) const
+WaveTrackReader *WaveReader::GetTrack(uint32_t track_index) const
 {
     BMX_CHECK(track_index < mTracks.size());
     return mTracks[track_index];
@@ -280,13 +264,13 @@ bool WaveReader::IsEnabled() const
     return false;
 }
 
-WaveFileChunk* WaveReader::GetAdditionalChunk(uint32_t index) const
+WaveFileChunk *WaveReader::GetAdditionalChunk(uint32_t index) const
 {
     BMX_CHECK(index < mChunks.size());
     return mChunks[index];
 }
 
-WaveFileChunk* WaveReader::GetAdditionalChunk(WaveChunkId id) const
+WaveFileChunk *WaveReader::GetAdditionalChunk(WaveChunkId id) const
 {
     size_t i;
     for (i = 0; i < mChunks.size(); i++) {
@@ -303,7 +287,7 @@ void WaveReader::ReadChunks(bool require_ds64, uint32_t riff_size)
 
     uint64_t actual_data_size = 0;
     bool have_ds64 = false;
-    bool have_fmt  = false;
+    bool have_fmt = false;
     bool have_fact = false;
     bool have_data = false;
     WaveChunkId id;
@@ -399,11 +383,10 @@ void WaveReader::ReadChunks(bool require_ds64, uint32_t riff_size)
             log_warn("Missing %" PRId64 " samples in Wave data chunk\n", mSampleCount - data_sample_count);
             mSampleCount = data_sample_count;
         } else if (mSampleCount < data_sample_count) {
-            log_warn("Wave data chunk size %" PRIu64 " is larger than expected %" PRIu64 "\n",
-                     actual_data_size, mSampleCount * mBlockAlign);
+            log_warn("Wave data chunk size %" PRIu64 " is larger than expected %" PRIu64 "\n", actual_data_size,
+                     mSampleCount * mBlockAlign);
         }
     } else {
         mSampleCount = data_sample_count;
     }
 }
-

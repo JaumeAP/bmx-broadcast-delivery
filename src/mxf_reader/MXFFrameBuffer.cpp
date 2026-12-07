@@ -36,8 +36,6 @@
 using namespace std;
 using namespace bmx;
 
-
-
 MXFFrameBuffer::MXFFrameBuffer()
 {
     mEmptyFrames = false;
@@ -77,7 +75,7 @@ void MXFFrameBuffer::SetNextFramePosition(Rational edit_rate, int64_t position)
     mNextFramePosition = position;
 
     if (!mUseTemporaryBuffer) {
-        MXFFrameBuffer *target_mxf_buffer = dynamic_cast<MXFFrameBuffer*>(mTargetBuffer);
+        MXFFrameBuffer *target_mxf_buffer = dynamic_cast<MXFFrameBuffer *>(mTargetBuffer);
         if (target_mxf_buffer)
             target_mxf_buffer->SetNextFramePosition(edit_rate, position);
     }
@@ -89,7 +87,7 @@ void MXFFrameBuffer::SetNextFrameTrackPosition(Rational edit_rate, int64_t posit
     mNextFrameTrackPosition = position;
 
     if (!mUseTemporaryBuffer) {
-        MXFFrameBuffer *target_mxf_buffer = dynamic_cast<MXFFrameBuffer*>(mTargetBuffer);
+        MXFFrameBuffer *target_mxf_buffer = dynamic_cast<MXFFrameBuffer *>(mTargetBuffer);
         if (target_mxf_buffer)
             target_mxf_buffer->SetNextFrameTrackPosition(edit_rate, position);
     }
@@ -130,7 +128,7 @@ void MXFFrameBuffer::AbortRead()
         mTargetBuffer->AbortRead();
 }
 
-Frame* MXFFrameBuffer::CreateFrame()
+Frame *MXFFrameBuffer::CreateFrame()
 {
     if (mUseTemporaryBuffer)
         return mTemporaryBuffer.CreateFrame();
@@ -145,10 +143,10 @@ void MXFFrameBuffer::PushFrame(Frame *frame)
         return;
     }
 
-    frame->edit_rate       = mNextFrameEditRate;
-    frame->position        = mNextFramePosition;
+    frame->edit_rate = mNextFrameEditRate;
+    frame->position = mNextFramePosition;
     frame->track_edit_rate = mNextFrameTrackEditRate;
-    frame->track_position  = mNextFrameTrackPosition;
+    frame->track_position = mNextFrameTrackPosition;
 
     if (mUseTemporaryBuffer)
         mTemporaryBuffer.PushFrame(frame);
@@ -164,7 +162,7 @@ void MXFFrameBuffer::PopFrame(bool del_frame)
         mTargetBuffer->PopFrame(del_frame);
 }
 
-Frame* MXFFrameBuffer::GetLastFrame(bool pop)
+Frame *MXFFrameBuffer::GetLastFrame(bool pop)
 {
     if (mUseTemporaryBuffer)
         return mTemporaryBuffer.GetLastFrame(pop);
@@ -187,4 +185,3 @@ void MXFFrameBuffer::Clear(bool del_frames)
     else
         mTargetBuffer->Clear(del_frames);
 }
-

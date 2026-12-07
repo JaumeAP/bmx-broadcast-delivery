@@ -32,10 +32,7 @@
 #ifndef BMX_MXF_SEQUENCE_TRACK_READER_H_
 #define BMX_MXF_SEQUENCE_TRACK_READER_H_
 
-
 #include <bmx/mxf_reader/MXFTrackReader.h>
-
-
 
 namespace bmx
 {
@@ -57,7 +54,7 @@ public:
     void AppendSegment(MXFTrackReader *segment);
 
     size_t GetNumSegments() const { return mTrackSegments.size(); }
-    MXFTrackReader* GetSegment(size_t index);
+    MXFTrackReader *GetSegment(size_t index);
 
     void UpdateReadLimits();
 
@@ -72,17 +69,17 @@ public:
     virtual void SetReadLimits();
     virtual void SetReadLimits(int64_t start_position, int64_t duration, bool seek_start_position);
     virtual int64_t GetReadStartPosition() const { return mReadStartPosition; }
-    virtual int64_t GetReadDuration() const      { return mReadDuration; }
+    virtual int64_t GetReadDuration() const { return mReadDuration; }
 
     virtual uint32_t Read(uint32_t num_samples, bool is_top = true);
-    virtual bool ReadError() const               { return mReadError; }
+    virtual bool ReadError() const { return mReadError; }
     virtual std::string ReadErrorMessage() const { return mReadErrorMessage; }
     virtual void Seek(int64_t position);
 
-    virtual int64_t GetPosition() const       { return mPosition; }
-    virtual mxfRational GetEditRate() const   { return mEditRate; }
-    virtual int64_t GetDuration() const       { return mDuration; }
-    virtual int64_t GetOrigin() const         { return mOrigin; }
+    virtual int64_t GetPosition() const { return mPosition; }
+    virtual mxfRational GetEditRate() const { return mEditRate; }
+    virtual int64_t GetDuration() const { return mDuration; }
+    virtual int64_t GetOrigin() const { return mOrigin; }
 
     virtual bool GetIndexEntry(MXFIndexEntryExt *entry, int64_t position = CURRENT_POSITION_VALUE) const;
 
@@ -91,21 +88,21 @@ public:
     virtual int16_t GetRollout(int64_t position, bool limit_to_available) const;
     virtual int64_t GetAvailableRollout(int64_t position) const;
 
-    virtual MXFTrackInfo* GetTrackInfo() const                 { return mTrackInfo; }
-    virtual mxfpp::FileDescriptor* GetFileDescriptor() const   { return mFileDescriptor; }
-    virtual mxfpp::SourcePackage* GetFileSourcePackage() const;
+    virtual MXFTrackInfo *GetTrackInfo() const { return mTrackInfo; }
+    virtual mxfpp::FileDescriptor *GetFileDescriptor() const { return mFileDescriptor; }
+    virtual mxfpp::SourcePackage *GetFileSourcePackage() const;
 
     virtual size_t GetTrackIndex() const { return mTrackIndex; }
 
     virtual bool HaveAVCIHeader() const;
-    virtual const unsigned char* GetAVCIHeader() const;
+    virtual const unsigned char *GetAVCIHeader() const;
 
 public:
-    virtual bool IsEnabled() const        { return mIsEnabled; }
-    virtual FrameBuffer* GetFrameBuffer() { return &mFrameBuffer; }
+    virtual bool IsEnabled() const { return mIsEnabled; }
+    virtual FrameBuffer *GetFrameBuffer() { return &mFrameBuffer; }
 
 public:
-    virtual MXFFrameBuffer* GetMXFFrameBuffer() { return &mFrameBuffer; }
+    virtual MXFFrameBuffer *GetMXFFrameBuffer() { return &mFrameBuffer; }
     virtual void SetNextFramePosition(Rational edit_rate, int64_t position);
 
 private:
@@ -136,16 +133,12 @@ private:
     bool mReadError;
     std::string mReadErrorMessage;
 
-    std::vector<MXFTrackReader*> mTrackSegments;
+    std::vector<MXFTrackReader *> mTrackSegments;
     std::vector<int64_t> mSegmentOffsets;
 
     MXFFrameBuffer mFrameBuffer;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

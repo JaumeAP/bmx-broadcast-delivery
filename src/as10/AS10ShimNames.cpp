@@ -34,10 +34,8 @@
 #include <bmx/as10/AS10ShimNames.h>
 #include <bmx/Utils.h>
 
-
 using namespace std;
 using namespace bmx;
-
 
 typedef struct
 {
@@ -45,19 +43,15 @@ typedef struct
     const char *name;
 } ShimNamesMap;
 
-
-static const ShimNamesMap SHIM_NAMES_MAP[] =
-{
-    {AS10_HIGH_HD_2014,         "HIGH_HD_2014"},
-    {AS10_CNN_HD_2012,          "CNN_HD_2012"},
-    {AS10_NRK_HD_2012,          "NRK_HD_2012"},
-    {AS10_JVC_HD_35_VBR_2012,   "JVC_HD_35_VBR_2012"},
-    {AS10_JVC_HD_25_CBR_2012,   "JVC_HD_25_CBR_2012"},
+static const ShimNamesMap SHIM_NAMES_MAP[] = {
+    {AS10_HIGH_HD_2014, "HIGH_HD_2014"},
+    {AS10_CNN_HD_2012, "CNN_HD_2012"},
+    {AS10_NRK_HD_2012, "NRK_HD_2012"},
+    {AS10_JVC_HD_35_VBR_2012, "JVC_HD_35_VBR_2012"},
+    {AS10_JVC_HD_25_CBR_2012, "JVC_HD_25_CBR_2012"},
 };
 
-
-
-const char* bmx::get_as10_shim_name(AS10Shim shim)
+const char *bmx::get_as10_shim_name(AS10Shim shim)
 {
     size_t i;
     for (i = 0; i < BMX_ARRAY_SIZE(SHIM_NAMES_MAP); i++) {
@@ -91,4 +85,3 @@ string bmx::get_as10_shim_names()
 
     return names;
 }
-

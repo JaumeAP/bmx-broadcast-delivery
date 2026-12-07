@@ -42,17 +42,12 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 static const mxfKey VIDEO_ELEMENT_KEY = MXF_D10_PICTURE_EE_K(0x00);
 
-
-
-AS02D10Track::AS02D10Track(AS02Clip *clip, uint32_t track_index, EssenceType essence_type, File *file,
-                           string rel_uri)
-: AS02PictureTrack(clip, track_index, essence_type, file, rel_uri)
+AS02D10Track::AS02D10Track(AS02Clip *clip, uint32_t track_index, EssenceType essence_type, File *file, string rel_uri)
+    : AS02PictureTrack(clip, track_index, essence_type, file, rel_uri)
 {
-    mD10DescriptorHelper = dynamic_cast<D10MXFDescriptorHelper*>(mDescriptorHelper);
+    mD10DescriptorHelper = dynamic_cast<D10MXFDescriptorHelper *>(mDescriptorHelper);
     BMX_ASSERT(mD10DescriptorHelper);
 
     mWriterHelper.SetOutputMaxSampleSize(true);
@@ -61,9 +56,7 @@ AS02D10Track::AS02D10Track(AS02Clip *clip, uint32_t track_index, EssenceType ess
     mEssenceElementKey = VIDEO_ELEMENT_KEY;
 }
 
-AS02D10Track::~AS02D10Track()
-{
-}
+AS02D10Track::~AS02D10Track() {}
 
 void AS02D10Track::PrepareHeaderMetadata()
 {
@@ -88,4 +81,3 @@ void AS02D10Track::WriteSamples(const unsigned char *data, uint32_t size, uint32
         AS02PictureTrack::WriteSample(data_array, data_array_size);
     }
 }
-

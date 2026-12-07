@@ -35,11 +35,8 @@
 #include <bmx/mxf_helper/RDD36MXFDescriptorHelper.h>
 #include <bmx/mxf_op1a/OP1APictureTrack.h>
 
-
-
 namespace bmx
 {
-
 
 class OP1ARDD36Track : public OP1APictureTrack
 {
@@ -59,10 +56,6 @@ private:
     int64_t mPosition;
 };
 
-
-
-};
-
-
+}; // namespace bmx
 
 #endif

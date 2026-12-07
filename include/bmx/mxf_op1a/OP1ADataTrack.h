@@ -35,11 +35,8 @@
 #include <bmx/mxf_op1a/OP1ATrack.h>
 #include <bmx/mxf_helper/DataMXFDescriptorHelper.h>
 
-
-
 namespace bmx
 {
-
 
 class OP1ADataTrack : public OP1ATrack
 {
@@ -64,10 +61,6 @@ private:
     uint32_t mMaxDataSize;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

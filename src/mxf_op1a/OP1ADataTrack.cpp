@@ -41,13 +41,11 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 OP1ADataTrack::OP1ADataTrack(OP1AFile *file, uint32_t track_index, uint32_t track_id, uint8_t track_type_number,
                              mxfRational frame_rate, EssenceType essence_type)
-: OP1ATrack(file, track_index, track_id, track_type_number, frame_rate, essence_type)
+    : OP1ATrack(file, track_index, track_id, track_type_number, frame_rate, essence_type)
 {
-    mDataDescriptorHelper = dynamic_cast<DataMXFDescriptorHelper*>(mDescriptorHelper);
+    mDataDescriptorHelper = dynamic_cast<DataMXFDescriptorHelper *>(mDescriptorHelper);
     BMX_ASSERT(mDataDescriptorHelper);
 
     mPosition = 0;
@@ -55,9 +53,7 @@ OP1ADataTrack::OP1ADataTrack(OP1AFile *file, uint32_t track_index, uint32_t trac
     mMaxDataSize = 0;
 }
 
-OP1ADataTrack::~OP1ADataTrack()
-{
-}
+OP1ADataTrack::~OP1ADataTrack() {}
 
 void OP1ADataTrack::SetConstantDataSize(uint32_t size)
 {
@@ -89,4 +85,3 @@ void OP1ADataTrack::WriteSamplesInt(const unsigned char *data, uint32_t size, ui
 
     mPosition++;
 }
-

@@ -32,7 +32,6 @@
 #ifndef BMX_MXF_PACKAGE_RESOLVER_H_
 #define BMX_MXF_PACKAGE_RESOLVER_H_
 
-
 #include <vector>
 #include <map>
 
@@ -40,14 +39,10 @@
 
 #include <bmx/mxf_helper/MXFFileFactory.h>
 
-
-
 namespace bmx
 {
 
-
 class MXFFileReader;
-
 
 class ResolvedPackage
 {
@@ -62,11 +57,10 @@ public:
     bool external_essence;
 };
 
-
 class MXFPackageResolver
 {
 public:
-    virtual ~MXFPackageResolver() {};
+    virtual ~MXFPackageResolver(){};
 
     virtual void SetFileFactory(MXFFileFactory *factory, bool take_ownership) = 0;
 
@@ -75,12 +69,10 @@ public:
 public:
     virtual std::vector<ResolvedPackage> ResolveSourceClip(mxfpp::SourceClip *source_clip) = 0;
     virtual std::vector<ResolvedPackage> ResolveSourceClip(mxfpp::SourceClip *source_clip,
-                                                           std::vector<mxfpp::Locator*> &locators) = 0;
+                                                           std::vector<mxfpp::Locator *> &locators) = 0;
 
     virtual std::vector<ResolvedPackage> GetResolvedPackages() = 0;
 };
-
-
 
 class DefaultMXFPackageResolver : public MXFPackageResolver
 {
@@ -95,7 +87,7 @@ public:
 public:
     virtual std::vector<ResolvedPackage> ResolveSourceClip(mxfpp::SourceClip *source_clip);
     virtual std::vector<ResolvedPackage> ResolveSourceClip(mxfpp::SourceClip *source_clip,
-                                                           std::vector<mxfpp::Locator*> &locators);
+                                                           std::vector<mxfpp::Locator *> &locators);
 
     virtual std::vector<ResolvedPackage> GetResolvedPackages() { return mResolvedPackages; }
 
@@ -105,13 +97,9 @@ protected:
     MXFFileReader *mFileReader;
     std::vector<ResolvedPackage> mResolvedPackages;
     std::map<mxfUMID, mxfKey> mResolvedPackageTypeMap;
-    std::vector<MXFFileReader*> mExternalReaders;
+    std::vector<MXFFileReader *> mExternalReaders;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

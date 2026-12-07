@@ -46,17 +46,13 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 static const mxfKey AUDIO_ELEMENT_KEY = MXF_AES3BWF_EE_K(0x01, MXF_BWF_CLIP_WRAPPED_EE_TYPE, 0x00);
 static const uint8_t AUDIO_ELEMENT_LLEN = 8;
 
-
-
 AS02PCMTrack::AS02PCMTrack(AS02Clip *clip, uint32_t track_index, mxfpp::File *file, string rel_uri)
-: AS02Track(clip, track_index, WAVE_PCM, file, rel_uri)
+    : AS02Track(clip, track_index, WAVE_PCM, file, rel_uri)
 {
-    mWaveDescriptorHelper = dynamic_cast<WaveMXFDescriptorHelper*>(mDescriptorHelper);
+    mWaveDescriptorHelper = dynamic_cast<WaveMXFDescriptorHelper *>(mDescriptorHelper);
     BMX_ASSERT(mWaveDescriptorHelper);
     mEssenceDataStartPos = 0;
 
@@ -73,9 +69,7 @@ AS02PCMTrack::AS02PCMTrack(AS02Clip *clip, uint32_t track_index, mxfpp::File *fi
     SetSampleSequence();
 }
 
-AS02PCMTrack::~AS02PCMTrack()
-{
-}
+AS02PCMTrack::~AS02PCMTrack() {}
 
 void AS02PCMTrack::SetSamplingRate(mxfRational sampling_rate)
 {
@@ -195,4 +189,3 @@ void AS02PCMTrack::SetSampleSequence()
     mSampleSequence.clear();
     BMX_CHECK(get_sample_sequence(GetClipFrameRate(), mWaveDescriptorHelper->GetSamplingRate(), &mSampleSequence));
 }
-

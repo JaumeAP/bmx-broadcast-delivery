@@ -40,7 +40,6 @@
 using namespace std;
 using namespace bmx;
 
-
 string bmx::get_wave_chunk_id_str(WaveChunkId id)
 {
     char buf[5];
@@ -67,21 +66,17 @@ bool operator<(const bmx::WaveChunkId &left, const bmx::WaveChunkId &right)
 
 bool operator==(const bmx::WaveChunkId &left, const char *right)
 {
-    return left == WAVE_CHUNK_ID((const unsigned char*)right);
+    return left == WAVE_CHUNK_ID((const unsigned char *)right);
 }
 
 bool operator!=(const bmx::WaveChunkId &left, const char *right)
 {
-    return left != WAVE_CHUNK_ID((const unsigned char*)right);
+    return left != WAVE_CHUNK_ID((const unsigned char *)right);
 }
 
-
-WaveChunk::WaveChunk(WaveChunkId id)
-: BMXIO()
+WaveChunk::WaveChunk(WaveChunkId id) : BMXIO()
 {
     mId = id;
 }
 
-WaveChunk::~WaveChunk()
-{
-}
+WaveChunk::~WaveChunk() {}

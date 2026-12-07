@@ -32,21 +32,13 @@
 #ifndef BMX_ESSENCE_PARSER_UTILS_H_
 #define BMX_ESSENCE_PARSER_UTILS_H_
 
-
 #include <bmx/BMXTypes.h>
-
-
 
 namespace bmx
 {
 
-
 uint32_t get_bits(const unsigned char *data, uint32_t data_size, uint32_t bit_offset, uint8_t num_bits);
 
-
-
 };
-
-
 
 #endif

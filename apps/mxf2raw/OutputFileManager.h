@@ -37,7 +37,6 @@
 #include <bmx/BMXTypes.h>
 #include <bmx/mxf_reader/MXFTrackInfo.h>
 
-
 class OutputFileManager
 {
 public:
@@ -71,6 +70,5 @@ private:
     std::map<size_t, TrackFileInfo> mTrackFiles;
     std::map<MXFDataDefEnum, uint32_t> mDDefCount;
 };
-
 
 #endif

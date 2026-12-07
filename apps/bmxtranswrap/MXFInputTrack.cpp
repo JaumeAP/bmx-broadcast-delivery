@@ -38,28 +38,24 @@
 using namespace std;
 using namespace bmx;
 
-
-MXFInputTrack::MXFInputTrack(MXFTrackReader *track_reader)
-: InputTrack()
+MXFInputTrack::MXFInputTrack(MXFTrackReader *track_reader) : InputTrack()
 {
     mTrackReader = track_reader;
 }
 
-MXFInputTrack::~MXFInputTrack()
-{
-}
+MXFInputTrack::~MXFInputTrack() {}
 
 MXFDataDefEnum MXFInputTrack::GetDataDef()
 {
     return mTrackReader->GetTrackInfo()->data_def;
 }
 
-const MXFTrackInfo* MXFInputTrack::GetTrackInfo()
+const MXFTrackInfo *MXFInputTrack::GetTrackInfo()
 {
     return mTrackReader->GetTrackInfo();
 }
 
-FrameBuffer* MXFInputTrack::GetFrameBuffer()
+FrameBuffer *MXFInputTrack::GetFrameBuffer()
 {
     return mTrackReader->GetFrameBuffer();
 }

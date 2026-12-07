@@ -45,9 +45,7 @@
 using namespace std;
 using namespace bmx;
 
-
-
-WaveFileIO* WaveFileIO::OpenRead(string filename)
+WaveFileIO *WaveFileIO::OpenRead(string filename)
 {
     FILE *file = fopen(filename.c_str(), "rb");
     if (!file)
@@ -56,7 +54,7 @@ WaveFileIO* WaveFileIO::OpenRead(string filename)
     return new WaveFileIO(file, true);
 }
 
-WaveFileIO* WaveFileIO::OpenNew(string filename)
+WaveFileIO *WaveFileIO::OpenNew(string filename)
 {
     FILE *file = fopen(filename.c_str(), "wb");
     if (!file)
@@ -65,14 +63,9 @@ WaveFileIO* WaveFileIO::OpenNew(string filename)
     return new WaveFileIO(file, false);
 }
 
-WaveFileIO::WaveFileIO(FILE *file, bool read_only)
-: BMXFileIO(file, read_only), WaveIO()
-{
-}
+WaveFileIO::WaveFileIO(FILE *file, bool read_only) : BMXFileIO(file, read_only), WaveIO() {}
 
-WaveFileIO::~WaveFileIO()
-{
-}
+WaveFileIO::~WaveFileIO() {}
 
 int WaveFileIO::GetChar()
 {

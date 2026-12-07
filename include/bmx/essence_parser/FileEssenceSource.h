@@ -32,17 +32,13 @@
 #ifndef BMX_FILE_ESSENCE_SOURCE_H_
 #define BMX_FILE_ESSENCE_SOURCE_H_
 
-
 #include <cstdio>
 #include <vector>
 
 #include <bmx/essence_parser/EssenceSource.h>
 
-
-
 namespace bmx
 {
-
 
 class FileEssenceSource : public EssenceSource
 {
@@ -57,7 +53,7 @@ public:
     virtual bool Skip(int64_t offset);
 
     virtual bool HaveError() const { return mErrno != 0; }
-    virtual int GetErrno() const   { return mErrno; }
+    virtual int GetErrno() const { return mErrno; }
     virtual std::string GetStrError() const;
 
 private:
@@ -69,10 +65,6 @@ private:
     std::vector<unsigned char> mFifoBuffer;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

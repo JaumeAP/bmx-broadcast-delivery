@@ -48,8 +48,6 @@
 using namespace std;
 using namespace bmx;
 
-
-
 GetBitBuffer::GetBitBuffer(const unsigned char *data, uint32_t size)
 {
     mData = data;
@@ -221,10 +219,8 @@ void GetBitBuffer::GetBits(const unsigned char *data, uint32_t *pos_io, uint64_t
     *value &= UINT64_MAX >> (64 - num_bits);
 
     *bit_pos_io += num_bits;
-    *pos_io      = (uint32_t)((*bit_pos_io) >> 3);
+    *pos_io = (uint32_t)((*bit_pos_io) >> 3);
 }
-
-
 
 PutBitBuffer::PutBitBuffer(ByteArray *w_buffer)
 {
@@ -304,7 +300,7 @@ void PutBitBuffer::PutBits(uint8_t num_bits, uint64_t value)
     if ((64 - num_bits - byte_bitpos) >= 0)
         shift_value = value << (64 - num_bits - byte_bitpos);
     else
-        shift_value = value >> (- (64 - num_bits - byte_bitpos)); // existing + new bits > 64
+        shift_value = value >> (-(64 - num_bits - byte_bitpos)); // existing + new bits > 64
     uint8_t first_byte_mask = (uint8_t)(0xff << (8 - byte_bitpos));
     uint8_t last_byte_mask = 0;
     if (next_byte_bitpos != 0)
@@ -360,7 +356,7 @@ void PutBitBuffer::PutBits(uint8_t num_bits, int64_t value)
 void PutBitBuffer::SetBitPos(uint64_t pos)
 {
     BMX_ASSERT(mRWBytes); // currently only implemented for mRWBytes
-    mBitSize    = pos;
+    mBitSize = pos;
     mRWBytesPos = (uint32_t)((pos + 7) >> 3);
 }
 
@@ -375,7 +371,7 @@ void PutBitBuffer::Append(const unsigned char *bytes, uint32_t size)
     }
 }
 
-unsigned char* PutBitBuffer::GetWritePos() const
+unsigned char *PutBitBuffer::GetWritePos() const
 {
     if (mWBuffer)
         return mWBuffer->GetBytes() + mWBuffer->GetSize();
@@ -403,4 +399,3 @@ void PutBitBuffer::Grow(uint32_t min_size)
         BMX_CHECK(min_size <= mRWBytesSize && mRWBytesPos <= mRWBytesSize - min_size);
     }
 }
-

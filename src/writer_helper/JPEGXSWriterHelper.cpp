@@ -45,7 +45,7 @@ JPEGXSWriterHelper::JPEGXSWriterHelper()
 {
     mPosition = 0;
     mDescriptorHelper = 0;
-    mEssenceParser = NULL; 
+    mEssenceParser = NULL;
 }
 
 JPEGXSWriterHelper::~JPEGXSWriterHelper()
@@ -61,9 +61,8 @@ void JPEGXSWriterHelper::SetDescriptorHelper(JPEGXSMXFDescriptorHelper *descript
 
 void JPEGXSWriterHelper::ProcessFrame(const unsigned char *data, uint32_t size)
 {
-    
-    if (mDescriptorHelper->GetParseStatus())
-    {
+
+    if (mDescriptorHelper->GetParseStatus()) {
         if (!mEssenceParser)
             mEssenceParser = new JXSEssenceParser();
         mEssenceParser->ParseFrameInfo(data, size);
@@ -71,9 +70,9 @@ void JPEGXSWriterHelper::ProcessFrame(const unsigned char *data, uint32_t size)
 
     mPosition++;
 
-    if (mPosition == 1)  // the first frame. mPosition has already been incremented
+    if (mPosition == 1) // the first frame. mPosition has already been incremented
     {
-        if(mDescriptorHelper->GetParseStatus())
+        if (mDescriptorHelper->GetParseStatus())
             mDescriptorHelper->UpdateFileDescriptor(mEssenceParser);
         else
             mDescriptorHelper->UpdateFileDescriptor();

@@ -50,8 +50,6 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 static Color convert_rgb_color(const RGBColor *color)
 {
     float diff[BMX_ARRAY_SIZE(AVID_RGB_COLORS)];
@@ -62,9 +60,9 @@ static Color convert_rgb_color(const RGBColor *color)
     // choose the color that has minimum difference to a known color
 
     for (i = 0; i < BMX_ARRAY_SIZE(AVID_RGB_COLORS); i++) {
-        diff[i] = ((float)(color->red   - AVID_RGB_COLORS[i].red)   * (float)(color->red   - AVID_RGB_COLORS[i].red) +
+        diff[i] = ((float)(color->red - AVID_RGB_COLORS[i].red) * (float)(color->red - AVID_RGB_COLORS[i].red) +
                    (float)(color->green - AVID_RGB_COLORS[i].green) * (float)(color->green - AVID_RGB_COLORS[i].green) +
-                   (float)(color->blue  - AVID_RGB_COLORS[i].blue)  * (float)(color->blue  - AVID_RGB_COLORS[i].blue));
+                   (float)(color->blue - AVID_RGB_COLORS[i].blue) * (float)(color->blue - AVID_RGB_COLORS[i].blue));
     }
 
     for (i = 0; i < BMX_ARRAY_SIZE(AVID_RGB_COLORS); i++) {
@@ -76,8 +74,6 @@ static Color convert_rgb_color(const RGBColor *color)
 
     return (Color)(min_diff_index + COLOR_WHITE);
 }
-
-
 
 void AvidInfo::RegisterExtensions(HeaderMetadata *header_metadata)
 {
@@ -125,9 +121,9 @@ void AvidInfo::ReadInfo(HeaderMetadata *header_metadata)
         }
     }
 
-    vector<SourcePackage*> file_source_packages = header_metadata->getPreface()->findFileSourcePackages();
+    vector<SourcePackage *> file_source_packages = header_metadata->getPreface()->findFileSourcePackages();
     if (file_source_packages.size() == 1) {
-        FileDescriptor *file_desc = dynamic_cast<FileDescriptor*>(file_source_packages[0]->getDescriptorLight());
+        FileDescriptor *file_desc = dynamic_cast<FileDescriptor *>(file_source_packages[0]->getDescriptorLight());
         if (file_desc && file_desc->haveItem(&MXF_ITEM_K(GenericPictureEssenceDescriptor, ResolutionID)))
             resolution_id = file_desc->getInt32Item(&MXF_ITEM_K(GenericPictureEssenceDescriptor, ResolutionID));
     }
@@ -161,10 +157,10 @@ void AvidInfo::GetUserComments(MaterialPackage *mp)
 void AvidInfo::GetLocators(MaterialPackage *mp)
 {
     // expect to find (DM) Event Track - (DM) Sequence - DMSegment
-    vector<GenericTrack*> tracks = mp->getTracks();
+    vector<GenericTrack *> tracks = mp->getTracks();
     size_t i;
     for (i = 0; i < tracks.size(); i++) {
-        EventTrack *et = dynamic_cast<EventTrack*>(tracks[i]);
+        EventTrack *et = dynamic_cast<EventTrack *>(tracks[i]);
         if (!et)
             continue;
 
@@ -172,17 +168,17 @@ void AvidInfo::GetLocators(MaterialPackage *mp)
         if (!sc || sc->getDataDefinition() != MXF_DDEF_L(DescriptiveMetadata))
             continue;
 
-        Sequence *seq = dynamic_cast<Sequence*>(sc);
+        Sequence *seq = dynamic_cast<Sequence *>(sc);
         if (!seq)
             continue;
 
-        vector<StructuralComponent*> dm_segs = seq->getStructuralComponents();
+        vector<StructuralComponent *> dm_segs = seq->getStructuralComponents();
         if (dm_segs.empty())
             continue;
 
         size_t j;
         for (j = 0; j < dm_segs.size(); j++) {
-            DMSegment *seg = dynamic_cast<DMSegment*>(dm_segs[j]);
+            DMSegment *seg = dynamic_cast<DMSegment *>(dm_segs[j]);
             if (!seg)
                 break;
 
@@ -193,8 +189,7 @@ void AvidInfo::GetLocators(MaterialPackage *mp)
             if (seg->haveItem(&MXF_ITEM_K(DMSegment, CommentMarkerColor))) {
                 RGBColor rgb_color;
                 BMX_CHECK(mxf_avid_get_rgb_color_item(seg->getCMetadataSet(),
-                                                      &MXF_ITEM_K(DMSegment, CommentMarkerColor),
-                                                      &rgb_color));
+                                                      &MXF_ITEM_K(DMSegment, CommentMarkerColor), &rgb_color));
                 locator.color = convert_rgb_color(&rgb_color);
             } else {
                 locator.color = COLOR_BLACK;
@@ -211,10 +206,10 @@ void AvidInfo::GetLocators(MaterialPackage *mp)
 
 void AvidInfo::GetPhysicalPackageInfo(HeaderMetadata *header_metadata)
 {
-    vector<GenericPackage*> packages = header_metadata->getPreface()->getContentStorage()->getPackages();
+    vector<GenericPackage *> packages = header_metadata->getPreface()->getContentStorage()->getPackages();
     size_t i;
     for (i = 0; i < packages.size(); i++) {
-        SourcePackage *sp = dynamic_cast<SourcePackage*>(packages[i]);
+        SourcePackage *sp = dynamic_cast<SourcePackage *>(packages[i]);
         if (!sp || !sp->haveDescriptor())
             continue;
 
@@ -237,10 +232,10 @@ void AvidInfo::GetPhysicalPackageInfo(HeaderMetadata *header_metadata)
             phys_package_name = sp->getName();
 
         if (descriptor->haveLocators()) {
-            vector<Locator*> descriptor_locators = descriptor->getLocators();
+            vector<Locator *> descriptor_locators = descriptor->getLocators();
             size_t j;
             for (j = 0; j < descriptor_locators.size(); j++) {
-                NetworkLocator *network_locator = dynamic_cast<NetworkLocator*>(descriptor_locators[j]);
+                NetworkLocator *network_locator = dynamic_cast<NetworkLocator *>(descriptor_locators[j]);
                 if (network_locator) {
                     phys_package_locator = network_locator->getURLString();
                     break;
@@ -250,8 +245,7 @@ void AvidInfo::GetPhysicalPackageInfo(HeaderMetadata *header_metadata)
     }
 }
 
-void AvidInfo::GetAvidTaggedValues(MetadataSet *parent_set, const mxfKey *item_key,
-                                   vector<AvidTaggedValue*> *tags)
+void AvidInfo::GetAvidTaggedValues(MetadataSet *parent_set, const mxfKey *item_key, vector<AvidTaggedValue *> *tags)
 {
     if (!parent_set->haveItem(item_key))
         return;
@@ -268,14 +262,14 @@ void AvidInfo::GetAvidTaggedValues(MetadataSet *parent_set, const mxfKey *item_k
     delete iter;
 }
 
-AvidTaggedValue* AvidInfo::GetAvidTaggedValue(MetadataSet *tag_set)
+AvidTaggedValue *AvidInfo::GetAvidTaggedValue(MetadataSet *tag_set)
 {
     mxfUTF16Char *name, *value;
     if (!mxf_avid_read_string_tagged_value(tag_set->getCMetadataSet(), &name, &value))
         return 0;
 
     AvidTaggedValue *tag = new AvidTaggedValue;
-    tag->name  = convert_utf16_string(name);
+    tag->name = convert_utf16_string(name);
     tag->value = convert_utf16_string(value);
     free(name);
     free(value);
@@ -286,7 +280,7 @@ AvidTaggedValue* AvidInfo::GetAvidTaggedValue(MetadataSet *tag_set)
     return tag;
 }
 
-void AvidInfo::ClearAvidTaggedValues(vector<AvidTaggedValue*> &tags)
+void AvidInfo::ClearAvidTaggedValues(vector<AvidTaggedValue *> &tags)
 {
     size_t i;
     for (i = 0; i < tags.size(); i++) {
@@ -295,4 +289,3 @@ void AvidInfo::ClearAvidTaggedValues(vector<AvidTaggedValue*> &tags)
     }
     tags.clear();
 }
-

@@ -37,7 +37,7 @@
 
 #include <uriparser/Uri.h>
 
-#define BMXURIInternal      UriUriA
+#define BMXURIInternal UriUriA
 
 #include <bmx/URI.h>
 #include <bmx/BMXException.h>
@@ -46,8 +46,6 @@
 using namespace std;
 using namespace bmx;
 
-
-
 URIStr::URIStr()
 {
     mStr = 0;
@@ -55,7 +53,7 @@ URIStr::URIStr()
 
 URIStr::~URIStr()
 {
-    delete [] mStr;
+    delete[] mStr;
 }
 
 void URIStr::Copy(const char *uri_str)
@@ -85,11 +83,9 @@ void URIStr::Allocate(size_t size)
 
 void URIStr::Clear()
 {
-    delete [] mStr;
+    delete[] mStr;
     mStr = 0;
 }
-
-
 
 URI::URI()
 {
@@ -215,9 +211,7 @@ bool URI::ParseFilename(string filename)
 bool URI::ParseDirectory(string dirname)
 {
     if (mWindowsNameConvert) {
-        if (dirname.empty() ||
-            (dirname[dirname.size() - 1] != '\\' && dirname[dirname.size() - 1] != '/'))
-        {
+        if (dirname.empty() || (dirname[dirname.size() - 1] != '\\' && dirname[dirname.size() - 1] != '/')) {
             return ParseFilename(dirname + "\\");
         }
     } else {
@@ -379,7 +373,7 @@ bool URI::operator==(const URI &right) const
     return uriEqualsUriA(mUriUri, right.mUriUri);
 }
 
-URI& URI::operator=(const URI &right)
+URI &URI::operator=(const URI &right)
 {
     Copy(right);
     return *this;
@@ -392,4 +386,3 @@ void URI::Clear()
 
     mSourceStr.Clear();
 }
-

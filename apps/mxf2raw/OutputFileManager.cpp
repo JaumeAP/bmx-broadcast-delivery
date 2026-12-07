@@ -43,7 +43,6 @@
 using namespace std;
 using namespace bmx;
 
-
 OutputFileManager::OutputFileManager()
 {
     mSoundDeinterleave = false;
@@ -75,19 +74,30 @@ void OutputFileManager::SetSoundDeinterleave(bool enable)
 void OutputFileManager::AddTrackFile(size_t track_index, const MXFTrackInfo *track_info, bool wrap_klv)
 {
     const char *ddef_letter = "x";
-    switch (track_info->data_def)
-    {
-        case MXF_PICTURE_DDEF:  ddef_letter = "v"; break;
-        case MXF_SOUND_DDEF:    ddef_letter = "a"; break;
-        case MXF_DATA_DDEF:     ddef_letter = "d"; break;
-        case MXF_TIMECODE_DDEF: ddef_letter = "t"; break;
-        case MXF_DM_DDEF:       ddef_letter = "m"; break;
-        case MXF_UNKNOWN_DDEF:  ddef_letter = "x"; break;
+    switch (track_info->data_def) {
+        case MXF_PICTURE_DDEF:
+            ddef_letter = "v";
+            break;
+        case MXF_SOUND_DDEF:
+            ddef_letter = "a";
+            break;
+        case MXF_DATA_DDEF:
+            ddef_letter = "d";
+            break;
+        case MXF_TIMECODE_DDEF:
+            ddef_letter = "t";
+            break;
+        case MXF_DM_DDEF:
+            ddef_letter = "m";
+            break;
+        case MXF_UNKNOWN_DDEF:
+            ddef_letter = "x";
+            break;
     }
 
     char buffer[64];
     uint32_t ddef_count = mDDefCount[track_info->data_def];
-    const MXFSoundTrackInfo *sound_info = dynamic_cast<const MXFSoundTrackInfo*>(track_info);
+    const MXFSoundTrackInfo *sound_info = dynamic_cast<const MXFSoundTrackInfo *>(track_info);
     if (sound_info && mSoundDeinterleave && sound_info->channel_count > 1) {
         const char *suffix = ".raw";
         if (wrap_klv)
@@ -101,14 +111,14 @@ void OutputFileManager::AddTrackFile(size_t track_index, const MXFTrackInfo *tra
             file_info.filename = mPrefix + buffer;
             file_info.file = fopen(file_info.filename.c_str(), "wb");
             if (!file_info.file) {
-                log_error("Failed to open raw file '%s': %s\n",
-                          file_info.filename.c_str(), bmx_strerror(errno).c_str());
+                log_error("Failed to open raw file '%s': %s\n", file_info.filename.c_str(),
+                          bmx_strerror(errno).c_str());
                 throw false;
             }
             mTrackFiles[track_index].children[c] = file_info;
         }
     } else if (track_info->essence_type == TIMED_TEXT) {
-        TimedTextManifest *manifest = dynamic_cast<const MXFDataTrackInfo*>(track_info)->timed_text_manifest;
+        TimedTextManifest *manifest = dynamic_cast<const MXFDataTrackInfo *>(track_info)->timed_text_manifest;
 
         bmx_snprintf(buffer, sizeof(buffer), "_%s%u.xml", ddef_letter, ddef_count);
 
@@ -116,8 +126,7 @@ void OutputFileManager::AddTrackFile(size_t track_index, const MXFTrackInfo *tra
         file_info.filename = mPrefix + buffer;
         file_info.file = fopen(file_info.filename.c_str(), "wb");
         if (!file_info.file) {
-            log_error("Failed to open raw file '%s': %s\n",
-                      file_info.filename.c_str(), bmx_strerror(errno).c_str());
+            log_error("Failed to open raw file '%s': %s\n", file_info.filename.c_str(), bmx_strerror(errno).c_str());
             throw false;
         }
         mTrackFiles[track_index].children[(uint32_t)(-1)] = file_info;
@@ -125,50 +134,46 @@ void OutputFileManager::AddTrackFile(size_t track_index, const MXFTrackInfo *tra
         std::vector<TimedTextAncillaryResource> &anc_resources = manifest->GetAncillaryResources();
         size_t i;
         for (i = 0; i < anc_resources.size(); i++) {
-            bmx_snprintf(buffer, sizeof(buffer), "_%s%u_%d.raw", ddef_letter, ddef_count,
-                         anc_resources[i].stream_id);
+            bmx_snprintf(buffer, sizeof(buffer), "_%s%u_%d.raw", ddef_letter, ddef_count, anc_resources[i].stream_id);
 
             FileInfo anc_file_info;
             anc_file_info.filename = mPrefix + buffer;
             anc_file_info.file = fopen(anc_file_info.filename.c_str(), "wb");
             if (!anc_file_info.file) {
-                log_error("Failed to open raw file '%s': %s\n",
-                          anc_file_info.filename.c_str(), bmx_strerror(errno).c_str());
+                log_error("Failed to open raw file '%s': %s\n", anc_file_info.filename.c_str(),
+                          bmx_strerror(errno).c_str());
                 throw false;
             }
             mTrackFiles[track_index].children[anc_resources[i].stream_id] = anc_file_info;
         }
     } else {
-          const char *suffix = ".raw";
-          if (wrap_klv)
-              suffix = ".klv";
+        const char *suffix = ".raw";
+        if (wrap_klv)
+            suffix = ".klv";
 
-          bmx_snprintf(buffer, sizeof(buffer), "_%s%u%s", ddef_letter, ddef_count, suffix);
+        bmx_snprintf(buffer, sizeof(buffer), "_%s%u%s", ddef_letter, ddef_count, suffix);
 
-          FileInfo file_info;
-          file_info.filename = mPrefix + buffer;
-          file_info.file = fopen(file_info.filename.c_str(), "wb");
-          if (!file_info.file) {
-              log_error("Failed to open raw file '%s': %s\n",
-                        file_info.filename.c_str(), bmx_strerror(errno).c_str());
-              throw false;
-          }
-          mTrackFiles[track_index].children[(uint32_t)(-1)] = file_info;
+        FileInfo file_info;
+        file_info.filename = mPrefix + buffer;
+        file_info.file = fopen(file_info.filename.c_str(), "wb");
+        if (!file_info.file) {
+            log_error("Failed to open raw file '%s': %s\n", file_info.filename.c_str(), bmx_strerror(errno).c_str());
+            throw false;
+        }
+        mTrackFiles[track_index].children[(uint32_t)(-1)] = file_info;
     }
 
     mDDefCount[track_info->data_def]++;
 }
 
-void OutputFileManager::GetTrackFile(size_t track_index, uint32_t child_index,
-                                     FILE **file, string *filename)
+void OutputFileManager::GetTrackFile(size_t track_index, uint32_t child_index, FILE **file, string *filename)
 {
     FileInfo &file_info = mTrackFiles.at(track_index).children.at(child_index);
     *file = file_info.file;
     *filename = file_info.filename;
 }
 
-void OutputFileManager::GetTrackFile(size_t track_index,
-                                     FILE **file, string *filename)
+void OutputFileManager::GetTrackFile(size_t track_index, FILE **file, string *filename)
 {
     return GetTrackFile(track_index, (uint32_t)(-1), file, filename);
 }

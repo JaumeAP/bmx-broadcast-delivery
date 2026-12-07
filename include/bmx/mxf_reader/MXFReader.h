@@ -43,11 +43,8 @@
 #include <bmx/mxf_reader/MXFFileIndex.h>
 #include <bmx/mxf_reader/MXFMCALabelIndex.h>
 
-
-
 namespace bmx
 {
-
 
 class MXFFileReader;
 class MXFGroupReader;
@@ -64,13 +61,13 @@ public:
     virtual void SetEmptyFrames(bool enable) = 0;
 
     virtual void SetFileIndex(MXFFileIndex *file_index, bool take_ownership);
-    const MXFFileIndex* GetFileIndex() const { return mFileIndex; }
+    const MXFFileIndex *GetFileIndex() const { return mFileIndex; }
 
     virtual void SetMCALabelIndex(MXFMCALabelIndex *label_index, bool take_ownership);
-    const MXFMCALabelIndex* GetMCALabelIndex() const { return mMCALabelIndex; }
+    const MXFMCALabelIndex *GetMCALabelIndex() const { return mMCALabelIndex; }
 
 public:
-    virtual MXFFileReader* GetFileReader(size_t file_id) = 0;
+    virtual MXFFileReader *GetFileReader(size_t file_id) = 0;
     virtual std::vector<size_t> GetFileIds(bool internal_ess_only) const = 0;
 
     virtual bool IsComplete() const = 0;
@@ -85,7 +82,7 @@ public:
     bool CheckReadLastFrame();
 
     virtual uint32_t Read(uint32_t num_samples, bool is_top = true) = 0;
-    virtual bool ReadError() const               { return mReadError; }
+    virtual bool ReadError() const { return mReadError; }
     virtual std::string ReadErrorMessage() const { return mReadErrorMessage; }
 
     virtual void Seek(int64_t position) = 0;
@@ -102,9 +99,9 @@ public:
     // Returns the maximum rollout available after the given position.
     virtual int64_t GetMaxAvailableRollout(int64_t position) const = 0;
 
-    mxfRational GetEditRate() const   { return mEditRate; }
-    int64_t GetDuration() const       { return mDuration; }
-    int64_t GetOrigin() const         { return mOrigin; }
+    mxfRational GetEditRate() const { return mEditRate; }
+    int64_t GetDuration() const { return mDuration; }
+    int64_t GetOrigin() const { return mOrigin; }
 
 public:
     virtual int64_t GetFixedLeadFillerOffset() const = 0;
@@ -124,15 +121,15 @@ public:
     bool HaveSourceTimecode() const;
     Timecode GetSourceTimecode(int64_t position = CURRENT_POSITION_VALUE) const;
 
-    std::string GetMaterialPackageName() const       { return mMaterialPackageName; }
-    mxfUMID GetMaterialPackageUID() const            { return mMaterialPackageUID; }
+    std::string GetMaterialPackageName() const { return mMaterialPackageName; }
+    mxfUMID GetMaterialPackageUID() const { return mMaterialPackageUID; }
     std::string GetPhysicalSourcePackageName() const { return mPhysicalSourcePackageName; }
 
-    mxfpp::MaterialPackage* GetMaterialPackage() const { return mMaterialPackage; }
+    mxfpp::MaterialPackage *GetMaterialPackage() const { return mMaterialPackage; }
 
 public:
     virtual size_t GetNumTrackReaders() const = 0;
-    virtual MXFTrackReader* GetTrackReader(size_t track_index) const = 0;
+    virtual MXFTrackReader *GetTrackReader(size_t track_index) const = 0;
 
     virtual bool IsEnabled() const = 0;
 
@@ -141,7 +138,7 @@ public:
 
 public:
     virtual size_t GetNumTextObjects() const = 0;
-    virtual MXFTextObject* GetTextObject(size_t index) const = 0;
+    virtual MXFTextObject *GetTextObject(size_t index) const = 0;
 
 public:
     virtual void SetNextFramePosition(Rational edit_rate, int64_t position) = 0;
@@ -160,7 +157,7 @@ protected:
     Timecode *mMaterialStartTimecode;
     Timecode *mFileSourceStartTimecode;
     Timecode *mPhysicalSourceStartTimecode;
-    std::vector<Timecode*> mAvidAuxTimecodes;
+    std::vector<Timecode *> mAvidAuxTimecodes;
 
     std::string mMaterialPackageName;
     mxfUMID mMaterialPackageUID;
@@ -177,10 +174,6 @@ private:
     Timecode CreateTimecode(const Timecode *start_timecode, int64_t position) const;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

@@ -42,11 +42,8 @@
 #include <bmx/ByteArray.h>
 #include <bmx/frame/DataBufferArray.h>
 
-
-
 namespace bmx
 {
-
 
 typedef struct
 {
@@ -78,7 +75,6 @@ public:
     uint32_t sound_item_size;
     Timecode start_timecode;
 };
-
 
 class D10ContentPackage
 {
@@ -118,7 +114,6 @@ private:
     int64_t mPosition;
 };
 
-
 class D10ContentPackageManager
 {
 public:
@@ -146,12 +141,12 @@ public:
 public:
     uint8_t GetSoundChannelCount() const;
 
-    bool HaveSoundSequenceOffset() const   { return mInfo.sound_sequence_offset_set; }
+    bool HaveSoundSequenceOffset() const { return mInfo.sound_sequence_offset_set; }
     uint8_t GetSoundSequenceOffset() const { return mInfo.sound_sequence_offset; }
 
     int64_t GetDuration() const;
 
-    const std::vector<uint32_t>& GetExtDeltaEntryArray() const { return mExtDeltaEntryArray; }
+    const std::vector<uint32_t> &GetExtDeltaEntryArray() const { return mExtDeltaEntryArray; }
     uint32_t GetContentPackageSize() const { return mContentPackageSize; }
 
     bool HaveContentPackage() const;
@@ -168,16 +163,12 @@ private:
     std::vector<uint32_t> mExtDeltaEntryArray;
     uint32_t mContentPackageSize;
 
-    std::deque<D10ContentPackage*> mContentPackages;
-    std::vector<D10ContentPackage*> mFreeContentPackages;
+    std::deque<D10ContentPackage *> mContentPackages;
+    std::vector<D10ContentPackage *> mFreeContentPackages;
 
     int64_t mPosition;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

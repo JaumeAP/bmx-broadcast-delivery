@@ -32,11 +32,8 @@
 #ifndef BMX_ESSENCE_TYPE_H_
 #define BMX_ESSENCE_TYPE_H_
 
-
-
 namespace bmx
 {
-
 
 typedef enum
 {
@@ -157,15 +154,11 @@ typedef enum
     TIMED_TEXT,
 } EssenceType;
 
-
-const char* essence_type_to_string(EssenceType essence_type);
-const char* essence_type_to_enum_string(EssenceType essence_type);
+const char *essence_type_to_string(EssenceType essence_type);
+const char *essence_type_to_enum_string(EssenceType essence_type);
 
 EssenceType get_generic_essence_type(EssenceType essence_type);
 
-
-};
-
+}; // namespace bmx
 
 #endif
-

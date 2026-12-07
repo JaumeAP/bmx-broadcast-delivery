@@ -32,28 +32,21 @@
 #ifndef BMX_RDD6_BIT_BUFFER_H_
 #define BMX_RDD6_BIT_BUFFER_H_
 
-
 #include <bmx/BitBuffer.h>
-
-
 
 namespace bmx
 {
 
-
-
 class RDD6GetBitBuffer
 {
 public:
-    RDD6GetBitBuffer(const unsigned char *data_a, uint32_t size_a,
-                     const unsigned char *data_b, uint32_t size_b);
+    RDD6GetBitBuffer(const unsigned char *data_a, uint32_t size_a, const unsigned char *data_b, uint32_t size_b);
 
     uint32_t GetRemSize() const;
     uint64_t GetRemBitSize() const;
 
-    void GetBytes(uint32_t size,
-                  const unsigned char **data_a, uint32_t *size_a,
-                  const unsigned char **data_b, uint32_t *size_b);
+    void GetBytes(uint32_t size, const unsigned char **data_a, uint32_t *size_a, const unsigned char **data_b,
+                  uint32_t *size_b);
 
     bool GetUInt8(uint8_t *value);
 
@@ -85,10 +78,6 @@ private:
     uint64_t mBitPosB;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

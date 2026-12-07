@@ -32,7 +32,6 @@
 #ifndef BMX_UTILS_H_
 #define BMX_UTILS_H_
 
-
 #include <cstdarg>
 
 #include <string>
@@ -40,14 +39,10 @@
 
 #include <bmx/BMXTypes.h>
 
-
-#define BMX_ARRAY_SIZE(array)   (sizeof(array) / sizeof((array)[0]))
-
-
+#define BMX_ARRAY_SIZE(array) (sizeof(array) / sizeof((array)[0]))
 
 namespace bmx
 {
-
 
 typedef enum
 {
@@ -56,7 +51,6 @@ typedef enum
     ROUND_UP,
     ROUND_NEAREST
 } Rounding;
-
 
 /* General rules for rounding
         Position: lower rate sample is at or after the higher rate sample
@@ -150,8 +144,8 @@ uint8_t get_system_item_cp_rate(Rational frame_rate);
 uint32_t get_kag_fill_size(int64_t klv_size, uint32_t kag_size, uint8_t min_llen);
 int64_t get_kag_aligned_size(int64_t klv_size, uint32_t kag_size, uint8_t min_llen);
 
-void decode_smpte_timecode(Rational frame_rate, const unsigned char *smpte_tc, unsigned int size,
-                           Timecode *timecode, bool *field_mark);
+void decode_smpte_timecode(Rational frame_rate, const unsigned char *smpte_tc, unsigned int size, Timecode *timecode,
+                           bool *field_mark);
 Timecode decode_smpte_timecode(Rational frame_rate, const unsigned char *smpte_tc, unsigned int size);
 void encode_smpte_timecode(Timecode timecode, bool field_mark, unsigned char *smpte_tc, unsigned int size);
 
@@ -162,10 +156,6 @@ void bmx_vsnprintf(char *str, size_t size, const char *format, va_list ap);
 
 std::string bmx_strerror(int errnum);
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

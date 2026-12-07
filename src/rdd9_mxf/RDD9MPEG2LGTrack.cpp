@@ -42,18 +42,15 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
 static const mxfKey VIDEO_ELEMENT_KEY = MXF_MPEG_PICT_EE_K(0x01, MXF_MPEG_PICT_FRAME_WRAPPED_EE_TYPE, 0x00);
-
-
 
 RDD9MPEG2LGTrack::RDD9MPEG2LGTrack(RDD9File *file, uint32_t track_index, uint32_t track_id, uint8_t track_type_number,
                                    Rational frame_rate, EssenceType essence_type)
-: RDD9Track(file, track_index, track_id, track_type_number, frame_rate, essence_type)
+    : RDD9Track(file, track_index, track_id, track_type_number, frame_rate, essence_type)
 {
-    mPictureDescriptorHelper = dynamic_cast<PictureMXFDescriptorHelper*>(mDescriptorHelper);
+    mPictureDescriptorHelper = dynamic_cast<PictureMXFDescriptorHelper *>(mDescriptorHelper);
     BMX_ASSERT(mPictureDescriptorHelper);
-    mWriterHelper.SetDescriptorHelper(dynamic_cast<MPEG2LGMXFDescriptorHelper*>(mDescriptorHelper));
+    mWriterHelper.SetDescriptorHelper(dynamic_cast<MPEG2LGMXFDescriptorHelper *>(mDescriptorHelper));
     mValidator = 0;
 
     mPictureDescriptorHelper->SetAspectRatio(ASPECT_RATIO_16_9);
@@ -69,8 +66,8 @@ RDD9MPEG2LGTrack::~RDD9MPEG2LGTrack()
 void RDD9MPEG2LGTrack::SetAspectRatio(Rational aspect_ratio)
 {
     if (aspect_ratio != ASPECT_RATIO_16_9) {
-        log_warn("Image aspect ratio is set to %d/%d; RDD9 requires image aspect ratio 16/9\n",
-                 aspect_ratio.numerator, aspect_ratio.denominator);
+        log_warn("Image aspect ratio is set to %d/%d; RDD9 requires image aspect ratio 16/9\n", aspect_ratio.numerator,
+                 aspect_ratio.denominator);
     }
     mPictureDescriptorHelper->SetAspectRatio(aspect_ratio);
 }
@@ -82,9 +79,10 @@ void RDD9MPEG2LGTrack::SetAFD(uint8_t afd)
 
 void RDD9MPEG2LGTrack::SetValidator(EssenceValidator *validator)
 {
-    MPEG2Validator *mpeg2_validator = dynamic_cast<MPEG2Validator*>(validator);
+    MPEG2Validator *mpeg2_validator = dynamic_cast<MPEG2Validator *>(validator);
     BMX_ASSERT(mpeg2_validator);
-    MPEG2LGMXFDescriptorHelper *mpeg2_writer_helper = dynamic_cast<MPEG2LGMXFDescriptorHelper*>(mPictureDescriptorHelper);
+    MPEG2LGMXFDescriptorHelper *mpeg2_writer_helper =
+        dynamic_cast<MPEG2LGMXFDescriptorHelper *>(mPictureDescriptorHelper);
     BMX_ASSERT(mpeg2_writer_helper);
 
     delete mValidator;
@@ -112,7 +110,6 @@ void RDD9MPEG2LGTrack::WriteSamplesInt(const unsigned char *data, uint32_t size,
     if (mValidator)
         mValidator->ProcessFrame(data, size);
 
-
     // update previous index entry if temporal offset now known
 
     if (mWriterHelper.HavePrevTemporalOffset()) {
@@ -121,10 +118,10 @@ void RDD9MPEG2LGTrack::WriteSamplesInt(const unsigned char *data, uint32_t size,
                                           mWriterHelper.GetFramePosition() - mWriterHelper.GetPrevTemporalOffset(),
                                           mWriterHelper.GetPrevTemporalOffset());
         } else {
-            log_warn("Invalid MPEG temporal reference - failed to set MXF temporal offset in index entry before start\n");
+            log_warn(
+                "Invalid MPEG temporal reference - failed to set MXF temporal offset in index entry before start\n");
         }
     }
-
 
     // write frame and add index entry
 
@@ -136,7 +133,8 @@ void RDD9MPEG2LGTrack::WriteSamplesInt(const unsigned char *data, uint32_t size,
 
 void RDD9MPEG2LGTrack::CompleteWrite()
 {
-    MPEG2LGMXFDescriptorHelper *mpeg2_writer_helper = dynamic_cast<MPEG2LGMXFDescriptorHelper*>(mPictureDescriptorHelper);
+    MPEG2LGMXFDescriptorHelper *mpeg2_writer_helper =
+        dynamic_cast<MPEG2LGMXFDescriptorHelper *>(mPictureDescriptorHelper);
     BMX_ASSERT(mpeg2_writer_helper);
 
     if (!mWriterHelper.CheckTemporalOffsetsComplete(mRDD9File->mOutputEndOffset))
@@ -145,18 +143,12 @@ void RDD9MPEG2LGTrack::CompleteWrite()
     uint16_t max_gop_size = mWriterHelper.GetMaxGOP();
     bool is_progressive = (mpeg2_writer_helper->GetFrameLayout() == MXF_FULL_FRAME ||
                            mpeg2_writer_helper->GetFrameLayout() == MXF_SEGMENTED_FRAME);
-    if ((mEditRate == FRAME_RATE_2997 && is_progressive) ||
-        (mEditRate == FRAME_RATE_5994 && !is_progressive))
-    {
+    if ((mEditRate == FRAME_RATE_2997 && is_progressive) || (mEditRate == FRAME_RATE_5994 && !is_progressive)) {
         // 29.97p/59.94i
         if (max_gop_size > 15)
             log_warn("Maximum GOP size %u exceeds maximum 15 specified in SMPTE RDD9\n", max_gop_size);
-    }
-    else if ((mEditRate == FRAME_RATE_23976 && is_progressive) ||
-              mEditRate == FRAME_RATE_25 ||
-             (mEditRate == FRAME_RATE_50    && is_progressive) ||
-             (mEditRate == FRAME_RATE_5994  && !is_progressive))
-    {
+    } else if ((mEditRate == FRAME_RATE_23976 && is_progressive) || mEditRate == FRAME_RATE_25 ||
+               (mEditRate == FRAME_RATE_50 && is_progressive) || (mEditRate == FRAME_RATE_5994 && !is_progressive)) {
         // 23.98p/25p/50i/50p/59.94p
         if (max_gop_size > 12)
             log_warn("Maximum GOP size %u exceeds maximum 12 specified in SMPTE RDD9\n", max_gop_size);
@@ -166,9 +158,8 @@ void RDD9MPEG2LGTrack::CompleteWrite()
     if (mValidator)
         mValidator->CompleteWrite();
 
-
     // update the file descriptor with info extracted from the essence data
-    MPEGVideoDescriptor *mpeg_descriptor = dynamic_cast<MPEGVideoDescriptor*>(mDescriptorHelper->GetFileDescriptor());
+    MPEGVideoDescriptor *mpeg_descriptor = dynamic_cast<MPEGVideoDescriptor *>(mDescriptorHelper->GetFileDescriptor());
     BMX_ASSERT(mpeg_descriptor);
     mpeg_descriptor->setSingleSequence(mWriterHelper.GetSingleSequence());
     mpeg_descriptor->setConstantBFrames(mWriterHelper.GetConstantBFrames());
@@ -182,4 +173,3 @@ void RDD9MPEG2LGTrack::CompleteWrite()
     if (mWriterHelper.GetBitRate() > 0)
         mpeg_descriptor->setBitRate(mWriterHelper.GetBitRate());
 }
-

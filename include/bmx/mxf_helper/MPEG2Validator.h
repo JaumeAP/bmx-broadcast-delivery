@@ -34,10 +34,8 @@
 #include <bmx/mxf_helper/MPEG2LGMXFDescriptorHelper.h>
 #include <bmx/writer_helper/MPEG2LGWriterHelper.h>
 
-
 namespace bmx
 {
-
 
 class MPEG2Validator : public EssenceValidator
 {
@@ -53,9 +51,6 @@ protected:
     MPEG2LGWriterHelper *mWriterHelper;
 };
 
-
-
-};
-
+}; // namespace bmx
 
 #endif

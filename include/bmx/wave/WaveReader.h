@@ -32,7 +32,6 @@
 #ifndef BMX_WAVE_READER_H_
 #define BMX_WAVE_READER_H_
 
-
 #include <vector>
 #include <deque>
 
@@ -43,16 +42,13 @@
 #include <bmx/wave/WaveTrackReader.h>
 #include <bmx/wave/WaveFileChunk.h>
 
-
-
 namespace bmx
 {
-
 
 class WaveReader
 {
 public:
-    static WaveReader* Open(WaveIO *input, bool take_ownership);
+    static WaveReader *Open(WaveIO *input, bool take_ownership);
 
     static std::string GetBuiltinChunkListString();
     static bool IsBuiltinChunk(WaveChunkId id);
@@ -63,7 +59,7 @@ public:
     void SetReadLimits();
     void SetReadLimits(int64_t start_position, int64_t duration, bool seek_start_position);
     int64_t GetReadStartPosition() const { return mReadStartPosition; }
-    int64_t GetReadDuration() const      { return mReadDuration; }
+    int64_t GetReadDuration() const { return mReadDuration; }
 
 public:
     uint32_t Read(uint32_t num_samples);
@@ -73,24 +69,24 @@ public:
     int64_t GetDuration() const { return mSampleCount; }
 
 public:
-    Rational GetSamplingRate() const      { return mSamplingRate; }
-    uint16_t GetChannelCount() const      { return mChannelCount; }
-    uint16_t GetQuantizationBits() const  { return mQuantizationBits; }
+    Rational GetSamplingRate() const { return mSamplingRate; }
+    uint16_t GetChannelCount() const { return mChannelCount; }
+    uint16_t GetQuantizationBits() const { return mQuantizationBits; }
     uint16_t GetChannelBlockAlign() const { return mChannelBlockAlign; }
-    uint16_t GetBlockAlign() const        { return mBlockAlign; }
-    WaveBEXT* GetBEXT() const             { return mBEXT; }
-    WaveCHNA* GetCHNA() const             { return mCHNA; }
+    uint16_t GetBlockAlign() const { return mBlockAlign; }
+    WaveBEXT *GetBEXT() const { return mBEXT; }
+    WaveCHNA *GetCHNA() const { return mCHNA; }
 
-    uint32_t GetNumTracks() const         { return (uint32_t)mTracks.size(); }
-    WaveTrackReader* GetTrack(uint32_t track_index) const;
+    uint32_t GetNumTracks() const { return (uint32_t)mTracks.size(); }
+    WaveTrackReader *GetTrack(uint32_t track_index) const;
 
     bool IsEnabled() const;
 
 public:
     uint32_t GetNumAdditionalChunks() const { return (uint32_t)mChunks.size(); }
-    WaveFileChunk* GetAdditionalChunk(uint32_t index) const;
+    WaveFileChunk *GetAdditionalChunk(uint32_t index) const;
 
-    WaveFileChunk* GetAdditionalChunk(WaveChunkId id) const;
+    WaveFileChunk *GetAdditionalChunk(WaveChunkId id) const;
 
 private:
     WaveReader(WaveIO *input, bool take_ownership, bool require_ds64, uint32_t riff_size);
@@ -110,7 +106,7 @@ private:
     WaveCHNA *mCHNA;
     int64_t mSampleCount;
 
-    std::vector<WaveTrackReader*> mTracks;
+    std::vector<WaveTrackReader *> mTracks;
 
     int64_t mReadStartPosition;
     int64_t mReadDuration;
@@ -119,13 +115,9 @@ private:
     int64_t mPosition;
     ByteArray mReadBuffer;
 
-    std::vector<WaveFileChunk*> mChunks;
+    std::vector<WaveFileChunk *> mChunks;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

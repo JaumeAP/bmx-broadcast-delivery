@@ -32,14 +32,10 @@
 #ifndef BMX_MPEG2_ESSENCE_PARSER_H_
 #define BMX_MPEG2_ESSENCE_PARSER_H_
 
-
 #include <bmx/essence_parser/EssenceParser.h>
-
-
 
 namespace bmx
 {
-
 
 class MPEG2EssenceParser : public EssenceParser
 {
@@ -57,45 +53,43 @@ public:
 
 public:
     // bitstream properties
-    bool HaveSequenceHeader() const             { return mHaveSequenceHeader; }
-    bool HaveExtension() const                  { return mHaveSequenceExtension ||
-                                                         mHaveDisplayExtension ||
-                                                         mHavePicCodingExtension; }
-    bool HaveSequenceExtension() const          { return mHaveSequenceExtension; }
-    bool HaveDisplayExtension() const           { return mHaveDisplayExtension; }
-    bool HavePicCodingExtension() const         { return mHavePicCodingExtension; }
-    bool HaveColorDescription() const           { return mHaveColorDescription; }
-    bool HaveGOPHeader() const                  { return mHaveGOPHeader; }
+    bool HaveSequenceHeader() const { return mHaveSequenceHeader; }
+    bool HaveExtension() const { return mHaveSequenceExtension || mHaveDisplayExtension || mHavePicCodingExtension; }
+    bool HaveSequenceExtension() const { return mHaveSequenceExtension; }
+    bool HaveDisplayExtension() const { return mHaveDisplayExtension; }
+    bool HavePicCodingExtension() const { return mHavePicCodingExtension; }
+    bool HaveColorDescription() const { return mHaveColorDescription; }
+    bool HaveGOPHeader() const { return mHaveGOPHeader; }
 
     // sequence properties
-    uint32_t GetHorizontalSize() const          { return mHorizontalSize; }
-    uint32_t GetVerticalSize() const            { return mVerticalSize; }
-    bool HaveKnownAspectRatio() const           { return mHaveKnownAspectRatio; }
-    Rational GetAspectRatio() const             { return mAspectRatio; }
-    bool HaveKnownFrameRate() const             { return mHaveKnownFrameRate; }
-    Rational GetFrameRate() const               { return mFrameRate; }
-    uint32_t GetBitRate() const                 { return mBitRate; } // in 400bps units
-    bool IsLowDelay() const                     { return mLowDelay; }
-    uint8_t GetProfileAndLevel() const          { return mProfileAndLevel; }
-    bool IsProgressive() const                  { return mIsProgressive; }
-    uint32_t GetChromaFormat() const            { return mChromaFormat;  }
+    uint32_t GetHorizontalSize() const { return mHorizontalSize; }
+    uint32_t GetVerticalSize() const { return mVerticalSize; }
+    bool HaveKnownAspectRatio() const { return mHaveKnownAspectRatio; }
+    Rational GetAspectRatio() const { return mAspectRatio; }
+    bool HaveKnownFrameRate() const { return mHaveKnownFrameRate; }
+    Rational GetFrameRate() const { return mFrameRate; }
+    uint32_t GetBitRate() const { return mBitRate; } // in 400bps units
+    bool IsLowDelay() const { return mLowDelay; }
+    uint8_t GetProfileAndLevel() const { return mProfileAndLevel; }
+    bool IsProgressive() const { return mIsProgressive; }
+    uint32_t GetChromaFormat() const { return mChromaFormat; }
 
     // sequence display properties
-    uint8_t GetVideoFormat() const              { return mVideoFormat; }
-    uint8_t GetColorPrimaries() const           { return mColorPrimaries; }
-    uint8_t GetTransferCharacteristics() const  { return mTransferCharacteristics; }
-    uint8_t GetMatrixCoeffs() const             { return mMatrixCoeffs; }
-    uint32_t GetDHorizontalSize() const         { return mDHorizontalSize; }
-    uint32_t GetDVerticalSize() const           { return mDVerticalSize; }
+    uint8_t GetVideoFormat() const { return mVideoFormat; }
+    uint8_t GetColorPrimaries() const { return mColorPrimaries; }
+    uint8_t GetTransferCharacteristics() const { return mTransferCharacteristics; }
+    uint8_t GetMatrixCoeffs() const { return mMatrixCoeffs; }
+    uint32_t GetDHorizontalSize() const { return mDHorizontalSize; }
+    uint32_t GetDVerticalSize() const { return mDVerticalSize; }
 
     // gop properties
-    bool IsClosedGOP() const                    { return mClosedGOP; }
+    bool IsClosedGOP() const { return mClosedGOP; }
 
     // picture properties
-    MPEGFrameType GetFrameType() const          { return mFrameType; }
-    uint32_t GetTemporalReference() const       { return mTemporalReference; }
-    uint32_t GetVBVDelay() const                { return mVBVDelay; }
-    bool IsTFF() const                          { return mIsTFF; }
+    MPEGFrameType GetFrameType() const { return mFrameType; }
+    uint32_t GetTemporalReference() const { return mTemporalReference; }
+    uint32_t GetVBVDelay() const { return mVBVDelay; }
+    bool IsTFF() const { return mIsTFF; }
 
 private:
     void ResetFrameInfo();
@@ -147,10 +141,6 @@ private:
     bool mIsTFF;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

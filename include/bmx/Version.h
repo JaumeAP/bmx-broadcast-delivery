@@ -32,15 +32,12 @@
 #ifndef BMX_VERSION_H_
 #define BMX_VERSION_H_
 
-
 #include <string>
 
 #include <bmx/BMXTypes.h>
 
-
 namespace bmx
 {
-
 
 std::string get_bmx_library_name();
 std::string get_bmx_version_string();
@@ -53,10 +50,6 @@ UUID get_bmx_product_uid();
 mxfProductVersion get_bmx_mxf_product_version();
 std::string get_bmx_mxf_version_string();
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

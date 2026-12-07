@@ -36,10 +36,8 @@
 
 #include <bmx/writer_helper/XMLWriterHelper.h>
 
-
 namespace bmx
 {
-
 
 class OP1AFile;
 
@@ -52,8 +50,8 @@ public:
     void SetSource(const std::string &filename);
     void SetSource(const unsigned char *data, uint32_t size, bool copy);
 
-    void SetSchemeId(UL id);                        // id may be a half-swapped UUID
-    void SetSchemeId(const std::string &name);      // creates a version 3 UUID using the name
+    void SetSchemeId(UL id);                   // id may be a half-swapped UUID
+    void SetSchemeId(const std::string &name); // creates a version 3 UUID using the name
     void SetLanguageCode(const std::string &code);
     void SetNamespace(const std::string &nmspace);
     void SetTextEncoding(TextEncoding encoding);
@@ -63,7 +61,7 @@ public:
     void AddHeaderMetadata(mxfpp::HeaderMetadata *header_metadata, mxfpp::MaterialPackage *material_package);
 
     bool RequireStreamPartition() const { return mRequireStreamPartition; }
-    uint32_t GetStreamId() const        { return mStreamId; }
+    uint32_t GetStreamId() const { return mStreamId; }
     void WriteStreamXMLData(mxfpp::File *mxf_file);
 
 private:
@@ -84,8 +82,6 @@ private:
     bool mRequireStreamPartition;
 };
 
-
-};
-
+}; // namespace bmx
 
 #endif

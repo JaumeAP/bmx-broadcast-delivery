@@ -38,11 +38,8 @@
 #include <bmx/writer_helper/AVCWriterHelper.h>
 #include <bmx/mxf_op1a/OP1APictureTrack.h>
 
-
-
 namespace bmx
 {
-
 
 class OP1AAVCTrack : public OP1APictureTrack
 {
@@ -69,10 +66,6 @@ private:
     std::vector<unsigned char> mCBGPadding;
 };
 
-
-
-};
-
-
+}; // namespace bmx
 
 #endif

@@ -30,10 +30,8 @@
 #ifndef BMX_RDD9_VALIDATOR_H_
 #define BMX_RDD9_VALIDATOR_H_
 
-
 namespace bmx
 {
-
 
 class RDD9File;
 
@@ -51,8 +49,6 @@ protected:
     RDD9File *mRDD9File;
 };
 
-
-};
-
+}; // namespace bmx
 
 #endif

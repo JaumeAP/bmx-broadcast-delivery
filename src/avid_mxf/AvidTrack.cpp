@@ -61,18 +61,15 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
+#define HEADER_PARTITION 0
+#define BODY_PARTITION 1
+#define FOOTER_PARTITION 2
 
-#define HEADER_PARTITION    0
-#define BODY_PARTITION      1
-#define FOOTER_PARTITION    2
-
-
-static const uint64_t FIXED_BODY_PP_OFFSET  = 0x40020;
-static const uint32_t AV_TRACK_ID           = 1;
-static const char VIDEO_TRACK_NAME[]        = "V1";
-static const char AUDIO_TRACK_NAME[]        = "A1";
-static const uint8_t LLEN                   = 9;
-
+static const uint64_t FIXED_BODY_PP_OFFSET = 0x40020;
+static const uint32_t AV_TRACK_ID = 1;
+static const char VIDEO_TRACK_NAME[] = "V1";
+static const char AUDIO_TRACK_NAME[] = "A1";
+static const uint8_t LLEN = 9;
 
 typedef struct
 {
@@ -80,84 +77,81 @@ typedef struct
     mxfRational sample_rate[10];
 } AvidSampleRateSupport;
 
-static const AvidSampleRateSupport AVID_SAMPLE_RATE_SUPPORT[] =
-{
-    {IEC_DV25,                 {{25, 1}, {30000, 1001}, {0, 0}}},
-    {DVBASED_DV25,             {{25, 1}, {30000, 1001}, {0, 0}}},
-    {DV50,                     {{25, 1}, {30000, 1001}, {0, 0}}},
-    {DV100_1080I,              {{25, 1}, {30000, 1001}, {0, 0}}},
-    {DV100_720P,               {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {MPEG2LG_422P_HL_1080I,    {{25, 1}, {30000, 1001}, {0, 0}}},
-    {MPEG2LG_422P_HL_1080P,    {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {0, 0}}},
-    {MPEG2LG_422P_HL_720P,     {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+static const AvidSampleRateSupport AVID_SAMPLE_RATE_SUPPORT[] = {
+    {IEC_DV25, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {DVBASED_DV25, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {DV50, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {DV100_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {DV100_720P, {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {MPEG2LG_422P_HL_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {MPEG2LG_422P_HL_1080P, {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {0, 0}}},
+    {MPEG2LG_422P_HL_720P, {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
     {MPEG2LG_MP_HL_1920_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
     {MPEG2LG_MP_HL_1920_1080P, {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {0, 0}}},
     {MPEG2LG_MP_HL_1440_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
     {MPEG2LG_MP_HL_1440_1080P, {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {0, 0}}},
-    {MPEG2LG_MP_HL_720P,       {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {MPEG2LG_MP_H14_1080I,     {{25, 1}, {30000, 1001}, {0, 0}}},
-    {MPEG2LG_MP_H14_1080P,     {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {0, 0}}},
-    {D10_30,                   {{25, 1}, {30000, 1001}, {0, 0}}},
-    {D10_40,                   {{25, 1}, {30000, 1001}, {0, 0}}},
-    {D10_50,                   {{25, 1}, {30000, 1001}, {0, 0}}},
-    {AVCI200_1080I,            {{25, 1}, {30000, 1001}, {0, 0}}},
-    {AVCI200_1080P,            {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {AVCI200_720P,             {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {AVCI100_1080I,            {{25, 1}, {30000, 1001}, {0, 0}}},
-    {AVCI100_1080P,            {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {AVCI100_720P,             {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {AVCI50_1080I,             {{25, 1}, {30000, 1001}, {0, 0}}},
-    {AVCI50_1080P,             {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {AVCI50_720P,              {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {AVC_BASELINE,             {{-1, -1}, {0, 0}}},
+    {MPEG2LG_MP_HL_720P, {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {MPEG2LG_MP_H14_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {MPEG2LG_MP_H14_1080P, {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {0, 0}}},
+    {D10_30, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {D10_40, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {D10_50, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {AVCI200_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {AVCI200_1080P, {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {AVCI200_720P, {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {AVCI100_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {AVCI100_1080P, {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {AVCI100_720P, {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {AVCI50_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {AVCI50_1080P, {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {AVCI50_720P, {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {AVC_BASELINE, {{-1, -1}, {0, 0}}},
     {AVC_CONSTRAINED_BASELINE, {{-1, -1}, {0, 0}}},
-    {AVC_MAIN,                 {{-1, -1}, {0, 0}}},
-    {AVC_EXTENDED,             {{-1, -1}, {0, 0}}},
-    {AVC_HIGH,                 {{-1, -1}, {0, 0}}},
-    {AVC_HIGH_10,              {{-1, -1}, {0, 0}}},
-    {AVC_HIGH_422,             {{-1, -1}, {0, 0}}},
-    {AVC_HIGH_444,             {{-1, -1}, {0, 0}}},
-    {AVC_HIGH_10_INTRA,        {{-1, -1}, {0, 0}}},
-    {AVC_HIGH_422_INTRA,       {{-1, -1}, {0, 0}}},
-    {AVC_HIGH_444_INTRA,       {{-1, -1}, {0, 0}}},
-    {AVC_CAVLC_444_INTRA,      {{-1, -1}, {0, 0}}},
-    {MJPEG_2_1,                {{25, 1}, {30000, 1001}, {0, 0}}},
-    {MJPEG_3_1,                {{25, 1}, {30000, 1001}, {0, 0}}},
-    {MJPEG_10_1,               {{25, 1}, {30000, 1001}, {0, 0}}},
-    {MJPEG_20_1,               {{25, 1}, {30000, 1001}, {0, 0}}},
-    {MJPEG_4_1M,               {{25, 1}, {30000, 1001}, {0, 0}}},
-    {MJPEG_10_1M,              {{25, 1}, {30000, 1001}, {0, 0}}},
-    {MJPEG_15_1S,              {{25, 1}, {30000, 1001}, {0, 0}}},
-    {VC3_1080P_1235,           {{-1, -1}, {0, 0}}},
-    {VC3_1080P_1237,           {{-1, -1}, {0, 0}}},
-    {VC3_1080P_1238,           {{-1, -1}, {0, 0}}},
-    {VC3_1080I_1241,           {{-1, -1}, {0, 0}}},
-    {VC3_1080I_1242,           {{-1, -1}, {0, 0}}},
-    {VC3_1080I_1243,           {{-1, -1}, {0, 0}}},
-    {VC3_1080I_1244,           {{-1, -1}, {0, 0}}},
-    {VC3_720P_1250,            {{-1, -1}, {0, 0}}},
-    {VC3_720P_1251,            {{-1, -1}, {0, 0}}},
-    {VC3_720P_1252,            {{-1, -1}, {0, 0}}},
-    {VC3_1080P_1253,           {{-1, -1}, {0, 0}}},
-    {VC3_720P_1258,            {{-1, -1}, {0, 0}}},
-    {VC3_1080P_1259,           {{-1, -1}, {0, 0}}},
-    {VC3_1080I_1260,           {{-1, -1}, {0, 0}}},
-    {UNC_SD,                   {{25, 1}, {30000, 1001}, {0, 0}}},
-    {UNC_HD_1080I,             {{25, 1}, {30000, 1001}, {0, 0}}},
-    {UNC_HD_1080P,             {{25, 1}, {30000, 1001}, {30, 1}, {50, 1}, {60000, 1001}, {60, 1}, {0, 0}}},
-    {UNC_HD_720P,              {{25, 1}, {30000, 1001}, {30, 1}, {50, 1}, {60000, 1001}, {60, 1}, {0, 0}}},
-    {AVID_10BIT_UNC_SD,        {{25, 1}, {30000, 1001}, {0, 0}}},
-    {AVID_10BIT_UNC_HD_1080I,  {{25, 1}, {30000, 1001}, {0, 0}}},
-    {AVID_10BIT_UNC_HD_1080P,  {{25, 1}, {30000, 1001}, {0, 0}}},
-    {AVID_10BIT_UNC_HD_720P,   {{25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {AVID_ALPHA_SD,            {{25, 1}, {30000, 1001}, {0, 0}}},
-    {AVID_ALPHA_HD_1080I,      {{25, 1}, {30000, 1001}, {0, 0}}},
-    {AVID_ALPHA_HD_1080P,      {{25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {AVID_ALPHA_HD_720P,       {{25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {WAVE_PCM,                 {{48000, 1}, {0, 0}}},
+    {AVC_MAIN, {{-1, -1}, {0, 0}}},
+    {AVC_EXTENDED, {{-1, -1}, {0, 0}}},
+    {AVC_HIGH, {{-1, -1}, {0, 0}}},
+    {AVC_HIGH_10, {{-1, -1}, {0, 0}}},
+    {AVC_HIGH_422, {{-1, -1}, {0, 0}}},
+    {AVC_HIGH_444, {{-1, -1}, {0, 0}}},
+    {AVC_HIGH_10_INTRA, {{-1, -1}, {0, 0}}},
+    {AVC_HIGH_422_INTRA, {{-1, -1}, {0, 0}}},
+    {AVC_HIGH_444_INTRA, {{-1, -1}, {0, 0}}},
+    {AVC_CAVLC_444_INTRA, {{-1, -1}, {0, 0}}},
+    {MJPEG_2_1, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {MJPEG_3_1, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {MJPEG_10_1, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {MJPEG_20_1, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {MJPEG_4_1M, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {MJPEG_10_1M, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {MJPEG_15_1S, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {VC3_1080P_1235, {{-1, -1}, {0, 0}}},
+    {VC3_1080P_1237, {{-1, -1}, {0, 0}}},
+    {VC3_1080P_1238, {{-1, -1}, {0, 0}}},
+    {VC3_1080I_1241, {{-1, -1}, {0, 0}}},
+    {VC3_1080I_1242, {{-1, -1}, {0, 0}}},
+    {VC3_1080I_1243, {{-1, -1}, {0, 0}}},
+    {VC3_1080I_1244, {{-1, -1}, {0, 0}}},
+    {VC3_720P_1250, {{-1, -1}, {0, 0}}},
+    {VC3_720P_1251, {{-1, -1}, {0, 0}}},
+    {VC3_720P_1252, {{-1, -1}, {0, 0}}},
+    {VC3_1080P_1253, {{-1, -1}, {0, 0}}},
+    {VC3_720P_1258, {{-1, -1}, {0, 0}}},
+    {VC3_1080P_1259, {{-1, -1}, {0, 0}}},
+    {VC3_1080I_1260, {{-1, -1}, {0, 0}}},
+    {UNC_SD, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {UNC_HD_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {UNC_HD_1080P, {{25, 1}, {30000, 1001}, {30, 1}, {50, 1}, {60000, 1001}, {60, 1}, {0, 0}}},
+    {UNC_HD_720P, {{25, 1}, {30000, 1001}, {30, 1}, {50, 1}, {60000, 1001}, {60, 1}, {0, 0}}},
+    {AVID_10BIT_UNC_SD, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {AVID_10BIT_UNC_HD_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {AVID_10BIT_UNC_HD_1080P, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {AVID_10BIT_UNC_HD_720P, {{25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {AVID_ALPHA_SD, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {AVID_ALPHA_HD_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {AVID_ALPHA_HD_1080P, {{25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {AVID_ALPHA_HD_720P, {{25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {WAVE_PCM, {{48000, 1}, {0, 0}}},
 };
-
-
 
 bool AvidTrack::IsSupported(EssenceType essence_type, mxfRational sample_rate)
 {
@@ -179,10 +173,9 @@ bool AvidTrack::IsSupported(EssenceType essence_type, mxfRational sample_rate)
     return false;
 }
 
-AvidTrack* AvidTrack::OpenNew(AvidClip *clip, File *file, uint32_t track_index, EssenceType essence_type)
+AvidTrack *AvidTrack::OpenNew(AvidClip *clip, File *file, uint32_t track_index, EssenceType essence_type)
 {
-    switch (essence_type)
-    {
+    switch (essence_type) {
         case IEC_DV25:
         case DVBASED_DV25:
         case DV50:
@@ -200,7 +193,8 @@ AvidTrack* AvidTrack::OpenNew(AvidClip *clip, File *file, uint32_t track_index, 
         case MPEG2LG_MP_H14_1080I:
         case MPEG2LG_MP_H14_1080P:
             if (clip->mFlavour & AVID_GROWING_FILE_FLAVOUR)
-                BMX_EXCEPTION(("Avid growing file is not supported for format '%s'", essence_type_to_string(essence_type)));
+                BMX_EXCEPTION(
+                    ("Avid growing file is not supported for format '%s'", essence_type_to_string(essence_type)));
             return new AvidMPEG2LGTrack(clip, track_index, essence_type, file);
         case MJPEG_2_1:
         case MJPEG_3_1:
@@ -210,7 +204,8 @@ AvidTrack* AvidTrack::OpenNew(AvidClip *clip, File *file, uint32_t track_index, 
         case MJPEG_10_1M:
         case MJPEG_15_1S:
             if (clip->mFlavour & AVID_GROWING_FILE_FLAVOUR)
-                BMX_EXCEPTION(("Avid growing file is not supported for format '%s'", essence_type_to_string(essence_type)));
+                BMX_EXCEPTION(
+                    ("Avid growing file is not supported for format '%s'", essence_type_to_string(essence_type)));
             return new AvidMJPEGTrack(clip, track_index, essence_type, file);
         case D10_30:
         case D10_40:
@@ -378,22 +373,20 @@ void AvidTrack::CompleteWrite()
 {
     BMX_ASSERT(mMXFFile);
 
-
     // complete writing of samples
 
     PostSampleWriting(&mMXFFile->getPartition(BODY_PARTITION));
 
     int64_t file_pos = mMXFFile->tell();
     mMXFFile->seek(mEssenceDataStartPos, SEEK_SET);
-    mMXFFile->writeFixedKL(&mEssenceElementKey, LLEN, (uint64_t)(file_pos - (mEssenceDataStartPos + mxfKey_extlen + LLEN)));
+    mMXFFile->writeFixedKL(&mEssenceElementKey, LLEN,
+                           (uint64_t)(file_pos - (mEssenceDataStartPos + mxfKey_extlen + LLEN)));
     mMXFFile->seek(file_pos, SEEK_SET);
     mMXFFile->getPartition(BODY_PARTITION).fillToKag(mMXFFile);
-
 
     // write the footer partition and RIP to memory first
 
     mMXFFile->openMemoryFile(8192);
-
 
     // write the footer partition pack
 
@@ -409,7 +402,6 @@ void AvidTrack::CompleteWrite()
     BMX_CHECK(mxf_write_partition(mMXFFile->getCFile(), footer_partition.getCPartition()));
     mMXFFile->fillToPosition((uint64_t)(file_pos + footer_partition.getKagSize() - 57));
 
-
     // write the index table
 
     if (HaveCBEIndexTable())
@@ -417,23 +409,19 @@ void AvidTrack::CompleteWrite()
     else
         WriteVBEIndexTable(&footer_partition);
 
-
     // write the RIP
 
     mMXFFile->writeRIP();
-
 
     // update the footer partition pack and flush memory writes to file
 
     mMXFFile->updatePartitions();
     mMXFFile->closeMemoryFile();
 
-
     // update container duration (track durations were updated in AvidClip::CompleteWrite)
 
-    FileDescriptor *file_descriptor = dynamic_cast<FileDescriptor*>(mFileSourcePackage->getDescriptor());
+    FileDescriptor *file_descriptor = dynamic_cast<FileDescriptor *>(mFileSourcePackage->getDescriptor());
     file_descriptor->setContainerDuration(mContainerDuration);
-
 
     // update growing file attributes
 
@@ -442,13 +430,11 @@ void AvidTrack::CompleteWrite()
     if (mEWCFileMobTaggedValue)
         mEWCFileMobTaggedValue->setValue(0);
 
-
     // re-write header partition to memory first
 
     mMXFFile->seek(0, SEEK_SET);
     mMXFFile->openMemoryFile(8192);
     mMXFFile->setMemoryPartitionIndexes(0, 0); // overwriting and updating from header pp
-
 
     // update and re-write the header partition pack
 
@@ -457,25 +443,21 @@ void AvidTrack::CompleteWrite()
     header_partition.setFooterPartition(footer_partition.getThisPartition());
     header_partition.write(mMXFFile);
 
-
     // re-write the header metadata in the header partition
 
     PositionFillerWriter pos_filler_writer(FIXED_BODY_PP_OFFSET);
     mHeaderMetadata->write(mMXFFile, &header_partition, &pos_filler_writer);
-
 
     // update header partition pack and flush memory writes to file
 
     mMXFFile->updatePartitions();
     mMXFFile->closeMemoryFile();
 
-
     // update body partition and re-write the partition packs
 
     if (mClip->mFlavour & AVID_GROWING_FILE_FLAVOUR)
         mMXFFile->getPartition(BODY_PARTITION).setKey(&MXF_PP_K(OpenComplete, Body));
     mMXFFile->updateBodyPartitions(&MXF_PP_K(ClosedComplete, Body));
-
 
     // done with the file
     delete mMXFFile;
@@ -561,18 +543,16 @@ void AvidTrack::CreateHeaderMetadata()
     // initial duration is -1 or GrowingDuration if flavour is growing file
     int64_t track_growing_duration = -1;
     if (mClip->mGrowingDuration >= 0) {
-        track_growing_duration = convert_duration(mClip->GetFrameRate(), mClip->mGrowingDuration, GetSampleRate(),
-                                                  ROUND_AUTO);
+        track_growing_duration =
+            convert_duration(mClip->GetFrameRate(), mClip->mGrowingDuration, GetSampleRate(), ROUND_AUTO);
     }
 
     // descriptor's essence container label will be replaced by the generic AAF-KLV (aka MXF) label
     mEssenceContainerUL = mDescriptorHelper->GetEssenceContainerUL();
 
-
     // create the Avid header metadata
     mDataModel = new DataModel();
     mHeaderMetadata = new AvidHeaderMetadata(mDataModel);
-
 
     // Meta-dictionary
     mHeaderMetadata->createDefaultMetaDictionary();
@@ -600,7 +580,7 @@ void AvidTrack::CreateHeaderMetadata()
     preface->setContentStorage(content_storage);
 
     // preface - ContentStorage - MaterialPackage
-    mMaterialPackage = dynamic_cast<MaterialPackage*>(mClip->mMaterialPackage->clone(mHeaderMetadata));
+    mMaterialPackage = dynamic_cast<MaterialPackage *>(mClip->mMaterialPackage->clone(mHeaderMetadata));
     content_storage->appendPackages(mMaterialPackage);
     if (mClip->mFlavour & AVID_GROWING_FILE_FLAVOUR) {
         TaggedValue *bundle_tv = mMaterialPackage->appendAvidAttribute("_OMM_BUNDLE", "__AttributeList");
@@ -638,7 +618,7 @@ void AvidTrack::CreateHeaderMetadata()
     sequence->appendStructuralComponents(source_clip);
     source_clip->setDataDefinition(IsPicture() ? MXF_DDEF_L(Picture) : MXF_DDEF_L(Sound));
     source_clip->setDuration(track_growing_duration); // updated when writing completed
-    source_clip->setStartPosition(0); // could be updated by AvidClip
+    source_clip->setStartPosition(0);                 // could be updated by AvidClip
     source_clip->setSourceTrackID(mSourceRefTrackId);
     source_clip->setSourcePackageID(mSourceRefPackageUID);
 
@@ -657,10 +637,8 @@ void AvidTrack::CreateHeaderMetadata()
     ess_container_data->setBodySID(mBodySID);
 
     // add referenced physical source package
-    if (mClip->mPhysicalSourcePackage &&
-        mClip->mPhysicalSourcePackage->getPackageUID() == mSourceRefPackageUID)
-    {
-        mRefSourcePackage = dynamic_cast<SourcePackage*>(mClip->mPhysicalSourcePackage->clone(mHeaderMetadata));
+    if (mClip->mPhysicalSourcePackage && mClip->mPhysicalSourcePackage->getPackageUID() == mSourceRefPackageUID) {
+        mRefSourcePackage = dynamic_cast<SourcePackage *>(mClip->mPhysicalSourcePackage->clone(mHeaderMetadata));
         content_storage->appendPackages(mRefSourcePackage);
         SetPhysicalSourceStartTimecode();
     }
@@ -670,8 +648,7 @@ void AvidTrack::CreateHeaderMetadata()
     preface->appendIdentifications(ident);
     ident->initialise(mClip->mCompanyName, mClip->mProductName, mClip->mVersionString, mClip->mProductUID);
     if (mClip->mProductVersion.major != 0 || mClip->mProductVersion.minor != 0 || mClip->mProductVersion.patch != 0 ||
-        mClip->mProductVersion.build != 0 || mClip->mProductVersion.release != 0)
-    {
+        mClip->mProductVersion.build != 0 || mClip->mProductVersion.release != 0) {
         ident->setProductVersion(mClip->mProductVersion);
     }
     ident->setModificationDate(mClip->mCreationDate);
@@ -684,15 +661,12 @@ void AvidTrack::CreateFile()
 {
     BMX_ASSERT(mHeaderMetadata);
 
-
     // set the minimum llen
     mMXFFile->setMinLLen(LLEN);
-
 
     // write header partition and essence partition pack to memory first
 
     mMXFFile->openMemoryFile(8192);
-
 
     // write the header partition pack and header metadata
 
@@ -710,7 +684,6 @@ void AvidTrack::CreateFile()
 
     PositionFillerWriter position_filler_writer(FIXED_BODY_PP_OFFSET);
     mHeaderMetadata->write(mMXFFile, &header_partition, &position_filler_writer);
-
 
     // write the essence data partition pack
 
@@ -730,28 +703,23 @@ void AvidTrack::CreateFile()
     BMX_CHECK(mxf_write_partition(mMXFFile->getCFile(), ess_partition.getCPartition()));
     mMXFFile->fillToPosition((uint64_t)(file_pos + ess_partition.getKagSize() - 57));
 
-
     // essence data start
 
     mEssenceDataStartPos = mMXFFile->tell(); // need this position when we re-write the key
     mMXFFile->writeFixedKL(&mEssenceElementKey, LLEN, 0);
-
 
     // update partitions and flush memory
 
     mMXFFile->updatePartitions();
     mMXFFile->closeMemoryFile();
 
-
     PreSampleWriting();
 }
 
 void AvidTrack::SetPhysicalSourceStartTimecode()
 {
-    if (!mRefSourcePackage ||
-        !mRefSourcePackage->haveDescriptor() ||
-        !mDataModel->isSubclassOf(mRefSourcePackage->getDescriptor(), &MXF_SET_K(PhysicalDescriptor)))
-    {
+    if (!mRefSourcePackage || !mRefSourcePackage->haveDescriptor() ||
+        !mDataModel->isSubclassOf(mRefSourcePackage->getDescriptor(), &MXF_SET_K(PhysicalDescriptor))) {
         return;
     }
 
@@ -759,20 +727,15 @@ void AvidTrack::SetPhysicalSourceStartTimecode()
     TimecodeComponent *phys_tc_component = GetTimecodeComponent(mRefSourcePackage);
     if (!phys_tc_component)
         return;
-    Timecode phys_start_timecode(phys_tc_component->getRoundedTimecodeBase(),
-                                 phys_tc_component->getDropFrame(),
+    Timecode phys_start_timecode(phys_tc_component->getRoundedTimecodeBase(), phys_tc_component->getDropFrame(),
                                  phys_tc_component->getStartTimecode());
 
     // convert to a offset at clip frame rate
     uint16_t rounded_clip_tc_base = get_rounded_tc_base(mClip->mClipFrameRate);
-    int64_t phys_tc_start_offset = convert_position(phys_start_timecode.GetOffset(),
-                                                    rounded_clip_tc_base,
-                                                    phys_start_timecode.GetRoundedTCBase(),
-                                                    ROUND_AUTO);
-    int64_t clip_tc_start_offset = convert_position(mClip->mStartTimecode.GetOffset(),
-                                                    rounded_clip_tc_base,
-                                                    mClip->mStartTimecode.GetRoundedTCBase(),
-                                                    ROUND_AUTO);
+    int64_t phys_tc_start_offset = convert_position(phys_start_timecode.GetOffset(), rounded_clip_tc_base,
+                                                    phys_start_timecode.GetRoundedTCBase(), ROUND_AUTO);
+    int64_t clip_tc_start_offset = convert_position(mClip->mStartTimecode.GetOffset(), rounded_clip_tc_base,
+                                                    mClip->mStartTimecode.GetRoundedTCBase(), ROUND_AUTO);
     int64_t start_position = clip_tc_start_offset - mOutputStartOffset - phys_tc_start_offset;
     if (start_position < 0) {
         // physical source's start timecode was > start timecode
@@ -781,10 +744,10 @@ void AvidTrack::SetPhysicalSourceStartTimecode()
     }
 
     // set the start position
-    vector<GenericTrack*> tracks = mFileSourcePackage->getTracks();
+    vector<GenericTrack *> tracks = mFileSourcePackage->getTracks();
     size_t j;
     for (j = 0; j < tracks.size(); j++) {
-        Track *track = dynamic_cast<Track*>(tracks[j]);
+        Track *track = dynamic_cast<Track *>(tracks[j]);
         if (!track)
             continue;
 
@@ -793,15 +756,15 @@ void AvidTrack::SetPhysicalSourceStartTimecode()
         if (!mxf_is_picture(&data_def) && !mxf_is_sound(&data_def))
             continue;
 
-        Sequence *sequence = dynamic_cast<Sequence*>(track_sequence);
+        Sequence *sequence = dynamic_cast<Sequence *>(track_sequence);
         BMX_ASSERT(sequence);
-        vector<StructuralComponent*> components = sequence->getStructuralComponents();
+        vector<StructuralComponent *> components = sequence->getStructuralComponents();
         BMX_ASSERT(components.size() == 1);
-        SourceClip *source_clip = dynamic_cast<SourceClip*>(components[0]);
+        SourceClip *source_clip = dynamic_cast<SourceClip *>(components[0]);
         BMX_ASSERT(source_clip);
 
-        source_clip->setStartPosition(convert_position(mClip->mClipFrameRate, start_position, track->getEditRate(),
-                                                       ROUND_AUTO));
+        source_clip->setStartPosition(
+            convert_position(mClip->mClipFrameRate, start_position, track->getEditRate(), ROUND_AUTO));
         break;
     }
 
@@ -809,14 +772,14 @@ void AvidTrack::SetPhysicalSourceStartTimecode()
     phys_tc_component->setDropFrame(mClip->mStartTimecode.IsDropFrame());
 }
 
-TimecodeComponent* AvidTrack::GetTimecodeComponent(GenericPackage *package)
+TimecodeComponent *AvidTrack::GetTimecodeComponent(GenericPackage *package)
 {
     // find the timecode component in this package
     TimecodeComponent *tc_component = 0;
-    vector<GenericTrack*> tracks = package->getTracks();
+    vector<GenericTrack *> tracks = package->getTracks();
     size_t i;
     for (i = 0; i < tracks.size(); i++) {
-        Track *track = dynamic_cast<Track*>(tracks[i]);
+        Track *track = dynamic_cast<Track *>(tracks[i]);
         if (!track)
             continue;
 
@@ -825,13 +788,13 @@ TimecodeComponent* AvidTrack::GetTimecodeComponent(GenericPackage *package)
         if (!mxf_is_timecode(&data_def))
             continue;
 
-        Sequence *sequence = dynamic_cast<Sequence*>(track_sequence);
-        tc_component = dynamic_cast<TimecodeComponent*>(track_sequence);
+        Sequence *sequence = dynamic_cast<Sequence *>(track_sequence);
+        tc_component = dynamic_cast<TimecodeComponent *>(track_sequence);
         if (sequence) {
-            vector<StructuralComponent*> components = sequence->getStructuralComponents();
+            vector<StructuralComponent *> components = sequence->getStructuralComponents();
             size_t j;
             for (j = 0; j < components.size(); j++) {
-                tc_component = dynamic_cast<TimecodeComponent*>(components[j]);
+                tc_component = dynamic_cast<TimecodeComponent *>(components[j]);
                 if (tc_component)
                     break;
             }
@@ -842,4 +805,3 @@ TimecodeComponent* AvidTrack::GetTimecodeComponent(GenericPackage *package)
 
     return tc_component;
 }
-

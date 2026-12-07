@@ -45,9 +45,7 @@
 using namespace std;
 using namespace bmx;
 
-
 static const mxfKey BASE_D10_ELEMENT_KEY = MXF_D10_PICTURE_EE_K(0x00);
-
 
 D10WriterHelper::D10WriterHelper()
 {
@@ -60,9 +58,7 @@ D10WriterHelper::D10WriterHelper()
     mHaveWarnKLPrefixRemoved = false;
 }
 
-D10WriterHelper::~D10WriterHelper()
-{
-}
+D10WriterHelper::~D10WriterHelper() {}
 
 void D10WriterHelper::SetMaxSampleSize(uint32_t size)
 {
@@ -74,12 +70,12 @@ void D10WriterHelper::SetOutputMaxSampleSize(bool enable)
     mOutputMaxSampleSize = enable;
 }
 
-void D10WriterHelper::ProcessFrame(const unsigned char *data, uint32_t size,
-                                   const CDataBuffer **data_array, uint32_t *array_size_out)
+void D10WriterHelper::ProcessFrame(const unsigned char *data, uint32_t size, const CDataBuffer **data_array,
+                                   uint32_t *array_size_out)
 {
     uint32_t array_size;
 
-    mDataArray[0].data = (unsigned char*)data;
+    mDataArray[0].data = (unsigned char *)data;
     mDataArray[0].size = size;
     array_size = 1;
 
@@ -105,8 +101,7 @@ void D10WriterHelper::ProcessFrame(const unsigned char *data, uint32_t size,
         uint32_t zero_size = mZeroBuffer.GetSizeAvailable();
         if (zero_size < mMaxSampleSize - mDataArray[0].size) {
             mZeroBuffer.Reallocate(mMaxSampleSize - mDataArray[0].size);
-            memset(&mZeroBuffer.GetBytesAvailable()[zero_size], 0,
-                   mZeroBuffer.GetSizeAvailable() - zero_size);
+            memset(&mZeroBuffer.GetBytesAvailable()[zero_size], 0, mZeroBuffer.GetSizeAvailable() - zero_size);
         }
 
         mDataArray[1].data = mZeroBuffer.GetBytesAvailable();
@@ -132,7 +127,7 @@ uint32_t D10WriterHelper::CheckForD10KL(const unsigned char *data, uint32_t size
     // Check whether the data starts with a D-10 MXF KL and if it does return the KL length
     if (size >= 17) {
         mxfKey prefix;
-        mxf_get_ul(data, static_cast<mxfUL*>(&prefix));
+        mxf_get_ul(data, static_cast<mxfUL *>(&prefix));
         if (mxf_equals_key_prefix(&prefix, &BASE_D10_ELEMENT_KEY, 15)) {
             uint32_t llen = 1;
             if ((data[16] & 0x80))

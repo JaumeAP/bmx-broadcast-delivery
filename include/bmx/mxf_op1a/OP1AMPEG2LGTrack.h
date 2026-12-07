@@ -36,11 +36,8 @@
 #include <bmx/writer_helper/MPEG2LGWriterHelper.h>
 #include <bmx/ByteArray.h>
 
-
-
 namespace bmx
 {
-
 
 class OP1AMPEG2LGTrack : public OP1APictureTrack
 {
@@ -58,10 +55,6 @@ private:
     MPEG2LGWriterHelper mWriterHelper;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

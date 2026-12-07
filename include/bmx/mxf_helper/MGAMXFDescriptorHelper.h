@@ -32,14 +32,10 @@
 #ifndef BMX_MGA_MXF_DESCRIPTOR_HELPER_H_
 #define BMX_MGA_MXF_DESCRIPTOR_HELPER_H_
 
-
 #include <bmx/mxf_helper/SoundMXFDescriptorHelper.h>
-
-
 
 namespace bmx
 {
-
 
 class MGAMXFDescriptorHelper : public SoundMXFDescriptorHelper
 {
@@ -52,10 +48,6 @@ public:
     virtual ~MGAMXFDescriptorHelper();
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

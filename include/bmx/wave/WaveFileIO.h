@@ -32,31 +32,26 @@
 #ifndef BMX_WAVE_FILE_IO_H_
 #define BMX_WAVE_FILE_IO_H_
 
-
 #include <string>
 
 #include <bmx/wave/WaveIO.h>
 #include <bmx/BMXFileIO.h>
 
-
-
 namespace bmx
 {
-
 
 // Ignore Visual Studio inherits via dominance warning for the WaveFileIO class.
 // Both BMXFileIO and WaveIO (virtual) inherit from BMXIO.
 #if defined(_MSC_VER)
 #pragma warning(push)
-#pragma warning(disable: 4250)
+#pragma warning(disable : 4250)
 #endif
-
 
 class WaveFileIO : public BMXFileIO, public WaveIO
 {
 public:
-    static WaveFileIO* OpenRead(std::string filename);
-    static WaveFileIO* OpenNew(std::string filename);
+    static WaveFileIO *OpenRead(std::string filename);
+    static WaveFileIO *OpenNew(std::string filename);
 
 public:
     virtual ~WaveFileIO();
@@ -68,15 +63,10 @@ private:
     WaveFileIO(FILE *file, bool read_only);
 };
 
-
 #if defined(_MSC_VER)
 #pragma warning(pop)
 #endif
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

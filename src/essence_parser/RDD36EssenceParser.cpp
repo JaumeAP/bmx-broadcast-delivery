@@ -41,16 +41,12 @@
 using namespace std;
 using namespace bmx;
 
-
 static const uint32_t RDD36_FRAME_ID = 0x69637066; // 'icpf'
-
 
 static Rational convert_frame_rate(uint8_t frame_rate_code)
 {
-    static const Rational FRAME_RATES[] = {
-        {0, 1}, {24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {30, 1}, {50, 1},
-        {60000, 1}, {60, 1}, {100, 1}, {120000, 1001}, {120, 1}
-    };
+    static const Rational FRAME_RATES[] = {{0, 1},  {24000, 1001}, {24, 1}, {25, 1},  {30000, 1001},  {30, 1},
+                                           {50, 1}, {60000, 1},    {60, 1}, {100, 1}, {120000, 1001}, {120, 1}};
 
     if (frame_rate_code < BMX_ARRAY_SIZE(FRAME_RATES))
         return FRAME_RATES[frame_rate_code];
@@ -58,11 +54,7 @@ static Rational convert_frame_rate(uint8_t frame_rate_code)
         return ZERO_RATIONAL;
 }
 
-
-RDD36GetBitBuffer::RDD36GetBitBuffer(const unsigned char *data, uint32_t data_size)
-: GetBitBuffer(data, data_size)
-{
-}
+RDD36GetBitBuffer::RDD36GetBitBuffer(const unsigned char *data, uint32_t data_size) : GetBitBuffer(data, data_size) {}
 
 uint64_t RDD36GetBitBuffer::GetF(uint8_t num_bits)
 {
@@ -110,17 +102,12 @@ uint32_t RDD36GetBitBuffer::GetU32(uint8_t num_bits)
     return (uint32_t)value;
 }
 
-
-
-RDD36EssenceParser::RDD36EssenceParser()
-: EssenceParser()
+RDD36EssenceParser::RDD36EssenceParser() : EssenceParser()
 {
     ResetFrameInfo();
 }
 
-RDD36EssenceParser::~RDD36EssenceParser()
-{
-}
+RDD36EssenceParser::~RDD36EssenceParser() {}
 
 uint32_t RDD36EssenceParser::ParseFrameStart(const unsigned char *data, uint32_t data_size)
 {
@@ -138,9 +125,7 @@ uint32_t RDD36EssenceParser::ParseFrameStart(const unsigned char *data, uint32_t
         return 0;
 }
 
-void RDD36EssenceParser::ResetParseFrameSize()
-{
-}
+void RDD36EssenceParser::ResetParseFrameSize() {}
 
 uint32_t RDD36EssenceParser::ParseFrameSize(const unsigned char *data, uint32_t data_size)
 {
@@ -168,7 +153,7 @@ void RDD36EssenceParser::ParseFrameInfo(const unsigned char *data, uint32_t data
     BMX_CHECK(frame_identifier == RDD36_FRAME_ID);
 
     buffer.GetU(16); // frame_header_size
-    buffer.GetU(8); // reserved
+    buffer.GetU(8);  // reserved
     uint8_t bitstream_version = buffer.GetU8(8);
     if (bitstream_version > 1)
         BMX_EXCEPTION(("Unsupported RDD-36 bitstream version %u", bitstream_version));
@@ -184,10 +169,8 @@ void RDD36EssenceParser::ParseFrameInfo(const unsigned char *data, uint32_t data
         BMX_EXCEPTION(("Unsupported RDD-36 chroma format %u", mChromaFormat));
     buffer.GetU(2); // reserved
     mInterlaceMode = buffer.GetU8(2);
-    if (mInterlaceMode != RDD36_PROGRESSIVE_FRAME &&
-        mInterlaceMode != RDD36_INTERLACED_TFF &&
-        mInterlaceMode != RDD36_INTERLACED_BFF)
-    {
+    if (mInterlaceMode != RDD36_PROGRESSIVE_FRAME && mInterlaceMode != RDD36_INTERLACED_TFF &&
+        mInterlaceMode != RDD36_INTERLACED_BFF) {
         BMX_EXCEPTION(("Unsupported RDD-36 interlace mode %u", mInterlaceMode));
     }
     buffer.GetU(2); // reserved
@@ -199,7 +182,8 @@ void RDD36EssenceParser::ParseFrameInfo(const unsigned char *data, uint32_t data
     buffer.GetU(4); // reserved
     mAlphaChannelType = buffer.GetU8(4);
     if (mAlphaChannelType != RDD36_NO_ALPHA && mChromaFormat == RDD36_CHROMA_422)
-        BMX_EXCEPTION(("Non-zero alpha channel type %u combined with 4:2:2 profile is not supported", mAlphaChannelType));
+        BMX_EXCEPTION(
+            ("Non-zero alpha channel type %u combined with 4:2:2 profile is not supported", mAlphaChannelType));
 }
 
 void RDD36EssenceParser::ResetFrameInfo()

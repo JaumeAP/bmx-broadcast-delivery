@@ -49,9 +49,8 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-MXFTextObject::MXFTextObject(MXFFileReader *file_reader, TextBasedObject *text_object,
-                             mxfUMID package_uid, uint32_t track_id, uint16_t component_index)
+MXFTextObject::MXFTextObject(MXFFileReader *file_reader, TextBasedObject *text_object, mxfUMID package_uid,
+                             uint32_t track_id, uint16_t component_index)
 {
     mFileReader = file_reader;
     mTextObject = text_object;
@@ -62,19 +61,17 @@ MXFTextObject::MXFTextObject(MXFFileReader *file_reader, TextBasedObject *text_o
     mGSByteOrder = UNKNOWN_BYTE_ORDER;
 
     mExpectedStreamKeys.push_back(MXF_EE_K(RP2057_LE));
-    mExpectedStreamKeys.push_back(MXF_EE_K(RP2057_BE));  // == MXF_EE_K(RP2057_BYTES)
+    mExpectedStreamKeys.push_back(MXF_EE_K(RP2057_BE)); // == MXF_EE_K(RP2057_BYTES)
     mExpectedStreamKeys.push_back(MXF_EE_K(RP2057_ENDIAN_UNK));
 }
 
-MXFTextObject::~MXFTextObject()
-{
-}
+MXFTextObject::~MXFTextObject() {}
 
 void MXFTextObject::Read(unsigned char **data, size_t *size)
 {
-    UTF8TextBasedSet *utf8_text        = dynamic_cast<UTF8TextBasedSet*>(mTextObject);
-    UTF16TextBasedSet *utf16_text      = dynamic_cast<UTF16TextBasedSet*>(mTextObject);
-    GenericStreamTextBasedSet *gs_text = dynamic_cast<GenericStreamTextBasedSet*>(mTextObject);
+    UTF8TextBasedSet *utf8_text = dynamic_cast<UTF8TextBasedSet *>(mTextObject);
+    UTF16TextBasedSet *utf16_text = dynamic_cast<UTF16TextBasedSet *>(mTextObject);
+    GenericStreamTextBasedSet *gs_text = dynamic_cast<GenericStreamTextBasedSet *>(mTextObject);
 
     if (utf8_text || utf16_text) {
         mxfpp::ByteArray byte_array;
@@ -101,9 +98,9 @@ void MXFTextObject::Read(unsigned char **data, size_t *size)
 
 void MXFTextObject::Read(FILE *file)
 {
-    UTF8TextBasedSet *utf8_text        = dynamic_cast<UTF8TextBasedSet*>(mTextObject);
-    UTF16TextBasedSet *utf16_text      = dynamic_cast<UTF16TextBasedSet*>(mTextObject);
-    GenericStreamTextBasedSet *gs_text = dynamic_cast<GenericStreamTextBasedSet*>(mTextObject);
+    UTF8TextBasedSet *utf8_text = dynamic_cast<UTF8TextBasedSet *>(mTextObject);
+    UTF16TextBasedSet *utf16_text = dynamic_cast<UTF16TextBasedSet *>(mTextObject);
+    GenericStreamTextBasedSet *gs_text = dynamic_cast<GenericStreamTextBasedSet *>(mTextObject);
 
     if (utf8_text || utf16_text) {
         mxfpp::ByteArray byte_array;
@@ -148,9 +145,9 @@ string MXFTextObject::GetTextDataDescription() const
 
 TextEncoding MXFTextObject::GetEncoding() const
 {
-    if (dynamic_cast<UTF8TextBasedSet*>(mTextObject))
+    if (dynamic_cast<UTF8TextBasedSet *>(mTextObject))
         return UTF8;
-    else if (dynamic_cast<UTF16TextBasedSet*>(mTextObject))
+    else if (dynamic_cast<UTF16TextBasedSet *>(mTextObject))
         return UTF16;
     else
         return UNKNOWN_TEXT_ENCODING;
@@ -158,7 +155,7 @@ TextEncoding MXFTextObject::GetEncoding() const
 
 bool MXFTextObject::IsInGenericStream() const
 {
-    return dynamic_cast<GenericStreamTextBasedSet*>(mTextObject) != 0;
+    return dynamic_cast<GenericStreamTextBasedSet *>(mTextObject) != 0;
 }
 
 bool MXFTextObject::CheckIsXML()
@@ -183,11 +180,7 @@ bool MXFTextObject::CheckIsXML()
     size_t i;
     for (i = 0; i < subtype.size(); i++) {
         char &c = subtype[i];
-        if (!(c >= 'a' && c <= 'z') &&
-            !(c >= 'A' && c <= 'Z') &&
-            !(c >= '0' && c <= '9') &&
-            !(c == '.' || c == '-'))
-        {
+        if (!(c >= 'a' && c <= 'z') && !(c >= 'A' && c <= 'Z') && !(c >= '0' && c <= '9') && !(c == '.' || c == '-')) {
             break;
         }
     }
@@ -199,7 +192,7 @@ bool MXFTextObject::CheckIsXML()
 
 void MXFTextObject::ReadGenericStream(FILE *text_file_out, unsigned char **data_out, size_t *data_out_size)
 {
-    GenericStreamTextBasedSet *gs_text = dynamic_cast<GenericStreamTextBasedSet*>(mTextObject);
+    GenericStreamTextBasedSet *gs_text = dynamic_cast<GenericStreamTextBasedSet *>(mTextObject);
 
     GenericStreamReader stream_reader(mFileReader->mFile, gs_text->getGenericStreamSID(), mExpectedStreamKeys);
     if (text_file_out)

@@ -51,9 +51,9 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-GenericStreamReader::GenericStreamReader(mxfpp::File *mxf_file, uint32_t stream_id, const vector<mxfKey> &expected_stream_keys)
-: BMXIO()
+GenericStreamReader::GenericStreamReader(mxfpp::File *mxf_file, uint32_t stream_id,
+                                         const vector<mxfKey> &expected_stream_keys)
+    : BMXIO()
 {
     mMXFFile = mxf_file;
     mStreamId = stream_id;
@@ -65,9 +65,7 @@ GenericStreamReader::GenericStreamReader(mxfpp::File *mxf_file, uint32_t stream_
     mRangeOffset = 0;
 }
 
-GenericStreamReader::~GenericStreamReader()
-{
-}
+GenericStreamReader::~GenericStreamReader() {}
 
 uint32_t GenericStreamReader::Read(unsigned char *data, uint32_t size)
 {
@@ -157,7 +155,7 @@ void GenericStreamReader::Read(unsigned char **data, size_t *size)
     Read(0, 0, data, size);
 }
 
-const std::vector<std::pair<int64_t, int64_t> >& GenericStreamReader::GetFileOffsetRanges()
+const std::vector<std::pair<int64_t, int64_t>> &GenericStreamReader::GetFileOffsetRanges()
 {
     if (!mHaveFileOffsetRanges) {
         Read(0, 0, 0, 0);
@@ -193,14 +191,13 @@ void GenericStreamReader::Read(FILE *file, BMXIO *bmx_io, unsigned char **data, 
     mFileOffsetRanges.clear();
 
     int64_t original_file_pos = mMXFFile->tell();
-    try
-    {
+    try {
         uint64_t body_size = 0;
         bmx::ByteArray buffer;
         mxfKey key;
         uint8_t llen;
         uint64_t len;
-        const vector<Partition*> &partitions = mMXFFile->getPartitions();
+        const vector<Partition *> &partitions = mMXFFile->getPartitions();
         size_t i;
         for (i = 0; i < partitions.size(); i++) {
             if (partitions[i]->getBodySID() != mStreamId)
@@ -223,8 +220,7 @@ void GenericStreamReader::Read(FILE *file, BMXIO *bmx_io, unsigned char **data, 
             mMXFFile->skip(len);
 
             bool have_stream_key = false;
-            while (!mMXFFile->eof())
-            {
+            while (!mMXFFile->eof()) {
                 mMXFFile->readNextNonFillerKL(&key, &llen, &len);
 
                 if (mxf_is_partition_pack(&key)) {
@@ -243,7 +239,7 @@ void GenericStreamReader::Read(FILE *file, BMXIO *bmx_io, unsigned char **data, 
                     if (body_size == 0)
                         mStreamKey = key;
                     else if (mStreamKey != key)
-                        mStreamKey = g_Null_Key;  // stream key is not fixed
+                        mStreamKey = g_Null_Key; // stream key is not fixed
 
                     if (data) {
                         if (len > UINT32_MAX || (uint64_t)buffer.GetAllocatedSize() + len > UINT32_MAX)
@@ -309,9 +305,7 @@ void GenericStreamReader::Read(FILE *file, BMXIO *bmx_io, unsigned char **data, 
         }
 
         mMXFFile->seek(original_file_pos, SEEK_SET);
-    }
-    catch (...)
-    {
+    } catch (...) {
         mMXFFile->seek(original_file_pos, SEEK_SET);
         throw;
     }

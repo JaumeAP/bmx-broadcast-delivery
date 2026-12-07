@@ -32,19 +32,14 @@
 #ifndef BMX_MXF_FRAME_METADATA_H_
 #define BMX_MXF_FRAME_METADATA_H_
 
-
 #include <bmx/frame/Frame.h>
-
-
 
 namespace bmx
 {
 
-
 extern const char *SYSTEM_SCHEME_1_FMETA_ID;
 extern const char *SDTI_CP_SYSTEM_METADATA_FMETA_ID;
 extern const char *SDTI_CP_PACKAGE_METADATA_FMETA_ID;
-
 
 class SystemScheme1Metadata : public FrameMetadata
 {
@@ -61,12 +56,11 @@ public:
 
     Type GetType() const { return mType; }
 
-    virtual FrameMetadata* Clone() = 0;
+    virtual FrameMetadata *Clone() = 0;
 
 private:
     Type mType;
 };
-
 
 class SS1TimecodeArray : public SystemScheme1Metadata
 {
@@ -78,7 +72,7 @@ public:
     Timecode GetVITC() const;
     Timecode GetLTC() const;
 
-    virtual FrameMetadata* Clone();
+    virtual FrameMetadata *Clone();
 
 public:
     std::vector<SMPTE12MTimecode> mS12MTimecodes;
@@ -88,20 +82,17 @@ private:
     bool mIsBBCPreservationFile;
 };
 
-
 class SS1APPChecksum : public SystemScheme1Metadata
 {
 public:
     SS1APPChecksum(uint32_t crc32);
     virtual ~SS1APPChecksum();
 
-    virtual FrameMetadata* Clone();
+    virtual FrameMetadata *Clone();
 
 public:
     uint32_t mCRC32;
 };
-
-
 
 class SDTICPSystemMetadata : public FrameMetadata
 {
@@ -109,7 +100,7 @@ public:
     SDTICPSystemMetadata();
     virtual ~SDTICPSystemMetadata();
 
-    virtual FrameMetadata* Clone();
+    virtual FrameMetadata *Clone();
 
 public:
     Rational mCPRate;
@@ -119,14 +110,13 @@ public:
     SMPTE12MTimecode mUserTimecode;
 };
 
-
 class SDTICPPackageMetadata : public FrameMetadata
 {
 public:
     SDTICPPackageMetadata();
     virtual ~SDTICPPackageMetadata();
 
-    virtual FrameMetadata* Clone();
+    virtual FrameMetadata *Clone();
 
 public:
     bool mHaveUMID;
@@ -134,10 +124,6 @@ public:
     std::string mEssenceMark;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

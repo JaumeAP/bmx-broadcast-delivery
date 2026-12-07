@@ -32,7 +32,6 @@
 
 #include <bmx/essence_parser/RawEssenceReader.h>
 
-
 namespace bmx
 {
 
@@ -48,8 +47,6 @@ private:
     bool mHaveCheckedKL;
 };
 
-
-};
-
+}; // namespace bmx
 
 #endif

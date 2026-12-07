@@ -44,7 +44,6 @@
 using namespace std;
 using namespace bmx;
 
-
 typedef enum
 {
     PARSE_TT_FILE_STATE,
@@ -57,16 +56,12 @@ typedef struct
     const char *suffix;
 } IMSCProfileSuffixMap;
 
-static IMSCProfileSuffixMap IMSC_PROFILE_SUFFIX_MAP[] =
-{
-    {IMSC_1_TEXT_PROFILE,      "imsc1/text"},
-    {IMSC_1_IMAGE_PROFILE,     "imsc1/image"},
-    {IMSC_1_1_TEXT_PROFILE,    "imsc1.1/text"},
-    {IMSC_1_1_IMAGE_PROFILE,   "imsc1.1/image"},
+static IMSCProfileSuffixMap IMSC_PROFILE_SUFFIX_MAP[] = {
+    {IMSC_1_TEXT_PROFILE, "imsc1/text"},
+    {IMSC_1_IMAGE_PROFILE, "imsc1/image"},
+    {IMSC_1_1_TEXT_PROFILE, "imsc1.1/text"},
+    {IMSC_1_1_IMAGE_PROFILE, "imsc1.1/image"},
 };
-
-
-
 
 static bool create_abs_file_path(const string &manifest_filename, const string &item_filename,
                                  string *abs_item_file_path)
@@ -121,8 +116,7 @@ static bool parse_languages(const string &lang_str, vector<string> *languages_ou
     return true;
 }
 
-static bool parse_position(const string &value, Timecode start_timecode, Rational frame_rate,
-                           int64_t *int64_value)
+static bool parse_position(const string &value, Timecode start_timecode, Rational frame_rate, int64_t *int64_value)
 {
     if (value.find(":") == string::npos) {
         if (sscanf(value.c_str(), "%" PRId64 "", int64_value) == 1)
@@ -132,8 +126,7 @@ static bool parse_position(const string &value, Timecode start_timecode, Rationa
         char c;
         Timecode tc;
         if (sscanf(value.c_str(), "%d:%d:%d%c%d", &hour, &min, &sec, &c, &frame) == 5 &&
-            init_timecode(&tc, frame_rate, (c != ':'), hour, min, sec, frame))
-        {
+            init_timecode(&tc, frame_rate, (c != ':'), hour, min, sec, frame)) {
             *int64_value = tc.GetOffset() - start_timecode.GetOffset();
             return true;
         }
@@ -142,16 +135,12 @@ static bool parse_position(const string &value, Timecode start_timecode, Rationa
     return false;
 }
 
-
-TimedTextManifestParser::TimedTextManifestParser()
-: TimedTextManifest()
+TimedTextManifestParser::TimedTextManifestParser() : TimedTextManifest()
 {
     Reset();
 }
 
-TimedTextManifestParser::~TimedTextManifestParser()
-{
-}
+TimedTextManifestParser::~TimedTextManifestParser() {}
 
 bool TimedTextManifestParser::Parse(const string &filename, Timecode start_tc, Rational frame_rate)
 {
@@ -162,7 +151,6 @@ bool TimedTextManifestParser::Parse(const string &filename, Timecode start_tc, R
         log_error("Failed to open timed text manifest\n");
         return false;
     }
-
 
     ParseState parse_state = PARSE_TT_FILE_STATE;
     string mf_tt_filename;

@@ -41,29 +41,24 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-#define INDEX_ENTRY_SIZE            11
+#define INDEX_ENTRY_SIZE 11
 // MAX_INDEX_SEGMENT_SIZE <
 //      (65535 [2-byte max len]
 //        - (80 [segment header] + 12 [delta entry array header] + 6 [delta entry] + 22 [index entry array header]))
-#define MAX_INDEX_SEGMENT_SIZE      65000
-#define INDEX_ENTRIES_INCREMENT     250
+#define MAX_INDEX_SEGMENT_SIZE 65000
+#define INDEX_ENTRIES_INCREMENT 250
 
-#define MAX_GOP_SIZE_GUESS          30
-
-
+#define MAX_GOP_SIZE_GUESS 30
 
 static const mxfKey VIDEO_ELEMENT_KEY = MXF_MPEG_PICT_EE_K(0x01, MXF_MPEG_PICT_FRAME_WRAPPED_EE_TYPE, 0x00);
 
-
-
 AS02MPEG2LGTrack::AS02MPEG2LGTrack(AS02Clip *clip, uint32_t track_index, EssenceType essence_type, File *file,
                                    string rel_uri)
-: AS02PictureTrack(clip, track_index, essence_type, file, rel_uri)
+    : AS02PictureTrack(clip, track_index, essence_type, file, rel_uri)
 {
     mTrackNumber = MXF_MPEG_PICT_TRACK_NUM(0x01, MXF_MPEG_PICT_FRAME_WRAPPED_EE_TYPE, 0x00);
     mEssenceElementKey = VIDEO_ELEMENT_KEY;
-    mWriterHelper.SetDescriptorHelper(dynamic_cast<MPEG2LGMXFDescriptorHelper*>(mDescriptorHelper));
+    mWriterHelper.SetDescriptorHelper(dynamic_cast<MPEG2LGMXFDescriptorHelper *>(mDescriptorHelper));
 
     mIndexStartPosition = 0;
 }
@@ -83,7 +78,6 @@ void AS02MPEG2LGTrack::WriteSamples(const unsigned char *data, uint32_t size, ui
 
     mWriterHelper.ProcessFrame(data, size);
 
-
     // update previous index entry if temporal offset now known
 
     if (mWriterHelper.HavePrevTemporalOffset()) {
@@ -102,10 +96,10 @@ void AS02MPEG2LGTrack::WriteSamples(const unsigned char *data, uint32_t size, ui
             mxf_set_int8(mWriterHelper.GetPrevTemporalOffset(),
                          &mIndexSegments[segment_index]->GetBytes()[forward_segment_offset]);
         } else {
-            log_warn("Invalid MPEG temporal reference - failed to set MXF temporal offset in index entry before start\n");
+            log_warn(
+                "Invalid MPEG temporal reference - failed to set MXF temporal offset in index entry before start\n");
         }
     }
-
 
     // write frame
 
@@ -116,26 +110,22 @@ void AS02MPEG2LGTrack::WriteSamples(const unsigned char *data, uint32_t size, ui
 
     UpdateEssenceOnlyChecksum(data, size);
 
-
     // add index entry
 
-    if (mIndexSegments.empty() ||
-        mIndexSegments.back()->GetSize() >= MAX_INDEX_SEGMENT_SIZE ||
+    if (mIndexSegments.empty() || mIndexSegments.back()->GetSize() >= MAX_INDEX_SEGMENT_SIZE ||
         (mIndexSegments.back()->GetSize() >= (MAX_INDEX_SEGMENT_SIZE - MAX_GOP_SIZE_GUESS) &&
-            mWriterHelper.HaveGOPHeader()))
-    {
+         mWriterHelper.HaveGOPHeader())) {
         mIndexSegments.push_back(new ByteArray());
         mIndexSegments.back()->SetAllocBlockSize(INDEX_ENTRIES_INCREMENT * INDEX_ENTRY_SIZE);
     }
 
     unsigned char entry[INDEX_ENTRY_SIZE];
-    mxf_set_int8(mWriterHelper.GetTemporalOffset(), &entry[0]);  // temporal offset
-    mxf_set_int8(mWriterHelper.GetKeyFrameOffset(), &entry[1]);  // key frame offset
-    mxf_set_uint8(mWriterHelper.GetFlags(),         &entry[2]);  // flags
-    mxf_set_int64(mContainerSize,                   &entry[3]);  // stream offset
+    mxf_set_int8(mWriterHelper.GetTemporalOffset(), &entry[0]); // temporal offset
+    mxf_set_int8(mWriterHelper.GetKeyFrameOffset(), &entry[1]); // key frame offset
+    mxf_set_uint8(mWriterHelper.GetFlags(), &entry[2]);         // flags
+    mxf_set_int64(mContainerSize, &entry[3]);                   // stream offset
 
     mIndexSegments.back()->Append(entry, sizeof(entry));
-
 
     mContainerDuration++;
     mContainerSize += mxfKey_extlen + mEssenceElementLLen + size;
@@ -192,7 +182,7 @@ void AS02MPEG2LGTrack::PostSampleWriting(mxfpp::Partition *partition)
         log_warn("Incomplete MPEG-2 temporal offset data in index table\n");
 
     // update the file descriptor with info extracted from the essence data
-    MPEGVideoDescriptor *mpeg_descriptor = dynamic_cast<MPEGVideoDescriptor*>(mDescriptorHelper->GetFileDescriptor());
+    MPEGVideoDescriptor *mpeg_descriptor = dynamic_cast<MPEGVideoDescriptor *>(mDescriptorHelper->GetFileDescriptor());
     BMX_ASSERT(mpeg_descriptor);
     mpeg_descriptor->setSingleSequence(mWriterHelper.GetSingleSequence());
     mpeg_descriptor->setConstantBFrames(mWriterHelper.GetConstantBFrames());
@@ -206,4 +196,3 @@ void AS02MPEG2LGTrack::PostSampleWriting(mxfpp::Partition *partition)
     if (mWriterHelper.GetBitRate() > 0)
         mpeg_descriptor->setBitRate(mWriterHelper.GetBitRate());
 }
-

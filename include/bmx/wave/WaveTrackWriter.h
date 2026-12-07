@@ -32,15 +32,11 @@
 #ifndef BMX_WAVE_TRACK_WRITER_H_
 #define BMX_WAVE_TRACK_WRITER_H_
 
-
 #include <bmx/wave/WaveIO.h>
 #include <bmx/wave/WaveCHNA.h>
 
-
-
 namespace bmx
 {
-
 
 class WaveWriter;
 
@@ -52,9 +48,9 @@ public:
 public:
     ~WaveTrackWriter();
 
-    void SetSamplingRate(Rational sampling_rate);       // default 48000/1
-    void SetQuantizationBits(uint16_t bits);            // default 16
-    void SetChannelCount(uint16_t count);               // default 1
+    void SetSamplingRate(Rational sampling_rate); // default 48000/1
+    void SetQuantizationBits(uint16_t bits);      // default 16
+    void SetChannelCount(uint16_t count);         // default 1
 
     void AddADMAudioID(const WaveCHNA::AudioID &audio_id);
 
@@ -80,10 +76,6 @@ private:
     uint16_t mStartChannel;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

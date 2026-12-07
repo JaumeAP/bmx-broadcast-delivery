@@ -45,9 +45,7 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
 static const char *AS10_CORE_TRACK_NAME = "AS_10_Core";
-
 
 AS10WriterHelper::AS10WriterHelper(ClipWriter *clip)
 {
@@ -60,9 +58,7 @@ AS10WriterHelper::AS10WriterHelper(ClipWriter *clip)
     track_id_helper->SetId(AS10_CORE_TRACK_NAME, 6001);
 }
 
-AS10WriterHelper::~AS10WriterHelper()
-{
-}
+AS10WriterHelper::~AS10WriterHelper() {}
 
 void AS10WriterHelper::InsertAS10CoreFramework(AS10CoreFramework *framework)
 {
@@ -117,4 +113,3 @@ void AS10WriterHelper::InsertFramework(uint32_t track_id, string track_name, DMF
     // Preface - ContentStorage - Package - DM Track - Sequence - DMSegment - DMFramework
     dm_segment->setDMFramework(framework);
 }
-

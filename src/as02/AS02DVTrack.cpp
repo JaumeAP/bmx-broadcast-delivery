@@ -41,17 +41,12 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 static const mxfKey VIDEO_ELEMENT_KEY = MXF_DV_EE_K(0x01, MXF_DV_FRAME_WRAPPED_EE_TYPE, 0x00);
 
-
-
-AS02DVTrack::AS02DVTrack(AS02Clip *clip, uint32_t track_index, EssenceType essence_type, File *file,
-                         string rel_uri)
-: AS02PictureTrack(clip, track_index, essence_type, file, rel_uri)
+AS02DVTrack::AS02DVTrack(AS02Clip *clip, uint32_t track_index, EssenceType essence_type, File *file, string rel_uri)
+    : AS02PictureTrack(clip, track_index, essence_type, file, rel_uri)
 {
-    mDVDescriptorHelper = dynamic_cast<DVMXFDescriptorHelper*>(mDescriptorHelper);
+    mDVDescriptorHelper = dynamic_cast<DVMXFDescriptorHelper *>(mDescriptorHelper);
     BMX_ASSERT(mDVDescriptorHelper);
 
     mDVDescriptorHelper->SetComponentDepth(8);
@@ -60,12 +55,9 @@ AS02DVTrack::AS02DVTrack(AS02Clip *clip, uint32_t track_index, EssenceType essen
     mEssenceElementKey = VIDEO_ELEMENT_KEY;
 }
 
-AS02DVTrack::~AS02DVTrack()
-{
-}
+AS02DVTrack::~AS02DVTrack() {}
 
 void AS02DVTrack::SetComponentDepth(uint32_t depth)
 {
     mDVDescriptorHelper->SetComponentDepth(depth);
 }
-

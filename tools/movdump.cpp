@@ -57,27 +57,24 @@
 
 using namespace std;
 
-
-
-#define MOV_CHECK(cmd) \
-    if (!(cmd)) { \
-        throw MOVException("%s failed at line %d", #cmd, __LINE__); \
+#define MOV_CHECK(cmd)                                                                                                 \
+    if (!(cmd)) {                                                                                                      \
+        throw MOVException("%s failed at line %d", #cmd, __LINE__);                                                    \
     }
 
-#define ARRAY_SIZE(array)   (sizeof(array) / sizeof((array)[0]))
+#define ARRAY_SIZE(array) (sizeof(array) / sizeof((array)[0]))
 
-#define MKTAG(cs) ((((uint32_t)cs[0])<<24)|(((uint32_t)cs[1])<<16)|(((uint32_t)cs[2])<<8)|(((uint32_t)cs[3])))
+#define MKTAG(cs)                                                                                                      \
+    ((((uint32_t)cs[0]) << 24) | (((uint32_t)cs[1]) << 16) | (((uint32_t)cs[2]) << 8) | (((uint32_t)cs[3])))
 
-#define ATOM_INDENT             "    "
-#define ATOM_VALUE_INDENT       "  "
+#define ATOM_INDENT "    "
+#define ATOM_VALUE_INDENT "  "
 
-#define CURRENT_ATOM            g_atoms.back()
-#define HAVE_PREV_ATOM          (g_atoms.size() >= 2)
-#define PREV_ATOM               g_atoms[g_atoms.size() - 2]
+#define CURRENT_ATOM g_atoms.back()
+#define HAVE_PREV_ATOM (g_atoms.size() >= 2)
+#define PREV_ATOM g_atoms[g_atoms.size() - 2]
 
-#define DUMP_FUNC_MAP_SIZE      (sizeof(dump_func_map) / sizeof(DumpFuncMap))
-
-
+#define DUMP_FUNC_MAP_SIZE (sizeof(dump_func_map) / sizeof(DumpFuncMap))
 
 typedef struct
 {
@@ -93,12 +90,10 @@ typedef struct
     void (*dump)();
 } DumpFuncMap;
 
-
-static const uint32_t MHLR_COMPONENT_TYPE     = MKTAG("mhlr");
+static const uint32_t MHLR_COMPONENT_TYPE = MKTAG("mhlr");
 static const uint32_t VIDE_COMPONENT_SUB_TYPE = MKTAG("vide");
 static const uint32_t SOUN_COMPONENT_SUB_TYPE = MKTAG("soun");
 static const uint32_t TMCD_COMPONENT_SUB_TYPE = MKTAG("tmcd");
-
 
 static FILE *g_mov_file = 0;
 static vector<MOVAtom> g_atoms;
@@ -112,17 +107,12 @@ static const char *g_avcc_filename = 0;
 static FILE *g_avcc_file = 0;
 static int mp4_object_desc_level = 0;
 
-
 class MOVException : public std::exception
 {
 public:
-    MOVException()
-    : exception()
-    {
-    }
+    MOVException() : exception() {}
 
-    MOVException(const char *format, ...)
-    : exception()
+    MOVException(const char *format, ...) : exception()
     {
         char message[1024];
 
@@ -143,28 +133,17 @@ public:
         mMessage = message;
     }
 
-    MOVException(const string &message)
-    : exception()
-    {
-        mMessage = message;
-    }
+    MOVException(const string &message) : exception() { mMessage = message; }
 
-    ~MOVException() throw()
-    {
-    }
+    ~MOVException() throw() {}
 
-    const char* what() const throw()
-    {
-        return mMessage.c_str();
-    }
+    const char *what() const throw() { return mMessage.c_str(); }
 
 protected:
     string mMessage;
 };
 
-
 static uint32_t dump_mp4_object_descriptor(uint32_t length);
-
 
 static bool equals_type(const char *left, const char *right)
 {
@@ -226,14 +205,9 @@ static bool read_uint64(uint64_t *value)
     if (!read_bytes(bytes, 8))
         return false;
 
-    *value = (((uint64_t)bytes[0]) << 56) |
-             (((uint64_t)bytes[1]) << 48) |
-             (((uint64_t)bytes[2]) << 40) |
-             (((uint64_t)bytes[3]) << 32) |
-             (((uint64_t)bytes[4]) << 24) |
-             (((uint64_t)bytes[5]) << 16) |
-             (((uint64_t)bytes[6]) << 8) |
-               (uint64_t)bytes[7];
+    *value = (((uint64_t)bytes[0]) << 56) | (((uint64_t)bytes[1]) << 48) | (((uint64_t)bytes[2]) << 40) |
+             (((uint64_t)bytes[3]) << 32) | (((uint64_t)bytes[4]) << 24) | (((uint64_t)bytes[5]) << 16) |
+             (((uint64_t)bytes[6]) << 8) | (uint64_t)bytes[7];
 
     return true;
 }
@@ -254,10 +228,8 @@ static bool read_uint32(uint32_t *value)
     if (!read_bytes(bytes, 4))
         return false;
 
-    *value = (((uint32_t)bytes[0]) << 24) |
-             (((uint32_t)bytes[1]) << 16) |
-             (((uint32_t)bytes[2]) << 8) |
-               (uint32_t)bytes[3];
+    *value =
+        (((uint32_t)bytes[0]) << 24) | (((uint32_t)bytes[1]) << 16) | (((uint32_t)bytes[2]) << 8) | (uint32_t)bytes[3];
 
     return true;
 }
@@ -278,9 +250,7 @@ static bool read_uint24(uint32_t *value)
     if (!read_bytes(bytes, 3))
         return false;
 
-    *value = (((uint32_t)bytes[0]) << 16) |
-             (((uint32_t)bytes[1]) << 8) |
-               (uint32_t)bytes[2];
+    *value = (((uint32_t)bytes[0]) << 16) | (((uint32_t)bytes[1]) << 8) | (uint32_t)bytes[2];
 
     return true;
 }
@@ -301,8 +271,7 @@ static bool read_uint16(uint16_t *value)
     if (!read_bytes(bytes, 2))
         return false;
 
-    *value = (uint16_t)((((uint16_t)bytes[0]) << 8) |
-                          (uint16_t)bytes[1]);
+    *value = (uint16_t)((((uint16_t)bytes[0]) << 8) | (uint16_t)bytes[1]);
 
     return true;
 }
@@ -371,16 +340,16 @@ static void write_avcc_ps(unsigned char **buffer, size_t *buffer_size, uint8_t l
         length_bytes[0] = (unsigned char)(ps_size & 0xff);
     } else if (length_size == 2) {
         length_bytes[0] = (unsigned char)((ps_size >> 8) & 0xff);
-        length_bytes[1] = (unsigned char)( ps_size       & 0xff);
+        length_bytes[1] = (unsigned char)(ps_size & 0xff);
     } else if (length_size == 3) {
         length_bytes[0] = 0; // ps_size is uint16_t
-        length_bytes[1] = (unsigned char)((ps_size >>  8) & 0xff);
-        length_bytes[2] = (unsigned char)( ps_size        & 0xff);
-    } else { // length_size == 4
+        length_bytes[1] = (unsigned char)((ps_size >> 8) & 0xff);
+        length_bytes[2] = (unsigned char)(ps_size & 0xff);
+    } else {                 // length_size == 4
         length_bytes[0] = 0; // ps_size is uint16_t
         length_bytes[1] = 0; // ps_size is uint16_t
-        length_bytes[2] = (unsigned char)((ps_size >>  8) & 0xff);
-        length_bytes[3] = (unsigned char)( ps_size        & 0xff);
+        length_bytes[2] = (unsigned char)((ps_size >> 8) & 0xff);
+        length_bytes[3] = (unsigned char)(ps_size & 0xff);
     }
     MOV_CHECK(fwrite(length_bytes, 1, length_size, g_avcc_file) == length_size);
 
@@ -390,7 +359,7 @@ static void write_avcc_ps(unsigned char **buffer, size_t *buffer_size, uint8_t l
             void *new_buffer = realloc((*buffer), new_buffer_size);
             if (!new_buffer)
                 throw MOVException("Failed to allocate buffer");
-            *buffer = (unsigned char*)new_buffer;
+            *buffer = (unsigned char *)new_buffer;
             *buffer_size = new_buffer_size;
         }
         MOV_CHECK(read_bytes(*buffer, ps_size));
@@ -451,7 +420,7 @@ static bool read_matrix(uint32_t *value)
     return true;
 }
 
-static const char* get_profile_string(uint8_t profile_idc, uint8_t constraint_flags_byte)
+static const char *get_profile_string(uint8_t profile_idc, uint8_t constraint_flags_byte)
 {
     typedef struct
     {
@@ -460,29 +429,26 @@ static const char* get_profile_string(uint8_t profile_idc, uint8_t constraint_fl
         const char *profile_str;
     } ProfileName;
 
-    static const ProfileName PROFILE_NAMES[] =
-    {
-        { 66,   0x40,   "Constrained Baseline"},
-        { 66,   0x00,   "Baseline"},
-        { 77,   0x00,   "Main"},
-        { 88,   0x00,   "Extended"},
-        {100,   0x00,   "High"},
-        {110,   0x10,   "High 10 Intra"},
-        {110,   0x00,   "High 10"},
-        {122,   0x10,   "High 4:2:2 Intra"},
-        {122,   0x00,   "High 4:2:2"},
-        {244,   0x10,   "High 4:4:4 Intra"},
-        {244,   0x00,   "High 4:4:4"},
-        { 44,   0x00,   "CAVLC 4:4:4 Intra"},
+    static const ProfileName PROFILE_NAMES[] = {
+        {66, 0x40, "Constrained Baseline"},
+        {66, 0x00, "Baseline"},
+        {77, 0x00, "Main"},
+        {88, 0x00, "Extended"},
+        {100, 0x00, "High"},
+        {110, 0x10, "High 10 Intra"},
+        {110, 0x00, "High 10"},
+        {122, 0x10, "High 4:2:2 Intra"},
+        {122, 0x00, "High 4:2:2"},
+        {244, 0x10, "High 4:4:4 Intra"},
+        {244, 0x00, "High 4:4:4"},
+        {44, 0x00, "CAVLC 4:4:4 Intra"},
     };
 
     const char *profile_str = "unknown";
     size_t i;
     for (i = 0; i < ARRAY_SIZE(PROFILE_NAMES); i++) {
         if (profile_idc == PROFILE_NAMES[i].profile_idc &&
-            (PROFILE_NAMES[i].flags_mask == 0 ||
-                (constraint_flags_byte & PROFILE_NAMES[i].flags_mask)))
-        {
+            (PROFILE_NAMES[i].flags_mask == 0 || (constraint_flags_byte & PROFILE_NAMES[i].flags_mask))) {
             profile_str = PROFILE_NAMES[i].profile_str;
             break;
         }
@@ -491,10 +457,9 @@ static const char* get_profile_string(uint8_t profile_idc, uint8_t constraint_fl
     return profile_str;
 }
 
-static const char* get_chroma_format_string(uint8_t chroma_format_idc)
+static const char *get_chroma_format_string(uint8_t chroma_format_idc)
 {
-    static const char *CHROMA_FORMAT_STRINGS[] =
-    {
+    static const char *CHROMA_FORMAT_STRINGS[] = {
         "Monochrome",
         "4:2:0",
         "4:2:2",
@@ -506,10 +471,10 @@ static const char* get_chroma_format_string(uint8_t chroma_format_idc)
 
 static double get_duration_sec(int64_t duration, uint32_t timescale)
 {
-  if (timescale)
-    return (double)duration / (double)timescale;
-  else
-    return 0.0;
+    if (timescale)
+        return (double)duration / (double)timescale;
+    else
+        return 0.0;
 }
 
 static void indent_atom_header()
@@ -608,7 +573,6 @@ static void dump_bytes(uint64_t size, int extra_indent_amount = 0)
 {
     if (size == 0)
         return;
-
 
     indent(extra_indent_amount);
 
@@ -734,15 +698,15 @@ static void dump_counted_string(uint64_t size, int extra_indent_amount = 0)
     // workaround files with major brand 'qt' but that do not write a "counted string" where the first
     // byte is the length. Skip the first byte if the length equals the number of bytes - 1.
     if ((uint8_t)buffer[0] == size - 1) {
-      if (size - 1 > 0) {
-        dump_string_bytes(&buffer[1], size - 1, extra_indent_amount);
-      } else {
-        printf("\n");
-        dump_bytes(buffer, size, extra_indent_amount);
-        return;
-      }
+        if (size - 1 > 0) {
+            dump_string_bytes(&buffer[1], size - 1, extra_indent_amount);
+        } else {
+            printf("\n");
+            dump_bytes(buffer, size, extra_indent_amount);
+            return;
+        }
     } else {
-      dump_string_bytes(buffer, size, extra_indent_amount);
+        dump_string_bytes(buffer, size, extra_indent_amount);
     }
 }
 
@@ -847,17 +811,12 @@ static void dump_uint32_chars(uint32_t value)
 static void dump_language(uint16_t value)
 {
     unsigned char letter_1 = (unsigned char)((value >> 10) & 0x1f);
-    unsigned char letter_2 = (unsigned char)((value >> 5)  & 0x1f);
-    unsigned char letter_3 = (unsigned char)( value        & 0x1f);
+    unsigned char letter_2 = (unsigned char)((value >> 5) & 0x1f);
+    unsigned char letter_3 = (unsigned char)(value & 0x1f);
 
-    if (letter_1 >= 1 && letter_1 <= 26 &&
-        letter_2 >= 1 && letter_2 <= 26 &&
-        letter_3 >= 1 && letter_3 <= 26)
-    {
+    if (letter_1 >= 1 && letter_1 <= 26 && letter_2 >= 1 && letter_2 <= 26 && letter_3 >= 1 && letter_3 <= 26) {
         printf("0x%04x (%c%c%c)", value, letter_1 + 0x60, letter_2 + 0x60, letter_3 + 0x60);
-    }
-    else
-    {
+    } else {
         printf("0x%04x", value);
     }
 }
@@ -886,10 +845,8 @@ static void dump_timestamp(uint64_t value)
     if (utc == 0) {
         printf("%" PRIu64 " seconds since 1904-01-01", value);
     } else {
-        printf("%04d-%02d-%02dT%02d:%02d:%02dZ (%" PRIu64 " sec since 1904-01-01)",
-               utc->tm_year + 1900, utc->tm_mon + 1, utc->tm_mday,
-               utc->tm_hour, utc->tm_min, utc->tm_sec,
-               value);
+        printf("%04d-%02d-%02dT%02d:%02d:%02dZ (%" PRIu64 " sec since 1904-01-01)", utc->tm_year + 1900,
+               utc->tm_mon + 1, utc->tm_mday, utc->tm_hour, utc->tm_min, utc->tm_sec, value);
     }
 }
 
@@ -925,14 +882,14 @@ static void dump_color(uint16_t red, uint16_t green, uint16_t blue)
 
 static void dump_fragment_sample_flags(uint32_t flags)
 {
-    printf("res=0x%x, ",       (flags >> 28) &   0x0f);
-    printf("lead=0x%x, ",      (flags >> 26) &   0x03);
-    printf("deps_on=0x%x, ",   (flags >> 24) &   0x03);
-    printf("depd_on=0x%x, ",   (flags >> 22) &   0x03);
-    printf("red=0x%x, ",       (flags >> 20) &   0x03);
-    printf("pad=0x%x, ",       (flags >> 17) &   0x07);
-    printf("nsync=0x%x, ",     (flags >> 16) &   0x01);
-    printf("priority=0x%04x",   flags        & 0xffff);
+    printf("res=0x%x, ", (flags >> 28) & 0x0f);
+    printf("lead=0x%x, ", (flags >> 26) & 0x03);
+    printf("deps_on=0x%x, ", (flags >> 24) & 0x03);
+    printf("depd_on=0x%x, ", (flags >> 22) & 0x03);
+    printf("red=0x%x, ", (flags >> 20) & 0x03);
+    printf("pad=0x%x, ", (flags >> 17) & 0x07);
+    printf("nsync=0x%x, ", (flags >> 16) & 0x01);
+    printf("priority=0x%04x", flags & 0xffff);
 }
 
 static void dump_atom_header()
@@ -959,10 +916,10 @@ static void dump_child_atom(const DumpFuncMap *dump_func_map, size_t dump_func_m
     size_t i;
     for (i = 0; i < dump_func_map_size; i++) {
         if (dump_func_map[i].type[0] == '\0' || // any type
-            (dump_func_map[i].type[0] == (char)0xa9 && dump_func_map[i].type[1] == '\0' && // any international text type
-                 CURRENT_ATOM.type[0] == (char)0xa9) ||
-            memcmp(dump_func_map[i].type, CURRENT_ATOM.type, 4) == 0)
-        {
+            (dump_func_map[i].type[0] == (char)0xa9 &&
+             dump_func_map[i].type[1] == '\0' && // any international text type
+             CURRENT_ATOM.type[0] == (char)0xa9) ||
+            memcmp(dump_func_map[i].type, CURRENT_ATOM.type, 4) == 0) {
             dump_func_map[i].dump();
             if (CURRENT_ATOM.rem_size > 0) {
                 indent();
@@ -1013,7 +970,6 @@ static void dump_unknown_version(uint8_t version)
     printf("remainder...: unknown version %u, %" PRIu64 " unparsed bytes\n", version, CURRENT_ATOM.rem_size);
     dump_bytes(CURRENT_ATOM.rem_size, 2);
 }
-
 
 static void dump_ftyp_styp_atom()
 {
@@ -1097,7 +1053,6 @@ static void dump_dref_child_atom()
         return;
     }
 
-
     if (equals_type(CURRENT_ATOM.type, "url ")) {
         indent();
         printf("data: (%" PRIu64 " bytes) url: ", CURRENT_ATOM.rem_size);
@@ -1121,7 +1076,6 @@ static void dump_dref_atom()
         dump_unknown_version(version);
         return;
     }
-
 
     uint32_t num_entries;
     MOV_CHECK(read_uint32(&num_entries));
@@ -1153,7 +1107,6 @@ static void dump_stts_atom()
         dump_unknown_version(version);
         return;
     }
-
 
     uint32_t num_entries;
     MOV_CHECK(read_uint32(&num_entries));
@@ -1202,7 +1155,6 @@ static void dump_ctts_atom()
         return;
     }
 
-
     uint32_t num_entries;
     MOV_CHECK(read_uint32(&num_entries));
     indent();
@@ -1250,7 +1202,6 @@ static void dump_cslg_atom()
         return;
     }
 
-
     int32_t dts_shift;
     MOV_CHECK(read_int32(&dts_shift));
     indent();
@@ -1287,7 +1238,6 @@ static void dump_stss_stps_atom()
         dump_unknown_version(version);
         return;
     }
-
 
     uint32_t num_entries;
     MOV_CHECK(read_uint32(&num_entries));
@@ -1332,7 +1282,6 @@ static void dump_sdtp_atom()
         return;
     }
 
-
     uint32_t num_entries = (uint32_t)CURRENT_ATOM.rem_size;
     indent();
     printf("entries (");
@@ -1365,8 +1314,8 @@ static void dump_sdtp_atom()
             dump_uint32_index(num_entries, i);
             printf("  ");
 
-            printf("           %d        %d          %d           %d\n",
-                   is_leading, depends_on, dependent_on, has_redundancy);
+            printf("           %d        %d          %d           %d\n", is_leading, depends_on, dependent_on,
+                   has_redundancy);
         }
     }
 }
@@ -1381,7 +1330,6 @@ static void dump_stsc_atom()
         dump_unknown_version(version);
         return;
     }
-
 
     uint32_t num_entries;
     MOV_CHECK(read_uint32(&num_entries));
@@ -1434,7 +1382,6 @@ static void dump_stsz_atom()
         dump_unknown_version(version);
         return;
     }
-
 
     uint32_t sample_size;
     MOV_CHECK(read_uint32(&sample_size));
@@ -1494,7 +1441,6 @@ static void dump_stco_atom()
         return;
     }
 
-
     uint32_t num_entries;
     MOV_CHECK(read_uint32(&num_entries));
     indent();
@@ -1537,7 +1483,6 @@ static void dump_co64_atom()
         dump_unknown_version(version);
         return;
     }
-
 
     uint32_t num_entries;
     MOV_CHECK(read_uint32(&num_entries));
@@ -1582,7 +1527,6 @@ static void dump_sgpd_atom()
         return;
     }
 
-
     uint32_t grouping_type;
     MOV_CHECK(read_uint32(&grouping_type));
     indent();
@@ -1616,7 +1560,6 @@ static void dump_sbgp_atom()
         dump_unknown_version(version);
         return;
     }
-
 
     uint32_t grouping_type;
     MOV_CHECK(read_uint32(&grouping_type));
@@ -1673,7 +1616,6 @@ static void dump_hdlr_atom()
         dump_unknown_version(version);
         return;
     }
-
 
     uint32_t component_type;
     MOV_CHECK(read_uint32(&component_type));
@@ -1913,15 +1855,14 @@ static void dump_avcc_atom()
         MOV_CHECK(read_uint8(&bit_depth_luma_minus8_byte));
         bit_depth_luma = (bit_depth_luma_minus8_byte & 0x07) + 8;
         indent();
-        printf("bit_depth_luma_minus8_byte: 0x%02x (bit_depth_luma=%u)\n",
-               bit_depth_luma_minus8_byte, bit_depth_luma);
+        printf("bit_depth_luma_minus8_byte: 0x%02x (bit_depth_luma=%u)\n", bit_depth_luma_minus8_byte, bit_depth_luma);
 
         uint8_t bit_depth_chroma_minus8_byte, bit_depth_chroma;
         MOV_CHECK(read_uint8(&bit_depth_chroma_minus8_byte));
         bit_depth_chroma = (bit_depth_chroma_minus8_byte & 0x07) + 8;
         indent();
-        printf("bit_depth_chroma_minus8_byte: 0x%02x (bit_depth_chroma=%u)\n",
-               bit_depth_chroma_minus8_byte, bit_depth_chroma);
+        printf("bit_depth_chroma_minus8_byte: 0x%02x (bit_depth_chroma=%u)\n", bit_depth_chroma_minus8_byte,
+               bit_depth_chroma);
 
         uint8_t num_sps_ext;
         MOV_CHECK(read_uint8(&num_sps_ext));
@@ -1968,14 +1909,10 @@ static void dump_btrt_atom()
 
 static uint32_t dump_stbl_vide(uint32_t size)
 {
-    static const DumpFuncMap dump_func_map[] =
-    {
-        {{'c','o','l','r'}, dump_colr_atom},
-        {{'f','i','e','l'}, dump_fiel_atom},
-        {{'p','a','s','p'}, dump_pasp_atom},
-        {{'c','l','a','p'}, dump_clap_atom},
-        {{'a','v','c','C'}, dump_avcc_atom},
-        {{'b','t','r','t'}, dump_btrt_atom},
+    static const DumpFuncMap dump_func_map[] = {
+        {{'c', 'o', 'l', 'r'}, dump_colr_atom}, {{'f', 'i', 'e', 'l'}, dump_fiel_atom},
+        {{'p', 'a', 's', 'p'}, dump_pasp_atom}, {{'c', 'l', 'a', 'p'}, dump_clap_atom},
+        {{'a', 'v', 'c', 'C'}, dump_avcc_atom}, {{'b', 't', 'r', 't'}, dump_btrt_atom},
     };
 
     MOV_CHECK(size <= CURRENT_ATOM.rem_size);
@@ -2233,8 +2170,7 @@ static uint32_t dump_mp4_object_descriptor(uint32_t parent_length)
     MOV_CHECK(parent_length >= head_length + length);
 
     uint32_t used_length;
-    switch (tag)
-    {
+    switch (tag) {
         case 0x03:
             used_length = dump_mp4_es_descriptor(length);
             break;
@@ -2289,10 +2225,9 @@ static void dump_wave_atom()
     // the 'wave' atom, do not have dedicated dump routines. Format of
     // the 'mp4a' atom is unknown and is dumped as binary blob and the
     // terminator atom has no fields.
-    static const DumpFuncMap dump_func_map[] =
-    {
-        {{'e','s','d','s'}, dump_esds_atom},
-        {{'f','r','m','a'}, dump_frma_atom},
+    static const DumpFuncMap dump_func_map[] = {
+        {{'e', 's', 'd', 's'}, dump_esds_atom},
+        {{'f', 'r', 'm', 'a'}, dump_frma_atom},
     };
 
     dump_container_atom(dump_func_map, DUMP_FUNC_MAP_SIZE);
@@ -2302,8 +2237,7 @@ static void dump_audio_channel_layout_tag(uint32_t channel_layout_tag)
 {
     dump_uint32(channel_layout_tag, true);
     // CoreAudio declaration
-    printf(" ((%u<<16) | %u)", channel_layout_tag >> 16,
-                               channel_layout_tag & 0xffff);
+    printf(" ((%u<<16) | %u)", channel_layout_tag >> 16, channel_layout_tag & 0xffff);
 }
 
 static void dump_chan_atom()
@@ -2510,7 +2444,6 @@ static void dump_stbl_soun_v2()
     dump_uint32(always_7f000000, true);
     printf("\n");
 
-
     uint32_t const_bits_per_channel;
     MOV_CHECK(read_uint32(&const_bits_per_channel));
     indent(2);
@@ -2534,12 +2467,11 @@ static void dump_stbl_soun_v2()
 
 static uint32_t dump_stbl_soun(uint32_t size)
 {
-    static const DumpFuncMap dump_func_map[] =
-    {
-        {{'e','s','d','s'}, dump_esds_atom},
-        {{'b','t','r','t'}, dump_btrt_atom},
-        {{'w','a','v','e'}, dump_wave_atom},
-        {{'c','h','a','n'}, dump_chan_atom},
+    static const DumpFuncMap dump_func_map[] = {
+        {{'e', 's', 'd', 's'}, dump_esds_atom},
+        {{'b', 't', 'r', 't'}, dump_btrt_atom},
+        {{'w', 'a', 'v', 'e'}, dump_wave_atom},
+        {{'c', 'h', 'a', 'n'}, dump_chan_atom},
     };
 
     MOV_CHECK(size <= CURRENT_ATOM.rem_size);
@@ -2557,7 +2489,8 @@ static uint32_t dump_stbl_soun(uint32_t size)
     }
 
     // extensions
-    if (version == 0 || version == 1 || version == 2) { // size is known for these versions and can be sure what follows will be atoms
+    if (version == 0 || version == 1 ||
+        version == 2) { // size is known for these versions and can be sure what follows will be atoms
         while (CURRENT_ATOM.rem_size > end_atom_rem_size + 8) {
             push_atom();
 
@@ -2576,9 +2509,8 @@ static uint32_t dump_stbl_soun(uint32_t size)
 
 static uint32_t dump_stbl_tmcd(uint32_t size)
 {
-    static const DumpFuncMap dump_func_map[] =
-    {
-        {{'n','a','m','e'}, dump_international_string_atom},
+    static const DumpFuncMap dump_func_map[] = {
+        {{'n', 'a', 'm', 'e'}, dump_international_string_atom},
     };
 
     MOV_CHECK(size <= CURRENT_ATOM.rem_size);
@@ -2641,7 +2573,6 @@ static void dump_stsd_atom()
         return;
     }
 
-
     uint32_t num_entries;
     MOV_CHECK(read_uint32(&num_entries));
     indent();
@@ -2695,21 +2626,14 @@ static void dump_stsd_atom()
 
 static void dump_stbl_atom()
 {
-    static const DumpFuncMap dump_func_map[] =
-    {
-        {{'s','t','s','d'}, dump_stsd_atom},
-        {{'s','t','t','s'}, dump_stts_atom},
-        {{'c','t','t','s'}, dump_ctts_atom},
-        {{'c','s','l','g'}, dump_cslg_atom},
-        {{'s','t','s','s'}, dump_stss_stps_atom},
-        {{'s','t','p','s'}, dump_stss_stps_atom},
-        {{'s','d','t','p'}, dump_sdtp_atom},
-        {{'s','t','s','c'}, dump_stsc_atom},
-        {{'s','t','s','z'}, dump_stsz_atom},
-        {{'s','t','c','o'}, dump_stco_atom},
-        {{'c','o','6','4'}, dump_co64_atom},
-        {{'s','g','p','d'}, dump_sgpd_atom},
-        {{'s','b','g','p'}, dump_sbgp_atom},
+    static const DumpFuncMap dump_func_map[] = {
+        {{'s', 't', 's', 'd'}, dump_stsd_atom},      {{'s', 't', 't', 's'}, dump_stts_atom},
+        {{'c', 't', 't', 's'}, dump_ctts_atom},      {{'c', 's', 'l', 'g'}, dump_cslg_atom},
+        {{'s', 't', 's', 's'}, dump_stss_stps_atom}, {{'s', 't', 'p', 's'}, dump_stss_stps_atom},
+        {{'s', 'd', 't', 'p'}, dump_sdtp_atom},      {{'s', 't', 's', 'c'}, dump_stsc_atom},
+        {{'s', 't', 's', 'z'}, dump_stsz_atom},      {{'s', 't', 'c', 'o'}, dump_stco_atom},
+        {{'c', 'o', '6', '4'}, dump_co64_atom},      {{'s', 'g', 'p', 'd'}, dump_sgpd_atom},
+        {{'s', 'b', 'g', 'p'}, dump_sbgp_atom},
     };
 
     dump_container_atom(dump_func_map, DUMP_FUNC_MAP_SIZE);
@@ -2717,9 +2641,8 @@ static void dump_stbl_atom()
 
 static void dump_dinf_atom()
 {
-    static const DumpFuncMap dump_func_map[] =
-    {
-        {{'d','r','e','f'}, dump_dref_atom},
+    static const DumpFuncMap dump_func_map[] = {
+        {{'d', 'r', 'e', 'f'}, dump_dref_atom},
     };
 
     dump_container_atom(dump_func_map, DUMP_FUNC_MAP_SIZE);
@@ -2738,7 +2661,6 @@ static void dump_vmhd_atom()
         dump_unknown_version(version);
         return;
     }
-
 
     uint16_t graphics_mode;
     MOV_CHECK(read_uint16(&graphics_mode));
@@ -2765,7 +2687,6 @@ static void dump_smhd_atom()
         dump_unknown_version(version);
         return;
     }
-
 
     int16_t balance;
     MOV_CHECK(read_int16(&balance));
@@ -2795,7 +2716,6 @@ static void dump_gmin_atom()
         dump_unknown_version(version);
         return;
     }
-
 
     uint16_t graphics_mode;
     MOV_CHECK(read_uint16(&graphics_mode));
@@ -2839,7 +2759,6 @@ static void dump_tcmi_atom()
         dump_unknown_version(version);
         return;
     }
-
 
     uint16_t text_font;
     MOV_CHECK(read_uint16(&text_font));
@@ -2885,9 +2804,8 @@ static void dump_tcmi_atom()
 
 static void dump_tmcd_atom()
 {
-    static const DumpFuncMap dump_func_map[] =
-    {
-        {{'t','c','m','i'}, dump_tcmi_atom},
+    static const DumpFuncMap dump_func_map[] = {
+        {{'t', 'c', 'm', 'i'}, dump_tcmi_atom},
     };
 
     dump_container_atom(dump_func_map, DUMP_FUNC_MAP_SIZE);
@@ -2895,10 +2813,9 @@ static void dump_tmcd_atom()
 
 static void dump_gmhd_atom()
 {
-    static const DumpFuncMap dump_func_map[] =
-    {
-        {{'g','m','i','n'}, dump_gmin_atom},
-        {{'t','m','c','d'}, dump_tmcd_atom},
+    static const DumpFuncMap dump_func_map[] = {
+        {{'g', 'm', 'i', 'n'}, dump_gmin_atom},
+        {{'t', 'm', 'c', 'd'}, dump_tmcd_atom},
     };
 
     dump_container_atom(dump_func_map, DUMP_FUNC_MAP_SIZE);
@@ -2906,14 +2823,10 @@ static void dump_gmhd_atom()
 
 static void dump_minf_atom()
 {
-    static const DumpFuncMap dump_func_map[] =
-    {
-        {{'v','m','h','d'}, dump_vmhd_atom},
-        {{'s','m','h','d'}, dump_smhd_atom},
-        {{'g','m','h','d'}, dump_gmhd_atom},
-        {{'h','d','l','r'}, dump_hdlr_atom},
-        {{'d','i','n','f'}, dump_dinf_atom},
-        {{'s','t','b','l'}, dump_stbl_atom},
+    static const DumpFuncMap dump_func_map[] = {
+        {{'v', 'm', 'h', 'd'}, dump_vmhd_atom}, {{'s', 'm', 'h', 'd'}, dump_smhd_atom},
+        {{'g', 'm', 'h', 'd'}, dump_gmhd_atom}, {{'h', 'd', 'l', 'r'}, dump_hdlr_atom},
+        {{'d', 'i', 'n', 'f'}, dump_dinf_atom}, {{'s', 't', 'b', 'l'}, dump_stbl_atom},
     };
 
     dump_container_atom(dump_func_map, DUMP_FUNC_MAP_SIZE);
@@ -2929,7 +2842,6 @@ static void dump_mdhd_atom()
         dump_unknown_version(version);
         return;
     }
-
 
     if (version == 0x00) {
         uint32_t creation_time;
@@ -2993,11 +2905,10 @@ static void dump_mdhd_atom()
 
 static void dump_mdia_atom()
 {
-    static const DumpFuncMap dump_func_map[] =
-    {
-        {{'m','d','h','d'}, dump_mdhd_atom},
-        {{'h','d','l','r'}, dump_hdlr_atom},
-        {{'m','i','n','f'}, dump_minf_atom},
+    static const DumpFuncMap dump_func_map[] = {
+        {{'m', 'd', 'h', 'd'}, dump_mdhd_atom},
+        {{'h', 'd', 'l', 'r'}, dump_hdlr_atom},
+        {{'m', 'i', 'n', 'f'}, dump_minf_atom},
     };
 
     dump_container_atom(dump_func_map, DUMP_FUNC_MAP_SIZE);
@@ -3017,7 +2928,6 @@ static void dump_keys_atom()
         dump_unknown_version(version);
         return;
     }
-
 
     uint32_t count;
     MOV_CHECK(read_uint32(&count));
@@ -3054,8 +2964,8 @@ static void dump_keys_atom()
             }
             if (i >= key_value_size) {
                 key_value_buffer[key_value_size] = '\0';
-                printf("  mdta  '%s'\n", (char*)key_value_buffer);
-                g_meta_keys.push_back((char*)key_value_buffer);
+                printf("  mdta  '%s'\n", (char *)key_value_buffer);
+                g_meta_keys.push_back((char *)key_value_buffer);
             } else {
                 printf("  ");
                 dump_uint32_chars(key_namespace);
@@ -3098,10 +3008,9 @@ static void dump_ilst_data_atom()
     printf("country: %u\n", country);
 
     indent();
-    if (type_field_1 == 0 &&
-        (type_field_2 == 1 ||    // utf-8
-         type_field_2 == 21 ||   // be signed integer
-         type_field_2 == 22))    // be unsigned integer
+    if (type_field_1 == 0 && (type_field_2 == 1 ||  // utf-8
+                              type_field_2 == 21 || // be signed integer
+                              type_field_2 == 22))  // be unsigned integer
     {
         if (type_field_2 == 21) {
             if (CURRENT_ATOM.rem_size == 8) {
@@ -3153,7 +3062,7 @@ static void dump_ilst_data_atom()
                 printf("value:\n");
                 dump_bytes(CURRENT_ATOM.rem_size, 4);
             }
-        } else {    // type_field_2 == 1
+        } else { // type_field_2 == 1
             uint64_t utf8_value_size = CURRENT_ATOM.rem_size;
             unsigned char utf8_value_buffer[129];
             if (utf8_value_size == 0) {
@@ -3168,7 +3077,7 @@ static void dump_ilst_data_atom()
                 }
                 if (i >= utf8_value_size) {
                     utf8_value_buffer[utf8_value_size] = '\0';
-                    printf("value: '%s'\n", (char*)utf8_value_buffer);
+                    printf("value: '%s'\n", (char *)utf8_value_buffer);
                 } else {
                     printf("value:\n");
                     dump_bytes(utf8_value_buffer, utf8_value_size, 4);
@@ -3178,9 +3087,7 @@ static void dump_ilst_data_atom()
                 dump_bytes(utf8_value_size, 4);
             }
         }
-    }
-    else
-    {
+    } else {
         printf("value:\n");
         dump_bytes(CURRENT_ATOM.rem_size, 4);
     }
@@ -3188,9 +3095,8 @@ static void dump_ilst_data_atom()
 
 static void dump_ilst_atom()
 {
-    static const DumpFuncMap dump_func_map[] =
-    {
-        {{'d','a','t','a'}, dump_ilst_data_atom},
+    static const DumpFuncMap dump_func_map[] = {
+        {{'d', 'a', 't', 'a'}, dump_ilst_data_atom},
     };
 
     dump_atom_header();
@@ -3214,7 +3120,6 @@ static void dump_ilst_atom()
         }
         printf("\n");
 
-
         push_atom();
 
         if (!read_atom_start())
@@ -3237,7 +3142,6 @@ static void dump_clefprofenof_atom()
         return;
     }
 
-
     uint32_t fp_width;
     MOV_CHECK(read_uint32(&fp_width));
     indent();
@@ -3255,11 +3159,10 @@ static void dump_clefprofenof_atom()
 
 static void dump_tapt_atom()
 {
-    static const DumpFuncMap dump_func_map[] =
-    {
-        {{'c','l','e','f'}, dump_clefprofenof_atom},
-        {{'p','r','o','f'}, dump_clefprofenof_atom},
-        {{'e','n','o','f'}, dump_clefprofenof_atom},
+    static const DumpFuncMap dump_func_map[] = {
+        {{'c', 'l', 'e', 'f'}, dump_clefprofenof_atom},
+        {{'p', 'r', 'o', 'f'}, dump_clefprofenof_atom},
+        {{'e', 'n', 'o', 'f'}, dump_clefprofenof_atom},
     };
 
     dump_container_atom(dump_func_map, DUMP_FUNC_MAP_SIZE);
@@ -3285,7 +3188,6 @@ static void dump_tref_child_atom()
         printf("       i");
     printf("          id\n");
 
-
     uint32_t i;
     for (i = 0; i < count; i++) {
         uint32_t track_id;
@@ -3302,9 +3204,8 @@ static void dump_tref_child_atom()
 
 static void dump_tref_atom()
 {
-    static const DumpFuncMap dump_func_map[] =
-    {
-        {{'\0','\0','\0','\0'}, dump_tref_child_atom},
+    static const DumpFuncMap dump_func_map[] = {
+        {{'\0', '\0', '\0', '\0'}, dump_tref_child_atom},
     };
 
     dump_container_atom(dump_func_map, DUMP_FUNC_MAP_SIZE);
@@ -3320,7 +3221,6 @@ static void dump_elst_atom()
         dump_unknown_version(version);
         return;
     }
-
 
     uint32_t count;
     MOV_CHECK(read_uint32(&count));
@@ -3341,7 +3241,6 @@ static void dump_elst_atom()
         printf("    duration       time          rate\n");
     else
         printf("              duration                 time          rate\n");
-
 
     uint32_t i = 0;
     for (i = 0; i < count; i++) {
@@ -3382,9 +3281,8 @@ static void dump_elst_atom()
 
 static void dump_edts_atom()
 {
-    static const DumpFuncMap dump_func_map[] =
-    {
-        {{'e','l','s','t'}, dump_elst_atom},
+    static const DumpFuncMap dump_func_map[] = {
+        {{'e', 'l', 's', 't'}, dump_elst_atom},
     };
 
     dump_container_atom(dump_func_map, DUMP_FUNC_MAP_SIZE);
@@ -3392,11 +3290,10 @@ static void dump_edts_atom()
 
 static void dump_meta_atom()
 {
-    static const DumpFuncMap dump_func_map[] =
-    {
-        {{'h','d','l','r'}, dump_hdlr_atom},
-        {{'k','e','y','s'}, dump_keys_atom},
-        {{'i','l','s','t'}, dump_ilst_atom},
+    static const DumpFuncMap dump_func_map[] = {
+        {{'h', 'd', 'l', 'r'}, dump_hdlr_atom},
+        {{'k', 'e', 'y', 's'}, dump_keys_atom},
+        {{'i', 'l', 's', 't'}, dump_ilst_atom},
     };
 
     dump_container_atom(dump_func_map, DUMP_FUNC_MAP_SIZE);
@@ -3412,7 +3309,6 @@ static void dump_tkhd_atom()
         dump_unknown_version(version);
         return;
     }
-
 
     if (version == 0x00) {
         uint32_t creation_time;
@@ -3531,10 +3427,9 @@ static void dump_udta_name_atom()
 
 static void dump_udta_atom()
 {
-    static const DumpFuncMap dump_func_map[] =
-    {
-        {{'n','a','m','e'},     dump_udta_name_atom},
-        {{(char)0xa9,'\0','\0','\0'}, dump_international_string_atom},
+    static const DumpFuncMap dump_func_map[] = {
+        {{'n', 'a', 'm', 'e'}, dump_udta_name_atom},
+        {{(char)0xa9, '\0', '\0', '\0'}, dump_international_string_atom},
     };
 
     dump_atom_header();
@@ -3553,15 +3448,11 @@ static void dump_udta_atom()
 
 static void dump_trak_atom()
 {
-    static const DumpFuncMap dump_func_map[] =
-    {
-        {{'t','k','h','d'}, dump_tkhd_atom},
-        {{'t','a','p','t'}, dump_tapt_atom},
-        {{'e','d','t','s'}, dump_edts_atom},
-        {{'t','r','e','f'}, dump_tref_atom},
-        {{'m','d','i','a'}, dump_mdia_atom},
-        {{'m','e','t','a'}, dump_meta_atom},
-        {{'u','d','t','a'}, dump_udta_atom},
+    static const DumpFuncMap dump_func_map[] = {
+        {{'t', 'k', 'h', 'd'}, dump_tkhd_atom}, {{'t', 'a', 'p', 't'}, dump_tapt_atom},
+        {{'e', 'd', 't', 's'}, dump_edts_atom}, {{'t', 'r', 'e', 'f'}, dump_tref_atom},
+        {{'m', 'd', 'i', 'a'}, dump_mdia_atom}, {{'m', 'e', 't', 'a'}, dump_meta_atom},
+        {{'u', 'd', 't', 'a'}, dump_udta_atom},
     };
 
     dump_container_atom(dump_func_map, DUMP_FUNC_MAP_SIZE);
@@ -3577,7 +3468,6 @@ static void dump_mvhd_atom()
         dump_unknown_version(version);
         return;
     }
-
 
     if (version == 0x00) {
         uint32_t creation_time;
@@ -3652,7 +3542,6 @@ static void dump_mvhd_atom()
     printf("matrix: \n");
     dump_matrix(matrix, 2);
 
-
     // NOTE/TODO: spec. does not clearly state the xxx_time values are in timescale units
 
     uint32_t preview_time;
@@ -3678,7 +3567,8 @@ static void dump_mvhd_atom()
     uint32_t selection_duration;
     MOV_CHECK(read_uint32(&selection_duration));
     indent();
-    printf("selection_duration: %u (%f sec)\n", selection_duration, get_duration_sec(selection_duration, g_movie_timescale));
+    printf("selection_duration: %u (%f sec)\n", selection_duration,
+           get_duration_sec(selection_duration, g_movie_timescale));
 
     uint32_t current_time;
     MOV_CHECK(read_uint32(&current_time));
@@ -3696,7 +3586,6 @@ static void dump_mehd_atom()
     uint8_t version;
     uint32_t flags;
     dump_full_atom_header(&version, &flags);
-
 
     if (version == 0) {
         uint32_t fragment_duration;
@@ -3720,7 +3609,6 @@ static void dump_trex_atom()
     uint8_t version;
     uint32_t flags;
     dump_full_atom_header(&version, &flags);
-
 
     uint32_t track_id;
     MOV_CHECK(read_uint32(&track_id));
@@ -3756,10 +3644,9 @@ static void dump_trex_atom()
 
 static void dump_mvex_atom()
 {
-    static const DumpFuncMap dump_func_map[] =
-    {
-        {{'m','e','h','d'}, dump_mehd_atom},
-        {{'t','r','e','x'}, dump_trex_atom},
+    static const DumpFuncMap dump_func_map[] = {
+        {{'m', 'e', 'h', 'd'}, dump_mehd_atom},
+        {{'t', 'r', 'e', 'x'}, dump_trex_atom},
     };
 
     dump_container_atom(dump_func_map, DUMP_FUNC_MAP_SIZE);
@@ -3767,13 +3654,10 @@ static void dump_mvex_atom()
 
 static void dump_moov_atom()
 {
-    static const DumpFuncMap dump_func_map[] =
-    {
-        {{'m','v','h','d'}, dump_mvhd_atom},
-        {{'t','r','a','k'}, dump_trak_atom},
-        {{'m','e','t','a'}, dump_meta_atom},
-        {{'u','d','t','a'}, dump_udta_atom},
-        {{'m','v','e','x'}, dump_mvex_atom},
+    static const DumpFuncMap dump_func_map[] = {
+        {{'m', 'v', 'h', 'd'}, dump_mvhd_atom}, {{'t', 'r', 'a', 'k'}, dump_trak_atom},
+        {{'m', 'e', 't', 'a'}, dump_meta_atom}, {{'u', 'd', 't', 'a'}, dump_udta_atom},
+        {{'m', 'v', 'e', 'x'}, dump_mvex_atom},
     };
 
     dump_container_atom(dump_func_map, DUMP_FUNC_MAP_SIZE);
@@ -3784,7 +3668,6 @@ static void dump_sidx_atom()
     uint8_t version;
     uint32_t flags;
     dump_full_atom_header(&version, &flags);
-
 
     uint32_t reference_id;
     MOV_CHECK(read_uint32(&reference_id));
@@ -3837,8 +3720,8 @@ static void dump_sidx_atom()
         printf("%2s", "i");
     else
         printf("%4s", "i");
-    printf("%10s%12s%14s%16s%10s%16s\n",
-           "ref_type", "ref_size",  "subseg_dur", "start_with_sap", "sap_type", "sap_delta_time");
+    printf("%10s%12s%14s%16s%10s%16s\n", "ref_type", "ref_size", "subseg_dur", "start_with_sap", "sap_type",
+           "sap_delta_time");
 
     uint16_t i;
     for (i = 0; i < num_entries; i++) {
@@ -3883,7 +3766,6 @@ static void dump_mfhd_atom()
     uint32_t flags;
     dump_full_atom_header(&version, &flags);
 
-
     uint32_t sequence_number;
     MOV_CHECK(read_uint32(&sequence_number));
     indent();
@@ -3895,7 +3777,6 @@ static void dump_tfhd_atom()
     uint8_t version;
     uint32_t flags;
     dump_full_atom_header(&version, &flags);
-
 
     uint32_t track_id;
     MOV_CHECK(read_uint32(&track_id));
@@ -3942,7 +3823,6 @@ static void dump_trun_atom()
     uint32_t flags;
     dump_full_atom_header(&version, &flags);
 
-
     uint32_t num_entries;
     MOV_CHECK(read_uint32(&num_entries));
 
@@ -3974,8 +3854,7 @@ static void dump_trun_atom()
             printf("%6s", "i");
         else
             printf("%8s", "i");
-        printf("%12s%12s%12s%12s\n",
-               "duration", "size",  "flags", "ct_offset");
+        printf("%12s%12s%12s%12s\n", "duration", "size", "flags", "ct_offset");
 
         uint32_t i;
         for (i = 0; i < num_entries; i++) {
@@ -4032,7 +3911,6 @@ static void dump_tfdt_atom()
     uint32_t flags;
     dump_full_atom_header(&version, &flags);
 
-
     if (version == 0) {
         uint32_t base_media_decode_time;
         MOV_CHECK(read_uint32(&base_media_decode_time));
@@ -4052,11 +3930,10 @@ static void dump_tfdt_atom()
 
 static void dump_traf_atom()
 {
-    static const DumpFuncMap dump_func_map[] =
-    {
-        {{'t','f','h','d'}, dump_tfhd_atom},
-        {{'t','r','u','n'}, dump_trun_atom},
-        {{'t','f','d','t'}, dump_tfdt_atom},
+    static const DumpFuncMap dump_func_map[] = {
+        {{'t', 'f', 'h', 'd'}, dump_tfhd_atom},
+        {{'t', 'r', 'u', 'n'}, dump_trun_atom},
+        {{'t', 'f', 'd', 't'}, dump_tfdt_atom},
     };
 
     dump_container_atom(dump_func_map, DUMP_FUNC_MAP_SIZE);
@@ -4064,10 +3941,9 @@ static void dump_traf_atom()
 
 static void dump_moof_atom()
 {
-    static const DumpFuncMap dump_func_map[] =
-    {
-        {{'m','f','h','d'}, dump_mfhd_atom},
-        {{'t','r','a','f'}, dump_traf_atom},
+    static const DumpFuncMap dump_func_map[] = {
+        {{'m', 'f', 'h', 'd'}, dump_mfhd_atom},
+        {{'t', 'r', 'a', 'f'}, dump_traf_atom},
     };
 
     dump_container_atom(dump_func_map, DUMP_FUNC_MAP_SIZE);
@@ -4078,7 +3954,6 @@ static void dump_ssix_atom()
     uint8_t version;
     uint32_t flags;
     dump_full_atom_header(&version, &flags);
-
 
     uint32_t sub_seg_count;
     MOV_CHECK(read_uint32(&sub_seg_count));
@@ -4105,8 +3980,7 @@ static void dump_ssix_atom()
             printf("%6s", "i");
         else
             printf("%8s", "i");
-        printf("%8s%12s\n",
-               "level", "range_size");
+        printf("%8s%12s\n", "level", "range_size");
 
         uint32_t j;
         for (j = 0; j < ranges_count; j++) {
@@ -4129,22 +4003,16 @@ static void dump_ssix_atom()
 
 static void dump_top_atom()
 {
-    static const DumpFuncMap dump_func_map[] =
-    {
-        {{'f','t','y','p'}, dump_ftyp_styp_atom},
-        {{'s','t','y','p'}, dump_ftyp_styp_atom},
-        {{'m','d','a','t'}, dump_mdat_atom},
-        {{'f','r','e','e'}, dump_free_atom},
-        {{'s','k','i','p'}, dump_skip_atom},
-        {{'m','o','o','v'}, dump_moov_atom},
-        {{'s','i','d','x'}, dump_sidx_atom},
-        {{'m','o','o','f'}, dump_moof_atom},
-        {{'s','s','i','x'}, dump_ssix_atom},
+    static const DumpFuncMap dump_func_map[] = {
+        {{'f', 't', 'y', 'p'}, dump_ftyp_styp_atom}, {{'s', 't', 'y', 'p'}, dump_ftyp_styp_atom},
+        {{'m', 'd', 'a', 't'}, dump_mdat_atom},      {{'f', 'r', 'e', 'e'}, dump_free_atom},
+        {{'s', 'k', 'i', 'p'}, dump_skip_atom},      {{'m', 'o', 'o', 'v'}, dump_moov_atom},
+        {{'s', 'i', 'd', 'x'}, dump_sidx_atom},      {{'m', 'o', 'o', 'f'}, dump_moof_atom},
+        {{'s', 's', 'i', 'x'}, dump_ssix_atom},
     };
 
     dump_child_atom(dump_func_map, DUMP_FUNC_MAP_SIZE);
 }
-
 
 static void dump_file()
 {
@@ -4162,7 +4030,7 @@ static void dump_file()
 
 static void usage(const char *cmd, bool error)
 {
-    FILE *output = error ? stderr: stdout;
+    FILE *output = error ? stderr : stdout;
 
     fprintf(output, "Text dump Quicktime / MP4 files\n");
     fprintf(output, "\n");
@@ -4170,7 +4038,8 @@ static void usage(const char *cmd, bool error)
     fprintf(output, "Options:\n");
     fprintf(output, " -h | --help       Print this usage message and exit\n");
     fprintf(output, "  --avcc <fname>   Write SPS and PPS NAL units in the 'avcC' box to <fname> file\n");
-    fprintf(output, "                   The NAL units are prefixed by a length word with size defined in the 'avcC' box\n");
+    fprintf(output,
+            "                   The NAL units are prefixed by a length word with size defined in the 'avcC' box\n");
     if (error)
         fprintf(output, "\n");
 }
@@ -4183,25 +4052,18 @@ int main(int argc, const char **argv)
     // parse commandline arguments
 
     for (cmdln_index = 1; cmdln_index < argc; cmdln_index++) {
-        if (strcmp(argv[cmdln_index], "-h") == 0 ||
-            strcmp(argv[cmdln_index], "--help") == 0)
-        {
+        if (strcmp(argv[cmdln_index], "-h") == 0 || strcmp(argv[cmdln_index], "--help") == 0) {
             usage(argv[0], false);
             return 0;
-        }
-        else if (strcmp(argv[cmdln_index], "--avcc") == 0)
-        {
-            if (cmdln_index + 1 >= argc)
-            {
+        } else if (strcmp(argv[cmdln_index], "--avcc") == 0) {
+            if (cmdln_index + 1 >= argc) {
                 usage(argv[0], true);
                 fprintf(stderr, "Missing argument for option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
             g_avcc_filename = argv[cmdln_index + 1];
             cmdln_index++;
-        }
-        else
-        {
+        } else {
             break;
         }
     }
@@ -4223,7 +4085,6 @@ int main(int argc, const char **argv)
 
     filename = argv[cmdln_index];
 
-
     // open file
 
     g_mov_file = fopen(filename, "rb");
@@ -4232,20 +4093,14 @@ int main(int argc, const char **argv)
         return 1;
     }
 
-
     // dump file
 
-    try
-    {
+    try {
         dump_file();
-    }
-    catch (exception &ex)
-    {
+    } catch (exception &ex) {
         fprintf(stderr, "Exception: %s\n", ex.what());
         return 1;
-    }
-    catch (...)
-    {
+    } catch (...) {
         fprintf(stderr, "Unexpected exception\n");
         return 1;
     }

@@ -34,11 +34,8 @@
 
 #include <bmx/mxf_op1a/OP1ADataTrack.h>
 
-
-
 namespace bmx
 {
-
 
 class OP1AVBIDataTrack : public OP1ADataTrack
 {
@@ -48,10 +45,6 @@ public:
     virtual ~OP1AVBIDataTrack();
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

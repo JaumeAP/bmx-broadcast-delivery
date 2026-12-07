@@ -49,7 +49,6 @@
 namespace bmx
 {
 
-
 class RDD9File
 {
 public:
@@ -64,27 +63,27 @@ public:
     RDD9File(int flavour, mxfpp::File *mxf_file, Rational frame_rate);
     virtual ~RDD9File();
 
-    void SetClipName(std::string name);                                 // default ""
-    void SetStartTimecode(Timecode start_timecode);                     // default 00:00:00:00, non-drop frame
-    void SetHaveInputUserTimecode(bool enable);                         // default false (generated)
+    void SetClipName(std::string name);             // default ""
+    void SetStartTimecode(Timecode start_timecode); // default 00:00:00:00, non-drop frame
+    void SetHaveInputUserTimecode(bool enable);     // default false (generated)
     void SetProductInfo(std::string company_name, std::string product_name, mxfProductVersion product_version,
                         std::string version, mxfUUID product_uid);
-    void SetCreationDate(mxfTimestamp creation_date);                   // default generated ('now')
-    void SetGenerationUID(mxfUUID generation_uid);                      // default generated
-    void SetMaterialPackageUID(mxfUMID package_uid);                    // default generated
-    void SetFileSourcePackageUID(mxfUMID package_uid);                  // default generated
-    void ReserveHeaderMetadataSpace(uint32_t min_bytes);                // default 8192
-    void SetPartitionInterval(int64_t frame_count);                     // default 10sec
-    void SetFixedPartitionInterval(bool enable);                        // default false
+    void SetCreationDate(mxfTimestamp creation_date);    // default generated ('now')
+    void SetGenerationUID(mxfUUID generation_uid);       // default generated
+    void SetMaterialPackageUID(mxfUMID package_uid);     // default generated
+    void SetFileSourcePackageUID(mxfUMID package_uid);   // default generated
+    void ReserveHeaderMetadataSpace(uint32_t min_bytes); // default 8192
+    void SetPartitionInterval(int64_t frame_count);      // default 10sec
+    void SetFixedPartitionInterval(bool enable);         // default false
     void SetValidator(RDD9Validator *validator);
-    void SetRepeatIndexTable(bool enable);                              // default false. Repeat index table in Footer if true
+    void SetRepeatIndexTable(bool enable); // default false. Repeat index table in Footer if true
 
 public:
     void SetOutputStartOffset(int64_t offset);
     void SetOutputEndOffset(int64_t offset);
 
-    RDD9Track* CreateTrack(EssenceType essence_type);
-    RDD9XMLTrack* CreateXMLTrack();
+    RDD9Track *CreateTrack(EssenceType essence_type);
+    RDD9XMLTrack *CreateXMLTrack();
 
 public:
     void PrepareHeaderMetadata();
@@ -94,28 +93,28 @@ public:
     void CompleteWrite();
 
 public:
-    bool HavePreparedHeaderMetadata() const          { return mHavePreparedHeaderMetadata; }
-    mxfpp::HeaderMetadata* GetHeaderMetadata() const { return mHeaderMetadata; }
-    mxfpp::DataModel* GetDataModel() const           { return mDataModel; }
+    bool HavePreparedHeaderMetadata() const { return mHavePreparedHeaderMetadata; }
+    mxfpp::HeaderMetadata *GetHeaderMetadata() const { return mHeaderMetadata; }
+    mxfpp::DataModel *GetDataModel() const { return mDataModel; }
 
-    Rational GetFrameRate() const       { return mEditRate; }
-    Timecode GetStartTimecode() const   { return mStartTimecode; }
+    Rational GetFrameRate() const { return mEditRate; }
+    Timecode GetStartTimecode() const { return mStartTimecode; }
     int64_t GetDuration() const;
     int64_t GetContainerDuration() const;
 
     uint32_t GetNumTracks() const { return (uint32_t)mTracks.size(); }
-    RDD9Track* GetTrack(uint32_t track_index);
+    RDD9Track *GetTrack(uint32_t track_index);
 
     std::string GetMD5DigestStr() const { return mMD5DigestStr; }
 
     int GetFlavour() const { return mFlavour; }
 
-    UniqueIdHelper* GetTrackIdHelper()  { return &mTrackIdHelper; }
-    UniqueIdHelper* GetStreamIdHelper() { return &mStreamIdHelper; }
+    UniqueIdHelper *GetTrackIdHelper() { return &mTrackIdHelper; }
+    UniqueIdHelper *GetStreamIdHelper() { return &mStreamIdHelper; }
 
 private:
-    RDD9IndexTable* GetIndexTable() const                       { return mIndexTable; }
-    RDD9ContentPackageManager* GetContentPackageManager() const { return mCPManager; }
+    RDD9IndexTable *GetIndexTable() const { return mIndexTable; }
+    RDD9ContentPackageManager *GetContentPackageManager() const { return mCPManager; }
 
     void CreateHeaderMetadata();
     void CreateFile();
@@ -157,12 +156,12 @@ private:
     bool mFixedPartitionInterval;
     int64_t mPartitionFrameCount;
 
-    std::vector<RDD9Track*> mTracks;
-    std::map<uint32_t, RDD9Track*> mTrackMap;
+    std::vector<RDD9Track *> mTracks;
+    std::map<uint32_t, RDD9Track *> mTrackMap;
     std::map<MXFDataDefEnum, uint8_t> mTrackCounts;
     bool mHaveANCTrack;
     bool mHaveVBITrack;
-    std::vector<RDD9XMLTrack*> mXMLTracks;
+    std::vector<RDD9XMLTrack *> mXMLTracks;
 
     std::set<mxfUL> mEssenceContainerULs;
 
@@ -184,10 +183,6 @@ private:
     UniqueIdHelper mStreamIdHelper;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

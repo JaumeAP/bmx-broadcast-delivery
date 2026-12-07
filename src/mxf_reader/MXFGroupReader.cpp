@@ -50,13 +50,10 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
-#define CONVERT_GROUP_DUR(dur)   ToMemberEnd(i, dur)
-#define CONVERT_MEMBER_DUR(dur)  ToGroupDuration(i, dur)
-#define CONVERT_GROUP_POS(pos)   ToMemberPosition(i, pos)
-#define CONVERT_MEMBER_POS(pos)  ToGroupPosition(i, pos)
-
+#define CONVERT_GROUP_DUR(dur) ToMemberEnd(i, dur)
+#define CONVERT_MEMBER_DUR(dur) ToGroupDuration(i, dur)
+#define CONVERT_GROUP_POS(pos) ToMemberPosition(i, pos)
+#define CONVERT_MEMBER_POS(pos) ToGroupPosition(i, pos)
 
 static int64_t floor_div(int64_t value, int64_t divisor)
 {
@@ -68,17 +65,14 @@ static int64_t floor_div(int64_t value, int64_t divisor)
 
 static int64_t ceil_div(int64_t value, int64_t divisor)
 {
-    return - floor_div(- value, divisor);
+    return -floor_div(-value, divisor);
 }
-
 
 typedef struct
 {
     size_t index;
     MXFTrackReader *track_reader;
 } GroupTrackReader;
-
-
 
 static bool compare_group_track_reader(const GroupTrackReader &left_reader, const GroupTrackReader &right_reader)
 {
@@ -103,16 +97,12 @@ static bool compare_group_track_reader(const GroupTrackReader &left_reader, cons
 
     // track id
     if (left_info->material_track_id != 0) {
-        return right_info->material_track_id == 0 ||
-               left_info->material_track_id < right_info->material_track_id;
+        return right_info->material_track_id == 0 || left_info->material_track_id < right_info->material_track_id;
     }
     return right_info->material_track_id == 0;
 }
 
-
-
-MXFGroupReader::MXFGroupReader()
-: MXFReader()
+MXFGroupReader::MXFGroupReader() : MXFReader()
 {
     mEmptyFrames = false;
     mEmptyFramesSet = false;
@@ -156,8 +146,7 @@ void MXFGroupReader::AddReader(MXFReader *reader)
 
 bool MXFGroupReader::Finalize()
 {
-    try
-    {
+    try {
         if (mReaders.empty()) {
             log_error("Group reader has no members\n");
             throw false;
@@ -167,8 +156,8 @@ bool MXFGroupReader::Finalize()
         float lowest_edit_rate = 1000000.0;
         size_t i;
         for (i = 0; i < mReaders.size(); i++) {
-            float member_edit_rate = (float)mReaders[i]->GetEditRate().numerator /
-                                        (float)mReaders[i]->GetEditRate().denominator;
+            float member_edit_rate =
+                (float)mReaders[i]->GetEditRate().numerator / (float)mReaders[i]->GetEditRate().denominator;
             if (member_edit_rate < lowest_edit_rate) {
                 mEditRate = mReaders[i]->GetEditRate();
                 lowest_edit_rate = member_edit_rate;
@@ -203,15 +192,15 @@ bool MXFGroupReader::Finalize()
                             mSplitFactors[i] = factor;
                     }
                     log_debug("Group edit rate %d/%d: sound members at %d/%d are split %u ways\n",
-                              higher_rate.numerator, higher_rate.denominator,
-                              mEditRate.numerator, mEditRate.denominator, factor);
+                              higher_rate.numerator, higher_rate.denominator, mEditRate.numerator,
+                              mEditRate.denominator, factor);
                     mEditRate = higher_rate;
                 }
             }
         }
 
-
-        // create temporary group track readers and sort according to material package, data kind, track number and track id
+        // create temporary group track readers and sort according to material package, data kind, track number and
+        // track id
         vector<GroupTrackReader> group_track_readers;
         GroupTrackReader group_track_reader;
         size_t j;
@@ -228,7 +217,6 @@ bool MXFGroupReader::Finalize()
         for (i = 0; i < group_track_readers.size(); i++)
             mTrackReaders.push_back(group_track_readers[i].track_reader);
 
-
         // extract the sample sequences for each reader. The samples sequences determine how many member samples
         // are read for each group sample. They are also used for converting position and durations
         for (i = 0; i < mReaders.size(); i++) {
@@ -241,16 +229,14 @@ bool MXFGroupReader::Finalize()
             }
             if (!get_sample_sequence(mEditRate, mReaders[i]->GetEditRate(), &sample_sequence)) {
                 mxfRational member_edit_rate = mReaders[i]->GetEditRate();
-                log_error("Incompatible group edit rate (%d/%d) and member edit rate (%d/%d)\n",
-                          mEditRate.numerator, mEditRate.denominator,
-                          member_edit_rate.numerator, member_edit_rate.denominator);
+                log_error("Incompatible group edit rate (%d/%d) and member edit rate (%d/%d)\n", mEditRate.numerator,
+                          mEditRate.denominator, member_edit_rate.numerator, member_edit_rate.denominator);
                 throw false;
             }
 
             mSampleSequences.push_back(sample_sequence);
             mSampleSequenceSizes.push_back(get_sequence_size(sample_sequence));
         }
-
 
         // group duration is the minimum member duration
         mDuration = -1;
@@ -273,7 +259,6 @@ bool MXFGroupReader::Finalize()
                 mOrigin = member_origin;
         }
 
-
         // set group timecodes and package infos if all members have the same values
         for (i = 0; i < mReaders.size(); i++) {
             if (i == 0) {
@@ -288,13 +273,11 @@ bool MXFGroupReader::Finalize()
                 mPhysicalSourcePackageName = mReaders[i]->mPhysicalSourcePackageName;
                 mMaterialPackage = mReaders[i]->GetMaterialPackage();
             } else {
-    #define CHECK_TIMECODE(tc_var) \
-                if ((tc_var != 0) != (mReaders[i]->tc_var != 0) || \
-                    (tc_var && *tc_var != *mReaders[i]->tc_var)) \
-                { \
-                    delete tc_var; \
-                    tc_var = 0; \
-                }
+#define CHECK_TIMECODE(tc_var)                                                                                         \
+    if ((tc_var != 0) != (mReaders[i]->tc_var != 0) || (tc_var && *tc_var != *mReaders[i]->tc_var)) {                  \
+        delete tc_var;                                                                                                 \
+        tc_var = 0;                                                                                                    \
+    }
                 CHECK_TIMECODE(mMaterialStartTimecode)
                 CHECK_TIMECODE(mFileSourceStartTimecode)
                 CHECK_TIMECODE(mPhysicalSourceStartTimecode)
@@ -328,7 +311,7 @@ bool MXFGroupReader::Finalize()
 
             SetReadLimits();
         } else if (mDuration > 0) {
-            SetReadLimits(- mOrigin, mOrigin + mDuration, false);
+            SetReadLimits(-mOrigin, mOrigin + mDuration, false);
         }
 
         if (mEmptyFramesSet) {
@@ -337,9 +320,7 @@ bool MXFGroupReader::Finalize()
         }
 
         return true;
-    }
-    catch (const bool &err)
-    {
+    } catch (const bool &err) {
         (void)err;
 
         size_t i;
@@ -356,7 +337,7 @@ bool MXFGroupReader::Finalize()
     }
 }
 
-MXFFileReader* MXFGroupReader::GetFileReader(size_t file_id)
+MXFFileReader *MXFGroupReader::GetFileReader(size_t file_id)
 {
     MXFFileReader *reader = 0;
     size_t i;
@@ -411,7 +392,7 @@ void MXFGroupReader::GetReadLimits(bool limit_to_available, int64_t *start_posit
     int16_t precharge = GetMaxPrecharge(0, limit_to_available);
     int16_t rollout = GetMaxRollout(mDuration - 1, limit_to_available);
     *start_position = 0 + precharge;
-    *duration = - precharge + mDuration + rollout;
+    *duration = -precharge + mDuration + rollout;
 }
 
 void MXFGroupReader::SetReadLimits()
@@ -453,8 +434,7 @@ uint32_t MXFGroupReader::Read(uint32_t num_samples, bool is_top)
     int64_t current_position = GetPosition();
 
     StartRead();
-    try
-    {
+    try {
         if (is_top) {
             SetNextFramePosition(mEditRate, current_position);
             SetNextFrameTrackPositions();
@@ -490,8 +470,8 @@ uint32_t MXFGroupReader::Read(uint32_t num_samples, bool is_top)
                     size_t t;
                     for (t = 0; t < mReaders[i]->GetNumTrackReaders(); t++) {
                         MXFTrackReader *track_reader = mReaders[i]->GetTrackReader(t);
-                        frames_before.push_back(track_reader->IsEnabled() ?
-                                                    track_reader->GetMXFFrameBuffer()->GetNumFrames() : 0);
+                        frames_before.push_back(
+                            track_reader->IsEnabled() ? track_reader->GetMXFFrameBuffer()->GetNumFrames() : 0);
                     }
                     member_num_read = mReaders[i]->Read(member_num_samples, false);
                     if (member_num_read < member_num_samples && mReaders[i]->ReadError())
@@ -513,20 +493,15 @@ uint32_t MXFGroupReader::Read(uint32_t num_samples, bool is_top)
             if (mReaders[i]->GetPosition() != member_current_position)
                 mReaders[i]->Seek(member_current_position);
 
-
-            uint32_t member_num_samples = (uint32_t)convert_duration_higher(num_samples,
-                                                                            current_position,
-                                                                            mSampleSequences[i],
-                                                                            mSampleSequenceSizes[i]);
+            uint32_t member_num_samples = (uint32_t)convert_duration_higher(
+                num_samples, current_position, mSampleSequences[i], mSampleSequenceSizes[i]);
 
             uint32_t member_num_read = mReaders[i]->Read(member_num_samples, false);
             if (member_num_read < member_num_samples && mReaders[i]->ReadError())
                 throw BMXException(mReaders[i]->ReadErrorMessage());
 
-            uint32_t group_num_read = (uint32_t)convert_duration_lower(member_num_read,
-                                                                       member_current_position,
-                                                                       mSampleSequences[i],
-                                                                       mSampleSequenceSizes[i]);
+            uint32_t group_num_read = (uint32_t)convert_duration_lower(member_num_read, member_current_position,
+                                                                       mSampleSequences[i], mSampleSequenceSizes[i]);
 
             if (group_num_read > max_read_num_samples)
                 max_read_num_samples = group_num_read;
@@ -536,17 +511,11 @@ uint32_t MXFGroupReader::Read(uint32_t num_samples, bool is_top)
         mSplitPosition = current_position + max_read_num_samples;
 
         return max_read_num_samples;
-    }
-    catch (const MXFException &ex)
-    {
+    } catch (const MXFException &ex) {
         mReadErrorMessage = ex.getMessage();
-    }
-    catch (const BMXException &ex)
-    {
+    } catch (const BMXException &ex) {
         mReadErrorMessage = ex.what();
-    }
-    catch (...)
-    {
+    } catch (...) {
     }
 
     mReadError = true;
@@ -660,9 +629,8 @@ int16_t MXFGroupReader::GetMaxRollout(int64_t position, bool limit_to_available)
 
         int16_t rollout = mReaders[i]->GetMaxRollout(CONVERT_GROUP_POS(position + 1) - 1, limit_to_available);
         if (rollout != 0) {
-            BMX_CHECK_M(mReaders[i]->GetEditRate() == mEditRate,
-                        ("Currently only support rollout in group members if "
-                         "member edit rate equals group edit rate"));
+            BMX_CHECK_M(mReaders[i]->GetEditRate() == mEditRate, ("Currently only support rollout in group members if "
+                                                                  "member edit rate equals group edit rate"));
             if (rollout > max_rollout)
                 max_rollout = rollout;
         }
@@ -694,7 +662,8 @@ int64_t MXFGroupReader::GetMaxAvailableRollout(int64_t position) const
         if (!mReaders[i]->IsEnabled())
             continue;
 
-        int64_t mem_max_available_rollout = mReaders[i]->GetMaxAvailableRollout(CONVERT_GROUP_POS(target_position + 1) - 1);
+        int64_t mem_max_available_rollout =
+            mReaders[i]->GetMaxAvailableRollout(CONVERT_GROUP_POS(target_position + 1) - 1);
         if (mem_max_available_rollout != 0) {
             if (mReaders[i]->GetEditRate() != mEditRate) {
                 log_warn("Currently only support available rollout in group members if "
@@ -726,7 +695,7 @@ int64_t MXFGroupReader::GetFixedLeadFillerOffset() const
     return fixed_offset >= 0 ? fixed_offset : 0;
 }
 
-MXFTrackReader* MXFGroupReader::GetTrackReader(size_t track_index) const
+MXFTrackReader *MXFGroupReader::GetTrackReader(size_t track_index) const
 {
     BMX_CHECK(track_index < mTrackReaders.size());
     return mTrackReaders[track_index];
@@ -750,9 +719,8 @@ int16_t MXFGroupReader::GetTrackPrecharge(size_t track_index, int64_t clip_posit
 
     MXFTrackReader *track_reader = GetTrackReader(track_index);
 
-    BMX_CHECK_M(track_reader->GetEditRate() == mEditRate,
-                ("Currently only support precharge in group members if "
-                 "member edit rate equals group edit rate"));
+    BMX_CHECK_M(track_reader->GetEditRate() == mEditRate, ("Currently only support precharge in group members if "
+                                                           "member edit rate equals group edit rate"));
     (void)clip_position;
 
     return clip_precharge;
@@ -765,15 +733,14 @@ int16_t MXFGroupReader::GetTrackRollout(size_t track_index, int64_t clip_positio
 
     MXFTrackReader *track_reader = GetTrackReader(track_index);
 
-    BMX_CHECK_M(track_reader->GetEditRate() == mEditRate,
-                ("Currently only support rollout in group members if "
-                 "member edit rate equals group edit rate"));
+    BMX_CHECK_M(track_reader->GetEditRate() == mEditRate, ("Currently only support rollout in group members if "
+                                                           "member edit rate equals group edit rate"));
     (void)clip_position;
 
     return clip_rollout;
 }
 
-MXFTextObject* MXFGroupReader::GetTextObject(size_t index) const
+MXFTextObject *MXFGroupReader::GetTextObject(size_t index) const
 {
     BMX_CHECK(index < mTextObjects.size());
     return mTextObjects[index];
@@ -863,7 +830,7 @@ bool MXFGroupReader::CanSplitMember(MXFReader *reader) const
 {
     // Only a file of frame-wrapped 48 kHz PCM sound with no precharge or rollout. Its sample sequence must start
     // with the group's (sequence offset 0): SplitMemberFrames cuts each frame with the group's sequence.
-    MXFFileReader *file_reader = dynamic_cast<MXFFileReader*>(reader);
+    MXFFileReader *file_reader = dynamic_cast<MXFFileReader *>(reader);
     if (!file_reader || file_reader->IsClipWrapped() || reader->GetNumTrackReaders() == 0)
         return false;
     if (reader->GetMaxPrecharge(0, false) != 0 || reader->GetMaxRollout(reader->GetDuration() - 1, false) != 0)
@@ -871,10 +838,9 @@ bool MXFGroupReader::CanSplitMember(MXFReader *reader) const
     size_t t;
     for (t = 0; t < reader->GetNumTrackReaders(); t++) {
         const MXFSoundTrackInfo *sound_info =
-            dynamic_cast<const MXFSoundTrackInfo*>(reader->GetTrackReader(t)->GetTrackInfo());
+            dynamic_cast<const MXFSoundTrackInfo *>(reader->GetTrackReader(t)->GetTrackInfo());
         if (!sound_info || sound_info->essence_type != WAVE_PCM || sound_info->block_align == 0 ||
-            sound_info->sampling_rate != SAMPLING_RATE_48K || sound_info->sequence_offset != 0)
-        {
+            sound_info->sampling_rate != SAMPLING_RATE_48K || sound_info->sequence_offset != 0) {
             return false;
         }
     }
@@ -896,7 +862,7 @@ void MXFGroupReader::SplitMemberFrames(size_t index, int64_t group_position, con
         MXFTrackReader *track_reader = reader->GetTrackReader(t);
         if (!track_reader->IsEnabled())
             continue;
-        const MXFSoundTrackInfo *sound_info = dynamic_cast<const MXFSoundTrackInfo*>(track_reader->GetTrackInfo());
+        const MXFSoundTrackInfo *sound_info = dynamic_cast<const MXFSoundTrackInfo *>(track_reader->GetTrackInfo());
         BMX_ASSERT(sound_info);
         uint32_t block_align = sound_info->block_align;
 
@@ -906,7 +872,7 @@ void MXFGroupReader::SplitMemberFrames(size_t index, int64_t group_position, con
         // position. The member's next read sets them again.
         MXFFrameBuffer *buffer = track_reader->GetMXFFrameBuffer();
         size_t total = buffer->GetNumFrames();
-        vector<Frame*> frames;
+        vector<Frame *> frames;
         size_t f;
         for (f = 0; f < total; f++)
             frames.push_back(buffer->GetLastFrame(true));
@@ -914,8 +880,7 @@ void MXFGroupReader::SplitMemberFrames(size_t index, int64_t group_position, con
         bool first_new_frame = true;
         Frame *split_frame = 0;
         f = 0;
-        try
-        {
+        try {
             for (; f < frames.size(); f++) {
                 Frame *frame = frames[f];
                 if (f < frames_before[t]) {
@@ -938,7 +903,8 @@ void MXFGroupReader::SplitMemberFrames(size_t index, int64_t group_position, con
                         samples = frame_samples > offset ? frame_samples - offset : 0;
                     if (part + 1 == factor && offset + samples != frame_samples) {
                         log_warn("Sound frame of %u samples does not split into %u group frames of the %d/%d "
-                                 "sequence\n", frame_samples, factor, mEditRate.numerator, mEditRate.denominator);
+                                 "sequence\n",
+                                 frame_samples, factor, mEditRate.numerator, mEditRate.denominator);
                     }
                     if (part < drop_parts) {
                         offset += samples;
@@ -949,7 +915,7 @@ void MXFGroupReader::SplitMemberFrames(size_t index, int64_t group_position, con
                     split_frame->SetSize(0);
                     if (samples > 0) {
                         // Widen before multiplying: the product of two uint32_t would wrap in 32 bits
-                        size_t split_size   = (size_t)samples * block_align;
+                        size_t split_size = (size_t)samples * block_align;
                         size_t split_offset = (size_t)offset * block_align;
                         // Grow() and IncrementSize() take uint32_t: reject sizes that would be truncated
                         BMX_CHECK(split_size <= UINT32_MAX);
@@ -958,7 +924,7 @@ void MXFGroupReader::SplitMemberFrames(size_t index, int64_t group_position, con
                         memcpy(split_frame->GetBytesAvailable(), frame->GetBytes() + split_offset, split_size);
                         split_frame->IncrementSize((uint32_t)split_size);
                     }
-                    split_frame->num_samples         = samples;
+                    split_frame->num_samples = samples;
                     split_frame->request_num_samples = wanted;
                     split_frame->first_sample_offset = 0;
                     buffer->SetNextFramePosition(mEditRate, position);
@@ -971,9 +937,7 @@ void MXFGroupReader::SplitMemberFrames(size_t index, int64_t group_position, con
                 frames[f] = 0;
                 delete frame;
             }
-        }
-        catch (...)
-        {
+        } catch (...) {
             // The frames taken out of the buffer and not put back are owned here
             delete split_frame;
             for (; f < frames.size(); f++)
@@ -982,4 +946,3 @@ void MXFGroupReader::SplitMemberFrames(size_t index, int64_t group_position, con
         }
     }
 }
-

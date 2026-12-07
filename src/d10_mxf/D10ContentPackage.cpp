@@ -44,23 +44,19 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
 // some number > max content packages to buffer
-#define MAX_CONTENT_PACKAGES    250
-
+#define MAX_CONTENT_PACKAGES 250
 
 static const uint32_t SYSTEM_ITEM_METADATA_PACK_SIZE = 7 + 16 + 17 + 17;
 
 static const mxfKey MXF_EE_K(EmptyPackageMetadataSet) = MXF_SDTI_CP_PACKAGE_METADATA_KEY(0x00);
 
 static const mxfKey PICTURE_ELEMENT_KEY = MXF_D10_PICTURE_EE_K(0x00);
-static const mxfKey SOUND_ELEMENT_KEY   = MXF_D10_SOUND_EE_K(0x00);
+static const mxfKey SOUND_ELEMENT_KEY = MXF_D10_SOUND_EE_K(0x00);
 
 static const uint8_t LLEN = 4;
 
 static const uint32_t KAG_SIZE = 0x200;
-
-
 
 D10ContentPackageInfo::D10ContentPackageInfo()
 {
@@ -80,8 +76,6 @@ D10ContentPackageInfo::D10ContentPackageInfo()
     sound_item_size = 0;
 }
 
-
-
 D10ContentPackage::D10ContentPackage(D10ContentPackageInfo *info)
 {
     mInfo = info;
@@ -93,9 +87,7 @@ D10ContentPackage::D10ContentPackage(D10ContentPackageInfo *info)
     mPosition = 0;
 }
 
-D10ContentPackage::~D10ContentPackage()
-{
-}
+D10ContentPackage::~D10ContentPackage() {}
 
 void D10ContentPackage::Reset(int64_t position)
 {
@@ -105,11 +97,11 @@ void D10ContentPackage::Reset(int64_t position)
         mSoundSequenceIndex = 0;
         mSoundSampleCount = 0;
     } else {
-        mSoundSequenceIndex = (size_t)((uint64_t)(position + mInfo->sound_sequence_offset) % mInfo->sound_sample_sequence.size());
+        mSoundSequenceIndex =
+            (size_t)((uint64_t)(position + mInfo->sound_sequence_offset) % mInfo->sound_sample_sequence.size());
         mSoundSampleCount = mInfo->sound_sample_sequence[mSoundSequenceIndex];
     }
     mPosition = position;
-
 
     // initialise empty aes3 sound data and mSoundChannelSampleCount
 
@@ -240,16 +232,16 @@ void D10ContentPackage::Write(File *mxf_file)
 
     BMX_ASSERT(mInfo->sound_sequence_offset_set);
 
-    mSoundSequenceIndex = (size_t)((uint64_t)(mPosition + mInfo->sound_sequence_offset) % mInfo->sound_sample_sequence.size());
+    mSoundSequenceIndex =
+        (size_t)((uint64_t)(mPosition + mInfo->sound_sequence_offset) % mInfo->sound_sample_sequence.size());
     BMX_ASSERT(mSoundSampleCount == mInfo->sound_sample_sequence[mSoundSequenceIndex]);
 
     mSoundData.SetSize(mSoundSampleCount * 4 * 8 + 4);
 
     unsigned char *output = mSoundData.GetBytes();
     output[0] = (unsigned char)(mSoundSequenceIndex & 0x07);      // FVUCP Valid Flag == 0 (false) and 5-sequence count
-    output[1] = (unsigned char)( mSoundSampleCount       & 0xff); // samples per frame (LSB)
+    output[1] = (unsigned char)(mSoundSampleCount & 0xff);        // samples per frame (LSB)
     output[2] = (unsigned char)((mSoundSampleCount >> 8) & 0xff); // samples per frame (MSB)
-
 
     // write
 
@@ -306,7 +298,7 @@ void D10ContentPackage::CopySoundSamples(const unsigned char *data, uint32_t num
             for (ch = 0; ch < channel_info.count; ch++) {
                 if ((copy_flags & (1 << (channel_info.index + ch)))) {
                     output[0] = channel_info.index + ch;
-                    output[1] =                            ((input[0] << 4) & 0xf0);
+                    output[1] = ((input[0] << 4) & 0xf0);
                     output[2] = ((input[0] >> 4) & 0x0f) | ((input[1] << 4) & 0xf0);
                     output[3] = ((input[1] >> 4) & 0x0f);
                 }
@@ -334,11 +326,11 @@ uint32_t D10ContentPackage::WriteSystemItem(File *mxf_file)
     // b0 = 0 (control element)
 
     // core fields
-    mxf_file->writeUInt8(0x5c);                                         // system metadata bitmap
-    mxf_file->writeUInt8(mInfo->is_25hz ? (2 << 1) : ((3 << 1) | 1));   // content package rate (25 or 30/1.001)
-    mxf_file->writeUInt8(0x00);                                         // content package type (default)
-    mxf_file->writeUInt16(0x0000);                                      // channel handle (default)
-    mxf_file->writeUInt16((uint16_t)(mPosition % 65536));               // continuity count
+    mxf_file->writeUInt8(0x5c);                                       // system metadata bitmap
+    mxf_file->writeUInt8(mInfo->is_25hz ? (2 << 1) : ((3 << 1) | 1)); // content package rate (25 or 30/1.001)
+    mxf_file->writeUInt8(0x00);                                       // content package type (default)
+    mxf_file->writeUInt16(0x0000);                                    // channel handle (default)
+    mxf_file->writeUInt16((uint16_t)(mPosition % 65536));             // continuity count
 
     // SMPTE Universal Label
     mxf_file->writeUL(&mInfo->essence_container_ul);
@@ -362,20 +354,15 @@ uint32_t D10ContentPackage::WriteSystemItem(File *mxf_file)
     encode_smpte_timecode(user_timecode, false, &ts_bytes[1], sizeof(ts_bytes) - 1);
     BMX_CHECK(mxf_file->write(ts_bytes, sizeof(ts_bytes)) == sizeof(ts_bytes));
 
-
     // (empty) Package Metadata Set
     mxf_file->writeFixedKL(&MXF_EE_K(EmptyPackageMetadataSet), LLEN, 0);
-
 
     return mxfKey_extlen + LLEN + SYSTEM_ITEM_METADATA_PACK_SIZE + mxfKey_extlen + LLEN;
 }
 
-
-
 D10ContentPackageManager::D10ContentPackageManager(mxfRational frame_rate)
 {
-    BMX_CHECK(frame_rate == FRAME_RATE_25 ||
-              frame_rate == FRAME_RATE_2997);
+    BMX_CHECK(frame_rate == FRAME_RATE_25 || frame_rate == FRAME_RATE_2997);
 
     mContentPackageSize = 0;
     mPosition = 0;
@@ -435,14 +422,10 @@ void D10ContentPackageManager::SetSoundSequenceOffset(uint8_t offset)
 
 void D10ContentPackageManager::SetStartTimecode(Timecode start_timecode)
 {
-    if (!start_timecode.IsInvalid() &&
-        (( mInfo.is_25hz && start_timecode.GetRoundedTCBase() == 25) ||
-         (!mInfo.is_25hz && start_timecode.GetRoundedTCBase() == 30)))
-    {
+    if (!start_timecode.IsInvalid() && ((mInfo.is_25hz && start_timecode.GetRoundedTCBase() == 25) ||
+                                        (!mInfo.is_25hz && start_timecode.GetRoundedTCBase() == 30))) {
         mInfo.start_timecode = start_timecode;
-    }
-    else
-    {
+    } else {
         mInfo.start_timecode.SetInvalid();
     }
 }
@@ -465,20 +448,20 @@ void D10ContentPackageManager::RegisterPCMTrackElement(uint32_t track_index, uin
     map<uint32_t, D10SoundChannelInfo>::const_iterator iter;
     for (iter = mInfo.sound_channels.begin(); iter != mInfo.sound_channels.end(); iter++) {
         BMX_CHECK_M(iter->second.index + iter->second.count <= output_channel_index ||
-                    iter->second.index >= output_channel_index + channel_count,
+                        iter->second.index >= output_channel_index + channel_count,
                     ("Duplicate AES-3 channel indexes"));
     }
 
     // set or check sample sequence and size
     if (mInfo.sound_channels.empty()) {
         mInfo.sound_sample_sequence = sample_sequence;
-        mInfo.sound_ch_sample_size  = input_sample_size / channel_count;
+        mInfo.sound_ch_sample_size = input_sample_size / channel_count;
         size_t i;
         for (i = 0; i < sample_sequence.size(); i++) {
             if (sample_sequence[i] > mInfo.max_sound_sample_count)
                 mInfo.max_sound_sample_count = sample_sequence[i];
         }
-        BMX_CHECK((mInfo.is_25hz  && mInfo.max_sound_sample_count == 1920) ||
+        BMX_CHECK((mInfo.is_25hz && mInfo.max_sound_sample_count == 1920) ||
                   (!mInfo.is_25hz && mInfo.max_sound_sample_count == 1602));
     } else {
         BMX_CHECK(input_sample_size / channel_count == mInfo.sound_ch_sample_size);
@@ -499,22 +482,19 @@ void D10ContentPackageManager::PrepareWrite()
 {
     BMX_CHECK_M(mInfo.picture_track_index != (uint32_t)(-1), ("Require video track for D10 MXF"));
 
-    mInfo.system_item_size = (uint32_t)get_kag_aligned_size(mxfKey_extlen + LLEN + SYSTEM_ITEM_METADATA_PACK_SIZE +
-                                                            mxfKey_extlen + LLEN,
-                                                            KAG_SIZE, LLEN);
-    mInfo.picture_item_size = (uint32_t)get_kag_aligned_size(mxfKey_extlen + LLEN + mInfo.picture_sample_size,
-                                                             KAG_SIZE, LLEN);
+    mInfo.system_item_size = (uint32_t)get_kag_aligned_size(
+        mxfKey_extlen + LLEN + SYSTEM_ITEM_METADATA_PACK_SIZE + mxfKey_extlen + LLEN, KAG_SIZE, LLEN);
+    mInfo.picture_item_size =
+        (uint32_t)get_kag_aligned_size(mxfKey_extlen + LLEN + mInfo.picture_sample_size, KAG_SIZE, LLEN);
     BMX_ASSERT(mxfKey_extlen + LLEN < 4 * 8); // can add fill for mInfo.max_sound_sample_count - 1
-    mInfo.sound_item_size = (uint32_t)get_kag_aligned_size(mxfKey_extlen + LLEN + mInfo.max_sound_sample_count * 4 * 8 + 4,
-                                                           KAG_SIZE, LLEN);
-
+    mInfo.sound_item_size =
+        (uint32_t)get_kag_aligned_size(mxfKey_extlen + LLEN + mInfo.max_sound_sample_count * 4 * 8 + 4, KAG_SIZE, LLEN);
 
     // delta entry array
     mExtDeltaEntryArray.push_back(0);
     mExtDeltaEntryArray.push_back(mExtDeltaEntryArray[0] + mInfo.system_item_size);
     mExtDeltaEntryArray.push_back(mExtDeltaEntryArray[1] + mInfo.picture_item_size);
     mContentPackageSize = mExtDeltaEntryArray[2] + mInfo.sound_item_size;
-
 
     if (mInfo.sound_sample_sequence.size() == 1 || mInfo.sound_channels.empty()) {
         mInfo.sound_sequence_offset = 0;
@@ -561,8 +541,8 @@ void D10ContentPackageManager::WriteSamples(uint32_t track_index, const unsigned
         if (cp_index >= mContentPackages.size())
             CreateContentPackage();
 
-        uint32_t num_written = mContentPackages[cp_index]->WriteSamples(track_index, data_ptr, rem_size,
-                                                                        rem_num_samples);
+        uint32_t num_written =
+            mContentPackages[cp_index]->WriteSamples(track_index, data_ptr, rem_size, rem_num_samples);
         rem_num_samples -= num_written;
         rem_size -= num_written * input_sample_size;
         data_ptr += num_written * input_sample_size;
@@ -665,7 +645,7 @@ void D10ContentPackageManager::CalcSoundSequenceOffset(bool final_write)
         input_sequence.push_back(sample_count);
     }
 
-    uint8_t offset = 0;
+    size_t offset = 0;
     while (offset < mInfo.sound_sample_sequence.size()) {
         for (i = 0; i < input_sequence.size(); i++) {
             if (input_sequence[i] != mInfo.sound_sample_sequence[(offset + i) % mInfo.sound_sample_sequence.size()])
@@ -679,11 +659,10 @@ void D10ContentPackageManager::CalcSoundSequenceOffset(bool final_write)
     BMX_CHECK_M(offset < mInfo.sound_sample_sequence.size(), ("Invalid D10 sound sample sequence"));
 
     if (final_write || input_sequence.size() >= mInfo.sound_sample_sequence.size()) {
-        mInfo.sound_sequence_offset = offset;
+        mInfo.sound_sequence_offset = (uint8_t)offset;
         mInfo.sound_sequence_offset_set = true;
     } else {
         mInfo.sound_sequence_offset = 0;
         mInfo.sound_sequence_offset_set = false;
     }
 }
-

@@ -32,26 +32,21 @@
 #ifndef BMX_MXF_INDEX_ENTRY_EXT_H_
 #define BMX_MXF_INDEX_ENTRY_EXT_H_
 
-
 #include <bmx/BMXTypes.h>
 
+#define RANDOM_ACCESS_FLAG 0x80
+#define SEQUENCE_HEADER_FLAG 0x40
+#define FORWARD_PREDICT_FLAG 0x20
+#define BACKWARD_PREDICT_FLAG 0x10
 
-#define RANDOM_ACCESS_FLAG      0x80
-#define SEQUENCE_HEADER_FLAG    0x40
-#define FORWARD_PREDICT_FLAG    0x20
-#define BACKWARD_PREDICT_FLAG   0x10
-
-#define FRAME_TYPE_FLAG_MASK    0x30
-#define I_FRAME_FLAG            0x00
-#define P_FRAME_FLAG            0x20
-#define B_BACKWARD_FRAME_FLAG   0x10
-#define B_FRAME_FLAG            0x30
-
-
+#define FRAME_TYPE_FLAG_MASK 0x30
+#define I_FRAME_FLAG 0x00
+#define P_FRAME_FLAG 0x20
+#define B_BACKWARD_FRAME_FLAG 0x10
+#define B_FRAME_FLAG 0x30
 
 namespace bmx
 {
-
 
 class MXFIndexEntryExt
 {
@@ -66,10 +61,6 @@ public:
     uint8_t flags;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

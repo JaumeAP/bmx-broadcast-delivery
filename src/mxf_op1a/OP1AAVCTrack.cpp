@@ -44,26 +44,21 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
 static const mxfKey VIDEO_ELEMENT_KEY = MXF_MPEG_PICT_EE_K(0x01, MXF_MPEG_PICT_FRAME_WRAPPED_EE_TYPE, 0x00);
-
-
 
 OP1AAVCTrack::OP1AAVCTrack(OP1AFile *file, uint32_t track_index, uint32_t track_id, uint8_t track_type_number,
                            mxfRational frame_rate, EssenceType essence_type)
-: OP1APictureTrack(file, track_index, track_id, track_type_number, frame_rate, essence_type)
+    : OP1APictureTrack(file, track_index, track_id, track_type_number, frame_rate, essence_type)
 {
     mTrackNumber = MXF_MPEG_PICT_TRACK_NUM(0x01, MXF_MPEG_PICT_FRAME_WRAPPED_EE_TYPE, 0x00);
     mEssenceElementKey = VIDEO_ELEMENT_KEY;
-    mWriterHelper.SetDescriptorHelper(dynamic_cast<AVCMXFDescriptorHelper*>(mDescriptorHelper));
+    mWriterHelper.SetDescriptorHelper(dynamic_cast<AVCMXFDescriptorHelper *>(mDescriptorHelper));
     mCBGFrameSize = 0;
 
     log_warn("AVC support is work-in-progress\n");
 }
 
-OP1AAVCTrack::~OP1AAVCTrack()
-{
-}
+OP1AAVCTrack::~OP1AAVCTrack() {}
 
 void OP1AAVCTrack::SetHeader(const unsigned char *data, uint32_t size)
 {
@@ -121,7 +116,7 @@ void OP1AAVCTrack::WriteSamplesInt(const unsigned char *data, uint32_t size, uin
         }
 
         CDataBuffer data_array[2];
-        data_array[0].data = (unsigned char*)data;
+        data_array[0].data = (unsigned char *)data;
         data_array[0].size = size;
         data_array[1].data = mCBGPadding.empty() ? 0 : &mCBGPadding[0];
         data_array[1].size = mCBGFrameSize - size;
@@ -132,11 +127,11 @@ void OP1AAVCTrack::WriteSamplesInt(const unsigned char *data, uint32_t size, uin
         int8_t key_frame_offset;
         uint8_t flags;
         MPEGFrameType frame_type;
-        while (mWriterHelper.TakeCompleteIndexEntry(&position, &temporal_offset, &key_frame_offset, &flags, &frame_type))
-        {}
+        while (
+            mWriterHelper.TakeCompleteIndexEntry(&position, &temporal_offset, &key_frame_offset, &flags, &frame_type)) {
+        }
         return;
     }
-
 
     // update previous index entries and get the current index
 
@@ -156,12 +151,11 @@ void OP1AAVCTrack::WriteSamplesInt(const unsigned char *data, uint32_t size, uin
     if (require_update)
         mWriterHelper.GetIncompleteIndexEntry(&position, &temporal_offset, &key_frame_offset, &flags, &frame_type);
 
-
     // write frame and add index entry
 
     mCPManager->WriteSamples(mTrackIndex, data, size, num_samples);
-    mIndexTable->AddIndexEntry(mTrackIndex, position, temporal_offset, key_frame_offset, flags,
-                               frame_type == I_FRAME, require_update);
+    mIndexTable->AddIndexEntry(mTrackIndex, position, temporal_offset, key_frame_offset, flags, frame_type == I_FRAME,
+                               require_update);
 }
 
 void OP1AAVCTrack::CompleteWrite()

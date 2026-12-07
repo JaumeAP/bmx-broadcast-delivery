@@ -35,10 +35,8 @@
 #include <bmx/BMXIO.h>
 #include <bmx/BMXTypes.h>
 
-
 namespace bmx
 {
-
 
 class GenericStreamReader : public BMXIO
 {
@@ -58,12 +56,12 @@ public:
 public:
     void Read(unsigned char **data, size_t *size);
 
-    const std::vector<std::pair<int64_t, int64_t> >& GetFileOffsetRanges();
+    const std::vector<std::pair<int64_t, int64_t>> &GetFileOffsetRanges();
 
 public:
     uint32_t GetStreamId() const { return mStreamId; }
 
-    const mxfKey* GetStreamKey() const { return &mStreamKey; }
+    const mxfKey *GetStreamKey() const { return &mStreamKey; }
 
 private:
     bool MatchesExpectedStreamKey(const mxfKey *key);
@@ -76,16 +74,13 @@ private:
     mxfKey mStreamKey;
 
     bool mHaveFileOffsetRanges;
-    std::vector<std::pair<int64_t, int64_t> > mFileOffsetRanges;
+    std::vector<std::pair<int64_t, int64_t>> mFileOffsetRanges;
     int64_t mSize;
     int64_t mPosition;
     size_t mRangeIndex;
     int64_t mRangeOffset;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif

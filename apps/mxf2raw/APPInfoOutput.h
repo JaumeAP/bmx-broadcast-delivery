@@ -38,17 +38,13 @@
 #include <bmx/mxf_reader/MXFAPPInfo.h>
 #include <bmx/apps/AppInfoWriter.h>
 
-
-#define DIGIBETA_DROPOUT_MASK   0x01
-#define PSE_FAILURE_MASK        0x02
-#define TIMECODE_BREAK_MASK     0x04
-#define VTR_ERROR_MASK          0x08
-
-
+#define DIGIBETA_DROPOUT_MASK 0x01
+#define PSE_FAILURE_MASK 0x02
+#define TIMECODE_BREAK_MASK 0x04
+#define VTR_ERROR_MASK 0x08
 
 namespace bmx
 {
-
 
 class APPInfoOutput
 {
@@ -90,11 +86,6 @@ private:
     size_t mTimecodeBreakTCIndex;
 };
 
-
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

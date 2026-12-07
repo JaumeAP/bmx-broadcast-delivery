@@ -45,10 +45,8 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
 // MaxDpbFrames is limited to a maximum of 16
-#define MAX_DPB_FRAMES  16
-
+#define MAX_DPB_FRAMES 16
 
 AVCWriterHelper::IndexedFrame::IndexedFrame()
 {
@@ -62,7 +60,6 @@ AVCWriterHelper::IndexedFrame::IndexedFrame()
     temporal_offset = 0;
     flags = 0;
 }
-
 
 AVCWriterHelper::AVCWriterHelper()
 {
@@ -98,9 +95,7 @@ AVCWriterHelper::AVCWriterHelper()
     mPPSGOPStart = false;
 }
 
-AVCWriterHelper::~AVCWriterHelper()
-{
-}
+AVCWriterHelper::~AVCWriterHelper() {}
 
 void AVCWriterHelper::SetDescriptorHelper(AVCMXFDescriptorHelper *descriptor_helper)
 {
@@ -235,8 +230,7 @@ void AVCWriterHelper::ProcessFrame(const unsigned char *data, uint32_t size)
             if (pos_in_gop >= mGOPStructure.size() || mGOPStructure[pos_in_gop] != frame_type)
                 mIdenticalGOP = false;
             if (mIdenticalGOP && mEssenceParser.IsSeparateFieldPicture() &&
-                mGOPStructure[pos_in_gop + 1] != second_field_frame_type)
-            {
+                mGOPStructure[pos_in_gop + 1] != second_field_frame_type) {
                 mIdenticalGOP = false;
             }
         }
@@ -250,14 +244,14 @@ void AVCWriterHelper::ProcessFrame(const unsigned char *data, uint32_t size)
     if (mPosition == 0) {
         if (mEssenceParser.FrameHasActiveSPS()) {
             mSPSFirstAUOnly = true;
-            mSPSEveryAU     = true;
-            mSPSGOPStart    = gop_start;
+            mSPSEveryAU = true;
+            mSPSGOPStart = gop_start;
         }
 
         if (mEssenceParser.FrameHasActivePPS()) {
             mPPSFirstAUOnly = true;
-            mPPSEveryAU     = true;
-            mPPSGOPStart    = gop_start;
+            mPPSEveryAU = true;
+            mPPSGOPStart = gop_start;
         }
     } else {
         if (mEssenceParser.FrameHasActiveSPS()) {
@@ -330,14 +324,13 @@ void AVCWriterHelper::ProcessFrame(const unsigned char *data, uint32_t size)
     }
 
     IndexedFrame indexed_frame;
-    indexed_frame.position      = mPosition;
+    indexed_frame.position = mPosition;
     indexed_frame.pic_order_cnt = pic_order_cnt;
-    indexed_frame.frame_type    = frame_type;
-    indexed_frame.flags         = flags;
+    indexed_frame.frame_type = frame_type;
+    indexed_frame.flags = flags;
     mIndexedCodedFrames[mPosition] = indexed_frame;
 
-    BMX_CHECK_M(mDecodedFrames.count(pic_order_cnt) == 0,
-                ("Duplicate AVC pic order count value %d", pic_order_cnt));
+    BMX_CHECK_M(mDecodedFrames.count(pic_order_cnt) == 0, ("Duplicate AVC pic order count value %d", pic_order_cnt));
     mDecodedFrames[pic_order_cnt] = mPosition;
 
     if (mEssenceParser.IsIDRFrame())
@@ -368,7 +361,8 @@ void AVCWriterHelper::CompleteProcess()
         }
     }
 
-    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor*>(mDescriptorHelper->GetFileDescriptor());
+    CDCIEssenceDescriptor *cdci_descriptor =
+        dynamic_cast<CDCIEssenceDescriptor *>(mDescriptorHelper->GetFileDescriptor());
     BMX_ASSERT(cdci_descriptor);
 
     if (!cdci_descriptor->haveFrameLayout()) {
@@ -393,19 +387,18 @@ void AVCWriterHelper::CompleteProcess()
         } else {
             int32_t height_factor = 1;
             if (cdci_descriptor->getFrameLayout() == MXF_MIXED_FIELDS ||
-                cdci_descriptor->getFrameLayout() == MXF_SEGMENTED_FRAME)
-            {
+                cdci_descriptor->getFrameLayout() == MXF_SEGMENTED_FRAME) {
                 height_factor = 2;
             }
             if (cdci_descriptor->haveDisplayHeight())
-                cdci_descriptor->setVideoLineMap(1, (int32_t)(cdci_descriptor->getDisplayHeight() / (uint32_t)height_factor + 1));
+                cdci_descriptor->setVideoLineMap(
+                    1, (int32_t)(cdci_descriptor->getDisplayHeight() / (uint32_t)height_factor + 1));
             else
                 cdci_descriptor->setVideoLineMap(1, 0);
         }
     }
 
-
-    AVCSubDescriptor *avc_sub_desc = dynamic_cast<AVCMXFDescriptorHelper*>(mDescriptorHelper)->GetAVCSubDescriptor();
+    AVCSubDescriptor *avc_sub_desc = dynamic_cast<AVCMXFDescriptorHelper *>(mDescriptorHelper)->GetAVCSubDescriptor();
 
     if (mMaxBPictureCount > 0) {
         avc_sub_desc->setAVCDecodingDelay(mDecodingDelay);
@@ -414,29 +407,16 @@ void AVCWriterHelper::CompleteProcess()
     } else {
         avc_sub_desc->setAVCDecodingDelay(0);
     }
-    if (mPictureType == FRAME_PICTURE &&
-        mCodingType  == FRAME_CODING)
-    {
+    if (mPictureType == FRAME_PICTURE && mCodingType == FRAME_CODING) {
         avc_sub_desc->setAVCCodedContentKind(MXF_AVC_PROGRESSIVE_FRAME_PICTURE);
-    }
-    else if (mPictureType == FIELD_PICTURE &&
-             mCodingType  == FIELD_CODING)
-    {
+    } else if (mPictureType == FIELD_PICTURE && mCodingType == FIELD_CODING) {
         avc_sub_desc->setAVCCodedContentKind(MXF_AVC_INTERLACED_FIELD_PICTURE);
-    }
-    else if (mPictureType == FRAME_PICTURE &&
-             mCodingType  == MB_ADAPTIVE_FRAME_FIELD_CODING)
-    {
+    } else if (mPictureType == FRAME_PICTURE && mCodingType == MB_ADAPTIVE_FRAME_FIELD_CODING) {
         avc_sub_desc->setAVCCodedContentKind(MXF_AVC_INTERLACED_FRAME_PICTURE);
-    }
-    else if (mPictureType == FRAME_OR_FIELD_PICTURE &&
-             (mCodingType == MB_ADAPTIVE_FRAME_FIELD_CODING ||
-              mCodingType == FRAME_FIELD_ENCODING))
-    {
+    } else if (mPictureType == FRAME_OR_FIELD_PICTURE &&
+               (mCodingType == MB_ADAPTIVE_FRAME_FIELD_CODING || mCodingType == FRAME_FIELD_ENCODING)) {
         avc_sub_desc->setAVCCodedContentKind(MXF_AVC_INTERLACED_FRAME_AND_FIELD_PICTURE);
-    }
-    else
-    {
+    } else {
         avc_sub_desc->setAVCCodedContentKind(MXF_AVC_UNKNOWN_CODED_CONTENT_TYPE);
     }
     avc_sub_desc->setAVCClosedGOPIndicator(mClosedGOP);
@@ -449,13 +429,14 @@ void AVCWriterHelper::CompleteProcess()
         // Without HRD parameters: the coded frame size x the rounded frame rate x 8 (SMPTE RDD 32 Table D.4 note)
         mxfRational rate = mDescriptorHelper->GetSampleRate();
         if (rate.numerator > 0 && rate.denominator > 0) {
-            uint64_t rounded_rate = ((uint64_t)rate.numerator + (uint64_t)rate.denominator - 1) / (uint64_t)rate.denominator;
+            uint64_t rounded_rate =
+                ((uint64_t)rate.numerator + (uint64_t)rate.denominator - 1) / (uint64_t)rate.denominator;
             uint64_t bit_rate = (uint64_t)mCBGFrameSize * rounded_rate * 8;
             if (bit_rate <= 0xffffffffULL)
                 avc_sub_desc->setAVCMaximumBitrate((uint32_t)bit_rate);
         }
     }
-    //avc_sub_desc->setAVCAverageBitrate(); // TODO
+    // avc_sub_desc->setAVCAverageBitrate(); // TODO
     avc_sub_desc->setAVCMaximumRefFrames(mMaxNumRefFrames);
     if (!avc_sub_desc->haveAVCSequenceParameterSetFlag())
         avc_sub_desc->setAVCSequenceParameterSetFlag(GetSPSFlag());
@@ -524,7 +505,7 @@ void AVCWriterHelper::PopAllDecodedFrames()
 void AVCWriterHelper::PopDecodedFrame()
 {
     int64_t decoded_pos = mPosition - (int64_t)mDecodedFrames.size();
-    int64_t coded_pos   = mDecodedFrames.begin()->second;
+    int64_t coded_pos = mDecodedFrames.begin()->second;
 
     int64_t decoding_delay = coded_pos - decoded_pos;
     // AVC Decoding Delay is decoded pictures in number of access units
@@ -537,27 +518,20 @@ void AVCWriterHelper::PopDecodedFrame()
     mIndexedDecodedFrames[coded_pos] = mIndexedCodedFrames[coded_pos];
     mIndexedCodedFrames.erase(coded_pos);
     IndexedFrame &indexed_dec_frame = mIndexedDecodedFrames[coded_pos];
-    if (indexed_dec_frame.frame_type == I_FRAME)
-    {
+    if (indexed_dec_frame.frame_type == I_FRAME) {
         indexed_dec_frame.key_frame_offset = 0;
         mKeyFramePosition = coded_pos;
-    }
-    else if (mKeyFramePosition >= 0)
-    {
+    } else if (mKeyFramePosition >= 0) {
         indexed_dec_frame.key_frame_offset = mKeyFramePosition - coded_pos;
-    }
-    else if (mIDRKeyFramePosition >= 0 && mIDRKeyFramePosition <= coded_pos &&
-             (mKeyFramePosition < 0 || mIDRKeyFramePosition >= mKeyFramePosition))
-    {
+    } else if (mIDRKeyFramePosition >= 0 && mIDRKeyFramePosition <= coded_pos &&
+               (mKeyFramePosition < 0 || mIDRKeyFramePosition >= mKeyFramePosition)) {
         // This first IDR frame is a key frame because it occurs before this frame in coded order
         // and the frame can't reference / require frames before that
         indexed_dec_frame.key_frame_offset = mIDRKeyFramePosition - coded_pos;
         // B-frame can only have backward prediction
         if (indexed_dec_frame.frame_type == B_FRAME)
             indexed_dec_frame.flags &= 0xdf;
-    }
-    else
-    {
+    } else {
         // There is no key frame before this frame in coded order
         indexed_dec_frame.key_frame_offset = (int64_t)INT32_MIN - 1;
     }
@@ -566,14 +540,12 @@ void AVCWriterHelper::PopDecodedFrame()
         indexed_dec_frame.is_complete = true;
     indexed_dec_frame.is_decoded = true;
 
-    while (!mIndexedDecodedFrames.empty() &&
-            mIndexedDecodedFrames.begin()->first == mNextIndexedDecodedPos &&
-            mIndexedDecodedFrames.begin()->second.is_decoded)
-    {
+    while (!mIndexedDecodedFrames.empty() && mIndexedDecodedFrames.begin()->first == mNextIndexedDecodedPos &&
+           mIndexedDecodedFrames.begin()->second.is_decoded) {
         if (mIncompleteIndexedFrames.count(mNextIndexedDecodedPos)) {
             IndexedFrame &forward_frame = mIncompleteIndexedFrames[mNextIndexedDecodedPos];
             mIndexedDecodedFrames[mNextIndexedDecodedPos].temporal_offset = forward_frame.temporal_offset;
-            mIndexedDecodedFrames[mNextIndexedDecodedPos].is_complete     = true;
+            mIndexedDecodedFrames[mNextIndexedDecodedPos].is_complete = true;
         }
         mIncompleteIndexedFrames[mNextIndexedDecodedPos] = mIndexedDecodedFrames[mNextIndexedDecodedPos];
         mIndexedDecodedFrames.erase(mIndexedDecodedFrames.begin());
@@ -582,11 +554,11 @@ void AVCWriterHelper::PopDecodedFrame()
         if (indexed_frame.decoded_frame_offset != 0) {
             int64_t decode_pos = mNextIndexedDecodedPos + indexed_frame.decoded_frame_offset;
             if (mIncompleteIndexedFrames.count(decode_pos)) {
-                mIncompleteIndexedFrames[decode_pos].temporal_offset = - indexed_frame.decoded_frame_offset;
-                mIncompleteIndexedFrames[decode_pos].is_complete     = true;
+                mIncompleteIndexedFrames[decode_pos].temporal_offset = -indexed_frame.decoded_frame_offset;
+                mIncompleteIndexedFrames[decode_pos].is_complete = true;
             } else {
                 IndexedFrame forward_frame;
-                forward_frame.temporal_offset = - indexed_frame.decoded_frame_offset;
+                forward_frame.temporal_offset = -indexed_frame.decoded_frame_offset;
                 mIncompleteIndexedFrames[decode_pos] = forward_frame;
             }
         }
@@ -594,10 +566,8 @@ void AVCWriterHelper::PopDecodedFrame()
         mNextIndexedDecodedPos++;
     }
 
-    while (!mIncompleteIndexedFrames.empty() &&
-            mIncompleteIndexedFrames.begin()->first == mNextIndexedPos &&
-            mIncompleteIndexedFrames.begin()->second.is_complete)
-    {
+    while (!mIncompleteIndexedFrames.empty() && mIncompleteIndexedFrames.begin()->first == mNextIndexedPos &&
+           mIncompleteIndexedFrames.begin()->second.is_complete) {
         IndexedFrame &indexed_frame = mIncompleteIndexedFrames.begin()->second;
         if (indexed_frame.frame_type == I_FRAME && indexed_frame.temporal_offset == 0)
             indexed_frame.flags |= 1 << 7; // random access bit

@@ -36,11 +36,8 @@
 #include <bmx/mxf_helper/D10MXFDescriptorHelper.h>
 #include <bmx/writer_helper/D10WriterHelper.h>
 
-
-
 namespace bmx
 {
-
 
 class D10MPEGTrack : public D10Track
 {
@@ -51,11 +48,11 @@ public:
     virtual void SetOutputTrackNumber(uint32_t track_number);
 
 public:
-    void SetAspectRatio(mxfRational aspect_ratio);                  // default 16/9
-    void SetAFD(uint8_t afd);                                       // default not set
+    void SetAspectRatio(mxfRational aspect_ratio); // default 16/9
+    void SetAFD(uint8_t afd);                      // default not set
 
 public:
-    mxfpp::FileDescriptor* CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata);
+    mxfpp::FileDescriptor *CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata);
 
 protected:
     virtual void PrepareWrite();
@@ -66,10 +63,6 @@ private:
     D10WriterHelper mWriterHelper;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

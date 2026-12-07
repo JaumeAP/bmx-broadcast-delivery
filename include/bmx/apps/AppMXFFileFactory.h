@@ -49,11 +49,8 @@
 #endif
 #endif
 
-
-
 namespace bmx
 {
-
 
 class AppMXFFileFactory : public MXFFileFactory
 {
@@ -66,15 +63,15 @@ public:
     void SetInputFlags(int flags);
     void SetRWInterleave(uint32_t rw_interleave_size);
     void SetHTTPMinReadSize(uint32_t size);
-    void SetHTTPEnableSeek(bool enable);  // Default true
+    void SetHTTPEnableSeek(bool enable); // Default true
 #if defined(_WIN32) && !defined(__MINGW32__)
     void SetUseMMapFile(bool enable);
 #endif
 
 public:
-    virtual mxfpp::File* OpenNew(std::string filename);
-    virtual mxfpp::File* OpenRead(std::string filename);
-    virtual mxfpp::File* OpenModify(std::string filename);
+    virtual mxfpp::File *OpenNew(std::string filename);
+    virtual mxfpp::File *OpenRead(std::string filename);
+    virtual mxfpp::File *OpenModify(std::string filename);
 
 public:
     void ForceInputChecksumUpdate();
@@ -90,14 +87,14 @@ public:
     std::string GetInputChecksumDigestString(size_t file_index, ChecksumType type) const;
 
 private:
-    MXFChecksumFile* GetChecksumFile(size_t file_index, ChecksumType type) const;
+    MXFChecksumFile *GetChecksumFile(size_t file_index, ChecksumType type) const;
 
 private:
     typedef struct
     {
         std::string filename;
         URI abs_uri;
-        std::vector<std::pair<ChecksumType, MXFChecksumFile*> > checksum_files;
+        std::vector<std::pair<ChecksumType, MXFChecksumFile *>> checksum_files;
     } InputChecksumFile;
 
 private:
@@ -112,9 +109,6 @@ private:
 #endif
 };
 
-
-
-};
-
+}; // namespace bmx
 
 #endif

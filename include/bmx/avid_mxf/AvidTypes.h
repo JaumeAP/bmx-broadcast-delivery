@@ -32,17 +32,13 @@
 #ifndef BMX_AVID_TYPES_H_
 #define BMX_AVID_TYPES_H_
 
-
 #include <string>
 #include <vector>
 
 #include <bmx/BMXTypes.h>
 
-
-
 namespace bmx
 {
-
 
 typedef enum
 {
@@ -63,14 +59,9 @@ typedef struct AvidTaggedValue
 {
     std::string name;
     std::string value;
-    std::vector<struct AvidTaggedValue*> attributes;
+    std::vector<struct AvidTaggedValue *> attributes;
 } AvidTaggedValue;
 
-
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

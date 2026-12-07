@@ -37,11 +37,8 @@
 #include <bmx/avid_mxf/AvidPictureTrack.h>
 #include <bmx/avid_mxf/AvidIndexTable.h>
 
-
-
 namespace bmx
 {
-
 
 class AvidAVCTrack : public AvidPictureTrack
 {
@@ -67,10 +64,6 @@ private:
     AvidIndexTable mIndexTable;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

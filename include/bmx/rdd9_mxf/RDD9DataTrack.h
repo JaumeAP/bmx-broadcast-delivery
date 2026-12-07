@@ -35,11 +35,8 @@
 #include <bmx/rdd9_mxf/RDD9Track.h>
 #include <bmx/mxf_helper/DataMXFDescriptorHelper.h>
 
-
-
 namespace bmx
 {
-
 
 class RDD9DataTrack : public RDD9Track
 {
@@ -64,9 +61,6 @@ private:
     uint32_t mMaxDataSize;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif

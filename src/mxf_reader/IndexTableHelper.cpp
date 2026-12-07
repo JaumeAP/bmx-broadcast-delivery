@@ -53,15 +53,14 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
 // temporal offset (1) + key frame offset (1) + flags (1) + stream offset (8)
-#define INTERNAL_INDEX_ENTRY_SIZE   11
+#define INTERNAL_INDEX_ENTRY_SIZE 11
 
-#define RUNTIME_INDEX_SEGMENT_SIZE  1500
+#define RUNTIME_INDEX_SEGMENT_SIZE 1500
 
-#define GET_TEMPORAL_OFFSET(pos)    (*((int8_t*)&mIndexEntries[(pos) * INTERNAL_INDEX_ENTRY_SIZE]))
-#define GET_KEY_FRAME_OFFSET(pos)   (*((int8_t*)&mIndexEntries[(pos) * INTERNAL_INDEX_ENTRY_SIZE + 1]))
-#define GET_FLAGS(pos)              (*((uint8_t*)&mIndexEntries[(pos) * INTERNAL_INDEX_ENTRY_SIZE + 2]))
+#define GET_TEMPORAL_OFFSET(pos) (*((int8_t *)&mIndexEntries[(pos) * INTERNAL_INDEX_ENTRY_SIZE]))
+#define GET_KEY_FRAME_OFFSET(pos) (*((int8_t *)&mIndexEntries[(pos) * INTERNAL_INDEX_ENTRY_SIZE + 1]))
+#define GET_FLAGS(pos) (*((uint8_t *)&mIndexEntries[(pos) * INTERNAL_INDEX_ENTRY_SIZE + 2]))
 // The stream offset at byte 3 of each 11-byte entry is unaligned: it is stored
 // big-endian through the libMXF byte-wise accessors, as in OP1AIndexTable.cpp.
 static int64_t read_stream_offset(const unsigned char *p)
@@ -71,21 +70,19 @@ static int64_t read_stream_offset(const unsigned char *p)
     return v;
 }
 
-#define STREAM_OFFSET_PTR(pos)      (&mIndexEntries[(pos) * INTERNAL_INDEX_ENTRY_SIZE + 3])
-#define GET_STREAM_OFFSET(pos)      read_stream_offset(STREAM_OFFSET_PTR(pos))
-#define SET_STREAM_OFFSET(pos, v)   mxf_set_int64((v), STREAM_OFFSET_PTR(pos))
+#define STREAM_OFFSET_PTR(pos) (&mIndexEntries[(pos) * INTERNAL_INDEX_ENTRY_SIZE + 3])
+#define GET_STREAM_OFFSET(pos) read_stream_offset(STREAM_OFFSET_PTR(pos))
+#define SET_STREAM_OFFSET(pos, v) mxf_set_int64((v), STREAM_OFFSET_PTR(pos))
 
-#define SEG_END(seg)    (seg->getIndexStartPosition() + seg->getIndexDuration())
-#define SEG_START(seg)  (seg->getIndexStartPosition())
-#define SEG_DUR(seg)    (seg->getIndexDuration())
-
-
+#define SEG_END(seg) (seg->getIndexStartPosition() + seg->getIndexDuration())
+#define SEG_START(seg) (seg->getIndexStartPosition())
+#define SEG_DUR(seg) (seg->getIndexDuration())
 
 static int add_frame_offset_index_entry(void *data, uint32_t num_entries, MXFIndexTableSegment *segment,
                                         int8_t temporal_offset, int8_t key_frame_offset, uint8_t flags,
                                         uint64_t stream_offset, uint32_t *slice_offset, mxfRational *pos_table)
 {
-    IndexTableHelperSegment *helper = static_cast<IndexTableHelperSegment*>(data);
+    IndexTableHelperSegment *helper = static_cast<IndexTableHelperSegment *>(data);
 
     (void)segment;
     (void)slice_offset;
@@ -99,10 +96,7 @@ static int add_frame_offset_index_entry(void *data, uint32_t num_entries, MXFInd
     return 1;
 }
 
-
-
-IndexTableHelperSegment::IndexTableHelperSegment()
-: IndexTableSegment()
+IndexTableHelperSegment::IndexTableHelperSegment() : IndexTableSegment()
 {
     mIndexEntries = 0;
     mAllocIndexEntries = 0;
@@ -117,7 +111,7 @@ IndexTableHelperSegment::IndexTableHelperSegment()
 
 IndexTableHelperSegment::~IndexTableHelperSegment()
 {
-    delete [] mIndexEntries;
+    delete[] mIndexEntries;
 }
 
 void IndexTableHelperSegment::ReadIndexTableSegment(File *file, uint64_t segment_len)
@@ -128,10 +122,8 @@ void IndexTableHelperSegment::ReadIndexTableSegment(File *file, uint64_t segment
     mxf_free_index_table_segment(&_cSegment);
 
     // use Avid function to support non-standard Avid index table segments
-    BMX_CHECK(mxf_avid_read_index_table_segment_2(file->getCFile(), segment_len,
-                                                  mxf_default_add_delta_entry, 0,
-                                                  add_frame_offset_index_entry, this,
-                                                  &_cSegment));
+    BMX_CHECK(mxf_avid_read_index_table_segment_2(file->getCFile(), segment_len, mxf_default_add_delta_entry, 0,
+                                                  add_frame_offset_index_entry, this, &_cSegment));
 }
 
 void IndexTableHelperSegment::ProcessIndexTableSegment(Rational expected_edit_rate)
@@ -140,8 +132,8 @@ void IndexTableHelperSegment::ProcessIndexTableSegment(Rational expected_edit_ra
 
     if (expected_edit_rate.numerator != 0 && expected_edit_rate != getIndexEditRate()) {
         BMX_EXCEPTION(("Index table segment edit rate %d/%d differs from expected edit rate %d/%d",
-                       getIndexEditRate().numerator, getIndexEditRate().denominator,
-                       expected_edit_rate.numerator, expected_edit_rate.denominator));
+                       getIndexEditRate().numerator, getIndexEditRate().denominator, expected_edit_rate.numerator,
+                       expected_edit_rate.denominator));
     }
 
     // samples files produced by Ardendo product 'ardftp' had an invalid index duration -1
@@ -178,12 +170,9 @@ void IndexTableHelperSegment::ProcessIndexTableSegment(Rational expected_edit_ra
                 // This conflicts with a file produced by Avid Media Composer 5.0.3 which had the index
                 // duration == (index entry count - 1) / 2
                 if (!(getIndexDuration() & 1) &&
-                    (getIndexDuration() == mNumIndexEntries || getIndexDuration() + 1 == mNumIndexEntries))
-                {
+                    (getIndexDuration() == mNumIndexEntries || getIndexDuration() + 1 == mNumIndexEntries)) {
                     setIndexDuration(getIndexDuration() / 2);
-                }
-                else
-                {
+                } else {
                     BMX_EXCEPTION(("VBE index table duration %" PRId64 " does not match index entry count %" PRId64,
                                    getIndexDuration(), mNumIndexEntries));
                 }
@@ -203,28 +192,27 @@ int IndexTableHelperSegment::GetEditUnit(int64_t position, int8_t *temporal_offs
                                          uint8_t *flags, int64_t *stream_offset)
 {
     if (position < getIndexStartPosition() ||
-        (getIndexDuration() > 0 && position >= getIndexStartPosition() + getIndexDuration()))
-    {
+        (getIndexDuration() > 0 && position >= getIndexStartPosition() + getIndexDuration())) {
         return position < getIndexStartPosition() ? -2 : -1;
     }
 
     int64_t rel_position = position - getIndexStartPosition();
     if (mNumIndexEntries == 0) {
-        *temporal_offset  = 0;
+        *temporal_offset = 0;
         *key_frame_offset = 0;
-        *flags            = 0x80; // reference frame
-        *stream_offset    = mEssenceStartOffset + rel_position * getEditUnitByteCount();
+        *flags = 0x80; // reference frame
+        *stream_offset = mEssenceStartOffset + rel_position * getEditUnitByteCount();
     } else {
         if (mHavePairedIndexEntries)
             rel_position *= 2;
 
-        *temporal_offset  = GET_TEMPORAL_OFFSET(rel_position);
+        *temporal_offset = GET_TEMPORAL_OFFSET(rel_position);
         *key_frame_offset = GET_KEY_FRAME_OFFSET(rel_position);
-        *flags            = GET_FLAGS(rel_position);
-        *stream_offset    = GET_STREAM_OFFSET(rel_position);
+        *flags = GET_FLAGS(rel_position);
+        *stream_offset = GET_STREAM_OFFSET(rel_position);
 
         if (mHavePairedIndexEntries) {
-            *temporal_offset  /= 2;
+            *temporal_offset /= 2;
             *key_frame_offset /= 2;
         }
     }
@@ -249,9 +237,9 @@ void IndexTableHelperSegment::AppendIndexEntry(uint32_t num_entries, int8_t temp
     BMX_CHECK(CanAppendIndexEntry());
 
     int64_t entry_pos = mEntriesStart + mNumIndexEntries;
-    GET_TEMPORAL_OFFSET(entry_pos)  = temporal_offset;
+    GET_TEMPORAL_OFFSET(entry_pos) = temporal_offset;
     GET_KEY_FRAME_OFFSET(entry_pos) = key_frame_offset;
-    GET_FLAGS(entry_pos)            = flags;
+    GET_FLAGS(entry_pos) = flags;
     SET_STREAM_OFFSET(entry_pos, stream_offset);
 
     mNumIndexEntries++;
@@ -326,9 +314,6 @@ void IndexTableHelperSegment::CopyIndexEntries(const IndexTableHelperSegment *fr
     mHavePairedIndexEntries = from_segment->mHavePairedIndexEntries;
 }
 
-
-
-
 IndexTableHelper::IndexTableHelper(MXFFileReader *file_reader)
 {
     mFileReader = file_reader;
@@ -354,7 +339,7 @@ void IndexTableHelper::ExtractIndexTable()
     uint8_t llen;
     uint64_t len;
 
-    const vector<Partition*> &partitions = mFileReader->mFile->getPartitions();
+    const vector<Partition *> &partitions = mFileReader->mFile->getPartitions();
     size_t i;
     for (i = 0; i < partitions.size(); i++) {
         const Partition *partition = partitions[i];
@@ -366,8 +351,7 @@ void IndexTableHelper::ExtractIndexTable()
         mFile->seek((int64_t)partition->getThisPartition(), SEEK_SET);
         mFile->readKL(&key, &llen, &len);
         mFile->skip(len);
-        while (true)
-        {
+        while (true) {
             mFile->readNextNonFillerKL(&key, &llen, &len);
 
             if (mxf_is_partition_pack(&key) || mxf_is_index_table_segment(&key))
@@ -382,8 +366,7 @@ void IndexTableHelper::ExtractIndexTable()
         if (mxf_is_index_table_segment(&key)) {
             uint64_t num_read = mxfKey_extlen + llen;
             uint64_t index_byte_count = partition->getIndexByteCount();
-            while (true)
-            {
+            while (true) {
                 if (mxf_is_index_table_segment(&key)) {
                     ReadIndexTableSegment(len);
                 } else if (mxf_is_filler(&key)) {
@@ -403,8 +386,8 @@ void IndexTableHelper::ExtractIndexTable()
                 num_read += mxfKey_extlen + llen;
             }
             if (index_byte_count > 0 && num_read != index_byte_count) {
-                log_warn("Index byte count %" PRIu64 " does not equal value in partition pack %" PRIu64 "\n",
-                         num_read, index_byte_count);
+                log_warn("Index byte count %" PRIu64 " does not equal value in partition pack %" PRIu64 "\n", num_read,
+                         index_byte_count);
             }
         } else {
             log_warn("Failed to find an index table segment in partition with IndexSID = %u\n", mFileReader->mIndexSID);
@@ -448,12 +431,9 @@ int64_t IndexTableHelper::ReadIndexTableSegment(uint64_t len)
 {
     unique_ptr<IndexTableHelperSegment> new_segment(new IndexTableHelperSegment());
     new_segment->ReadIndexTableSegment(mFileReader->mFile, len);
-    try
-    {
+    try {
         new_segment->ProcessIndexTableSegment(mEditRate);
-    }
-    catch (const BMXException&)
-    {
+    } catch (const BMXException &) {
         log_warn("Ignoring index table segment that is invalid or could not be processed\n");
         return -1;
     }
@@ -486,20 +466,16 @@ void IndexTableHelper::UpdateIndex(int64_t position, int64_t essence_offset, int
 
     if (HaveConstantEditUnitSize()) {
         BMX_EXCEPTION(("Index table with constant edit unit size and duration %" PRId64
-                       " does not cover position %" PRId64, mDuration, position));
+                       " does not cover position %" PRId64,
+                       mDuration, position));
     }
 
-    if (!mSegments.empty() &&
-        !mSegments.back()->IsFileIndexSegment() &&
-        mSegments.back()->CanAppendIndexEntry())
-    {
+    if (!mSegments.empty() && !mSegments.back()->IsFileIndexSegment() && mSegments.back()->CanAppendIndexEntry()) {
         mSegments.back()->AppendIndexEntry(0, 0, 0, 0, essence_offset);
         if (mSegments.back()->HavePairedIndexEntries())
             mSegments.back()->AppendIndexEntry(0, 0, 0, 0, essence_offset);
         mSegments.back()->incrementIndexDuration();
-    }
-    else
-    {
+    } else {
         unique_ptr<IndexTableHelperSegment> segment(new IndexTableHelperSegment());
         segment->setIndexEditRate(mEditRate);
         segment->setIndexStartPosition(position);
@@ -533,16 +509,15 @@ void IndexTableHelper::GetEditUnit(int64_t position, int8_t *temporal_offset, in
     BMX_ASSERT(!mSegments.empty());
     BMX_CHECK(mDuration == 0 || position < mDuration);
 
-    int result = mSegments[mLastEditUnitSegment]->GetEditUnit(position, temporal_offset, key_frame_offset, flags,
-                                                              offset);
+    int result =
+        mSegments[mLastEditUnitSegment]->GetEditUnit(position, temporal_offset, key_frame_offset, flags, offset);
     if (result < 0) {
         // TODO: binary search
         if (result == -2) {
             // segment is before mLastEditUnitSegment
             size_t i;
             for (i = mLastEditUnitSegment; i > 0; i--) {
-                result = mSegments[i - 1]->GetEditUnit(position, temporal_offset, key_frame_offset, flags,
-                                                       offset);
+                result = mSegments[i - 1]->GetEditUnit(position, temporal_offset, key_frame_offset, flags, offset);
                 if (result >= 0) {
                     mLastEditUnitSegment = i - 1;
                     break;
@@ -554,8 +529,7 @@ void IndexTableHelper::GetEditUnit(int64_t position, int8_t *temporal_offset, in
             // segment is after mLastEditUnitSegment
             size_t i;
             for (i = mLastEditUnitSegment + 1; i < mSegments.size(); i++) {
-                result = mSegments[i]->GetEditUnit(position, temporal_offset, key_frame_offset, flags,
-                                                   offset);
+                result = mSegments[i]->GetEditUnit(position, temporal_offset, key_frame_offset, flags, offset);
                 if (result >= 0) {
                     mLastEditUnitSegment = i;
                     break;
@@ -565,8 +539,7 @@ void IndexTableHelper::GetEditUnit(int64_t position, int8_t *temporal_offset, in
             }
         }
     }
-    BMX_CHECK_M(result == 0,
-               ("Failed to find edit unit index information for position 0x%" PRIx64, position));
+    BMX_CHECK_M(result == 0, ("Failed to find edit unit index information for position 0x%" PRIx64, position));
 
     if (size) {
         if (mEditUnitSize > 0) {
@@ -578,7 +551,8 @@ void IndexTableHelper::GetEditUnit(int64_t position, int8_t *temporal_offset, in
         } else {
             if (mEssenceDataSize < (*offset)) {
                 BMX_EXCEPTION(("Failed to calc valid last edit unit size because essence data size %" PRId64
-                               " is too small", mEssenceDataSize));
+                               " is too small",
+                               mEssenceDataSize));
             }
             *size = mEssenceDataSize - (*offset);
         }
@@ -644,8 +618,8 @@ bool IndexTableHelper::GetIndexEntry(MXFIndexEntryExt *entry, int64_t position)
     if (position < 0 || position >= mDuration)
         return false;
 
-    GetEditUnit(position, &entry->temporal_offset, &entry->key_frame_offset, &entry->flags,
-                &entry->container_offset, &entry->edit_unit_size);
+    GetEditUnit(position, &entry->temporal_offset, &entry->key_frame_offset, &entry->flags, &entry->container_offset,
+                &entry->edit_unit_size);
     return true;
 }
 
@@ -683,9 +657,8 @@ void IndexTableHelper::InsertCBEIndexSegment(unique_ptr<IndexTableHelperSegment>
         }
     }
 
-    if (( mSegments.empty() && SEG_START(new_segment) != 0) ||
-        (!mSegments.empty() && SEG_START(new_segment) != SEG_END(mSegments.back())))
-    {
+    if ((mSegments.empty() && SEG_START(new_segment) != 0) ||
+        (!mSegments.empty() && SEG_START(new_segment) != SEG_END(mSegments.back()))) {
         // TODO: add support for sparse index tables
         BMX_EXCEPTION(("Sparse index table is not supported"));
     }
@@ -712,7 +685,7 @@ void IndexTableHelper::InsertVBEIndexSegment(unique_ptr<IndexTableHelperSegment>
 
     // update or remove existing segments
     int64_t new_duration = 0;
-    vector<IndexTableHelperSegment*>::iterator iter = mSegments.begin();
+    vector<IndexTableHelperSegment *>::iterator iter = mSegments.begin();
     while (iter != mSegments.end()) {
         IndexTableHelperSegment *segment = *iter;
         bool deleted_segment = false;
@@ -726,9 +699,8 @@ void IndexTableHelper::InsertVBEIndexSegment(unique_ptr<IndexTableHelperSegment>
                 deleted_segment = true;
             } else if (SEG_START(segment) < SEG_START(new_segment) && SEG_END(segment) > SEG_END(new_segment)) {
                 // existing segment covers and is larger than new segment
-                iter = mSegments.insert(iter, CreateStartSegment(segment,
-                                                                 (uint32_t)(SEG_START(new_segment) -
-                                                                            SEG_START(segment))));
+                iter = mSegments.insert(
+                    iter, CreateStartSegment(segment, (uint32_t)(SEG_START(new_segment) - SEG_START(segment))));
                 segment->UpdateStartPosition(SEG_START(new_segment));
             } else if (SEG_START(segment) < SEG_START(new_segment)) {
                 // existing segment starts before new segment
@@ -753,9 +725,8 @@ void IndexTableHelper::InsertVBEIndexSegment(unique_ptr<IndexTableHelperSegment>
         }
     }
     if (iter == mSegments.end()) {
-        if (( mSegments.empty() && SEG_START(new_segment) != 0) ||
-            (!mSegments.empty() && SEG_START(new_segment) != SEG_END(mSegments.back())))
-        {
+        if ((mSegments.empty() && SEG_START(new_segment) != 0) ||
+            (!mSegments.empty() && SEG_START(new_segment) != SEG_END(mSegments.back()))) {
             // TODO: add support for sparse index tables
             BMX_EXCEPTION(("Sparse index table is not supported"));
         }
@@ -772,7 +743,7 @@ void IndexTableHelper::InsertVBEIndexSegment(unique_ptr<IndexTableHelperSegment>
     mDuration = new_duration;
 }
 
-IndexTableHelperSegment* IndexTableHelper::CreateStartSegment(IndexTableHelperSegment *segment, uint32_t duration)
+IndexTableHelperSegment *IndexTableHelper::CreateStartSegment(IndexTableHelperSegment *segment, uint32_t duration)
 {
     unique_ptr<IndexTableHelperSegment> new_segment(new IndexTableHelperSegment());
     new_segment->setIndexEditRate(segment->getIndexEditRate());
@@ -782,4 +753,3 @@ IndexTableHelperSegment* IndexTableHelper::CreateStartSegment(IndexTableHelperSe
 
     return new_segment.release();
 }
-

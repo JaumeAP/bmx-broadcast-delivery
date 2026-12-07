@@ -33,10 +33,8 @@
 #include <bmx/rdd9_mxf/RDD9Validator.h>
 #include <bmx/as10/AS10ShimNames.h>
 
-
 namespace bmx
 {
-
 
 class AS10RDD9Validator : public RDD9Validator
 {
@@ -51,8 +49,6 @@ private:
     bool mLooseChecks;
 };
 
-
-};
-
+}; // namespace bmx
 
 #endif

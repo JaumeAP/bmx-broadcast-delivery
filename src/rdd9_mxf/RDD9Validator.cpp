@@ -35,18 +35,14 @@
 
 using namespace bmx;
 
-
 RDD9Validator::RDD9Validator()
 {
     mRDD9File = 0;
 }
 
-RDD9Validator::~RDD9Validator()
-{
-}
+RDD9Validator::~RDD9Validator() {}
 
 void RDD9Validator::SetRDD9File(RDD9File *file)
 {
     mRDD9File = file;
 }
-

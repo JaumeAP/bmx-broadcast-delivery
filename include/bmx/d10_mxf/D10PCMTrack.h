@@ -35,11 +35,8 @@
 #include <bmx/d10_mxf/D10Track.h>
 #include <bmx/mxf_helper/SoundMXFDescriptorHelper.h>
 
-
-
 namespace bmx
 {
-
 
 class D10PCMTrack : public D10Track
 {
@@ -50,29 +47,29 @@ public:
     virtual void SetOutputTrackNumber(uint32_t track_number);
 
 public:
-    void SetSamplingRate(mxfRational sampling_rate);    // 48000/1
-    void SetQuantizationBits(uint32_t bits);            // default 16, alternative is 24
-    void SetChannelCount(uint32_t count);               // default 1
-    void SetLocked(bool locked);                        // default not set
-    void SetAudioRefLevel(int8_t level);                // default not set
-    void SetDialNorm(int8_t dial_norm);                 // default not set
-    void SetSequenceOffset(uint8_t offset);             // default determined from input
+    void SetSamplingRate(mxfRational sampling_rate); // 48000/1
+    void SetQuantizationBits(uint32_t bits);         // default 16, alternative is 24
+    void SetChannelCount(uint32_t count);            // default 1
+    void SetLocked(bool locked);                     // default not set
+    void SetAudioRefLevel(int8_t level);             // default not set
+    void SetDialNorm(int8_t dial_norm);              // default not set
+    void SetSequenceOffset(uint8_t offset);          // default determined from input
 
 public:
-    mxfRational GetSamplingRate() const  { return mSoundDescriptorHelper->GetSamplingRate(); }
+    mxfRational GetSamplingRate() const { return mSoundDescriptorHelper->GetSamplingRate(); }
     uint32_t GetQuantizationBits() const { return mSoundDescriptorHelper->GetQuantizationBits(); }
-    uint32_t GetChannelCount() const     { return mSoundDescriptorHelper->GetChannelCount(); }
-    bool HaveSetLocked() const           { return mSoundDescriptorHelper->HaveSetLocked(); }
-    bool GetLocked() const               { return mSoundDescriptorHelper->GetLocked(); }
-    bool HaveSetAudioRefLevel() const    { return mSoundDescriptorHelper->HaveSetAudioRefLevel(); }
-    int8_t GetAudioRefLevel() const      { return mSoundDescriptorHelper->GetAudioRefLevel(); }
-    bool HaveDialNorm() const            { return mSoundDescriptorHelper->HaveSetDialNorm(); }
-    int8_t GetDialNorm() const           { return mSoundDescriptorHelper->GetDialNorm(); }
+    uint32_t GetChannelCount() const { return mSoundDescriptorHelper->GetChannelCount(); }
+    bool HaveSetLocked() const { return mSoundDescriptorHelper->HaveSetLocked(); }
+    bool GetLocked() const { return mSoundDescriptorHelper->GetLocked(); }
+    bool HaveSetAudioRefLevel() const { return mSoundDescriptorHelper->HaveSetAudioRefLevel(); }
+    int8_t GetAudioRefLevel() const { return mSoundDescriptorHelper->GetAudioRefLevel(); }
+    bool HaveDialNorm() const { return mSoundDescriptorHelper->HaveSetDialNorm(); }
+    int8_t GetDialNorm() const { return mSoundDescriptorHelper->GetDialNorm(); }
 
     bool HaveSequenceOffset() const;
     uint8_t GetSequenceOffset() const;
 
-    const std::vector<uint32_t>& GetSampleSequence() const { return mSampleSequence; }
+    const std::vector<uint32_t> &GetSampleSequence() const { return mSampleSequence; }
     std::vector<uint32_t> GetShiftedSampleSequence() const;
 
 protected:
@@ -86,10 +83,6 @@ private:
     std::vector<uint32_t> mSampleSequence;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

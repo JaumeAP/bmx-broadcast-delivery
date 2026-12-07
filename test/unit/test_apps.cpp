@@ -50,7 +50,6 @@ using namespace std;
 using namespace bmx;
 using namespace unit_test;
 
-
 static void test_app_utils_frame_rate_and_timecode()
 {
     Rational rate;
@@ -196,8 +195,7 @@ static void test_app_utils_filename_pattern()
     CHECK_EQ(create_filename_from_pattern("out_{fp_umid_and_more", AVCI100_1080I, names, g_Null_UMID, g_Null_UMID),
              "out_{fp_umid_and_more");
     // "{mp_uuid" is compared with the shorter "{type}" before "{mp_uuid}" matches
-    CHECK_THROWS(create_filename_from_pattern("out_{mp_uuid}.mxf", AVCI100_1080I, names, g_Null_UMID,
-                                              g_Null_UMID));
+    CHECK_THROWS(create_filename_from_pattern("out_{mp_uuid}.mxf", AVCI100_1080I, names, g_Null_UMID, g_Null_UMID));
 }
 
 static void test_app_utils_avci_stop_bit()
@@ -227,12 +225,12 @@ static void test_app_utils_progress()
     StdoutCapture capture("print_progress_stdout.txt");
     float next_update;
     init_progress(&next_update);
-    print_progress(0, 10, &next_update);    // prints 0.0%
+    print_progress(0, 10, &next_update); // prints 0.0%
     float after_start = next_update;
-    print_progress(5, 10, &next_update);    // prints 50.0%
+    print_progress(5, 10, &next_update); // prints 50.0%
     float after_half = next_update;
-    print_progress(5, 10, &next_update);    // below the next update value: nothing
-    print_progress(3, 0, &next_update);     // no duration: nothing
+    print_progress(5, 10, &next_update); // below the next update value: nothing
+    print_progress(3, 0, &next_update);  // no duration: nothing
     string output = capture.Stop();
 
     CHECK_EQ(output, "  0.0%\r  50.0%\r");
@@ -259,7 +257,8 @@ static void test_app_utils_rt_sleep()
 static void test_chna_text_file()
 {
     string filename = work_path("chna_track_index_max.txt");
-    write_text_file(filename, "track_index: 65535\nuid: ATU_00000001\ntrack_ref: AT_00031001_01\npack_ref: AP_00031001\n");
+    write_text_file(filename,
+                    "track_index: 65535\nuid: ATU_00000001\ntrack_ref: AT_00031001_01\npack_ref: AP_00031001\n");
     WaveCHNA *chna = 0;
     CHECK_NO_THROW(chna = parse_chna_text_file(filename));
     CHECK(chna != 0);
@@ -272,7 +271,8 @@ static void test_chna_text_file()
     chna = 0;
 
     filename = work_path("chna_track_index_too_big.txt");
-    write_text_file(filename, "track_index: 65536\nuid: ATU_00000001\ntrack_ref: AT_00031001_01\npack_ref: AP_00031001\n");
+    write_text_file(filename,
+                    "track_index: 65536\nuid: ATU_00000001\ntrack_ref: AT_00031001_01\npack_ref: AP_00031001\n");
     CHECK_THROWS(chna = parse_chna_text_file(filename));
     delete chna;
 }
@@ -299,8 +299,8 @@ static void test_as11_segmentation()
         {"1/1 09:58:00:12 E09:58:-1:17\n", false},
         {"1/1 09:58:00:12 D00:00:00:32768\n", false},
         {"1/1 09:58:00:12 D00:-1:00:00\n", false},
-        {"1/1 09:58:00:12 E09:58:00:12\n", false},  // zero duration
-        {"1/1 09:58:00:12 Y\n", false},             // neither an end, a duration nor the last marker
+        {"1/1 09:58:00:12 E09:58:00:12\n", false}, // zero duration
+        {"1/1 09:58:00:12 Y\n", false},            // neither an end, a duration nor the last marker
         {"segment\n", false},
     };
     size_t i;
@@ -322,23 +322,19 @@ static void test_timed_text_manifest()
         const char *start;
         bool valid;
     } start_tests[] = {
-        {"10:00:01:00", true},
-        {"10:00:01;00", true},
-        {"25", true},
-        {"-1:00:00:00", false},
-        {"10:00:40000:00", false},
-        {"10:00:00:00x", true},
+        {"10:00:01:00", true},  {"10:00:01;00", true},     {"25", true},
+        {"-1:00:00:00", false}, {"10:00:40000:00", false}, {"10:00:00:00x", true},
     };
     size_t i;
     for (i = 0; i < BMX_ARRAY_SIZE(start_tests); i++) {
         string filename = work_path("tt_manifest.txt");
-        write_text_file(filename, string("file: text.xml\nprofile: imsc1/text\nencoding: UTF-8\nstart: ") + start_tests[i].start + "\n");
+        write_text_file(filename, string("file: text.xml\nprofile: imsc1/text\nencoding: UTF-8\nstart: ") +
+                                      start_tests[i].start + "\n");
         TimedTextManifestParser parser;
         bool result = parser.Parse(filename, start_tc, rate_25);
         CHECK_MSG(result == start_tests[i].valid, string("manifest start '") + start_tests[i].start + "'");
     }
 }
-
 
 void unit_test::get_apps_tests(vector<TestCase> *tests)
 {

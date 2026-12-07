@@ -48,14 +48,12 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
+#define MAX_CONTENT_PACKAGES 250
+#define FW_ESS_ELEMENT_LLEN 4
 
-#define MAX_CONTENT_PACKAGES        250
-#define FW_ESS_ELEMENT_LLEN         4
-
-#define SYS_META_PICTURE_ITEM_FLAG  0x08
-#define SYS_META_SOUND_ITEM_FLAG    0x04
-#define SYS_META_DATA_ITEM_FLAG     0x02
-
+#define SYS_META_PICTURE_ITEM_FLAG 0x08
+#define SYS_META_SOUND_ITEM_FLAG 0x04
+#define SYS_META_DATA_ITEM_FLAG 0x02
 
 static const mxfKey MXF_EE_K(EmptyPackageMetadataSet) = MXF_SDTI_CP_PACKAGE_METADATA_KEY(0x00);
 // The last key byte is the number of metadata blocks in the set (SMPTE RDD 32 5.3.4)
@@ -63,19 +61,15 @@ static const mxfKey MXF_EE_K(BodyUMIDPackageMetadataSet) = MXF_SDTI_CP_PACKAGE_M
 
 static const uint32_t SYSTEM_ITEM_TRACK_INDEX = (uint32_t)(-1);
 static const uint32_t SYSTEM_ITEM_METADATA_PACK_SIZE = 7 + 16 + 17 + 17;
-static const uint32_t NA_SYSTEM_ITEM_SIZE = mxfKey_extlen + FW_ESS_ELEMENT_LLEN + SYSTEM_ITEM_METADATA_PACK_SIZE +
-                                            mxfKey_extlen + FW_ESS_ELEMENT_LLEN;
+static const uint32_t NA_SYSTEM_ITEM_SIZE =
+    mxfKey_extlen + FW_ESS_ELEMENT_LLEN + SYSTEM_ITEM_METADATA_PACK_SIZE + mxfKey_extlen + FW_ESS_ELEMENT_LLEN;
 // One metadata block: CP tag 0x83 (UMID), a 2-byte length and a 64-byte extended UMID (SMPTE RDD 32 5.3.4)
 static const uint32_t BODY_UMID_BLOCK_SIZE = 1 + 2 + 64;
 
-
-
 static bool compare_element(const OP1AContentPackageElement *left, const OP1AContentPackageElement *right)
 {
-  return left->element_type < right->element_type;
+    return left->element_type < right->element_type;
 }
-
-
 
 OP1AContentPackageElement::OP1AContentPackageElement(uint32_t track_index_, ElementType element_type_,
                                                      mxfKey element_key_, uint32_t kag_size_, uint8_t min_llen_)
@@ -126,8 +120,8 @@ void OP1AContentPackageElement::SetMaxEssenceLen(uint32_t max_essence_len)
 
     if (fixed_element_size == mxfKey_extlen + essence_llen + max_essence_len) {
         // allow space to include a KLV fill
-        fixed_element_size = GetKAGAlignedSize(mxfKey_extlen + essence_llen + max_essence_len +
-                                               mxfKey_extlen + min_llen);
+        fixed_element_size =
+            GetKAGAlignedSize(mxfKey_extlen + essence_llen + max_essence_len + mxfKey_extlen + min_llen);
     }
 }
 
@@ -163,11 +157,8 @@ void OP1AContentPackageElement::WriteFill(File *mxf_file, int64_t essence_len)
         mxf_file->writeFill(fill_size);
 }
 
-
-
 OP1AContentPackageElementData::OP1AContentPackageElementData(File *mxf_file, OP1AIndexTable *index_table,
-                                                             OP1AContentPackageElement *element,
-                                                             int64_t position)
+                                                             OP1AContentPackageElement *element, int64_t position)
 {
     mMXFFile = mxf_file;
     mIndexTable = index_table;
@@ -229,7 +220,7 @@ void OP1AContentPackageElementData::WriteSample(const CDataBuffer *data_array, u
 
 bool OP1AContentPackageElementData::IsReady() const
 {
-    return ( mElement->is_frame_wrapped && mNumSamplesWritten >= mNumSamples) ||
+    return (mElement->is_frame_wrapped && mNumSamplesWritten >= mNumSamples) ||
            (!mElement->is_frame_wrapped && mData.GetSize() > 0);
 }
 
@@ -241,11 +232,12 @@ uint32_t OP1AContentPackageElementData::GetWriteSize() const
         uint32_t essence_write_size = mxfKey_extlen + mElement->essence_llen + mData.GetSize();
         if (essence_write_size != mElement->fixed_element_size) {
             if (essence_write_size > mElement->fixed_element_size) {
-                BMX_EXCEPTION(("Essence KLV element size %u exceeds fixed size %u",
-                               essence_write_size, mElement->fixed_element_size));
+                BMX_EXCEPTION(("Essence KLV element size %u exceeds fixed size %u", essence_write_size,
+                               mElement->fixed_element_size));
             } else if (essence_write_size + mxfKey_extlen + mElement->min_llen > mElement->fixed_element_size) {
-                BMX_EXCEPTION(("Essence KLV element size %u does not allow insertion of KLV fill (min %u) for fixed size %u",
-                               essence_write_size, mxfKey_extlen + mElement->min_llen, mElement->fixed_element_size));
+                BMX_EXCEPTION(
+                    ("Essence KLV element size %u does not allow insertion of KLV fill (min %u) for fixed size %u",
+                     essence_write_size, mxfKey_extlen + mElement->min_llen, mElement->fixed_element_size));
             }
         }
         return mElement->fixed_element_size;
@@ -303,7 +295,7 @@ void OP1AContentPackageElementData::Reset(int64_t new_position)
 
 OP1AContentPackage::OP1AContentPackage(File *mxf_file, OP1AIndexTable *index_table, uint32_t kag_size, uint8_t min_llen,
                                        bool have_system_item, bool have_user_timecode, Rational frame_rate,
-                                       uint8_t sys_meta_item_flags, vector<OP1AContentPackageElement*> elements,
+                                       uint8_t sys_meta_item_flags, vector<OP1AContentPackageElement *> elements,
                                        int64_t position, Timecode start_timecode, bool field_mark,
                                        const mxfUMID *body_umid)
 {
@@ -313,38 +305,37 @@ OP1AContentPackage::OP1AContentPackage(File *mxf_file, OP1AIndexTable *index_tab
     mHaveSystemItem = have_system_item;
     mHaveBodyUMID = have_system_item && body_umid;
     if (mHaveBodyUMID)
-      mBodyUMID = *body_umid;
+        mBodyUMID = *body_umid;
     else
-      memset(&mBodyUMID, 0, sizeof(mBodyUMID));
+        memset(&mBodyUMID, 0, sizeof(mBodyUMID));
     if (have_system_item) {
-      mSystemItemSize = (uint32_t)get_kag_aligned_size(NA_SYSTEM_ITEM_SIZE +
-                                                           (mHaveBodyUMID ? BODY_UMID_BLOCK_SIZE : 0),
-                                                       kag_size, min_llen);
+        mSystemItemSize = (uint32_t)get_kag_aligned_size(
+            NA_SYSTEM_ITEM_SIZE + (mHaveBodyUMID ? BODY_UMID_BLOCK_SIZE : 0), kag_size, min_llen);
 
-      // system metadata bitmap = 0x5c
-      // b7 = 0 (FEC not used)
-      // b6 = 1 (SMPTE Universal label)
-      // b5 = 0 (creation date/time stamp)
-      // b4 = 1 (user date/time stamp)
-      // b3 = 0/1 (picture item)
-      // b2 = 0/1 (sound item)
-      // b1 = 0/1 (data item)
-      // b0 = 0 (control element)
-      mSystemMetadataBitmap = 0x50 | sys_meta_item_flags;
+        // system metadata bitmap = 0x5c
+        // b7 = 0 (FEC not used)
+        // b6 = 1 (SMPTE Universal label)
+        // b5 = 0 (creation date/time stamp)
+        // b4 = 1 (user date/time stamp)
+        // b3 = 0/1 (picture item)
+        // b2 = 0/1 (sound item)
+        // b1 = 0/1 (data item)
+        // b0 = 0 (control element)
+        mSystemMetadataBitmap = 0x50 | sys_meta_item_flags;
 
-      mHaveInputUserTimecode = have_user_timecode;
-      mFrameRate = frame_rate;
-      mStartTimecode = start_timecode;
-      mContentPackageRate = get_system_item_cp_rate(frame_rate);
-      mUserTimecodeSet = false;
-      mFieldMark = field_mark;
+        mHaveInputUserTimecode = have_user_timecode;
+        mFrameRate = frame_rate;
+        mStartTimecode = start_timecode;
+        mContentPackageRate = get_system_item_cp_rate(frame_rate);
+        mUserTimecodeSet = false;
+        mFieldMark = field_mark;
     } else {
-      mSystemItemSize = 0;
-      mSystemMetadataBitmap = 0;
-      mHaveInputUserTimecode = false;
-      mFrameRate = g_Null_Rational;
-      mContentPackageRate = 0;
-      mUserTimecodeSet = false;
+        mSystemItemSize = 0;
+        mSystemMetadataBitmap = 0;
+        mHaveInputUserTimecode = false;
+        mFrameRate = g_Null_Rational;
+        mContentPackageRate = 0;
+        mUserTimecodeSet = false;
     }
     mPosition = position;
     mHaveUpdatedIndexTable = false;
@@ -387,7 +378,7 @@ bool OP1AContentPackage::IsReady(uint32_t track_index)
 
 void OP1AContentPackage::WriteUserTimecode(Timecode user_timecode)
 {
-    mUserTimecode    = user_timecode;
+    mUserTimecode = user_timecode;
     mUserTimecodeSet = true;
 }
 
@@ -442,8 +433,7 @@ void OP1AContentPackage::UpdateIndexTable()
 
         mIndexTable->UpdateIndex(size, element_sizes);
     } else {
-        mIndexTable->UpdateIndex(mElementData[0]->GetWriteSize(),
-                                 mElementData[0]->GetNumSamplesWritten());
+        mIndexTable->UpdateIndex(mElementData[0]->GetWriteSize(), mElementData[0]->GetNumSamplesWritten());
     }
 
     mHaveUpdatedIndexTable = true;
@@ -469,11 +459,11 @@ void OP1AContentPackage::WriteSystemItem()
     mMXFFile->writeFixedKL(&MXF_EE_K(SDTI_CP_System_Pack), FW_ESS_ELEMENT_LLEN, SYSTEM_ITEM_METADATA_PACK_SIZE);
 
     // core fields
-    mMXFFile->writeUInt8(mSystemMetadataBitmap);                        // system metadata bitmap
-    mMXFFile->writeUInt8(mContentPackageRate);                          // content package rate
-    mMXFFile->writeUInt8(0x00);                                         // content package type (default)
-    mMXFFile->writeUInt16(0x0000);                                      // channel handle (default)
-    mMXFFile->writeUInt16((uint16_t)(mPosition & 0xffff));              // continuity count
+    mMXFFile->writeUInt8(mSystemMetadataBitmap);           // system metadata bitmap
+    mMXFFile->writeUInt8(mContentPackageRate);             // content package rate
+    mMXFFile->writeUInt8(0x00);                            // content package type (default)
+    mMXFFile->writeUInt16(0x0000);                         // channel handle (default)
+    mMXFFile->writeUInt16((uint16_t)(mPosition & 0xffff)); // continuity count
 
     // SMPTE Universal Label
     mMXFFile->writeUL(&MXF_EC_L(MultipleWrappings));
@@ -524,8 +514,6 @@ void OP1AContentPackage::CompleteWrite()
     if (!mFrameWrapped)
         mElementData[0]->CompleteWrite();
 }
-
-
 
 OP1AContentPackageManager::OP1AContentPackageManager(File *mxf_file, OP1AIndexTable *index_table, Rational frame_rate,
                                                      uint32_t kag_size, uint8_t min_llen)
@@ -606,9 +594,8 @@ void OP1AContentPackageManager::RegisterPictureTrackElement(uint32_t track_index
 {
     BMX_ASSERT(mFrameWrapped);
 
-    OP1AContentPackageElement *element = new OP1AContentPackageElement(track_index,
-                                                                       OP1AContentPackageElement::PICTURE_ELEMENT,
-                                                                       element_key, mKAGSize, mMinLLen);
+    OP1AContentPackageElement *element = new OP1AContentPackageElement(
+        track_index, OP1AContentPackageElement::PICTURE_ELEMENT, element_key, mKAGSize, mMinLLen);
     element->is_cbe = is_cbe;
     element->essence_llen = element_llen;
 
@@ -623,9 +610,8 @@ void OP1AContentPackageManager::RegisterAVCITrackElement(uint32_t track_index, m
 {
     BMX_ASSERT(mFrameWrapped);
 
-    OP1AContentPackageElement *element = new OP1AContentPackageElement(track_index,
-                                                                       OP1AContentPackageElement::PICTURE_ELEMENT,
-                                                                       element_key, mKAGSize, mMinLLen);
+    OP1AContentPackageElement *element = new OP1AContentPackageElement(
+        track_index, OP1AContentPackageElement::PICTURE_ELEMENT, element_key, mKAGSize, mMinLLen);
     element->first_sample_size = first_sample_size;
     element->nonfirst_sample_size = nonfirst_sample_size;
 
@@ -640,9 +626,8 @@ void OP1AContentPackageManager::RegisterSoundTrackElement(uint32_t track_index, 
 {
     BMX_ASSERT(mFrameWrapped);
 
-    OP1AContentPackageElement *element = new OP1AContentPackageElement(track_index,
-                                                                       OP1AContentPackageElement::SOUND_ELEMENT,
-                                                                       element_key, mKAGSize, mMinLLen);
+    OP1AContentPackageElement *element = new OP1AContentPackageElement(
+        track_index, OP1AContentPackageElement::SOUND_ELEMENT, element_key, mKAGSize, mMinLLen);
     element->SetSampleSequence(sample_sequence, sample_size);
 
     mElements.push_back(element);
@@ -656,9 +641,8 @@ void OP1AContentPackageManager::RegisterSoundTrackElement(uint32_t track_index, 
 {
     BMX_ASSERT(!mFrameWrapped);
 
-    OP1AContentPackageElement *element = new OP1AContentPackageElement(track_index,
-                                                                       OP1AContentPackageElement::SOUND_ELEMENT,
-                                                                       element_key, mKAGSize, mMinLLen);
+    OP1AContentPackageElement *element = new OP1AContentPackageElement(
+        track_index, OP1AContentPackageElement::SOUND_ELEMENT, element_key, mKAGSize, mMinLLen);
     element->is_frame_wrapped = false;
     element->essence_llen = element_llen;
 
@@ -673,9 +657,8 @@ void OP1AContentPackageManager::RegisterDataTrackElement(uint32_t track_index, m
 {
     BMX_ASSERT(mFrameWrapped);
 
-    OP1AContentPackageElement *element = new OP1AContentPackageElement(track_index,
-                                                                       OP1AContentPackageElement::DATA_ELEMENT,
-                                                                       element_key, mKAGSize, mMinLLen);
+    OP1AContentPackageElement *element = new OP1AContentPackageElement(
+        track_index, OP1AContentPackageElement::DATA_ELEMENT, element_key, mKAGSize, mMinLLen);
     if (constant_essence_len)
         element->SetConstantEssenceLen(constant_essence_len);
     else if (max_essence_len)
@@ -691,8 +674,7 @@ void OP1AContentPackageManager::RegisterDataTrackElement(uint32_t track_index, m
 
 void OP1AContentPackageManager::PrepareWrite()
 {
-    BMX_CHECK_M(mElements.size() <= 1 || mFrameWrapped,
-                ("Multiple tracks using clip wrapping is not supported"));
+    BMX_CHECK_M(mElements.size() <= 1 || mFrameWrapped, ("Multiple tracks using clip wrapping is not supported"));
 
     // order elements: data - picture - sound
     stable_sort(mElements.begin(), mElements.end(), compare_element);
@@ -750,7 +732,8 @@ void OP1AContentPackageManager::WriteSamples(uint32_t track_index, const unsigne
         if (cp_index >= mContentPackages.size())
             cp_index = CreateContentPackage();
 
-        uint32_t num_written = mContentPackages[cp_index]->WriteSamples(track_index, data_ptr, rem_size, rem_num_samples);
+        uint32_t num_written =
+            mContentPackages[cp_index]->WriteSamples(track_index, data_ptr, rem_size, rem_num_samples);
         rem_num_samples -= num_written;
         rem_size -= num_written * sample_size;
         data_ptr += num_written * sample_size;
@@ -823,9 +806,7 @@ size_t OP1AContentPackageManager::GetCurrentContentPackage(uint32_t track_index)
 {
     size_t cp_index = 0;
     if (mFrameWrapped) {
-        while (cp_index < mContentPackages.size() &&
-               mContentPackages[cp_index]->IsReady(track_index))
-        {
+        while (cp_index < mContentPackages.size() && mContentPackages[cp_index]->IsReady(track_index)) {
             cp_index++;
         }
     }
@@ -841,8 +822,8 @@ size_t OP1AContentPackageManager::CreateContentPackage()
         BMX_CHECK(mContentPackages.size() < MAX_CONTENT_PACKAGES);
         mContentPackages.push_back(new OP1AContentPackage(mMXFFile, mIndexTable, mKAGSize, mMinLLen, mHaveSystemItem,
                                                           mHaveInputUserTimecode, mFrameRate, mSysMetaItemFlags,
-                                                          mElements, mPosition + (int64_t)cp_index, mStartTimecode, mFieldMark,
-                                                          mHaveBodyUMID ? &mBodyUMID : 0));
+                                                          mElements, mPosition + (int64_t)cp_index, mStartTimecode,
+                                                          mFieldMark, mHaveBodyUMID ? &mBodyUMID : 0));
     } else {
         mContentPackages.push_back(mFreeContentPackages.back());
         mFreeContentPackages.pop_back();
@@ -851,4 +832,3 @@ size_t OP1AContentPackageManager::CreateContentPackage()
 
     return cp_index;
 }
-

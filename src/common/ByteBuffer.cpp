@@ -38,19 +38,15 @@
 using namespace std;
 using namespace bmx;
 
-
-InsufficientBytes::InsufficientBytes()
-: exception()
+InsufficientBytes::InsufficientBytes() : exception()
 {
     mRequiredSize = 0;
 }
 
-InsufficientBytes::InsufficientBytes(uint32_t required_size)
-: exception()
+InsufficientBytes::InsufficientBytes(uint32_t required_size) : exception()
 {
     mRequiredSize = required_size;
 }
-
 
 ByteBuffer::ByteBuffer(const unsigned char *data, uint32_t size, bool big_endian)
 {
@@ -78,11 +74,9 @@ uint16_t ByteBuffer::GetUInt16()
 
     uint16_t value;
     if (mBigEndian) {
-        value = (uint16_t)(((uint16_t)mData[mPos] << 8) |
-                           mData[mPos + 1]);
+        value = (uint16_t)(((uint16_t)mData[mPos] << 8) | mData[mPos + 1]);
     } else {
-        value = (uint16_t)(mData[mPos] |
-                           ((uint16_t)mData[mPos + 1] << 8));
+        value = (uint16_t)(mData[mPos] | ((uint16_t)mData[mPos + 1] << 8));
     }
     mPos += 2;
 
@@ -96,14 +90,10 @@ uint32_t ByteBuffer::GetUInt32()
 
     uint32_t value;
     if (mBigEndian) {
-        value = ((uint32_t)mData[mPos] << 24) |
-                ((uint32_t)mData[mPos + 1] << 16) |
-                ((uint32_t)mData[mPos + 2] << 8) |
+        value = ((uint32_t)mData[mPos] << 24) | ((uint32_t)mData[mPos + 1] << 16) | ((uint32_t)mData[mPos + 2] << 8) |
                 mData[mPos + 3];
     } else {
-        value = mData[mPos] |
-                ((uint32_t)mData[mPos + 1] << 8) |
-                ((uint32_t)mData[mPos + 2] << 16) |
+        value = mData[mPos] | ((uint32_t)mData[mPos + 1] << 8) | ((uint32_t)mData[mPos + 2] << 16) |
                 ((uint32_t)mData[mPos + 3] << 24);
     }
     mPos += 4;
@@ -118,22 +108,13 @@ uint64_t ByteBuffer::GetUInt64()
 
     uint64_t value;
     if (mBigEndian) {
-        value = ((uint64_t)mData[mPos] << 56) |
-                ((uint64_t)mData[mPos + 1] << 48) |
-                ((uint64_t)mData[mPos + 2] << 40) |
-                ((uint64_t)mData[mPos + 3] << 32) |
-                ((uint64_t)mData[mPos + 4] << 24) |
-                ((uint64_t)mData[mPos + 5] << 16) |
-                ((uint64_t)mData[mPos + 6] << 8) |
-                mData[mPos + 7];
+        value = ((uint64_t)mData[mPos] << 56) | ((uint64_t)mData[mPos + 1] << 48) | ((uint64_t)mData[mPos + 2] << 40) |
+                ((uint64_t)mData[mPos + 3] << 32) | ((uint64_t)mData[mPos + 4] << 24) |
+                ((uint64_t)mData[mPos + 5] << 16) | ((uint64_t)mData[mPos + 6] << 8) | mData[mPos + 7];
     } else {
-        value = mData[mPos] |
-                ((uint64_t)mData[mPos + 1] << 8) |
-                ((uint64_t)mData[mPos + 2] << 16) |
-                ((uint64_t)mData[mPos + 3] << 24) |
-                ((uint64_t)mData[mPos + 4] << 32) |
-                ((uint64_t)mData[mPos + 5] << 40) |
-                ((uint64_t)mData[mPos + 6] << 48) |
+        value = mData[mPos] | ((uint64_t)mData[mPos + 1] << 8) | ((uint64_t)mData[mPos + 2] << 16) |
+                ((uint64_t)mData[mPos + 3] << 24) | ((uint64_t)mData[mPos + 4] << 32) |
+                ((uint64_t)mData[mPos + 5] << 40) | ((uint64_t)mData[mPos + 6] << 48) |
                 ((uint64_t)mData[mPos + 7] << 56);
     }
     mPos += 8;
@@ -165,9 +146,8 @@ void ByteBuffer::SetPos(uint32_t pos)
     mPos = pos;
 }
 
-
 ByteBufferLengthContext::ByteBufferLengthContext(ByteBuffer &data, uint32_t length)
-: mData(data), mEndPos(data.GetPos() + length)
+    : mData(data), mEndPos(data.GetPos() + length)
 {
     if (mEndPos > mData.GetSize())
         throw InsufficientBytes();

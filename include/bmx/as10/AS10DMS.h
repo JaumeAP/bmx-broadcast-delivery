@@ -30,32 +30,27 @@
 #ifndef BMX_AS10_DMS_H_
 #define BMX_AS10_DMS_H_
 
-
 #include <libMXF++/DataModel.h>
-
-
 
 // declare the AS-10 data model extensions
 
-#define MXF_LABEL(d0, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, d15) \
-    {d0, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, d15}
+#define MXF_LABEL(d0, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, d15)                                \
+    {                                                                                                                  \
+        d0, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, d15                                           \
+    }
 
-#define MXF_SET_DEFINITION(parentName, name, label) \
-    static const mxfUL MXF_SET_K(name) = label;
+#define MXF_SET_DEFINITION(parentName, name, label) static const mxfUL MXF_SET_K(name) = label;
 
-#define MXF_ITEM_DEFINITION(setName, name, label, localTag, typeId, isRequired) \
+#define MXF_ITEM_DEFINITION(setName, name, label, localTag, typeId, isRequired)                                        \
     static const mxfUL MXF_ITEM_K(setName, name) = label;
 
 #include <bmx/as10/as10_extensions_data_model.h>
 
-static const mxfUL MXF_DM_L(AS10CoreDescriptiveScheme) =
-    {0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x01, 0x0d, 0x01, 0x07, 0x01, 0x0a, 0x01, 0x00, 0x00};
-
-
+static const mxfUL MXF_DM_L(AS10CoreDescriptiveScheme) = {0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x01,
+                                                          0x0d, 0x01, 0x07, 0x01, 0x0a, 0x01, 0x00, 0x00};
 
 namespace bmx
 {
-
 
 class AS10DMS
 {
@@ -63,9 +58,6 @@ public:
     static void RegisterExtensions(mxfpp::HeaderMetadata *header_metadata);
 };
 
-
-
-};
-
+}; // namespace bmx
 
 #endif

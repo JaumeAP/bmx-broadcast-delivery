@@ -58,33 +58,33 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
+#define TO_ESS_READER_POS(pos) (pos + mFileOrigin)
+#define FROM_ESS_READER_POS(pos) (pos - mFileOrigin)
 
-#define TO_ESS_READER_POS(pos)      (pos + mFileOrigin)
-#define FROM_ESS_READER_POS(pos)    (pos - mFileOrigin)
+#define CONVERT_INTERNAL_DUR(dur)                                                                                      \
+    convert_duration_higher(dur, mExternalSampleSequences[i], mExternalSampleSequenceSizes[i])
+#define CONVERT_EXTERNAL_DUR(dur)                                                                                      \
+    convert_duration_lower(dur, mExternalSampleSequences[i], mExternalSampleSequenceSizes[i])
+#define CONVERT_INTERNAL_POS(pos)                                                                                      \
+    convert_position_higher(pos, mExternalSampleSequences[i], mExternalSampleSequenceSizes[i])
+#define CONVERT_EXTERNAL_POS(pos)                                                                                      \
+    convert_position_lower(pos, mExternalSampleSequences[i], mExternalSampleSequenceSizes[i])
 
-#define CONVERT_INTERNAL_DUR(dur)   convert_duration_higher(dur, mExternalSampleSequences[i], mExternalSampleSequenceSizes[i])
-#define CONVERT_EXTERNAL_DUR(dur)   convert_duration_lower(dur, mExternalSampleSequences[i], mExternalSampleSequenceSizes[i])
-#define CONVERT_INTERNAL_POS(pos)   convert_position_higher(pos, mExternalSampleSequences[i], mExternalSampleSequenceSizes[i])
-#define CONVERT_EXTERNAL_POS(pos)   convert_position_lower(pos, mExternalSampleSequences[i], mExternalSampleSequenceSizes[i])
-
-#define CHECK_SUPPORT_READ_LIMITS                                                       \
-    do {                                                                                \
-        if (!IsComplete())                                                              \
-            BMX_EXCEPTION(("Read limits are not supported when the file is "            \
-                           "incomplete or duration is unknown"));                       \
+#define CHECK_SUPPORT_READ_LIMITS                                                                                      \
+    do {                                                                                                               \
+        if (!IsComplete())                                                                                             \
+            BMX_EXCEPTION(("Read limits are not supported when the file is "                                           \
+                           "incomplete or duration is unknown"));                                                      \
     } while (0)
 
-#define CHECK_SUPPORT_PC_RO_INFO                                                        \
-    do {                                                                                \
-        if (!IsComplete())                                                              \
-            BMX_EXCEPTION(("Precharge and rollout information are not available "       \
-                           "when the file is incomplete or duration is unknown"));      \
+#define CHECK_SUPPORT_PC_RO_INFO                                                                                       \
+    do {                                                                                                               \
+        if (!IsComplete())                                                                                             \
+            BMX_EXCEPTION(("Precharge and rollout information are not available "                                      \
+                           "when the file is incomplete or duration is unknown"));                                     \
     } while (0)
 
-
-
-static const char *RESULT_STRINGS[] =
-{
+static const char *RESULT_STRINGS[] = {
     "success",
     "could not open file",
     "invalid or not an MXF file",
@@ -97,14 +97,11 @@ static const char *RESULT_STRINGS[] =
     "general error",
 };
 
-
-#define THROW_RESULT(result)                                                        \
-    do {                                                                            \
-        log_warn("Open error '%s' near %s:%d\n", #result, __FILENAME__, __LINE__);  \
-        throw result;                                                               \
+#define THROW_RESULT(result)                                                                                           \
+    do {                                                                                                               \
+        log_warn("Open error '%s' near %s:%d\n", #result, __FILENAME__, __LINE__);                                     \
+        throw result;                                                                                                  \
     } while (0)
-
-
 
 static bool compare_track_reader(const MXFTrackReader *left_reader, const MXFTrackReader *right_reader)
 {
@@ -117,21 +114,17 @@ static bool compare_track_reader(const MXFTrackReader *left_reader, const MXFTra
 
     // track number
     if (left->material_track_number != 0) {
-        return right->material_track_number == 0 ||
-               left->material_track_number < right->material_track_number;
+        return right->material_track_number == 0 || left->material_track_number < right->material_track_number;
     }
     if (right->material_track_number != 0)
         return false;
 
     // track id
     if (left->material_track_id != 0) {
-        return right->material_track_id == 0 ||
-               left->material_track_id < right->material_track_id;
+        return right->material_track_id == 0 || left->material_track_id < right->material_track_id;
     }
     return right->material_track_id == 0;
 }
-
-
 
 string MXFFileReader::ResultToString(OpenResult result)
 {
@@ -141,9 +134,7 @@ string MXFFileReader::ResultToString(OpenResult result)
     return RESULT_STRINGS[index];
 }
 
-
-MXFFileReader::MXFFileReader()
-: MXFReader()
+MXFFileReader::MXFFileReader() : MXFReader()
 {
     BMX_ASSERT(MXF_RESULT_FAIL + 1 == BMX_ARRAY_SIZE(RESULT_STRINGS));
 
@@ -259,8 +250,7 @@ void MXFFileReader::SetEnableIndexFile(bool enable)
 MXFFileReader::OpenResult MXFFileReader::Open(string filename, int mode_flags)
 {
     File *file = 0;
-    try
-    {
+    try {
         file = mFileFactory->OpenRead(filename);
 
         OpenResult result;
@@ -272,9 +262,7 @@ MXFFileReader::OpenResult MXFFileReader::Open(string filename, int mode_flags)
             delete file;
 
         return result;
-    }
-    catch (...)
-    {
+    } catch (...) {
         delete file;
         return MXF_RESULT_OPEN_FAIL;
     }
@@ -282,8 +270,7 @@ MXFFileReader::OpenResult MXFFileReader::Open(string filename, int mode_flags)
 
 MXFFileReader::OpenResult MXFFileReader::Open(File *file, string filename, int mode_flags)
 {
-    try
-    {
+    try {
         URI rel_uri, abs_uri;
         if (mxf_http_is_url(filename)) {
             BMX_CHECK(abs_uri.Parse(filename));
@@ -299,19 +286,17 @@ MXFFileReader::OpenResult MXFFileReader::Open(File *file, string filename, int m
         }
 
         return Open(file, abs_uri, rel_uri, filename, mode_flags);
-    }
-    catch (...)
-    {
+    } catch (...) {
         return MXF_RESULT_OPEN_FAIL;
     }
 }
 
-MXFFileReader::OpenResult MXFFileReader::Open(File *file, const URI &abs_uri, const URI &rel_uri, const string &filename, int mode_flags)
+MXFFileReader::OpenResult MXFFileReader::Open(File *file, const URI &abs_uri, const URI &rel_uri,
+                                              const string &filename, int mode_flags)
 {
     OpenResult result;
 
-    try
-    {
+    try {
         mFile = file;
         mOpenModeFlags = mode_flags;
         mFileId = mFileIndex->RegisterFile(abs_uri, rel_uri, filename);
@@ -324,7 +309,6 @@ MXFFileReader::OpenResult MXFFileReader::Open(File *file, const URI &abs_uri, co
         Partition &header_partition = file->getPartition(0);
 
         mOPLabel = *header_partition.getOperationalPattern();
-
 
         // get or guess the essence wrapping type for non-timed text essence containers
 
@@ -342,7 +326,6 @@ MXFFileReader::OpenResult MXFFileReader::Open(File *file, const URI &abs_uri, co
             mGuessedWrappingType = (mxf_is_op_atom(&mOPLabel) ? MXF_CLIP_WRAPPED : MXF_FRAME_WRAPPED);
         }
 
-
         // try read all partitions find and the last partition with header metadata
 
         bool file_is_complete = false;
@@ -359,8 +342,8 @@ MXFFileReader::OpenResult MXFFileReader::Open(File *file, const URI &abs_uri, co
             }
 
             if (file_is_complete) {
-                const vector<Partition*> &partitions = mFile->getPartitions();
-                for (i = partitions.size(); i > 0 ; i--) {
+                const vector<Partition *> &partitions = mFile->getPartitions();
+                for (i = partitions.size(); i > 0; i--) {
                     if (partitions[i - 1]->getHeaderByteCount() > 0) {
                         metadata_partition = partitions[i - 1];
                         break;
@@ -390,11 +373,9 @@ MXFFileReader::OpenResult MXFFileReader::Open(File *file, const URI &abs_uri, co
         if (!metadata_partition)
             THROW_RESULT(MXF_RESULT_NO_HEADER_METADATA);
 
-
         // read and process the header metadata
 
-        try
-        {
+        try {
             mxfKey key;
             uint8_t llen;
             uint64_t len;
@@ -423,14 +404,11 @@ MXFFileReader::OpenResult MXFFileReader::Open(File *file, const URI &abs_uri, co
             if (own_metadata_partition)
                 delete metadata_partition;
             metadata_partition = 0;
-        }
-        catch (...)
-        {
+        } catch (...) {
             if (own_metadata_partition)
                 delete metadata_partition;
             throw;
         }
-
 
         // create internal essence reader
         if (!mInternalTrackReaders.empty() && mBodySID != 0) {
@@ -459,38 +437,26 @@ MXFFileReader::OpenResult MXFFileReader::Open(File *file, const URI &abs_uri, co
 
             SetReadLimits();
         } else if (mDuration > 0) {
-            SetReadLimits(- mOrigin, mOrigin + mDuration, false);
+            SetReadLimits(-mOrigin, mOrigin + mDuration, false);
         }
-
 
         if (mEmptyFramesSet) {
             for (i = 0; i < mTrackReaders.size(); i++)
                 mTrackReaders[i]->SetEmptyFrames(mEmptyFrames);
         }
 
-
         result = MXF_RESULT_SUCCESS;
-    }
-    catch (const OpenResult &ex)
-    {
+    } catch (const OpenResult &ex) {
         result = ex;
-    }
-    catch (const BMXException &ex)
-    {
+    } catch (const BMXException &ex) {
         log_error("BMX exception: %s\n", ex.what());
         result = MXF_RESULT_FAIL;
-    }
-    catch (...)
-    {
+    } catch (...) {
         result = MXF_RESULT_FAIL;
     }
 
-    if (result != MXF_RESULT_SUCCESS &&
-            mOPLabel != g_Null_UL &&
-            !mxf_is_op_atom(&mOPLabel) &&
-            !mxf_is_op_1a(&mOPLabel) &&
-            !mxf_is_op_1b(&mOPLabel))
-    {
+    if (result != MXF_RESULT_SUCCESS && mOPLabel != g_Null_UL && !mxf_is_op_atom(&mOPLabel) &&
+        !mxf_is_op_1a(&mOPLabel) && !mxf_is_op_1b(&mOPLabel)) {
         log_warn("Operational pattern possibly not supported\n");
     }
 
@@ -520,7 +486,7 @@ MXFFileReader::OpenResult MXFFileReader::Open(File *file, const URI &abs_uri, co
     return result;
 }
 
-MXFFileReader* MXFFileReader::GetFileReader(size_t file_id)
+MXFFileReader *MXFFileReader::GetFileReader(size_t file_id)
 {
     MXFFileReader *reader = 0;
     if (file_id == mFileId) {
@@ -589,7 +555,7 @@ void MXFFileReader::GetReadLimits(bool limit_to_available, int64_t *start_positi
     int16_t precharge = GetMaxPrecharge(0, limit_to_available);
     int16_t rollout = GetMaxRollout(mDuration - 1, limit_to_available);
     *start_position = 0 + precharge;
-    *duration = - precharge + mDuration + rollout;
+    *duration = -precharge + mDuration + rollout;
 }
 
 void MXFFileReader::SetReadLimits()
@@ -645,8 +611,7 @@ uint32_t MXFFileReader::Read(uint32_t num_samples, bool is_top)
     int64_t current_position = GetPosition();
 
     StartRead();
-    try
-    {
+    try {
         if (is_top) {
             SetNextFramePosition(mEditRate, current_position);
             SetNextFrameTrackPositions();
@@ -667,20 +632,16 @@ uint32_t MXFFileReader::Read(uint32_t num_samples, bool is_top)
             if (mExternalReaders[i]->GetPosition() != external_current_position)
                 mExternalReaders[i]->Seek(external_current_position);
 
-
-            uint32_t num_external_samples = (uint32_t)convert_duration_higher(num_samples,
-                                                                              current_position,
-                                                                              mExternalSampleSequences[i],
-                                                                              mExternalSampleSequenceSizes[i]);
+            uint32_t num_external_samples = (uint32_t)convert_duration_higher(
+                num_samples, current_position, mExternalSampleSequences[i], mExternalSampleSequenceSizes[i]);
 
             uint32_t external_num_read = mExternalReaders[i]->Read(num_external_samples, false);
             if (external_num_read < num_external_samples && mExternalReaders[i]->ReadError())
                 throw BMXException(mExternalReaders[i]->ReadErrorMessage());
 
-            uint32_t internal_num_read = (uint32_t)convert_duration_lower(external_num_read,
-                                                                          external_current_position,
-                                                                          mExternalSampleSequences[i],
-                                                                          mExternalSampleSequenceSizes[i]);
+            uint32_t internal_num_read =
+                (uint32_t)convert_duration_lower(external_num_read, external_current_position,
+                                                 mExternalSampleSequences[i], mExternalSampleSequenceSizes[i]);
 
             if (internal_num_read > max_num_read)
                 max_num_read = internal_num_read;
@@ -691,17 +652,11 @@ uint32_t MXFFileReader::Read(uint32_t num_samples, bool is_top)
         CompleteRead();
 
         return max_num_read;
-    }
-    catch (const MXFException &ex)
-    {
+    } catch (const MXFException &ex) {
         mReadErrorMessage = ex.getMessage();
-    }
-    catch (const BMXException &ex)
-    {
+    } catch (const BMXException &ex) {
         mReadErrorMessage = ex.what();
-    }
-    catch (...)
-    {
+    } catch (...) {
     }
 
     mReadError = true;
@@ -768,12 +723,12 @@ int16_t MXFFileReader::GetMaxPrecharge(int64_t position, bool limit_to_available
         if (!mExternalReaders[i]->IsEnabled())
             continue;
 
-        int16_t ext_reader_precharge = mExternalReaders[i]->GetMaxPrecharge(CONVERT_INTERNAL_POS(target_position),
-                                                                            limit_to_available);
+        int16_t ext_reader_precharge =
+            mExternalReaders[i]->GetMaxPrecharge(CONVERT_INTERNAL_POS(target_position), limit_to_available);
         if (ext_reader_precharge != 0) {
             BMX_CHECK_M(mExternalReaders[i]->GetEditRate() == mEditRate,
-                       ("Currently only support precharge in external reader if "
-                        "external reader edit rate equals group edit rate"));
+                        ("Currently only support precharge in external reader if "
+                         "external reader edit rate equals group edit rate"));
             if (ext_reader_precharge < precharge)
                 precharge = ext_reader_precharge;
         }
@@ -810,8 +765,8 @@ int64_t MXFFileReader::GetMaxAvailablePrecharge(int64_t position) const
         if (!mExternalReaders[i]->IsEnabled())
             continue;
 
-        int64_t ext_max_available_precharge = mExternalReaders[i]->GetMaxAvailablePrecharge(
-            CONVERT_INTERNAL_POS(target_position));
+        int64_t ext_max_available_precharge =
+            mExternalReaders[i]->GetMaxAvailablePrecharge(CONVERT_INTERNAL_POS(target_position));
         if (ext_max_available_precharge != 0) {
             if (mExternalReaders[i]->GetEditRate() != mEditRate) {
                 log_warn("Currently only support available precharge in external reader if "
@@ -849,12 +804,12 @@ int16_t MXFFileReader::GetMaxRollout(int64_t position, bool limit_to_available) 
         if (!mExternalReaders[i]->IsEnabled())
             continue;
 
-        int16_t ext_reader_rollout = mExternalReaders[i]->GetMaxRollout(CONVERT_INTERNAL_POS(target_position + 1) - 1,
-                                                                        limit_to_available);
+        int16_t ext_reader_rollout =
+            mExternalReaders[i]->GetMaxRollout(CONVERT_INTERNAL_POS(target_position + 1) - 1, limit_to_available);
         if (ext_reader_rollout != 0) {
             BMX_CHECK_M(mExternalReaders[i]->GetEditRate() == mEditRate,
-                       ("Currently only support rollout in external reader if "
-                        "external reader edit rate equals group edit rate"));
+                        ("Currently only support rollout in external reader if "
+                         "external reader edit rate equals group edit rate"));
             if (ext_reader_rollout > rollout)
                 rollout = ext_reader_rollout;
         }
@@ -891,8 +846,8 @@ int64_t MXFFileReader::GetMaxAvailableRollout(int64_t position) const
         if (!mExternalReaders[i]->IsEnabled())
             continue;
 
-        int64_t ext_max_available_rollout = mExternalReaders[i]->GetMaxAvailableRollout(
-            CONVERT_INTERNAL_POS(target_position + 1) - 1);
+        int64_t ext_max_available_rollout =
+            mExternalReaders[i]->GetMaxAvailableRollout(CONVERT_INTERNAL_POS(target_position + 1) - 1);
         if (ext_max_available_rollout != 0) {
             if (mExternalReaders[i]->GetEditRate() != mEditRate) {
                 log_warn("Currently only support available rollout in external reader if "
@@ -913,9 +868,7 @@ int64_t MXFFileReader::GetFixedLeadFillerOffset() const
     for (i = 0; i < mTrackReaders.size(); i++) {
         // note that edit_rate and lead_filler_offset are from this MXF file's material package
         int64_t offset = convert_position(mTrackReaders[i]->GetTrackInfo()->edit_rate,
-                                          mTrackReaders[i]->GetTrackInfo()->lead_filler_offset,
-                                          mEditRate,
-                                          ROUND_UP);
+                                          mTrackReaders[i]->GetTrackInfo()->lead_filler_offset, mEditRate, ROUND_UP);
         if (i == 0)
             fixed_offset = offset;
         else if (fixed_offset != offset)
@@ -925,7 +878,7 @@ int64_t MXFFileReader::GetFixedLeadFillerOffset() const
     return fixed_offset;
 }
 
-MXFTrackReader* MXFFileReader::GetTrackReader(size_t index) const
+MXFTrackReader *MXFFileReader::GetTrackReader(size_t index) const
 {
     BMX_CHECK(index < mTrackReaders.size());
     return mTrackReaders[index];
@@ -951,9 +904,8 @@ int16_t MXFFileReader::GetTrackPrecharge(size_t track_index, int64_t clip_positi
 
     MXFTrackReader *track_reader = GetTrackReader(track_index);
 
-    BMX_CHECK_M(track_reader->GetEditRate() == mEditRate,
-               ("Currently only support precharge in external reader if "
-                "external reader edit rate equals group edit rate"));
+    BMX_CHECK_M(track_reader->GetEditRate() == mEditRate, ("Currently only support precharge in external reader if "
+                                                           "external reader edit rate equals group edit rate"));
     (void)clip_position;
 
     return clip_precharge;
@@ -968,15 +920,14 @@ int16_t MXFFileReader::GetTrackRollout(size_t track_index, int64_t clip_position
 
     MXFTrackReader *track_reader = GetTrackReader(track_index);
 
-    BMX_CHECK_M(track_reader->GetEditRate() == mEditRate,
-               ("Currently only support rollout in external reader if "
-                "external reader edit rate equals group edit rate"));
+    BMX_CHECK_M(track_reader->GetEditRate() == mEditRate, ("Currently only support rollout in external reader if "
+                                                           "external reader edit rate equals group edit rate"));
     (void)clip_position;
 
     return clip_rollout;
 }
 
-MXFTextObject* MXFFileReader::GetTextObject(size_t index) const
+MXFTextObject *MXFFileReader::GetTextObject(size_t index) const
 {
     BMX_CHECK(index < mTextObjects.size());
     return mTextObjects[index];
@@ -996,8 +947,8 @@ void MXFFileReader::SetNextFrameTrackPositions()
     size_t i;
     for (i = 0; i < mTrackReaders.size(); i++) {
         if (mTrackReaders[i]->IsEnabled()) {
-            mTrackReaders[i]->GetMXFFrameBuffer()->SetNextFrameTrackPosition(
-                mTrackReaders[i]->GetEditRate(), mTrackReaders[i]->GetPosition());
+            mTrackReaders[i]->GetMXFFrameBuffer()->SetNextFrameTrackPosition(mTrackReaders[i]->GetEditRate(),
+                                                                             mTrackReaders[i]->GetPosition());
         }
     }
 }
@@ -1018,7 +969,6 @@ void MXFFileReader::ProcessMetadata(Partition *partition)
 
     mPackageResolver->ExtractPackages(this);
 
-
     // create track readers for each material package picture, sound or data track
 
     mMaterialPackage = preface->findMaterialPackage();
@@ -1027,18 +977,18 @@ void MXFFileReader::ProcessMetadata(Partition *partition)
     if (mMaterialPackage->haveName())
         mMaterialPackageName = mMaterialPackage->getName();
 
-    vector<SourcePackage*> file_source_packages = preface->findFileSourcePackages();
+    vector<SourcePackage *> file_source_packages = preface->findFileSourcePackages();
     if (file_source_packages.empty()) {
         log_error("No source package with known file descriptor found in file\n");
         THROW_RESULT(MXF_RESULT_NOT_SUPPORTED);
     }
 
     Track *infile_mp_track = 0;
-    vector<GenericTrack*> mp_tracks = mMaterialPackage->getTracks();
+    vector<GenericTrack *> mp_tracks = mMaterialPackage->getTracks();
     uint32_t skipped_track_count = 0;
     size_t i;
     for (i = 0; i < mp_tracks.size(); i++) {
-        Track *mp_track = dynamic_cast<Track*>(mp_tracks[i]);
+        Track *mp_track = dynamic_cast<Track *>(mp_tracks[i]);
         if (!mp_track)
             continue;
 
@@ -1059,13 +1009,13 @@ void MXFFileReader::ProcessMetadata(Partition *partition)
 
         // skip if not a Sequence->SourceClip or SourceClip
         int64_t lead_filler_offset = 0;
-        Sequence *sequence = dynamic_cast<Sequence*>(track_sequence);
-        SourceClip *mp_source_clip = dynamic_cast<SourceClip*>(track_sequence);
+        Sequence *sequence = dynamic_cast<Sequence *>(track_sequence);
+        SourceClip *mp_source_clip = dynamic_cast<SourceClip *>(track_sequence);
         if (sequence) {
-            vector<StructuralComponent*> components = sequence->getStructuralComponents();
+            vector<StructuralComponent *> components = sequence->getStructuralComponents();
             size_t j;
             for (j = 0; j < components.size(); j++) {
-                mp_source_clip = dynamic_cast<SourceClip*>(components[j]);
+                mp_source_clip = dynamic_cast<SourceClip *>(components[j]);
                 if (mp_source_clip) {
                     break;
                 } else {
@@ -1075,11 +1025,11 @@ void MXFFileReader::ProcessMetadata(Partition *partition)
                         lead_filler_offset += components[j]->getDuration();
                     } else if (mxf_equals_key(components[j]->getKey(), &MXF_SET_K(EssenceGroup))) {
                         // Essence Group used in Avid files, e.g. alpha component tracks
-                        unique_ptr<ObjectIterator> choices(components[j]->getStrongRefArrayItem(
-                            &MXF_ITEM_K(EssenceGroup, Choices)));
+                        unique_ptr<ObjectIterator> choices(
+                            components[j]->getStrongRefArrayItem(&MXF_ITEM_K(EssenceGroup, Choices)));
                         if (!choices->next())
                             BMX_EXCEPTION(("0 Choices found in EssenceGroup"));
-                        mp_source_clip = dynamic_cast<SourceClip*>(choices->get());
+                        mp_source_clip = dynamic_cast<SourceClip *>(choices->get());
                         if (!mp_source_clip) {
                             log_error("EssenceGroup choice that is not a SourceClip is not supported\n");
                             THROW_RESULT(MXF_RESULT_NOT_SUPPORTED);
@@ -1134,14 +1084,14 @@ void MXFFileReader::ProcessMetadata(Partition *partition)
             log_error("An external top level file source package is not supported\n");
             THROW_RESULT(MXF_RESULT_NOT_SUPPORTED);
         }
-        SourcePackage *file_source_package = dynamic_cast<SourcePackage*>(resolved_package->package);
+        SourcePackage *file_source_package = dynamic_cast<SourcePackage *>(resolved_package->package);
         BMX_CHECK(file_source_package);
 
         // check the material package track and file source package track data definitions match
         uint32_t fsp_track_id = 0;
         if (resolved_package->generic_track->haveTrackID())
             fsp_track_id = resolved_package->generic_track->getTrackID();
-        Track *fsp_track = dynamic_cast<Track*>(resolved_package->generic_track);
+        Track *fsp_track = dynamic_cast<Track *>(resolved_package->generic_track);
         MXFDataDefEnum fsp_data_def = MXF_UNKNOWN_DDEF;
         if (fsp_track) {
             StructuralComponent *fsp_sequence = fsp_track->getSequence();
@@ -1150,7 +1100,8 @@ void MXFFileReader::ProcessMetadata(Partition *partition)
         }
         if (!fsp_track || fsp_data_def != data_def) {
             log_error("Material package track %u data def does not match referenced "
-                      "file source package track %u data def\n", mp_track_id, fsp_track_id);
+                      "file source package track %u data def\n",
+                      mp_track_id, fsp_track_id);
             THROW_RESULT(MXF_RESULT_INVALID_FILE);
         }
 
@@ -1166,15 +1117,15 @@ void MXFFileReader::ProcessMetadata(Partition *partition)
 
             // change external track's material package info to internal material package info
             MXFTrackInfo *track_info = track_reader->GetTrackInfo();
-            track_info->material_package_uid  = mMaterialPackage->getPackageUID();
-            track_info->material_track_id     = mp_track_id;
+            track_info->material_package_uid = mMaterialPackage->getPackageUID();
+            track_info->material_track_id = mp_track_id;
             track_info->material_track_number = mp_track->getTrackNumber();
-            track_info->edit_rate             = normalize_rate(mp_track->getEditRate());
-            track_info->duration              = mp_source_clip->getDuration();
-            track_info->lead_filler_offset    = lead_filler_offset;
+            track_info->edit_rate = normalize_rate(mp_track->getEditRate());
+            track_info->duration = mp_source_clip->getDuration();
+            track_info->lead_filler_offset = lead_filler_offset;
 
             // override external MCA labels if labels are also present in this files descriptor
-            MXFSoundTrackInfo *sound_track_info = dynamic_cast<MXFSoundTrackInfo*>(track_info);
+            MXFSoundTrackInfo *sound_track_info = dynamic_cast<MXFSoundTrackInfo *>(track_info);
             if (sound_track_info && file_source_package->haveDescriptor()) {
                 FileDescriptor *file_desc = GetFileDescriptor(file_source_package->getDescriptor(), fsp_track_id);
                 if (file_desc) {
@@ -1186,8 +1137,7 @@ void MXFFileReader::ProcessMetadata(Partition *partition)
                 }
             }
         } else {
-            track_reader = CreateInternalTrackReader(partition, mp_track, mp_source_clip,
-                                                     data_def, resolved_package);
+            track_reader = CreateInternalTrackReader(partition, mp_track, mp_source_clip, data_def, resolved_package);
             if (!track_reader) {
                 log_warn("Skipping material package track %u\n", mp_track_id);
                 skipped_track_count++;
@@ -1210,24 +1160,24 @@ void MXFFileReader::ProcessMetadata(Partition *partition)
     // check and post-process lead filler offset in Timed Text tracks
     bool all_timed_text = true;
     for (i = 0; i < mTrackReaders.size(); i++) {
-        if (!dynamic_cast<MXFTimedTextTrackReader*>(mTrackReaders[i])) {
+        if (!dynamic_cast<MXFTimedTextTrackReader *>(mTrackReaders[i])) {
             all_timed_text = false;
             break;
         }
     }
     if (GetFixedLeadFillerOffset() == 0 || all_timed_text) {
         for (i = 0; i < mTrackReaders.size(); i++) {
-            MXFTrackReader *track_reader = dynamic_cast<MXFTrackReader*>(mTrackReaders[i]);
+            MXFTrackReader *track_reader = dynamic_cast<MXFTrackReader *>(mTrackReaders[i]);
             MXFTrackInfo *track_info = track_reader->GetTrackInfo();
             if (track_info->lead_filler_offset > 0) {
-                MXFTimedTextTrackReader *tt_track_reader = dynamic_cast<MXFTimedTextTrackReader*>(track_reader);
+                MXFTimedTextTrackReader *tt_track_reader = dynamic_cast<MXFTimedTextTrackReader *>(track_reader);
                 if (!tt_track_reader) {
                     log_error("A non-timed text track has lead Filler that differs from other tracks\n");
                     THROW_RESULT(MXF_RESULT_NOT_SUPPORTED);
                 }
 
                 // include the lead filler in the track duration and record it in the manifest instead
-                MXFDataTrackInfo *data_track_info = dynamic_cast<MXFDataTrackInfo*>(track_info);
+                MXFDataTrackInfo *data_track_info = dynamic_cast<MXFDataTrackInfo *>(track_info);
                 data_track_info->timed_text_manifest->mStart = data_track_info->lead_filler_offset;
                 track_info->duration += track_info->lead_filler_offset;
                 track_info->lead_filler_offset = 0;
@@ -1238,15 +1188,13 @@ void MXFFileReader::ProcessMetadata(Partition *partition)
     // order tracks by material track number / id
     stable_sort(mTrackReaders.begin(), mTrackReaders.end(), compare_track_reader);
 
-
     // extract start timecodes and physical source package name
     GetStartTimecodes(preface, infile_mp_track);
-
 
     // get the body and index SIDs linked to single (non-timed text) internal essence file source package
     if (!mInternalTrackReaders.empty()) {
         ContentStorage *content_storage = preface->getContentStorage();
-        vector<EssenceContainerData*> ess_container_data;
+        vector<EssenceContainerData *> ess_container_data;
         if (content_storage->haveEssenceContainerData()) {
             ess_container_data = content_storage->getEssenceContainerData();
         }
@@ -1266,13 +1214,11 @@ void MXFFileReader::ProcessMetadata(Partition *partition)
             bool is_non_tt_ec = false;
             size_t k;
             for (k = 0; k < mInternalTrackReaders.size(); k++) {
-                if (mxf_equals_umid(&mInternalTrackReaders[k]->GetTrackInfo()->file_package_uid,
-                                    &linked_package_uid))
-                {
+                if (mxf_equals_umid(&mInternalTrackReaders[k]->GetTrackInfo()->file_package_uid, &linked_package_uid)) {
                     if (mInternalTrackReaders[k]->GetTrackInfo()->essence_type == TIMED_TEXT) {
                         is_tt_ec = true;
                         MXFTimedTextTrackReader *tt_track_reader =
-                                dynamic_cast<MXFTimedTextTrackReader*>(mInternalTrackReaders[k]);
+                            dynamic_cast<MXFTimedTextTrackReader *>(mInternalTrackReaders[k]);
                         tt_track_reader->SetBodySID(ess_data->getBodySID());
                         break;
                     } else {
@@ -1333,7 +1279,7 @@ void MXFFileReader::ProcessMetadata(Partition *partition)
         size_t reader_index;
         for (reader_index = 0; reader_index < mTrackReaders.size(); reader_index++) {
             float track_edit_rate = (float)mTrackReaders[reader_index]->GetEditRate().numerator /
-                                        (float)mTrackReaders[reader_index]->GetEditRate().denominator;
+                                    (float)mTrackReaders[reader_index]->GetEditRate().denominator;
             if (track_edit_rate < lowest_edit_rate) {
                 mEditRate = mTrackReaders[reader_index]->GetEditRate();
                 lowest_edit_rate = track_edit_rate;
@@ -1348,8 +1294,8 @@ void MXFFileReader::ProcessMetadata(Partition *partition)
         if (!get_sample_sequence(mEditRate, mExternalReaders[i]->GetEditRate(), &sample_sequence)) {
             mxfRational external_edit_rate = mExternalReaders[i]->GetEditRate();
             log_error("Externally referenced file's edit rate %d/%d is incompatible with clip edit rate %d/%d\n",
-                      external_edit_rate.numerator, external_edit_rate.denominator,
-                      mEditRate.numerator, mEditRate.denominator);
+                      external_edit_rate.numerator, external_edit_rate.denominator, mEditRate.numerator,
+                      mEditRate.denominator);
             THROW_RESULT(MXF_RESULT_NOT_SUPPORTED);
         }
 
@@ -1365,10 +1311,9 @@ void MXFFileReader::ProcessMetadata(Partition *partition)
             mDuration = -1;
             break;
         }
-        int64_t track_duration = convert_duration(mInternalTrackReaders[i]->GetTrackInfo()->edit_rate,
-                                                  mInternalTrackReaders[i]->GetTrackInfo()->duration,
-                                                  mEditRate,
-                                                  ROUND_AUTO);
+        int64_t track_duration =
+            convert_duration(mInternalTrackReaders[i]->GetTrackInfo()->edit_rate,
+                             mInternalTrackReaders[i]->GetTrackInfo()->duration, mEditRate, ROUND_AUTO);
         if (mDuration == -2 || track_duration < mDuration)
             mDuration = track_duration;
     }
@@ -1400,11 +1345,11 @@ void MXFFileReader::ProcessMetadata(Partition *partition)
 
     // extract text objects from static tracks in material package
     for (i = 0; i < mp_tracks.size(); i++) {
-        StaticTrack *mp_track = dynamic_cast<StaticTrack*>(mp_tracks[i]);
+        StaticTrack *mp_track = dynamic_cast<StaticTrack *>(mp_tracks[i]);
         if (!mp_track)
             continue;
 
-        Sequence *dm_sequence = dynamic_cast<Sequence*>(mp_track->getSequence());
+        Sequence *dm_sequence = dynamic_cast<Sequence *>(mp_track->getSequence());
         if (!dm_sequence)
             continue;
         mxfUL data_def_ul = dm_sequence->getDataDefinition();
@@ -1418,20 +1363,21 @@ void MXFFileReader::ProcessMetadata(Partition *partition)
         else
             log_warn("Material package static DM Track does not have a TrackID property\n");
 
-        vector<StructuralComponent*> dm_components = dm_sequence->getStructuralComponents();
+        vector<StructuralComponent *> dm_components = dm_sequence->getStructuralComponents();
         size_t j;
         for (j = 0; j < dm_components.size(); j++) {
-            DMSegment *dm_segment = dynamic_cast<DMSegment*>(dm_components[j]);
+            DMSegment *dm_segment = dynamic_cast<DMSegment *>(dm_components[j]);
             if (!dm_segment)
                 continue;
-            TextBasedDMFramework *text_framework = dynamic_cast<TextBasedDMFramework*>(dm_segment->getDMFrameworkLight());
+            TextBasedDMFramework *text_framework =
+                dynamic_cast<TextBasedDMFramework *>(dm_segment->getDMFrameworkLight());
             if (!text_framework)
                 continue;
-            TextBasedObject *text_object = dynamic_cast<TextBasedObject*>(text_framework->getTextBasedObject());
+            TextBasedObject *text_object = dynamic_cast<TextBasedObject *>(text_framework->getTextBasedObject());
             if (!text_object)
                 continue;
-            mInternalTextObjects.push_back(new MXFTextObject(this, text_object, mMaterialPackageUID,
-                                                             mp_track_id, (uint16_t)j));
+            mInternalTextObjects.push_back(
+                new MXFTextObject(this, text_object, mMaterialPackageUID, mp_track_id, (uint16_t)j));
             mTextObjects.push_back(mInternalTextObjects.back());
         }
     }
@@ -1444,16 +1390,15 @@ void MXFFileReader::ProcessMetadata(Partition *partition)
     }
 }
 
-MXFTrackReader* MXFFileReader::CreateInternalTrackReader(Partition *partition,
-                                                         Track *mp_track, SourceClip *mp_source_clip,
-                                                         MXFDataDefEnum data_def, const ResolvedPackage *resolved_package)
+MXFTrackReader *MXFFileReader::CreateInternalTrackReader(Partition *partition, Track *mp_track,
+                                                         SourceClip *mp_source_clip, MXFDataDefEnum data_def,
+                                                         const ResolvedPackage *resolved_package)
 {
-    SourcePackage *file_source_package = dynamic_cast<SourcePackage*>(resolved_package->package);
+    SourcePackage *file_source_package = dynamic_cast<SourcePackage *>(resolved_package->package);
     BMX_CHECK(file_source_package);
 
-    Track *fsp_track = dynamic_cast<Track*>(resolved_package->generic_track);
+    Track *fsp_track = dynamic_cast<Track *>(resolved_package->generic_track);
     BMX_CHECK(fsp_track);
-
 
     // set or check the clip edit rate
 
@@ -1461,11 +1406,9 @@ MXFTrackReader* MXFFileReader::CreateInternalTrackReader(Partition *partition,
     if (mEditRate.numerator == 0) {
         mEditRate = fsp_edit_rate;
     } else if (mEditRate != fsp_edit_rate) {
-        BMX_EXCEPTION(("FSP track edit rate %d/%d does not match existing edit rate %d/%d",
-                       fsp_edit_rate.numerator, fsp_edit_rate.denominator,
-                       mEditRate.numerator, mEditRate.denominator));
+        BMX_EXCEPTION(("FSP track edit rate %d/%d does not match existing edit rate %d/%d", fsp_edit_rate.numerator,
+                       fsp_edit_rate.denominator, mEditRate.numerator, mEditRate.denominator));
     }
-
 
     // get track origin (pre-charge)
 
@@ -1477,12 +1420,9 @@ MXFTrackReader* MXFFileReader::CreateInternalTrackReader(Partition *partition,
 
     // Avid start position > 0 is equivalent to origin in the file source package
     if (mp_source_clip->getStartPosition() > 0) {
-        origin += convert_position(normalize_rate(mp_track->getEditRate()),
-                                   mp_source_clip->getStartPosition(),
-                                   normalize_rate(fsp_track->getEditRate()),
-                                   ROUND_AUTO);
+        origin += convert_position(normalize_rate(mp_track->getEditRate()), mp_source_clip->getStartPosition(),
+                                   normalize_rate(fsp_track->getEditRate()), ROUND_AUTO);
     }
-
 
     // index MCA labels in the package
 
@@ -1491,7 +1431,6 @@ MXFTrackReader* MXFFileReader::CreateInternalTrackReader(Partition *partition,
         mMCALabelIndexedPackages.insert(file_source_package);
     }
 
-
     // get the file descriptor associated with the track
 
     FileDescriptor *file_desc = GetFileDescriptor(file_source_package->getDescriptor(), fsp_track->getTrackID());
@@ -1499,7 +1438,6 @@ MXFTrackReader* MXFFileReader::CreateInternalTrackReader(Partition *partition,
         log_warn("Failed to find file descriptor for source package track %u\n", fsp_track->getTrackID());
         return 0;
     }
-
 
     // fill in track info
 
@@ -1519,22 +1457,22 @@ MXFTrackReader* MXFFileReader::CreateInternalTrackReader(Partition *partition,
         track_info.reset(data_track_info);
     }
 
-    track_info->material_package_uid  = mMaterialPackage->getPackageUID();
+    track_info->material_package_uid = mMaterialPackage->getPackageUID();
     if (mp_track->haveTrackID())
         track_info->material_track_id = mp_track->getTrackID();
     track_info->material_track_number = mp_track->getTrackNumber();
-    track_info->file_package_uid      = file_source_package->getPackageUID();
-    track_info->edit_rate             = normalize_rate(mp_track->getEditRate());
-    track_info->duration              = mp_source_clip->getDuration();
+    track_info->file_package_uid = file_source_package->getPackageUID();
+    track_info->edit_rate = normalize_rate(mp_track->getEditRate());
+    track_info->duration = mp_source_clip->getDuration();
     if (fsp_track->haveTrackID())
-        track_info->file_track_id     = fsp_track->getTrackID();
-    track_info->file_track_number     = fsp_track->getTrackNumber();
+        track_info->file_track_id = fsp_track->getTrackID();
+    track_info->file_track_number = fsp_track->getTrackNumber();
     BMX_CHECK(track_info->file_track_number != 0);
 
     if (fsp_edit_rate != track_info->edit_rate) {
         log_warn("Unsupported FSP track edit rate %d/%d that does not equal MP track edit rate %d/%d\n",
-                 fsp_edit_rate.numerator, fsp_edit_rate.denominator,
-                 track_info->edit_rate.numerator, track_info->edit_rate.denominator);
+                 fsp_edit_rate.numerator, fsp_edit_rate.denominator, track_info->edit_rate.numerator,
+                 track_info->edit_rate.denominator);
     }
 
     // use the essence container label in the partition to workaround issue with Avid files where
@@ -1546,7 +1484,7 @@ MXFTrackReader* MXFFileReader::CreateInternalTrackReader(Partition *partition,
         vector<mxfUL> ec_labels = partition->getEssenceContainers();
         if (ec_labels.size() == 1) {
             track_info->essence_container_label = ec_labels[0];
-            GenericPictureEssenceDescriptor *picture_desc = dynamic_cast<GenericPictureEssenceDescriptor*>(file_desc);
+            GenericPictureEssenceDescriptor *picture_desc = dynamic_cast<GenericPictureEssenceDescriptor *>(file_desc);
             if (picture_desc && picture_desc->havePictureEssenceCoding()) {
                 mxfUL pc_label = picture_desc->getPictureEssenceCoding();
                 if (mxf_equals_ul(&track_info->essence_container_label, &pc_label)) {
@@ -1566,7 +1504,6 @@ MXFTrackReader* MXFFileReader::CreateInternalTrackReader(Partition *partition,
     else
         ProcessDataDescriptor(file_desc, data_track_info);
 
-
     // check the File Package origins
 
     if (track_info.get()->essence_type == TIMED_TEXT) {
@@ -1583,16 +1520,15 @@ MXFTrackReader* MXFFileReader::CreateInternalTrackReader(Partition *partition,
         mFileOrigin = origin;
     }
 
-
     // create the track reader
 
     MXFFileTrackReader *track_reader;
     if (track_info.get()->essence_type == TIMED_TEXT) {
-        track_reader = new MXFTimedTextTrackReader(this, mInternalTrackReaders.size(), track_info.get(),
-                                                   file_desc, file_source_package);
+        track_reader = new MXFTimedTextTrackReader(this, mInternalTrackReaders.size(), track_info.get(), file_desc,
+                                                   file_source_package);
     } else {
-        track_reader = new MXFFileTrackReader(this, mInternalTrackReaders.size(), track_info.get(),
-                                              file_desc, file_source_package);
+        track_reader = new MXFFileTrackReader(this, mInternalTrackReaders.size(), track_info.get(), file_desc,
+                                              file_source_package);
     }
     mInternalTrackReaders.push_back(track_reader);
     track_info.release();
@@ -1601,11 +1537,11 @@ MXFTrackReader* MXFFileReader::CreateInternalTrackReader(Partition *partition,
     return mInternalTrackReaders.back();
 }
 
-MXFTrackReader* MXFFileReader::GetExternalTrackReader(SourceClip *mp_source_clip, SourcePackage *file_source_package)
+MXFTrackReader *MXFFileReader::GetExternalTrackReader(SourceClip *mp_source_clip, SourcePackage *file_source_package)
 {
     // resolve package using available locators
     GenericDescriptor *descriptor = file_source_package->getDescriptor();
-    vector<Locator*> locators;
+    vector<Locator *> locators;
     if (descriptor->haveLocators())
         locators = descriptor->getLocators();
     vector<ResolvedPackage> resolved_packages = mPackageResolver->ResolveSourceClip(mp_source_clip, locators);
@@ -1674,15 +1610,13 @@ void MXFFileReader::GetStartTimecodes(Preface *preface, Track *infile_mp_track)
         mMaterialStartTimecode = new Timecode(start_timecode);
 
     if (infile_mp_track) {
-        if (GetReferencedPackage(preface, infile_mp_track, 0, FILE_SOURCE_PACKAGE_TYPE,
-                                 &ref_package, &ref_track, &ref_offset))
-        {
+        if (GetReferencedPackage(preface, infile_mp_track, 0, FILE_SOURCE_PACKAGE_TYPE, &ref_package, &ref_track,
+                                 &ref_offset)) {
             if (GetStartTimecode(ref_package, ref_track, ref_offset, &start_timecode))
                 mFileSourceStartTimecode = new Timecode(start_timecode);
 
-            if (GetReferencedPackage(preface, ref_track, ref_offset, PHYSICAL_SOURCE_PACKAGE_TYPE,
-                                     &ref_package, &ref_track, &ref_offset))
-            {
+            if (GetReferencedPackage(preface, ref_track, ref_offset, PHYSICAL_SOURCE_PACKAGE_TYPE, &ref_package,
+                                     &ref_track, &ref_offset)) {
                 GetPhysicalSourceStartTimecodes(ref_package, ref_track, ref_offset);
                 if (ref_package->haveName())
                     mPhysicalSourcePackageName = ref_package->getName();
@@ -1695,10 +1629,10 @@ bool MXFFileReader::GetStartTimecode(GenericPackage *package, Track *ref_track, 
 {
     // find the first track with a timecode component
     TimecodeComponent *tc_component = 0;
-    vector<GenericTrack*> tracks = package->getTracks();
+    vector<GenericTrack *> tracks = package->getTracks();
     size_t i;
     for (i = 0; i < tracks.size(); i++) {
-        Track *track = dynamic_cast<Track*>(tracks[i]);
+        Track *track = dynamic_cast<Track *>(tracks[i]);
         if (!track)
             continue;
 
@@ -1707,12 +1641,12 @@ bool MXFFileReader::GetStartTimecode(GenericPackage *package, Track *ref_track, 
         if (!mxf_is_timecode(&data_def_ul))
             continue;
 
-        Sequence *sequence = dynamic_cast<Sequence*>(track_sequence);
-        tc_component = dynamic_cast<TimecodeComponent*>(track_sequence);
+        Sequence *sequence = dynamic_cast<Sequence *>(track_sequence);
+        tc_component = dynamic_cast<TimecodeComponent *>(track_sequence);
         if (sequence) {
-            vector<StructuralComponent*> components = sequence->getStructuralComponents();
+            vector<StructuralComponent *> components = sequence->getStructuralComponents();
             if (components.size() == 1)
-                tc_component = dynamic_cast<TimecodeComponent*>(components[0]);
+                tc_component = dynamic_cast<TimecodeComponent *>(components[0]);
             else if (components.size() > 1)
                 log_warn("Ignoring timecode track with multiple components\n");
         }
@@ -1722,16 +1656,14 @@ bool MXFFileReader::GetStartTimecode(GenericPackage *package, Track *ref_track, 
     if (!tc_component)
         return false;
 
-
     // the timecode offset is 0 or it is the offset in the referenced track converted to an offset in the timecode track
     BMX_ASSERT(offset == 0 || ref_track);
     int64_t tc_offset = offset;
     if (ref_track)
-        tc_offset = convert_tc_offset(normalize_rate(ref_track->getEditRate()), offset,
-                                      tc_component->getRoundedTimecodeBase());
+        tc_offset =
+            convert_tc_offset(normalize_rate(ref_track->getEditRate()), offset, tc_component->getRoundedTimecodeBase());
 
-    timecode->Init(tc_component->getRoundedTimecodeBase(),
-                   tc_component->getDropFrame(),
+    timecode->Init(tc_component->getRoundedTimecodeBase(), tc_component->getDropFrame(),
                    tc_component->getStartTimecode() + tc_offset);
     return true;
 }
@@ -1739,11 +1671,11 @@ bool MXFFileReader::GetStartTimecode(GenericPackage *package, Track *ref_track, 
 bool MXFFileReader::GetPhysicalSourceStartTimecodes(GenericPackage *package, Track *ref_track, int64_t offset)
 {
     TimecodeComponent *primary_tc_component = 0;
-    vector<pair<int64_t, TimecodeComponent*> > avid_aux_tc_components;
-    vector<GenericTrack*> tracks = package->getTracks();
+    vector<pair<int64_t, TimecodeComponent *>> avid_aux_tc_components;
+    vector<GenericTrack *> tracks = package->getTracks();
     size_t i;
     for (i = 0; i < tracks.size(); i++) {
-        Track *track = dynamic_cast<Track*>(tracks[i]);
+        Track *track = dynamic_cast<Track *>(tracks[i]);
         if (!track)
             continue;
 
@@ -1753,10 +1685,10 @@ bool MXFFileReader::GetPhysicalSourceStartTimecodes(GenericPackage *package, Tra
             continue;
 
         int64_t filler = 0;
-        Sequence *sequence = dynamic_cast<Sequence*>(track_sequence);
-        TimecodeComponent *tc_component = dynamic_cast<TimecodeComponent*>(track_sequence);
+        Sequence *sequence = dynamic_cast<Sequence *>(track_sequence);
+        TimecodeComponent *tc_component = dynamic_cast<TimecodeComponent *>(track_sequence);
         if (sequence) {
-            vector<StructuralComponent*> components = sequence->getStructuralComponents();
+            vector<StructuralComponent *> components = sequence->getStructuralComponents();
             size_t j;
             for (j = 0; j < components.size(); j++) {
                 if (*components[j]->getKey() == MXF_SET_K(Filler)) {
@@ -1765,7 +1697,7 @@ bool MXFFileReader::GetPhysicalSourceStartTimecodes(GenericPackage *package, Tra
                     filler += components[j]->getDuration();
                 } else {
                     if (j + 1 >= components.size())
-                        tc_component = dynamic_cast<TimecodeComponent*>(components[j]);
+                        tc_component = dynamic_cast<TimecodeComponent *>(components[j]);
                     else
                         log_warn("Ignoring physical source timecode track with multiple components\n");
                     break;
@@ -1812,7 +1744,8 @@ bool MXFFileReader::GetPhysicalSourceStartTimecodes(GenericPackage *package, Tra
             tc_component = avid_aux_tc_components[i - 1].second;
         }
 
-        // the timecode offset is 0 or it is the offset in the referenced track converted to an offset in the timecode track
+        // the timecode offset is 0 or it is the offset in the referenced track converted to an offset in the timecode
+        // track
         BMX_ASSERT(offset == 0 || ref_track);
         int64_t tc_offset = offset;
         if (ref_track)
@@ -1820,8 +1753,7 @@ bool MXFFileReader::GetPhysicalSourceStartTimecodes(GenericPackage *package, Tra
                                           tc_component->getRoundedTimecodeBase());
 
         if (tc_offset >= filler) {
-            Timecode *timecode = new Timecode(tc_component->getRoundedTimecodeBase(),
-                                              tc_component->getDropFrame(),
+            Timecode *timecode = new Timecode(tc_component->getRoundedTimecodeBase(), tc_component->getDropFrame(),
                                               tc_component->getStartTimecode() + tc_offset - filler);
             if (i == 0) {
                 mPhysicalSourceStartTimecode = timecode;
@@ -1842,13 +1774,13 @@ bool MXFFileReader::GetReferencedPackage(Preface *preface, Track *track, int64_t
 {
     // get the source clip
     StructuralComponent *track_sequence = track->getSequence();
-    Sequence *sequence = dynamic_cast<Sequence*>(track_sequence);
-    SourceClip *source_clip = dynamic_cast<SourceClip*>(track_sequence);
+    Sequence *sequence = dynamic_cast<Sequence *>(track_sequence);
+    SourceClip *source_clip = dynamic_cast<SourceClip *>(track_sequence);
     if (sequence) {
-        vector<StructuralComponent*> components = sequence->getStructuralComponents();
+        vector<StructuralComponent *> components = sequence->getStructuralComponents();
         size_t i;
         for (i = 0; i < components.size(); i++) {
-            source_clip = dynamic_cast<SourceClip*>(components[i]);
+            source_clip = dynamic_cast<SourceClip *>(components[i]);
             if (source_clip)
                 break;
         }
@@ -1863,27 +1795,26 @@ bool MXFFileReader::GetReferencedPackage(Preface *preface, Track *track, int64_t
     GenericTrack *ref_generic_track = ref_package->findTrack(source_clip->getSourceTrackID());
     if (!ref_generic_track)
         return false;
-    Track *ref_track = dynamic_cast<Track*>(ref_generic_track);
+    Track *ref_track = dynamic_cast<Track *>(ref_generic_track);
     if (!ref_track)
         return false;
 
-    int64_t ref_offset = convert_position(normalize_rate(track->getEditRate()),
-                                          source_clip->getStartPosition() + offset_in,
-                                          normalize_rate(ref_track->getEditRate()),
-                                          ROUND_AUTO);
+    int64_t ref_offset =
+        convert_position(normalize_rate(track->getEditRate()), source_clip->getStartPosition() + offset_in,
+                         normalize_rate(ref_track->getEditRate()), ROUND_AUTO);
     ref_offset += ref_track->getOrigin();
 
     // check the package type and try next referenced package if wrong type
     bool type_match = false;
     if (package_type == MATERIAL_PACKAGE_TYPE) {
-        type_match = (dynamic_cast<MaterialPackage*>(ref_package) != 0);
+        type_match = (dynamic_cast<MaterialPackage *>(ref_package) != 0);
     } else {
-        SourcePackage *source_package = dynamic_cast<SourcePackage*>(ref_package);
+        SourcePackage *source_package = dynamic_cast<SourcePackage *>(ref_package);
         if (source_package && source_package->haveDescriptor()) {
             GenericDescriptor *descriptor = source_package->getDescriptorLight();
             if (descriptor) {
                 if (package_type == FILE_SOURCE_PACKAGE_TYPE)
-                    type_match = (dynamic_cast<FileDescriptor*>(descriptor) != 0);
+                    type_match = (dynamic_cast<FileDescriptor *>(descriptor) != 0);
                 else
                     type_match = mDataModel->isSubclassOf(descriptor, &MXF_SET_K(PhysicalDescriptor));
             }
@@ -1895,14 +1826,13 @@ bool MXFFileReader::GetReferencedPackage(Preface *preface, Track *track, int64_t
             log_warn("Track %d references itself\n", track->getTrackID());
             return false;
         }
-        return GetReferencedPackage(preface, ref_track, ref_offset, package_type,
-                                    ref_package_out, ref_track_out, ref_offset_out);
+        return GetReferencedPackage(preface, ref_track, ref_offset, package_type, ref_package_out, ref_track_out,
+                                    ref_offset_out);
     }
 
-
     *ref_package_out = ref_package;
-    *ref_track_out   = ref_track;
-    *ref_offset_out  = ref_offset;
+    *ref_track_out = ref_track;
+    *ref_offset_out = ref_offset;
 
     return true;
 }
@@ -1921,7 +1851,7 @@ void MXFFileReader::ProcessPictureDescriptor(FileDescriptor *file_descriptor, MX
     ProcessDescriptor(file_descriptor, picture_track_info);
 
     GenericPictureEssenceDescriptor *picture_descriptor =
-        dynamic_cast<GenericPictureEssenceDescriptor*>(file_descriptor);
+        dynamic_cast<GenericPictureEssenceDescriptor *>(file_descriptor);
     BMX_CHECK(picture_descriptor);
 
     PictureMXFDescriptorHelper *picture_helper =
@@ -1940,8 +1870,7 @@ void MXFFileReader::ProcessPictureDescriptor(FileDescriptor *file_descriptor, MX
 
     // fix legacy avid frame layout values for IEC DV-25, DVBased DV-25 and DVBased DV-50
     if ((avid_resolution_id == 0x8c || avid_resolution_id == 0x8d || avid_resolution_id == 0x8e) &&
-        picture_track_info->frame_layout == MXF_MIXED_FIELDS)
-    {
+        picture_track_info->frame_layout == MXF_MIXED_FIELDS) {
         picture_track_info->frame_layout = MXF_SEPARATE_FIELDS;
     }
 
@@ -1966,7 +1895,8 @@ void MXFFileReader::ProcessPictureDescriptor(FileDescriptor *file_descriptor, MX
     if (picture_descriptor->haveDisplayXOffset())
         BMX_OPT_PROP_SET(picture_track_info->display_x_offset, picture_descriptor->getDisplayXOffset());
     if (picture_descriptor->haveDisplayYOffset())
-        BMX_OPT_PROP_SET(picture_track_info->display_y_offset, (int32_t)frame_height_factor * picture_descriptor->getDisplayYOffset());
+        BMX_OPT_PROP_SET(picture_track_info->display_y_offset,
+                         (int32_t)frame_height_factor * picture_descriptor->getDisplayYOffset());
 
     if (picture_descriptor->haveActiveFormatDescriptor()) {
         decode_afd(picture_descriptor->getActiveFormatDescriptor(), mMXFVersion, &picture_track_info->afd,
@@ -1975,8 +1905,7 @@ void MXFFileReader::ProcessPictureDescriptor(FileDescriptor *file_descriptor, MX
     if (picture_descriptor->haveAspectRatio())
         picture_track_info->aspect_ratio = picture_descriptor->getAspectRatio();
 
-
-    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor*>(file_descriptor);
+    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor *>(file_descriptor);
     if (cdci_descriptor) {
         picture_track_info->is_cdci = true;
         if (cdci_descriptor->haveComponentDepth())
@@ -1990,8 +1919,7 @@ void MXFFileReader::ProcessPictureDescriptor(FileDescriptor *file_descriptor, MX
 
         // fix legacy avid subsampling values for DVBased DV-25
         if (avid_resolution_id == 0x8c &&
-            picture_track_info->horiz_subsampling == picture_track_info->vert_subsampling)
-        {
+            picture_track_info->horiz_subsampling == picture_track_info->vert_subsampling) {
             picture_track_info->horiz_subsampling = 4;
             picture_track_info->vert_subsampling = 1;
         }
@@ -2004,8 +1932,7 @@ void MXFFileReader::ProcessSoundDescriptor(FileDescriptor *file_descriptor, MXFS
 {
     ProcessDescriptor(file_descriptor, sound_track_info);
 
-    GenericSoundEssenceDescriptor *sound_descriptor =
-        dynamic_cast<GenericSoundEssenceDescriptor*>(file_descriptor);
+    GenericSoundEssenceDescriptor *sound_descriptor = dynamic_cast<GenericSoundEssenceDescriptor *>(file_descriptor);
     BMX_CHECK(sound_descriptor);
 
     if (sound_descriptor->haveAudioSamplingRate())
@@ -2029,7 +1956,7 @@ void MXFFileReader::ProcessSoundDescriptor(FileDescriptor *file_descriptor, MXFS
     // Non-PCM data (SMPTE ST 382, ST 337 6.2): the first fixed channel status says professional use (byte 0 bit 0)
     // and non-audio (byte 0 bit 1). The word length comes from byte 2 (EBU Tech 3250): bits 0-2 '001' (bit 2) give a
     // 24-bit maximum, otherwise 20; bits 3-5 give the length within it, '000' (not indicated) meaning the maximum.
-    AES3AudioDescriptor *aes3_descriptor = dynamic_cast<AES3AudioDescriptor*>(file_descriptor);
+    AES3AudioDescriptor *aes3_descriptor = dynamic_cast<AES3AudioDescriptor *>(file_descriptor);
     if (aes3_descriptor && aes3_descriptor->haveFixedChannelStatusData()) {
         vector<mxfAES3FixedData> fixed_data = aes3_descriptor->getFixedChannelStatusData();
         if (!fixed_data.empty() && (fixed_data[0].bytes[0] & 0x03) == 0x03) {
@@ -2039,19 +1966,27 @@ void MXFFileReader::ProcessSoundDescriptor(FileDescriptor *file_descriptor, MXFS
             // '011' - 3, '100' - 4 (20 of 24, 16 of 20), '101' the maximum.
             uint32_t code = (uint32_t)(((byte2 >> 3) & 1) << 2 | ((byte2 >> 4) & 1) << 1 | ((byte2 >> 5) & 1));
             uint32_t word_length = maximum;
-            switch (code)
-            {
-                case 1: word_length = maximum - 1; break; // '001'
-                case 2: word_length = maximum - 2; break; // '010'
-                case 3: word_length = maximum - 3; break; // '011'
-                case 4: word_length = maximum - 4; break; // '100'
-                default: break;                           // '000' not indicated, '101' the maximum, others reserved
+            switch (code) {
+                case 1:
+                    word_length = maximum - 1;
+                    break; // '001'
+                case 2:
+                    word_length = maximum - 2;
+                    break; // '010'
+                case 3:
+                    word_length = maximum - 3;
+                    break; // '011'
+                case 4:
+                    word_length = maximum - 4;
+                    break; // '100'
+                default:
+                    break; // '000' not indicated, '101' the maximum, others reserved
             }
             BMX_OPT_PROP_SET(sound_track_info->aes3_non_audio, word_length);
         }
     }
 
-    WaveAudioDescriptor *wave_descriptor = dynamic_cast<WaveAudioDescriptor*>(file_descriptor);
+    WaveAudioDescriptor *wave_descriptor = dynamic_cast<WaveAudioDescriptor *>(file_descriptor);
     if (wave_descriptor) {
         sound_track_info->block_align = wave_descriptor->getBlockAlign();
         if (wave_descriptor->haveSequenceOffset())
@@ -2060,8 +1995,8 @@ void MXFFileReader::ProcessSoundDescriptor(FileDescriptor *file_descriptor, MXFS
             sound_track_info->channel_assignment = wave_descriptor->getChannelAssignment();
     } else {
         if (sound_track_info->channel_count > 0) {
-            sound_track_info->block_align = (uint16_t)(sound_track_info->channel_count *
-                                                (uint16_t)((sound_track_info->bits_per_sample + 7) / 8));
+            sound_track_info->block_align =
+                (uint16_t)(sound_track_info->channel_count * (uint16_t)((sound_track_info->bits_per_sample + 7) / 8));
         } else {
             // assuming channel count 1 is better than block align 0
             sound_track_info->block_align = (uint16_t)((sound_track_info->bits_per_sample + 7) / 8);
@@ -2075,7 +2010,7 @@ void MXFFileReader::ProcessDataDescriptor(FileDescriptor *file_descriptor, MXFDa
 {
     ProcessDescriptor(file_descriptor, data_track_info);
 
-    DCTimedTextDescriptor *tt_desc = dynamic_cast<DCTimedTextDescriptor*>(file_descriptor);
+    DCTimedTextDescriptor *tt_desc = dynamic_cast<DCTimedTextDescriptor *>(file_descriptor);
     if (tt_desc) {
         data_track_info->timed_text_manifest = TimedTextMXFDescriptorHelper::CreateManifest(tt_desc);
     }
@@ -2084,18 +2019,18 @@ void MXFFileReader::ProcessDataDescriptor(FileDescriptor *file_descriptor, MXFDa
 void MXFFileReader::IndexMCALabels(GenericDescriptor *descriptor)
 {
     if (descriptor->haveSubDescriptors()) {
-        vector<SubDescriptor*> sub_descs = descriptor->getSubDescriptors();
+        vector<SubDescriptor *> sub_descs = descriptor->getSubDescriptors();
         size_t i;
         for (i = 0; i < sub_descs.size(); i++) {
-            MCALabelSubDescriptor *label = dynamic_cast<MCALabelSubDescriptor*>(sub_descs[i]);
+            MCALabelSubDescriptor *label = dynamic_cast<MCALabelSubDescriptor *>(sub_descs[i]);
             if (label)
                 mMCALabelIndex->RegisterLabel(label);
         }
     }
 
-    MultipleDescriptor *mult_desc = dynamic_cast<MultipleDescriptor*>(descriptor);
+    MultipleDescriptor *mult_desc = dynamic_cast<MultipleDescriptor *>(descriptor);
     if (mult_desc) {
-        vector<GenericDescriptor*> child_descs = mult_desc->getSubDescriptorUIDs();
+        vector<GenericDescriptor *> child_descs = mult_desc->getSubDescriptorUIDs();
         size_t i;
         for (i = 0; i < child_descs.size(); i++)
             IndexMCALabels(child_descs[i]);
@@ -2104,28 +2039,32 @@ void MXFFileReader::IndexMCALabels(GenericDescriptor *descriptor)
 
 void MXFFileReader::ProcessMCALabels(FileDescriptor *file_desc, MXFSoundTrackInfo *sound_track_info)
 {
-    vector<MCALabelSubDescriptor*> mca_labels;
+    vector<MCALabelSubDescriptor *> mca_labels;
     if (file_desc->haveSubDescriptors()) {
-        vector<SubDescriptor*> sub_descs = file_desc->getSubDescriptors();
+        vector<SubDescriptor *> sub_descs = file_desc->getSubDescriptors();
         size_t i;
         for (i = 0; i < sub_descs.size(); i++) {
-            AudioChannelLabelSubDescriptor *c_label = dynamic_cast<AudioChannelLabelSubDescriptor*>(sub_descs[i]);
-            ADMSoundfieldGroupLabelSubDescriptor *adm_sg_label = dynamic_cast<ADMSoundfieldGroupLabelSubDescriptor*>(sub_descs[i]);
-            MGASoundfieldGroupLabelSubDescriptor *mga_sg_label = dynamic_cast<MGASoundfieldGroupLabelSubDescriptor*>(sub_descs[i]);
+            AudioChannelLabelSubDescriptor *c_label = dynamic_cast<AudioChannelLabelSubDescriptor *>(sub_descs[i]);
+            ADMSoundfieldGroupLabelSubDescriptor *adm_sg_label =
+                dynamic_cast<ADMSoundfieldGroupLabelSubDescriptor *>(sub_descs[i]);
+            MGASoundfieldGroupLabelSubDescriptor *mga_sg_label =
+                dynamic_cast<MGASoundfieldGroupLabelSubDescriptor *>(sub_descs[i]);
             if (c_label) {
                 if (sound_track_info->channel_count == 0) {
                     BMX_EXCEPTION(("MCA channel label in track containing 0 channels"));
                 } else if (c_label->haveMCAChannelID()) {
                     if (c_label->getMCAChannelID() == 0)
-                        BMX_EXCEPTION(("MCA channel label channel id value 0 is invalid; channel id starts counting from 1"));
+                        BMX_EXCEPTION(
+                            ("MCA channel label channel id value 0 is invalid; channel id starts counting from 1"));
                     if (c_label->getMCAChannelID() > sound_track_info->channel_count) {
                         BMX_EXCEPTION(("MCA channel label channel id %u exceeds channel count %u",
                                        c_label->getMCAChannelID(), sound_track_info->channel_count));
                     }
                 } else {
                     if (sound_track_info->channel_count > 1) {
-                        BMX_EXCEPTION(("MCA channel label is missing the channel id property in a track containing %u channels",
-                                       sound_track_info->channel_count));
+                        BMX_EXCEPTION(
+                            ("MCA channel label is missing the channel id property in a track containing %u channels",
+                             sound_track_info->channel_count));
                     }
                 }
                 mMCALabelIndex->CheckReferences(c_label);
@@ -2146,17 +2085,17 @@ void MXFFileReader::ProcessMCALabels(FileDescriptor *file_desc, MXFSoundTrackInf
         sound_track_info->mca_labels = mca_labels;
 }
 
-FileDescriptor* MXFFileReader::GetFileDescriptor(GenericDescriptor *descriptor, uint32_t fsp_track_id)
+FileDescriptor *MXFFileReader::GetFileDescriptor(GenericDescriptor *descriptor, uint32_t fsp_track_id)
 {
-    FileDescriptor *file_desc     = dynamic_cast<FileDescriptor*>(descriptor);
-    MultipleDescriptor *mult_desc = dynamic_cast<MultipleDescriptor*>(descriptor);
+    FileDescriptor *file_desc = dynamic_cast<FileDescriptor *>(descriptor);
+    MultipleDescriptor *mult_desc = dynamic_cast<MultipleDescriptor *>(descriptor);
     if (mult_desc) {
         file_desc = 0; // need to find it in the child descriptors
 
-        vector<GenericDescriptor*> child_descs = mult_desc->getSubDescriptorUIDs();
+        vector<GenericDescriptor *> child_descs = mult_desc->getSubDescriptorUIDs();
         size_t i;
         for (i = 0; i < child_descs.size(); i++) {
-            FileDescriptor *child_file_desc = dynamic_cast<FileDescriptor*>(child_descs[i]);
+            FileDescriptor *child_file_desc = dynamic_cast<FileDescriptor *>(child_descs[i]);
             if (!child_file_desc || !child_file_desc->haveLinkedTrackID())
                 continue;
             if (child_file_desc->getLinkedTrackID() == fsp_track_id) {
@@ -2169,22 +2108,22 @@ FileDescriptor* MXFFileReader::GetFileDescriptor(GenericDescriptor *descriptor, 
     return file_desc;
 }
 
-MXFTrackReader* MXFFileReader::GetInternalTrackReader(size_t index) const
+MXFTrackReader *MXFFileReader::GetInternalTrackReader(size_t index) const
 {
     BMX_CHECK(index < mInternalTrackReaders.size());
     return mInternalTrackReaders[index];
 }
 
-MXFTrackReader* MXFFileReader::GetInternalTrackReaderByNumber(uint32_t track_number) const
+MXFTrackReader *MXFFileReader::GetInternalTrackReaderByNumber(uint32_t track_number) const
 {
-    map<uint32_t, MXFTrackReader*>::const_iterator result = mInternalTrackReaderNumberMap.find(track_number);
+    map<uint32_t, MXFTrackReader *>::const_iterator result = mInternalTrackReaderNumberMap.find(track_number);
     if (result == mInternalTrackReaderNumberMap.end())
         return 0;
 
     return result->second;
 }
 
-MXFTrackReader* MXFFileReader::GetInternalTrackReaderById(uint32_t id) const
+MXFTrackReader *MXFFileReader::GetInternalTrackReaderById(uint32_t id) const
 {
     size_t i;
     for (i = 0; i < mInternalTrackReaders.size(); i++) {
@@ -2240,8 +2179,9 @@ int16_t MXFFileReader::GetInternalPrecharge(int64_t position, bool limit_to_avai
     if (precharge > 0) {
         log_warn("Unexpected positive precharge value %d\n", precharge);
     } else if (precharge < 0 && limit_to_available) {
-        precharge = (int16_t)(FROM_ESS_READER_POS(mEssenceReader->LegitimisePosition(
-                                TO_ESS_READER_POS(target_position + precharge))) - target_position);
+        precharge = (int16_t)(FROM_ESS_READER_POS(
+                                  mEssenceReader->LegitimisePosition(TO_ESS_READER_POS(target_position + precharge))) -
+                              target_position);
     }
 
     return precharge < 0 ? precharge : 0;
@@ -2288,8 +2228,9 @@ int16_t MXFFileReader::GetInternalRollout(int64_t position, bool limit_to_availa
     if (rollout < 0) {
         log_warn("Unexpected negative rollout value %d\n", rollout);
     } else if (rollout > 0 && limit_to_available) {
-        rollout = (int16_t)(FROM_ESS_READER_POS(mEssenceReader->LegitimisePosition(
-                                TO_ESS_READER_POS(target_position + rollout))) - target_position);
+        rollout = (int16_t)(FROM_ESS_READER_POS(
+                                mEssenceReader->LegitimisePosition(TO_ESS_READER_POS(target_position + rollout))) -
+                            target_position);
     }
 
     return rollout > 0 ? rollout : 0;
@@ -2318,10 +2259,10 @@ void MXFFileReader::GetInternalAvailableReadLimits(int64_t *start_position, int6
     CHECK_SUPPORT_PC_RO_INFO;
 
     int16_t precharge = GetInternalPrecharge(0, true);
-    int16_t rollout   = GetInternalRollout(mDuration - 1, true);
+    int16_t rollout = GetInternalRollout(mDuration - 1, true);
 
     *start_position = 0 + precharge;
-    *duration       = - precharge + mDuration + rollout;
+    *duration = -precharge + mDuration + rollout;
 }
 
 bool MXFFileReader::InternalIsEnabled() const
@@ -2341,27 +2282,15 @@ bool MXFFileReader::HaveInterFrameEncodingTrack() const
     for (i = 0; i < mInternalTrackReaders.size(); i++) {
         if (mInternalTrackReaders[i]->IsEnabled()) {
             EssenceType essence_type = mInternalTrackReaders[i]->GetTrackInfo()->essence_type;
-            if (essence_type == MPEG2LG_422P_ML_576I ||
-                essence_type == MPEG2LG_MP_ML_576I ||
-                essence_type == MPEG2LG_422P_HL_1080I ||
-                essence_type == MPEG2LG_422P_HL_1080P ||
-                essence_type == MPEG2LG_422P_HL_720P ||
-                essence_type == MPEG2LG_MP_HL_1920_1080I ||
-                essence_type == MPEG2LG_MP_HL_1920_1080P ||
-                essence_type == MPEG2LG_MP_HL_1440_1080I ||
-                essence_type == MPEG2LG_MP_HL_1440_1080P ||
-                essence_type == MPEG2LG_MP_HL_720P ||
-                essence_type == MPEG2LG_MP_H14_1080I ||
-                essence_type == MPEG2LG_MP_H14_1080P ||
-                essence_type == AVC_BASELINE ||
-                essence_type == AVC_CONSTRAINED_BASELINE ||
-                essence_type == AVC_MAIN ||
-                essence_type == AVC_EXTENDED ||
-                essence_type == AVC_HIGH ||
-                essence_type == AVC_HIGH_10 ||
-                essence_type == AVC_HIGH_422 ||
-                essence_type == AVC_HIGH_444)
-            {
+            if (essence_type == MPEG2LG_422P_ML_576I || essence_type == MPEG2LG_MP_ML_576I ||
+                essence_type == MPEG2LG_422P_HL_1080I || essence_type == MPEG2LG_422P_HL_1080P ||
+                essence_type == MPEG2LG_422P_HL_720P || essence_type == MPEG2LG_MP_HL_1920_1080I ||
+                essence_type == MPEG2LG_MP_HL_1920_1080P || essence_type == MPEG2LG_MP_HL_1440_1080I ||
+                essence_type == MPEG2LG_MP_HL_1440_1080P || essence_type == MPEG2LG_MP_HL_720P ||
+                essence_type == MPEG2LG_MP_H14_1080I || essence_type == MPEG2LG_MP_H14_1080P ||
+                essence_type == AVC_BASELINE || essence_type == AVC_CONSTRAINED_BASELINE || essence_type == AVC_MAIN ||
+                essence_type == AVC_EXTENDED || essence_type == AVC_HIGH || essence_type == AVC_HIGH_10 ||
+                essence_type == AVC_HIGH_422 || essence_type == AVC_HIGH_444) {
                 return true;
             }
         }
@@ -2376,23 +2305,14 @@ void MXFFileReader::CheckRequireFrameInfo()
     for (i = 0; i < mInternalTrackReaders.size(); i++) {
         if (mInternalTrackReaders[i]->IsEnabled()) {
             MXFTrackInfo *track_info = mInternalTrackReaders[i]->GetTrackInfo();
-            if (track_info->essence_type == D10_AES3_PCM ||
-                track_info->essence_type == AVCI200_1080I ||
-                track_info->essence_type == AVCI200_1080P ||
-                track_info->essence_type == AVCI200_720P ||
-                track_info->essence_type == AVCI100_1080I ||
-                track_info->essence_type == AVCI100_1080P ||
-                track_info->essence_type == AVCI100_720P ||
-                track_info->essence_type == AVCI50_1080I ||
-                track_info->essence_type == AVCI50_1080P ||
-                track_info->essence_type == AVCI50_720P)
-            {
+            if (track_info->essence_type == D10_AES3_PCM || track_info->essence_type == AVCI200_1080I ||
+                track_info->essence_type == AVCI200_1080P || track_info->essence_type == AVCI200_720P ||
+                track_info->essence_type == AVCI100_1080I || track_info->essence_type == AVCI100_1080P ||
+                track_info->essence_type == AVCI100_720P || track_info->essence_type == AVCI50_1080I ||
+                track_info->essence_type == AVCI50_1080P || track_info->essence_type == AVCI50_720P) {
                 if (mRequireFrameInfoCount < 1)
                     mRequireFrameInfoCount = 1;
-            }
-            else if (track_info->essence_type == VBI_DATA ||
-                     track_info->essence_type == ANC_DATA)
-            {
+            } else if (track_info->essence_type == VBI_DATA || track_info->essence_type == ANC_DATA) {
                 if (mRequireFrameInfoCount < mST436ManifestCount)
                     mRequireFrameInfoCount = mST436ManifestCount;
             }
@@ -2406,17 +2326,16 @@ void MXFFileReader::ExtractFrameInfo()
 
     SetTemporaryFrameBuffer(true);
     if (!mFile->isSeekable())
-      mEssenceReader->SetBufferFrames(true);
+        mEssenceReader->SetBufferFrames(true);
     mEssenceReader->Seek(0);
 
     bool have_first = false;
     // Declared outside the try block so that the catch blocks free a frame being processed when an exception is thrown
     Frame *track_frame = 0;
-    try
-    {
+    try {
         size_t i;
         for (i = 0; i < mInternalTrackReaders.size(); i++) {
-            MXFDataTrackInfo *data_info = dynamic_cast<MXFDataTrackInfo*>(mInternalTrackReaders[i]->GetTrackInfo());
+            MXFDataTrackInfo *data_info = dynamic_cast<MXFDataTrackInfo *>(mInternalTrackReaders[i]->GetTrackInfo());
             if (data_info) {
                 data_info->vbi_manifest.clear();
                 data_info->anc_manifest.clear();
@@ -2438,37 +2357,28 @@ void MXFFileReader::ExtractFrameInfo()
                 }
 
                 MXFTrackInfo *track_info = mInternalTrackReaders[i]->GetTrackInfo();
-                MXFPictureTrackInfo *picture_info = dynamic_cast<MXFPictureTrackInfo*>(track_info);
-                MXFSoundTrackInfo *sound_info = dynamic_cast<MXFSoundTrackInfo*>(track_info);
-                MXFDataTrackInfo *data_info = dynamic_cast<MXFDataTrackInfo*>(track_info);
+                MXFPictureTrackInfo *picture_info = dynamic_cast<MXFPictureTrackInfo *>(track_info);
+                MXFSoundTrackInfo *sound_info = dynamic_cast<MXFSoundTrackInfo *>(track_info);
+                MXFDataTrackInfo *data_info = dynamic_cast<MXFDataTrackInfo *>(track_info);
 
-                if (f == 0 && track_info->essence_type == D10_AES3_PCM)
-                {
+                if (f == 0 && track_info->essence_type == D10_AES3_PCM) {
                     if (track_frame->GetSize() >= 4)
                         sound_info->d10_aes3_valid_flags = track_frame->GetBytes()[3];
-                }
-                else if (f == 0 &&
-                            (track_info->essence_type == AVCI200_1080I ||
-                             track_info->essence_type == AVCI200_1080P ||
-                             track_info->essence_type == AVCI200_720P ||
-                             track_info->essence_type == AVCI100_1080I ||
-                             track_info->essence_type == AVCI100_1080P ||
-                             track_info->essence_type == AVCI100_720P ||
-                             track_info->essence_type == AVCI50_1080I ||
-                             track_info->essence_type == AVCI50_1080P ||
-                             track_info->essence_type == AVCI50_720P))
-                {
-                    picture_info->have_avci_header = avc_parser.CheckFrameHasAVCIHeader(track_frame->GetBytes(), track_frame->GetSize());
+                } else if (f == 0 &&
+                           (track_info->essence_type == AVCI200_1080I || track_info->essence_type == AVCI200_1080P ||
+                            track_info->essence_type == AVCI200_720P || track_info->essence_type == AVCI100_1080I ||
+                            track_info->essence_type == AVCI100_1080P || track_info->essence_type == AVCI100_720P ||
+                            track_info->essence_type == AVCI50_1080I || track_info->essence_type == AVCI50_1080P ||
+                            track_info->essence_type == AVCI50_720P)) {
+                    picture_info->have_avci_header =
+                        avc_parser.CheckFrameHasAVCIHeader(track_frame->GetBytes(), track_frame->GetSize());
                     if (picture_info->have_avci_header) {
-                        dynamic_cast<MXFFileTrackReader*>(mInternalTrackReaders[i])->SetAVCIHeader(
-                            track_frame->GetBytes(), track_frame->GetSize());
+                        dynamic_cast<MXFFileTrackReader *>(mInternalTrackReaders[i])
+                            ->SetAVCIHeader(track_frame->GetBytes(), track_frame->GetSize());
                     } else {
                         log_warn("First frame in AVC-Intra track does not have sequence and picture parameter sets\n");
                     }
-                }
-                else if (track_info->essence_type == VBI_DATA ||
-                         track_info->essence_type == ANC_DATA)
-                {
+                } else if (track_info->essence_type == VBI_DATA || track_info->essence_type == ANC_DATA) {
                     ST436Element element(track_info->essence_type == VBI_DATA);
                     element.Parse(track_frame->GetBytes(), track_frame->GetSize());
 
@@ -2496,24 +2406,20 @@ void MXFFileReader::ExtractFrameInfo()
         }
 
         mRequireFrameInfoCount = 0;
-    }
-    catch (const bool &ex)
-    {
+    } catch (const bool &ex) {
         if (ex) {
             log_warn("Reached the end of the essence data whilst extracting information\n");
             if (have_first) // good enough to continue
                 mRequireFrameInfoCount = 0;
         }
         delete track_frame;
-    }
-    catch (...)
-    {
+    } catch (...) {
         delete track_frame;
     }
 
     SetTemporaryFrameBuffer(false);
     if (!mFile->isSeekable())
-      mEssenceReader->SetBufferFrames(false);
+        mEssenceReader->SetBufferFrames(false);
     mEssenceReader->Seek(ess_reader_pos);
 }
 
@@ -2543,4 +2449,3 @@ void MXFFileReader::AbortRead()
             mTrackReaders[i]->GetMXFFrameBuffer()->AbortRead();
     }
 }
-

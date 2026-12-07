@@ -40,38 +40,36 @@
 #include <inttypes.h>
 #include <ctype.h>
 
+#define PRINT_BOOL(name) printf("%*c " name ": %s\n", state.indent * 4, ' ', (state.value ? "true" : "false"))
+#define PRINT_UINT(name) printf("%*c " name ": %" PRIu64 "\n", state.indent * 4, ' ', state.value)
+#define PRINT_UINT8_HEX(name) printf("%*c " name ": 0x%02x\n", state.indent * 4, ' ', (uint8_t)(state.value))
+#define PRINT_UINT16_HEX(name) printf("%*c " name ": 0x%04x\n", state.indent * 4, ' ', (uint16_t)(state.value))
+#define PRINT_UINT32_HEX(name) printf("%*c " name ": 0x%08x\n", state.indent * 4, ' ', (uint32_t)(state.value))
+#define PRINT_UINT64_HEX(name) printf("%*c " name ": 0x%016" PRIx64 "\n", state.indent * 4, ' ', state.value)
+#define PRINT_INT(name) printf("%*c " name ": %" PRId64 "\n", state.indent * 4, ' ', state.svalue)
 
-#define PRINT_BOOL(name)           printf("%*c " name ": %s\n", state.indent * 4, ' ', (state.value ? "true": "false"))
-#define PRINT_UINT(name)           printf("%*c " name ": %"PRIu64"\n", state.indent * 4, ' ', state.value)
-#define PRINT_UINT8_HEX(name)      printf("%*c " name ": 0x%02x\n", state.indent * 4, ' ', (uint8_t)(state.value))
-#define PRINT_UINT16_HEX(name)     printf("%*c " name ": 0x%04x\n", state.indent * 4, ' ', (uint16_t)(state.value))
-#define PRINT_UINT32_HEX(name)     printf("%*c " name ": 0x%08x\n", state.indent * 4, ' ', (uint32_t)(state.value))
-#define PRINT_UINT64_HEX(name)     printf("%*c " name ": 0x%016"PRIx64"\n", state.indent * 4, ' ', state.value)
-#define PRINT_INT(name)            printf("%*c " name ": %"PRId64"\n", state.indent * 4, ' ', state.svalue)
+#define PRINT_UINT_V(name, val) printf("%*c " name ": %" PRIu64 "\n", state.indent * 4, ' ', (uint64_t)val)
 
-#define PRINT_UINT_V(name, val)    printf("%*c " name ": %"PRIu64"\n", state.indent * 4, ' ', (uint64_t)val)
+#define ASSIGN(name) name = state.value
+#define SASSIGN(name) name = state.svalue
 
-#define ASSIGN(name)    name = state.value
-#define SASSIGN(name)   name = state.svalue
+#define ARRAY_SIZE(array) (sizeof(array) / sizeof((array)[0]))
 
-#define ARRAY_SIZE(array)   (sizeof(array) / sizeof((array)[0]))
-
-#define CHK(cmd)                                                                    \
-    do {                                                                            \
-        if (!(cmd)) {                                                               \
-            fprintf(stderr, "'%s' check failed at line %d\n", #cmd, __LINE__);      \
-            return 0;                                                               \
-        }                                                                           \
+#define CHK(cmd)                                                                                                       \
+    do {                                                                                                               \
+        if (!(cmd)) {                                                                                                  \
+            fprintf(stderr, "'%s' check failed at line %d\n", #cmd, __LINE__);                                         \
+            return 0;                                                                                                  \
+        }                                                                                                              \
     } while (0)
 
-#define PARSE_INFO_SIZE     13
-#define PARSE_INFO_PREFIX   0x42424344
-#define MAX_SEARCH_COUNT    100000000   // 100MB
+#define PARSE_INFO_SIZE 13
+#define PARSE_INFO_PREFIX 0x42424344
+#define MAX_SEARCH_COUNT 100000000 // 100MB
 
-#define DEFAULT_SHOW_PICT   16
-#define DEFAULT_SHOW_AUX    16
-#define DEFAULT_SHOW_PAD    16
-
+#define DEFAULT_SHOW_PICT 16
+#define DEFAULT_SHOW_AUX 16
+#define DEFAULT_SHOW_PAD 16
 
 typedef struct
 {
@@ -165,81 +163,55 @@ typedef struct
     uint64_t transfer_function;
 } ColorSpec;
 
-
-static const Rational PRESET_FRAME_RATE[] =
-{
-    {24000, 1001},
-    {   24,    1},
-    {   25,    1},
-    {30000, 1001},
-    {   30,    1},
-    {   50,    1},
-    {60000, 1001},
-    {   60,    1},
-    {15000, 1001},
-    {   25,    2},
-    {   48,    1},
+static const Rational PRESET_FRAME_RATE[] = {
+    {24000, 1001}, {24, 1}, {25, 1},       {30000, 1001}, {30, 1}, {50, 1},
+    {60000, 1001}, {60, 1}, {15000, 1001}, {25, 2},       {48, 1},
 };
 
-static const Rational PRESET_PIXEL_ASPECT_RATIO[] =
-{
-    { 1,  1},
-    {10, 11},
-    {12, 11},
-    {40, 33},
-    {16, 11},
-    { 4,  3},
+static const Rational PRESET_PIXEL_ASPECT_RATIO[] = {
+    {1, 1}, {10, 11}, {12, 11}, {40, 33}, {16, 11}, {4, 3},
 };
 
-static const SignalRange PRESET_SIGNAL_RANGE[] =
-{
-    {  0,  255,  128,  255},
-    { 16,  219,  128,  224},
-    { 64,  876,  512,  896},
+static const SignalRange PRESET_SIGNAL_RANGE[] = {
+    {0, 255, 128, 255},
+    {16, 219, 128, 224},
+    {64, 876, 512, 896},
     {256, 3504, 2048, 3584},
 };
 
-static const ColorSpec PRESET_COLOR_SPEC[] =
-{
-    {0, 0, 0},
-    {1, 1, 0},
-    {2, 1, 0},
-    {0, 0, 0},
-    {3, 2, 3},
+static const ColorSpec PRESET_COLOR_SPEC[] = {
+    {0, 0, 0}, {1, 1, 0}, {2, 1, 0}, {0, 0, 0}, {3, 2, 3},
 };
 
-static const VideoParameters DEFAULT_SOURCE_PARAMETERS[] =
-{
-    { 640,  480, 2, 0, 0, 24000, 1001,  1,  1,  640,  480, 0, 0,   0,  255,  128,  255, 0, 0, 0}, // Custom Format
-    { 176,  120, 2, 0, 0, 15000, 1001, 10, 11,  176,  120, 0, 0,   0,  255,  128,  255, 1, 1, 0}, // QSIF525
-    { 176,  144, 2, 0, 1,    25,    2, 12, 11,  176,  144, 0, 0,   0,  255,  128,  255, 2, 1, 0}, // QCIF
-    { 352,  240, 2, 0, 0, 15000, 1001, 10, 11,  352,  240, 0, 0,   0,  255,  128,  255, 1, 1, 0}, // SIF525
-    { 352,  288, 2, 0, 1,    25,    2, 12, 11,  352,  288, 0, 0,   0,  255,  128,  255, 2, 1, 0}, // CIF
-    { 704,  480, 2, 0, 0, 15000, 1001, 10, 11,  704,  480, 0, 0,   0,  255,  128,  255, 1, 1, 0}, // 4SIF525
-    { 704,  576, 2, 0, 1,    25,    2, 12, 11,  704,  576, 0, 0,   0,  255,  128,  255, 2, 1, 0}, // CIF
-    { 720,  480, 1, 1, 0, 30000, 1001, 10, 11,  704,  480, 8, 0,  64,  876,  512,  896, 1, 1, 0}, // SD480I-60
+static const VideoParameters DEFAULT_SOURCE_PARAMETERS[] = {
+    {640, 480, 2, 0, 0, 24000, 1001, 1, 1, 640, 480, 0, 0, 0, 255, 128, 255, 0, 0, 0},    // Custom Format
+    {176, 120, 2, 0, 0, 15000, 1001, 10, 11, 176, 120, 0, 0, 0, 255, 128, 255, 1, 1, 0},  // QSIF525
+    {176, 144, 2, 0, 1, 25, 2, 12, 11, 176, 144, 0, 0, 0, 255, 128, 255, 2, 1, 0},        // QCIF
+    {352, 240, 2, 0, 0, 15000, 1001, 10, 11, 352, 240, 0, 0, 0, 255, 128, 255, 1, 1, 0},  // SIF525
+    {352, 288, 2, 0, 1, 25, 2, 12, 11, 352, 288, 0, 0, 0, 255, 128, 255, 2, 1, 0},        // CIF
+    {704, 480, 2, 0, 0, 15000, 1001, 10, 11, 704, 480, 0, 0, 0, 255, 128, 255, 1, 1, 0},  // 4SIF525
+    {704, 576, 2, 0, 1, 25, 2, 12, 11, 704, 576, 0, 0, 0, 255, 128, 255, 2, 1, 0},        // CIF
+    {720, 480, 1, 1, 0, 30000, 1001, 10, 11, 704, 480, 8, 0, 64, 876, 512, 896, 1, 1, 0}, // SD480I-60
     // note: the pixel aspect ratio in ST 2042-1,Table C1.a index is correct but the values, 10/11 are not
-    { 720,  576, 1, 1, 1,    25,    1, 12, 11,  704,  576, 8, 0,  64,  876,  512,  896, 2, 1, 0}, // SD576I-50
-    {1280,  720, 1, 0, 1, 60000, 1001,  1,  1, 1280,  720, 0, 0,  64,  876,  512,  896, 0, 0, 0}, // HD720P-60
-    {1280,  720, 1, 0, 1,    50,    1,  1,  1, 1280,  720, 0, 0,  64,  876,  512,  896, 0, 0, 0}, // HD720P-50
-    {1920, 1080, 1, 1, 1, 30000, 1001,  1,  1, 1920, 1080, 0, 0,  64,  876,  512,  896, 0, 0, 0}, // HD1080I-60
-    {1920, 1080, 1, 1, 1,    25,    1,  1,  1, 1920, 1080, 0, 0,  64,  876,  512,  896, 0, 0, 0}, // HD1080I-50
-    {1920, 1080, 1, 0, 1, 60000, 1001,  1,  1, 1920, 1080, 0, 0,  64,  876,  512,  896, 0, 0, 0}, // HD1080P-60
-    {1920, 1080, 1, 0, 1,    50,    1,  1,  1, 1920, 1080, 0, 0,  64,  876,  512,  896, 0, 0, 0}, // HD1080P-50
-    {2048, 1080, 0, 0, 1,    24,    1,  1,  1, 2048, 1080, 0, 0, 256, 3504, 2048, 3584, 3, 3, 3}, // DC2K
-    {4096, 2160, 0, 0, 1,    24,    1,  1,  1, 4096, 2160, 0, 0, 256, 3504, 2048, 3584, 3, 3, 3}, // DC4K
-    {3840, 2160, 1, 0, 1, 60000, 1001,  1,  1, 3840, 2160, 0, 0,  64,  876,  512,  896, 0, 0, 0}, // UHDTV 4K-60
-    {3840, 2160, 1, 0, 1,    50,    1,  1,  1, 3840, 2160, 0, 0,  64,  876,  512,  896, 0, 0, 0}, // UHDTV 4K-50
-    {7680, 4320, 1, 0, 1, 60000, 1001,  1,  1, 7680, 4320, 0, 0,  64,  876,  512,  896, 0, 0, 0}, // UHDTV 8K-60
-    {7680, 4320, 1, 0, 1,    50,    1,  1,  1, 7680, 4320, 0, 0,  64,  876,  512,  896, 0, 0, 0}, // UHDTV 8K-50
-    {1920, 1080, 1, 0, 1, 24000, 1001,  1,  1, 1920, 1080, 0, 0,  64,  876,  512,  896, 0, 0, 0}, // HD1080P-24
-    { 720,  486, 1, 1, 0, 30000, 1001, 10, 11,  720,  486, 0, 0,  64,  876,  512,  896, 0, 0, 0}, // SD Pro486
+    {720, 576, 1, 1, 1, 25, 1, 12, 11, 704, 576, 8, 0, 64, 876, 512, 896, 2, 1, 0},         // SD576I-50
+    {1280, 720, 1, 0, 1, 60000, 1001, 1, 1, 1280, 720, 0, 0, 64, 876, 512, 896, 0, 0, 0},   // HD720P-60
+    {1280, 720, 1, 0, 1, 50, 1, 1, 1, 1280, 720, 0, 0, 64, 876, 512, 896, 0, 0, 0},         // HD720P-50
+    {1920, 1080, 1, 1, 1, 30000, 1001, 1, 1, 1920, 1080, 0, 0, 64, 876, 512, 896, 0, 0, 0}, // HD1080I-60
+    {1920, 1080, 1, 1, 1, 25, 1, 1, 1, 1920, 1080, 0, 0, 64, 876, 512, 896, 0, 0, 0},       // HD1080I-50
+    {1920, 1080, 1, 0, 1, 60000, 1001, 1, 1, 1920, 1080, 0, 0, 64, 876, 512, 896, 0, 0, 0}, // HD1080P-60
+    {1920, 1080, 1, 0, 1, 50, 1, 1, 1, 1920, 1080, 0, 0, 64, 876, 512, 896, 0, 0, 0},       // HD1080P-50
+    {2048, 1080, 0, 0, 1, 24, 1, 1, 1, 2048, 1080, 0, 0, 256, 3504, 2048, 3584, 3, 3, 3},   // DC2K
+    {4096, 2160, 0, 0, 1, 24, 1, 1, 1, 4096, 2160, 0, 0, 256, 3504, 2048, 3584, 3, 3, 3},   // DC4K
+    {3840, 2160, 1, 0, 1, 60000, 1001, 1, 1, 3840, 2160, 0, 0, 64, 876, 512, 896, 0, 0, 0}, // UHDTV 4K-60
+    {3840, 2160, 1, 0, 1, 50, 1, 1, 1, 3840, 2160, 0, 0, 64, 876, 512, 896, 0, 0, 0},       // UHDTV 4K-50
+    {7680, 4320, 1, 0, 1, 60000, 1001, 1, 1, 7680, 4320, 0, 0, 64, 876, 512, 896, 0, 0, 0}, // UHDTV 8K-60
+    {7680, 4320, 1, 0, 1, 50, 1, 1, 1, 7680, 4320, 0, 0, 64, 876, 512, 896, 0, 0, 0},       // UHDTV 8K-50
+    {1920, 1080, 1, 0, 1, 24000, 1001, 1, 1, 1920, 1080, 0, 0, 64, 876, 512, 896, 0, 0, 0}, // HD1080P-24
+    {720, 486, 1, 1, 0, 30000, 1001, 10, 11, 720, 486, 0, 0, 64, 876, 512, 896, 0, 0, 0},   // SD Pro486
 };
 
 static State state;
 static VideoParameters video_parameters;
-
-
 
 static void init_state()
 {
@@ -350,9 +322,7 @@ static void read_next_byte()
 #define read_byte() CHK(_read_byte())
 static int _read_byte()
 {
-    if (state.read_buffer_pos >= state.read_buffer_size &&
-        (state.file_err || state.eof))
-    {
+    if (state.read_buffer_pos >= state.read_buffer_size && (state.file_err || state.eof)) {
         if (state.file_err)
             fprintf(stderr, "File i/o error: %s\n", strerror(state.file_err));
         return 0;
@@ -367,9 +337,7 @@ static int _read_byte()
 #define read_bit() CHK(_read_bit())
 static int _read_bit()
 {
-    if (state.read_buffer_pos >= state.read_buffer_size &&
-        (state.file_err || state.eof))
-    {
+    if (state.read_buffer_pos >= state.read_buffer_size && (state.file_err || state.eof)) {
         if (state.file_err)
             fprintf(stderr, "File i/o error: %s\n", strerror(state.file_err));
         return 0;
@@ -551,29 +519,27 @@ static int search_next_parse_info()
         int i;
         uint32_t prev_parse_offset = 0;
 
-        while (parse_info_prefix != PARSE_INFO_PREFIX &&
-               search_count < MAX_SEARCH_COUNT)
-        {
+        while (parse_info_prefix != PARSE_INFO_PREFIX && search_count < MAX_SEARCH_COUNT) {
             if ((parse_info_prefix & 0x00ffffff) == (PARSE_INFO_PREFIX >> 8)) {
-              if (!_read_byte())
-                  break;
-              parse_info_prefix = (parse_info_prefix << 8) | (uint32_t)state.value;
-              search_count++;
+                if (!_read_byte())
+                    break;
+                parse_info_prefix = (parse_info_prefix << 8) | (uint32_t)state.value;
+                search_count++;
             } else if ((parse_info_prefix & 0x0000ffff) == (PARSE_INFO_PREFIX >> 16)) {
-              if (!_read_uint_lit(2))
-                  break;
-              parse_info_prefix = (parse_info_prefix << 16) | (uint32_t)state.value;
-              search_count += 2;
+                if (!_read_uint_lit(2))
+                    break;
+                parse_info_prefix = (parse_info_prefix << 16) | (uint32_t)state.value;
+                search_count += 2;
             } else if ((parse_info_prefix & 0x000000ff) == (PARSE_INFO_PREFIX >> 24)) {
-              if (!_read_uint_lit(3))
-                  break;
-              parse_info_prefix = (parse_info_prefix << 24) | (uint32_t)state.value;
-              search_count += 3;
+                if (!_read_uint_lit(3))
+                    break;
+                parse_info_prefix = (parse_info_prefix << 24) | (uint32_t)state.value;
+                search_count += 3;
             } else {
-              if (!_read_uint_lit(4))
-                  break;
-              parse_info_prefix = (uint32_t)state.value;
-              search_count += 4;
+                if (!_read_uint_lit(4))
+                    break;
+                parse_info_prefix = (uint32_t)state.value;
+                search_count += 4;
             }
         }
         if (parse_info_prefix != PARSE_INFO_PREFIX)
@@ -606,11 +572,11 @@ static int search_next_parse_info()
 static void print_top_header(const char *name)
 {
     if (strcmp(name, "parse_info") == 0) {
-        printf("%s: pos=%"PRId64", size=%d\n", name, state.parse_info_offset, PARSE_INFO_SIZE);
+        printf("%s: pos=%" PRId64 ", size=%d\n", name, state.parse_info_offset, PARSE_INFO_SIZE);
     } else {
-        printf("%s: pos=%"PRId64, name, state.parse_info_offset + PARSE_INFO_SIZE);
+        printf("%s: pos=%" PRId64, name, state.parse_info_offset + PARSE_INFO_SIZE);
         if (state.next_parse_offset > 0)
-            printf(", size=%"PRId64"\n", (int64_t)state.next_parse_offset - PARSE_INFO_SIZE);
+            printf(", size=%" PRId64 "\n", (int64_t)state.next_parse_offset - PARSE_INFO_SIZE);
         else
             printf(", size=?\n");
     }
@@ -649,13 +615,12 @@ static void print_enum(const char *name, const char **strings, size_t size)
     if (state.value < size)
         printf("%*c %s: 0x%02x (%s)\n", state.indent * 4, ' ', name, (uint8_t)state.value, strings[state.value]);
     else
-        printf("%*c %s: %"PRIu64" (invalid)\n", state.indent * 4, ' ', name, state.value);
+        printf("%*c %s: %" PRIu64 " (invalid)\n", state.indent * 4, ' ', name, state.value);
 }
 
 static void print_profile()
 {
-    static const char *PROFILE_STRINGS[] =
-    {
+    static const char *PROFILE_STRINGS[] = {
         "Low Delay Profile",
         "Simple Profile",
         "Main Profile",
@@ -665,7 +630,7 @@ static void print_profile()
     if (state.value < ARRAY_SIZE(PROFILE_STRINGS))
         printf("%*c profile: %u (%s)\n", state.indent * 4, ' ', (uint8_t)state.value, PROFILE_STRINGS[state.value]);
     else
-        printf("%*c profile: %"PRIu64" (unknown)\n", state.indent * 4, ' ', state.value);
+        printf("%*c profile: %" PRIu64 " (unknown)\n", state.indent * 4, ' ', state.value);
 }
 
 static void print_level()
@@ -681,36 +646,16 @@ static void print_level()
     else if (state.value == 65)
         printf("%*c level: 65 (Level 65 Compression of HD over SD, RP 2047-3)\n", state.indent * 4, ' ');
     else
-        printf("%*c profile: %"PRIu64" (A Specialized Level)\n", state.indent * 4, ' ', state.value);
+        printf("%*c profile: %" PRIu64 " (A Specialized Level)\n", state.indent * 4, ' ', state.value);
 }
 
 static void print_base_video_format()
 {
-    static const char *BASE_VIDEO_FORMAT_STRINGS[] =
-    {
-        "Custom Format",
-        "QSIF525",
-        "QCIF",
-        "SIF525",
-        "CIF",
-        "4SIF525",
-        "4CIF",
-        "SD 480I-60",
-        "SD 576I-50",
-        "HD 720P-60",
-        "HD 720P-50",
-        "HD 1080I-60",
-        "HD 1080I-50",
-        "HD 1080P-60",
-        "HD 1080P-50",
-        "DC 2K-24",
-        "DC 4K-24",
-        "UHDTV 4K-60",
-        "UHDTV 4K-50",
-        "UHDTV 8K-60",
-        "UHDTV 8K-50",
-        "HD 1080P-24",
-        "SD Pro486",
+    static const char *BASE_VIDEO_FORMAT_STRINGS[] = {
+        "Custom Format", "QSIF525",     "QCIF",        "SIF525",      "CIF",        "4SIF525",
+        "4CIF",          "SD 480I-60",  "SD 576I-50",  "HD 720P-60",  "HD 720P-50", "HD 1080I-60",
+        "HD 1080I-50",   "HD 1080P-60", "HD 1080P-50", "DC 2K-24",    "DC 4K-24",   "UHDTV 4K-60",
+        "UHDTV 4K-50",   "UHDTV 8K-60", "UHDTV 8K-50", "HD 1080P-24", "SD Pro486",
     };
 
     print_enum("base_video_format", BASE_VIDEO_FORMAT_STRINGS, ARRAY_SIZE(BASE_VIDEO_FORMAT_STRINGS));
@@ -718,8 +663,7 @@ static void print_base_video_format()
 
 static void print_color_diff_format()
 {
-    static const char *COLOR_DIFF_FORMAT_STRINGS[] =
-    {
+    static const char *COLOR_DIFF_FORMAT_STRINGS[] = {
         "4:4:4",
         "4:2:2",
         "4:2:0",
@@ -730,8 +674,7 @@ static void print_color_diff_format()
 
 static void print_source_sampling()
 {
-    static const char *SOURCE_SAMPLING_STRINGS[] =
-    {
+    static const char *SOURCE_SAMPLING_STRINGS[] = {
         "Progressive",
         "Interlaced",
     };
@@ -741,8 +684,7 @@ static void print_source_sampling()
 
 static void print_picture_coding_mode()
 {
-    static const char *PICTURE_CODING_MODE_STRINGS[] =
-    {
+    static const char *PICTURE_CODING_MODE_STRINGS[] = {
         "Frames",
         "Fields",
     };
@@ -752,8 +694,7 @@ static void print_picture_coding_mode()
 
 static void print_color_primaries()
 {
-    static const char *COLOR_PRIMARIES_STRINGS[] =
-    {
+    static const char *COLOR_PRIMARIES_STRINGS[] = {
         "HDTV",
         "SDTV 525",
         "SDTV 625",
@@ -765,8 +706,7 @@ static void print_color_primaries()
 
 static void print_color_matrix()
 {
-    static const char *COLOR_MATRIX_STRINGS[] =
-    {
+    static const char *COLOR_MATRIX_STRINGS[] = {
         "HDTV",
         "SDTV",
         "Reversible",
@@ -778,8 +718,7 @@ static void print_color_matrix()
 
 static void print_transfer_function()
 {
-    static const char *TRANSFER_FUNCTION_STRINGS[] =
-    {
+    static const char *TRANSFER_FUNCTION_STRINGS[] = {
         "TV Gamma",
         "Extended Gamut",
         "Linear",
@@ -791,8 +730,7 @@ static void print_transfer_function()
 
 static void print_wavelet_filter()
 {
-    static const char *WAVELET_FILTER_STRINGS[] =
-    {
+    static const char *WAVELET_FILTER_STRINGS[] = {
         "Deslauriers-Dubuc (9,7)",
         "LeGall (5,3)",
         "Deslauriers-Dubuc (13,7)",
@@ -807,8 +745,7 @@ static void print_wavelet_filter()
 
 static void print_codeblock_mode()
 {
-    static const char *CODEBLOCK_MODE_STRINGS[] =
-    {
+    static const char *CODEBLOCK_MODE_STRINGS[] = {
         "Single quantizer",
         "Multiple quantizers ",
     };
@@ -863,15 +800,22 @@ static int parse_info()
     print_top_header("parse_info");
     state.indent++;
 
-    read_uint_lit(4); PRINT_UINT32_HEX("parse_info_prefix");
+    read_uint_lit(4);
+    PRINT_UINT32_HEX("parse_info_prefix");
     if (state.value != PARSE_INFO_PREFIX) {
         fprintf(stderr, "Invalid parse info prefix\n");
         return 0;
     }
 
-    read_byte(); print_parse_code(); state.parse_code = (uint8_t)state.value;
-    read_uint_lit(4); PRINT_UINT("next_parse_offset"); state.next_parse_offset = (uint32_t)state.value;
-    read_uint_lit(4); PRINT_UINT("prev_parse_offset"); state.prev_parse_offset = (uint32_t)state.value;
+    read_byte();
+    print_parse_code();
+    state.parse_code = (uint8_t)state.value;
+    read_uint_lit(4);
+    PRINT_UINT("next_parse_offset");
+    state.next_parse_offset = (uint32_t)state.value;
+    read_uint_lit(4);
+    PRINT_UINT("prev_parse_offset");
+    state.prev_parse_offset = (uint32_t)state.value;
 
     state.indent--;
 
@@ -880,10 +824,14 @@ static int parse_info()
 
 static int parse_parameters()
 {
-    read_uint(); PRINT_UINT("major_version");
-    read_uint(); PRINT_UINT("minor_version");
-    read_uint(); print_profile();
-    read_uint(); print_level();
+    read_uint();
+    PRINT_UINT("major_version");
+    read_uint();
+    PRINT_UINT("minor_version");
+    read_uint();
+    print_profile();
+    read_uint();
+    print_level();
 
     return 1;
 }
@@ -896,36 +844,54 @@ static int source_parameters(uint64_t base_video_format)
     }
     memcpy(&video_parameters, &DEFAULT_SOURCE_PARAMETERS[base_video_format], sizeof(video_parameters));
 
-    read_bool(); PRINT_BOOL("custom_dimensions_flags");
+    read_bool();
+    PRINT_BOOL("custom_dimensions_flags");
     if (state.value) {
         state.indent++;
-        read_uint(); PRINT_UINT("frame_width"); ASSIGN(video_parameters.frame_width);
-        read_uint(); PRINT_UINT("frame_height"); ASSIGN(video_parameters.frame_height);
+        read_uint();
+        PRINT_UINT("frame_width");
+        ASSIGN(video_parameters.frame_width);
+        read_uint();
+        PRINT_UINT("frame_height");
+        ASSIGN(video_parameters.frame_height);
         state.indent--;
     }
 
-    read_bool(); PRINT_BOOL("custom_color_diff_format");
+    read_bool();
+    PRINT_BOOL("custom_color_diff_format");
     if (state.value) {
         state.indent++;
-        read_uint(); print_color_diff_format(); ASSIGN(video_parameters.color_diff_format_index);
+        read_uint();
+        print_color_diff_format();
+        ASSIGN(video_parameters.color_diff_format_index);
         state.indent--;
     }
 
-    read_bool(); PRINT_BOOL("custom_scan_format_flag");
+    read_bool();
+    PRINT_BOOL("custom_scan_format_flag");
     if (state.value) {
         state.indent++;
-        read_uint(); print_source_sampling(); ASSIGN(video_parameters.source_sampling);
+        read_uint();
+        print_source_sampling();
+        ASSIGN(video_parameters.source_sampling);
         state.indent--;
     }
 
-    read_bool(); PRINT_BOOL("custom_frame_rate_flag");
+    read_bool();
+    PRINT_BOOL("custom_frame_rate_flag");
     if (state.value) {
         uint64_t index;
         state.indent++;
-        read_uint(); PRINT_UINT("frame_rate_index"); ASSIGN(index);
+        read_uint();
+        PRINT_UINT("frame_rate_index");
+        ASSIGN(index);
         if (index == 0) {
-            read_uint(); PRINT_UINT("frame_rate_numer"); ASSIGN(video_parameters.frame_rate_numer);
-            read_uint(); PRINT_UINT("frame_rate_denom"); ASSIGN(video_parameters.frame_rate_denom);
+            read_uint();
+            PRINT_UINT("frame_rate_numer");
+            ASSIGN(video_parameters.frame_rate_numer);
+            read_uint();
+            PRINT_UINT("frame_rate_denom");
+            ASSIGN(video_parameters.frame_rate_denom);
         } else {
             if (index - 1 >= ARRAY_SIZE(PRESET_FRAME_RATE)) {
                 fprintf(stderr, "Unknown frame rate index\n");
@@ -937,14 +903,21 @@ static int source_parameters(uint64_t base_video_format)
         state.indent--;
     }
 
-    read_bool(); PRINT_BOOL("custom_pixel_aspect_ratio_flag");
+    read_bool();
+    PRINT_BOOL("custom_pixel_aspect_ratio_flag");
     if (state.value) {
         uint64_t index;
         state.indent++;
-        read_uint(); PRINT_UINT("pixel_aspect_ratio_index"); ASSIGN(index);
+        read_uint();
+        PRINT_UINT("pixel_aspect_ratio_index");
+        ASSIGN(index);
         if (index == 0) {
-            read_uint(); PRINT_UINT("pixel_aspect_ratio_numer"); ASSIGN(video_parameters.pixel_aspect_ratio_numer);
-            read_uint(); PRINT_UINT("pixel_aspect_ratio_denom"); ASSIGN(video_parameters.pixel_aspect_ratio_denom);
+            read_uint();
+            PRINT_UINT("pixel_aspect_ratio_numer");
+            ASSIGN(video_parameters.pixel_aspect_ratio_numer);
+            read_uint();
+            PRINT_UINT("pixel_aspect_ratio_denom");
+            ASSIGN(video_parameters.pixel_aspect_ratio_denom);
         } else {
             if (index - 1 >= ARRAY_SIZE(PRESET_PIXEL_ASPECT_RATIO)) {
                 fprintf(stderr, "Unknown pixel aspect ratio index\n");
@@ -956,26 +929,46 @@ static int source_parameters(uint64_t base_video_format)
         state.indent--;
     }
 
-    read_bool(); PRINT_BOOL("custom_clean_area_flag");
+    read_bool();
+    PRINT_BOOL("custom_clean_area_flag");
     if (state.value) {
         state.indent++;
-        read_uint(); PRINT_UINT("clean_width"); ASSIGN(video_parameters.clean_width);
-        read_uint(); PRINT_UINT("clean_height"); ASSIGN(video_parameters.clean_height);
-        read_uint(); PRINT_UINT("left_offset"); ASSIGN(video_parameters.left_offset);
-        read_uint(); PRINT_UINT("top_offset"); ASSIGN(video_parameters.top_offset);
+        read_uint();
+        PRINT_UINT("clean_width");
+        ASSIGN(video_parameters.clean_width);
+        read_uint();
+        PRINT_UINT("clean_height");
+        ASSIGN(video_parameters.clean_height);
+        read_uint();
+        PRINT_UINT("left_offset");
+        ASSIGN(video_parameters.left_offset);
+        read_uint();
+        PRINT_UINT("top_offset");
+        ASSIGN(video_parameters.top_offset);
         state.indent--;
     }
 
-    read_bool(); PRINT_BOOL("custom_signal_range_flag");
+    read_bool();
+    PRINT_BOOL("custom_signal_range_flag");
     if (state.value) {
         uint64_t index;
         state.indent++;
-        read_uint(); PRINT_UINT("signal_range_index"); ASSIGN(index);
+        read_uint();
+        PRINT_UINT("signal_range_index");
+        ASSIGN(index);
         if (index == 0) {
-            read_uint(); PRINT_UINT("luma_offset"); ASSIGN(video_parameters.luma_offset);
-            read_uint(); PRINT_UINT("luma_excursion"); ASSIGN(video_parameters.luma_excursion);
-            read_uint(); PRINT_UINT("color_diff_offset"); ASSIGN(video_parameters.color_diff_offset);
-            read_uint(); PRINT_UINT("color_diff_excursion"); ASSIGN(video_parameters.color_diff_excursion);
+            read_uint();
+            PRINT_UINT("luma_offset");
+            ASSIGN(video_parameters.luma_offset);
+            read_uint();
+            PRINT_UINT("luma_excursion");
+            ASSIGN(video_parameters.luma_excursion);
+            read_uint();
+            PRINT_UINT("color_diff_offset");
+            ASSIGN(video_parameters.color_diff_offset);
+            read_uint();
+            PRINT_UINT("color_diff_excursion");
+            ASSIGN(video_parameters.color_diff_excursion);
         } else {
             if (index - 1 >= ARRAY_SIZE(PRESET_SIGNAL_RANGE)) {
                 fprintf(stderr, "Unknown signal range index\n");
@@ -989,11 +982,14 @@ static int source_parameters(uint64_t base_video_format)
         state.indent--;
     }
 
-    read_bool(); PRINT_BOOL("custom_color_spec_flag");
+    read_bool();
+    PRINT_BOOL("custom_color_spec_flag");
     if (state.value) {
         uint64_t index;
         state.indent++;
-        read_uint(); PRINT_UINT("color_spec_index"); ASSIGN(index);
+        read_uint();
+        PRINT_UINT("color_spec_index");
+        ASSIGN(index);
         if (index >= ARRAY_SIZE(PRESET_COLOR_SPEC)) {
             fprintf(stderr, "Unknown color spec index\n");
             return 0;
@@ -1002,27 +998,33 @@ static int source_parameters(uint64_t base_video_format)
         video_parameters.color_matrix = PRESET_COLOR_SPEC[index].color_matrix;
         video_parameters.transfer_function = PRESET_COLOR_SPEC[index].transfer_function;
         if (index == 0) {
-            read_bool(); PRINT_BOOL("custom_color_primaries_flag");
+            read_bool();
+            PRINT_BOOL("custom_color_primaries_flag");
             if (state.value) {
-                read_uint(); print_color_primaries();
+                read_uint();
+                print_color_primaries();
                 if (state.value > 3) {
                     fprintf(stderr, "Unknown color primaries index\n");
                     return 0;
                 }
                 ASSIGN(video_parameters.color_primaries);
             }
-            read_bool(); PRINT_BOOL("custom_color_matrix_flag");
+            read_bool();
+            PRINT_BOOL("custom_color_matrix_flag");
             if (state.value) {
-                read_uint(); print_color_matrix();
+                read_uint();
+                print_color_matrix();
                 if (state.value > 3) {
                     fprintf(stderr, "Unknown color matrix index\n");
                     return 0;
                 }
                 ASSIGN(video_parameters.color_matrix);
             }
-            read_bool(); PRINT_BOOL("custom_transfer_function_flag");
+            read_bool();
+            PRINT_BOOL("custom_transfer_function_flag");
             if (state.value) {
-                read_uint(); print_transfer_function();
+                read_uint();
+                print_transfer_function();
                 if (state.value > 3) {
                     fprintf(stderr, "Unknown transfer function index\n");
                     return 0;
@@ -1067,17 +1069,23 @@ static int sequence_header()
 
     byte_align();
     CHK(parse_parameters());
-    read_uint(); print_base_video_format(); ASSIGN(base_video_format);
+    read_uint();
+    print_base_video_format();
+    ASSIGN(base_video_format);
     CHK(source_parameters(base_video_format));
-    read_uint(); print_picture_coding_mode(); ASSIGN(picture_coding_mode);
+    read_uint();
+    print_picture_coding_mode();
+    ASSIGN(picture_coding_mode);
     set_coding_parameters(picture_coding_mode);
 
     printf("%*c [source_parameters]:\n", state.indent * 4, ' ');
     state.indent++;
     PRINT_UINT_V("frame_width", video_parameters.frame_width);
     PRINT_UINT_V("frame_height", video_parameters.frame_height);
-    state.value = video_parameters.color_diff_format_index; print_color_diff_format();
-    state.value = video_parameters.source_sampling; print_source_sampling();
+    state.value = video_parameters.color_diff_format_index;
+    print_color_diff_format();
+    state.value = video_parameters.source_sampling;
+    print_source_sampling();
     PRINT_UINT_V("frame_rate_numer", video_parameters.frame_rate_numer);
     PRINT_UINT_V("frame_rate_denom", video_parameters.frame_rate_denom);
     PRINT_UINT_V("pixel_aspect_ratio_numer", video_parameters.pixel_aspect_ratio_numer);
@@ -1090,9 +1098,12 @@ static int sequence_header()
     PRINT_UINT_V("luma_excursion", video_parameters.luma_excursion);
     PRINT_UINT_V("color_diff_offset", video_parameters.color_diff_offset);
     PRINT_UINT_V("color_diff_excursion", video_parameters.color_diff_excursion);
-    state.value = video_parameters.color_primaries; print_color_primaries();
-    state.value = video_parameters.color_matrix; print_color_matrix();
-    state.value = video_parameters.transfer_function; print_transfer_function();
+    state.value = video_parameters.color_primaries;
+    print_color_primaries();
+    state.value = video_parameters.color_matrix;
+    print_color_matrix();
+    state.value = video_parameters.transfer_function;
+    print_transfer_function();
     state.indent--;
 
     printf("%*c [coding_parameters]:\n", state.indent * 4, ' ');
@@ -1112,21 +1123,27 @@ static int sequence_header()
 
 static int picture_header()
 {
-    read_uint_lit(4); PRINT_UINT("picture_number"); state.picture_number = (uint32_t)state.value;
+    read_uint_lit(4);
+    PRINT_UINT("picture_number");
+    state.picture_number = (uint32_t)state.value;
     return 1;
 }
 
 static int codeblock_parameters()
 {
-    read_bool(); PRINT_BOOL("spatial_partition_flag");
+    read_bool();
+    PRINT_BOOL("spatial_partition_flag");
     if (state.value) {
         uint64_t i;
         state.indent++;
         for (i = 0; i < state.dwt_depth; i++) {
-            read_uint(); printf("%*c codeblocks_x[%"PRIu64"]: %"PRIu64"\n", state.indent * 4, ' ', i, state.value);
-            read_uint(); printf("%*c codeblocks_y[%"PRIu64"]: %"PRIu64"\n", state.indent * 4, ' ', i, state.value);
+            read_uint();
+            printf("%*c codeblocks_x[%" PRIu64 "]: %" PRIu64 "\n", state.indent * 4, ' ', i, state.value);
+            read_uint();
+            printf("%*c codeblocks_y[%" PRIu64 "]: %" PRIu64 "\n", state.indent * 4, ' ', i, state.value);
         }
-        read_uint(); print_codeblock_mode();
+        read_uint();
+        print_codeblock_mode();
         if (state.value > 1) {
             fprintf(stderr, "Unknown codeblock mode index\n");
             return 0;
@@ -1139,15 +1156,21 @@ static int codeblock_parameters()
 
 static int slice_parameters()
 {
-    read_uint(); PRINT_UINT("slices_x");
-    read_uint(); PRINT_UINT("slices_y");
+    read_uint();
+    PRINT_UINT("slices_x");
+    read_uint();
+    PRINT_UINT("slices_y");
     if (is_ld_picture()) {
-        read_uint(); PRINT_UINT("slice_bytes_numerator");
-        read_uint(); PRINT_UINT("slice_bytes_denominator");
+        read_uint();
+        PRINT_UINT("slice_bytes_numerator");
+        read_uint();
+        PRINT_UINT("slice_bytes_denominator");
     }
     if (is_hq_picture()) {
-        read_uint(); PRINT_UINT("slice_prefix_bytes");
-        read_uint(); PRINT_UINT("slice_size_scalar");
+        read_uint();
+        PRINT_UINT("slice_prefix_bytes");
+        read_uint();
+        PRINT_UINT("slice_size_scalar");
     }
 
     return 1;
@@ -1155,15 +1178,20 @@ static int slice_parameters()
 
 static int quant_matrix()
 {
-    read_bool(); PRINT_BOOL("custom_quant_matrix");
+    read_bool();
+    PRINT_BOOL("custom_quant_matrix");
     if (state.value) {
         uint64_t i;
         state.indent++;
-        read_uint(); PRINT_UINT("quant_matrix[0][LL]");
+        read_uint();
+        PRINT_UINT("quant_matrix[0][LL]");
         for (i = 1; i < state.dwt_depth; i++) {
-            read_uint(); printf("%*c quant_matrix[%"PRIu64"][HL]: %"PRIu64"\n", state.indent * 4, ' ', i, state.value);
-            read_uint(); printf("%*c quant_matrix[%"PRIu64"][LH]: %"PRIu64"\n", state.indent * 4, ' ', i, state.value);
-            read_uint(); printf("%*c quant_matrix[%"PRIu64"][HH]: %"PRIu64"\n", state.indent * 4, ' ', i, state.value);
+            read_uint();
+            printf("%*c quant_matrix[%" PRIu64 "][HL]: %" PRIu64 "\n", state.indent * 4, ' ', i, state.value);
+            read_uint();
+            printf("%*c quant_matrix[%" PRIu64 "][LH]: %" PRIu64 "\n", state.indent * 4, ' ', i, state.value);
+            read_uint();
+            printf("%*c quant_matrix[%" PRIu64 "][HH]: %" PRIu64 "\n", state.indent * 4, ' ', i, state.value);
         }
         state.indent--;
     }
@@ -1173,13 +1201,16 @@ static int quant_matrix()
 
 static int transform_parameters()
 {
-    read_uint(); print_wavelet_filter();
+    read_uint();
+    print_wavelet_filter();
     if (state.value > 6) {
         fprintf(stderr, "Unknown wavelet filter index\n");
         return 0;
     }
     state.wavelet_index = (uint8_t)state.value;
-    read_uint(); PRINT_UINT("dwt_depth"); ASSIGN(state.dwt_depth);
+    read_uint();
+    PRINT_UINT("dwt_depth");
+    ASSIGN(state.dwt_depth);
     if (!is_low_delay()) {
         CHK(codeblock_parameters());
     } else {
@@ -1295,16 +1326,19 @@ static int parse_vc2()
 
 static void print_usage(const char *cmd, int error)
 {
-    FILE *output = error ? stderr: stdout;
+    FILE *output = error ? stderr : stdout;
 
     fprintf(output, "Text dump SMPTE ST 2042 VC-2 bitstream files\n");
     fprintf(output, "\n");
     fprintf(output, "Usage: %s [options] [<filename>]\n", cmd);
     fprintf(output, "Options:\n");
     fprintf(output, "  -h | --help      Show help and exit\n");
-    fprintf(output, "  --show-pict <n>  Print the first <n> unparsed bytes of the Picture data. Defaults to %d\n", DEFAULT_SHOW_PICT);
-    fprintf(output, "  --show-aux <n>   Print the first <n> bytes of the Auxiliary data. Defaults to %d\n", DEFAULT_SHOW_AUX);
-    fprintf(output, "  --show-pad <n>   Print the first <n> bytes of the Padding data. Defaults to %d\n", DEFAULT_SHOW_PAD);
+    fprintf(output, "  --show-pict <n>  Print the first <n> unparsed bytes of the Picture data. Defaults to %d\n",
+            DEFAULT_SHOW_PICT);
+    fprintf(output, "  --show-aux <n>   Print the first <n> bytes of the Auxiliary data. Defaults to %d\n",
+            DEFAULT_SHOW_AUX);
+    fprintf(output, "  --show-pad <n>   Print the first <n> bytes of the Padding data. Defaults to %d\n",
+            DEFAULT_SHOW_PAD);
     if (error)
         fprintf(output, "\n");
 }
@@ -1318,62 +1352,46 @@ int main(int argc, const char **argv)
     init_state();
 
     for (cmdln_index = 1; cmdln_index < argc; cmdln_index++) {
-        if (strcmp(argv[cmdln_index], "-h") == 0 ||
-            strcmp(argv[cmdln_index], "--help") == 0)
-        {
+        if (strcmp(argv[cmdln_index], "-h") == 0 || strcmp(argv[cmdln_index], "--help") == 0) {
             print_usage(argv[0], 0);
             return 0;
-        }
-        else if (strcmp(argv[cmdln_index], "--show-pict") == 0)
-        {
-            if (cmdln_index + 1 >= argc)
-            {
+        } else if (strcmp(argv[cmdln_index], "--show-pict") == 0) {
+            if (cmdln_index + 1 >= argc) {
                 print_usage(argv[0], 1);
                 fprintf(stderr, "Missing argument for option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (sscanf(argv[cmdln_index + 1], "%d", &state.show_pict) != 1)
-            {
+            if (sscanf(argv[cmdln_index + 1], "%d", &state.show_pict) != 1) {
                 print_usage(argv[0], 1);
                 fprintf(stderr, "Invalid value '%s' for option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
             cmdln_index++;
-        }
-        else if (strcmp(argv[cmdln_index], "--show-aux") == 0)
-        {
-            if (cmdln_index + 1 >= argc)
-            {
+        } else if (strcmp(argv[cmdln_index], "--show-aux") == 0) {
+            if (cmdln_index + 1 >= argc) {
                 print_usage(argv[0], 1);
                 fprintf(stderr, "Missing argument for option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (sscanf(argv[cmdln_index + 1], "%d", &state.show_aux) != 1)
-            {
+            if (sscanf(argv[cmdln_index + 1], "%d", &state.show_aux) != 1) {
                 print_usage(argv[0], 1);
                 fprintf(stderr, "Invalid value '%s' for option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
             cmdln_index++;
-        }
-        else if (strcmp(argv[cmdln_index], "--show-pad") == 0)
-        {
-            if (cmdln_index + 1 >= argc)
-            {
+        } else if (strcmp(argv[cmdln_index], "--show-pad") == 0) {
+            if (cmdln_index + 1 >= argc) {
                 print_usage(argv[0], 1);
                 fprintf(stderr, "Missing argument for option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (sscanf(argv[cmdln_index + 1], "%d", &state.show_pad) != 1)
-            {
+            if (sscanf(argv[cmdln_index + 1], "%d", &state.show_pad) != 1) {
                 print_usage(argv[0], 1);
                 fprintf(stderr, "Invalid value '%s' for option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
             cmdln_index++;
-        }
-        else
-        {
+        } else {
             break;
         }
     }

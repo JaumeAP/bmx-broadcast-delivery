@@ -46,13 +46,10 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 static bool compare_track(AS02Track *left, AS02Track *right)
 {
     return left->IsPicture() && !right->IsPicture();
 }
-
 
 AS02Clip::AS02Clip(AS02Bundle *bundle, string filepath, mxfRational frame_rate)
 {
@@ -115,7 +112,7 @@ void AS02Clip::ReserveHeaderMetadataSpace(uint32_t min_bytes)
     mReserveMinBytes = min_bytes;
 }
 
-AS02Track* AS02Clip::CreateTrack(EssenceType essence_type)
+AS02Track *AS02Clip::CreateTrack(EssenceType essence_type)
 {
     bool is_video = (essence_type != WAVE_PCM);
     string filepath, rel_uri;
@@ -141,8 +138,8 @@ void AS02Clip::PrepareHeaderMetadata()
     if (mHavePreparedHeaderMetadata)
         return
 
-    // sort tracks, picture followed by sound
-    stable_sort(mTracks.begin(), mTracks.end(), compare_track);
+            // sort tracks, picture followed by sound
+            stable_sort(mTracks.begin(), mTracks.end(), compare_track);
 
     uint32_t last_picture_track_number = 0;
     uint32_t last_sound_track_number = 0;
@@ -189,7 +186,7 @@ void AS02Clip::CompleteWrite()
     size_t i;
     for (i = 0; i < mTracks.size(); i++) {
         BMX_CHECK_M(mTracks[i]->HasValidDuration(),
-                   ("Invalid start/end offsets. Track %" PRIszt " has duration that is too small"));
+                    ("Invalid start/end offsets. Track %" PRIszt " has duration that is too small"));
     }
 
     for (i = 0; i < mTracks.size(); i++)
@@ -208,10 +205,9 @@ int64_t AS02Clip::GetDuration() const
     return (min_duration < 0 ? 0 : min_duration);
 }
 
-AS02Track* AS02Clip::GetTrack(uint32_t track_index)
+AS02Track *AS02Clip::GetTrack(uint32_t track_index)
 {
     BMX_ASSERT(track_index < mTracks.size());
 
     return mTrackMap[track_index];
 }
-

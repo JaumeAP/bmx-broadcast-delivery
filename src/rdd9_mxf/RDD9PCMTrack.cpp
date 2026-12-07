@@ -44,18 +44,15 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
 static const mxfKey AUDIO_ELEMENT_KEY = MXF_AES3BWF_EE_K(0x01, MXF_AES3_FRAME_WRAPPED_EE_TYPE, 0x00);
-
-
 
 RDD9PCMTrack::RDD9PCMTrack(RDD9File *file, uint32_t track_index, uint32_t track_id, uint8_t track_type_number,
                            Rational frame_rate, EssenceType essence_type)
-: RDD9Track(file, track_index, track_id, track_type_number, frame_rate, essence_type)
+    : RDD9Track(file, track_index, track_id, track_type_number, frame_rate, essence_type)
 {
     BMX_ASSERT(essence_type == WAVE_PCM);
 
-    mWaveDescriptorHelper = dynamic_cast<WaveMXFDescriptorHelper*>(mDescriptorHelper);
+    mWaveDescriptorHelper = dynamic_cast<WaveMXFDescriptorHelper *>(mDescriptorHelper);
     BMX_ASSERT(mWaveDescriptorHelper);
 
     if (!(file->mFlavour & RDD9_SMPTE_377_2004_FLAVOUR))
@@ -73,9 +70,7 @@ RDD9PCMTrack::RDD9PCMTrack(RDD9File *file, uint32_t track_index, uint32_t track_
     SetSampleSequence();
 }
 
-RDD9PCMTrack::~RDD9PCMTrack()
-{
-}
+RDD9PCMTrack::~RDD9PCMTrack() {}
 
 void RDD9PCMTrack::SetSamplingRate(Rational sampling_rate)
 {
@@ -147,27 +142,27 @@ void RDD9PCMTrack::SetChannelAssignment(UL label)
     mWaveDescriptorHelper->SetChannelAssignment(label);
 }
 
-AudioChannelLabelSubDescriptor* RDD9PCMTrack::AddAudioChannelLabel(AudioChannelLabelSubDescriptor *copy_from)
+AudioChannelLabelSubDescriptor *RDD9PCMTrack::AddAudioChannelLabel(AudioChannelLabelSubDescriptor *copy_from)
 {
     AudioChannelLabelSubDescriptor *desc;
     if (copy_from)
-        desc = dynamic_cast<AudioChannelLabelSubDescriptor*>(copy_from->clone(mRDD9File->GetHeaderMetadata()));
+        desc = dynamic_cast<AudioChannelLabelSubDescriptor *>(copy_from->clone(mRDD9File->GetHeaderMetadata()));
     else
         desc = new AudioChannelLabelSubDescriptor(mRDD9File->GetHeaderMetadata());
     desc->setMCALinkID(generate_uuid());
     mMCALabels.push_back(desc);
 
     if (mRDD9File->HavePreparedHeaderMetadata())
-      mDescriptorHelper->GetFileDescriptor()->appendSubDescriptors(mMCALabels.back());
+        mDescriptorHelper->GetFileDescriptor()->appendSubDescriptors(mMCALabels.back());
 
     return desc;
 }
 
-SoundfieldGroupLabelSubDescriptor* RDD9PCMTrack::AddSoundfieldGroupLabel(SoundfieldGroupLabelSubDescriptor *copy_from)
+SoundfieldGroupLabelSubDescriptor *RDD9PCMTrack::AddSoundfieldGroupLabel(SoundfieldGroupLabelSubDescriptor *copy_from)
 {
     SoundfieldGroupLabelSubDescriptor *desc;
     if (copy_from) {
-        desc = dynamic_cast<SoundfieldGroupLabelSubDescriptor*>(copy_from->clone(mRDD9File->GetHeaderMetadata()));
+        desc = dynamic_cast<SoundfieldGroupLabelSubDescriptor *>(copy_from->clone(mRDD9File->GetHeaderMetadata()));
     } else {
         desc = new SoundfieldGroupLabelSubDescriptor(mRDD9File->GetHeaderMetadata());
         desc->setMCALinkID(generate_uuid());
@@ -175,16 +170,17 @@ SoundfieldGroupLabelSubDescriptor* RDD9PCMTrack::AddSoundfieldGroupLabel(Soundfi
     mMCALabels.push_back(desc);
 
     if (mRDD9File->HavePreparedHeaderMetadata())
-      mDescriptorHelper->GetFileDescriptor()->appendSubDescriptors(mMCALabels.back());
+        mDescriptorHelper->GetFileDescriptor()->appendSubDescriptors(mMCALabels.back());
 
     return desc;
 }
 
-ADMSoundfieldGroupLabelSubDescriptor* RDD9PCMTrack::AddADMSoundfieldGroupLabel(ADMSoundfieldGroupLabelSubDescriptor *copy_from)
+ADMSoundfieldGroupLabelSubDescriptor *
+RDD9PCMTrack::AddADMSoundfieldGroupLabel(ADMSoundfieldGroupLabelSubDescriptor *copy_from)
 {
     ADMSoundfieldGroupLabelSubDescriptor *desc;
     if (copy_from) {
-        desc = dynamic_cast<ADMSoundfieldGroupLabelSubDescriptor*>(copy_from->clone(mRDD9File->GetHeaderMetadata()));
+        desc = dynamic_cast<ADMSoundfieldGroupLabelSubDescriptor *>(copy_from->clone(mRDD9File->GetHeaderMetadata()));
         BMX_CHECK_M(desc, ("Copying non-ADM SG label descriptor"));
     } else {
         desc = new ADMSoundfieldGroupLabelSubDescriptor(mRDD9File->GetHeaderMetadata());
@@ -193,17 +189,18 @@ ADMSoundfieldGroupLabelSubDescriptor* RDD9PCMTrack::AddADMSoundfieldGroupLabel(A
     mMCALabels.push_back(desc);
 
     if (mRDD9File->HavePreparedHeaderMetadata())
-      mDescriptorHelper->GetFileDescriptor()->appendSubDescriptors(mMCALabels.back());
+        mDescriptorHelper->GetFileDescriptor()->appendSubDescriptors(mMCALabels.back());
 
     return desc;
 }
 
-GroupOfSoundfieldGroupsLabelSubDescriptor* RDD9PCMTrack::AddGroupOfSoundfieldGroupLabel(
-        GroupOfSoundfieldGroupsLabelSubDescriptor *copy_from)
+GroupOfSoundfieldGroupsLabelSubDescriptor *
+RDD9PCMTrack::AddGroupOfSoundfieldGroupLabel(GroupOfSoundfieldGroupsLabelSubDescriptor *copy_from)
 {
     GroupOfSoundfieldGroupsLabelSubDescriptor *desc;
     if (copy_from) {
-        desc = dynamic_cast<GroupOfSoundfieldGroupsLabelSubDescriptor*>(copy_from->clone(mRDD9File->GetHeaderMetadata()));
+        desc =
+            dynamic_cast<GroupOfSoundfieldGroupsLabelSubDescriptor *>(copy_from->clone(mRDD9File->GetHeaderMetadata()));
     } else {
         desc = new GroupOfSoundfieldGroupsLabelSubDescriptor(mRDD9File->GetHeaderMetadata());
         desc->setMCALinkID(generate_uuid());
@@ -211,7 +208,7 @@ GroupOfSoundfieldGroupsLabelSubDescriptor* RDD9PCMTrack::AddGroupOfSoundfieldGro
     mMCALabels.push_back(desc);
 
     if (mRDD9File->HavePreparedHeaderMetadata())
-      mDescriptorHelper->GetFileDescriptor()->appendSubDescriptors(mMCALabels.back());
+        mDescriptorHelper->GetFileDescriptor()->appendSubDescriptors(mMCALabels.back());
 
     return desc;
 }
@@ -232,7 +229,7 @@ void RDD9PCMTrack::AddHeaderMetadata(HeaderMetadata *header_metadata, MaterialPa
         MCALabelSubDescriptor *desc = mMCALabels[i];
         BMX_CHECK(desc->validate(true));
 
-        const AudioChannelLabelSubDescriptor *c_desc  = dynamic_cast<const AudioChannelLabelSubDescriptor*>(desc);
+        const AudioChannelLabelSubDescriptor *c_desc = dynamic_cast<const AudioChannelLabelSubDescriptor *>(desc);
         if (c_desc) {
             if (c_desc->haveMCAChannelID()) {
                 BMX_CHECK(c_desc->getMCAChannelID() > 0);
@@ -255,8 +252,8 @@ void RDD9PCMTrack::PrepareWrite(uint8_t track_count)
 {
     CompleteEssenceKeyAndTrackNum(track_count);
 
-    mCPManager->RegisterSoundTrackElement(mTrackIndex, mEssenceElementKey,
-                                          mSampleSequence, mWaveDescriptorHelper->GetSampleSize());
+    mCPManager->RegisterSoundTrackElement(mTrackIndex, mEssenceElementKey, mSampleSequence,
+                                          mWaveDescriptorHelper->GetSampleSize());
 
     mIndexTable->RegisterSoundTrackElement(mTrackIndex);
 }
@@ -271,4 +268,3 @@ void RDD9PCMTrack::SetSampleSequence()
     mSampleSequence.clear();
     BMX_CHECK(get_sample_sequence(mFrameRate, mWaveDescriptorHelper->GetSamplingRate(), &mSampleSequence));
 }
-

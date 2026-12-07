@@ -41,18 +41,11 @@
 using namespace std;
 using namespace bmx;
 
-
 static const char AS02_V10_NAMESPACE[] = "http://www.amwa.tv/as-02/1.0/shim";
 
+AS02Shim::AS02Shim() {}
 
-
-AS02Shim::AS02Shim()
-{
-}
-
-AS02Shim::~AS02Shim()
-{
-}
+AS02Shim::~AS02Shim() {}
 
 void AS02Shim::SetName(string name)
 {
@@ -79,8 +72,7 @@ void AS02Shim::Write(string filename)
     XMLWriter *xml_writer = XMLWriter::Open(filename);
     BMX_CHECK(xml_writer);
 
-    try
-    {
+    try {
         xml_writer->WriteDocumentStart();
         xml_writer->WriteElementStart(AS02_V10_NAMESPACE, "Shim");
         xml_writer->DeclareNamespace(AS02_V10_NAMESPACE, "");
@@ -101,11 +93,8 @@ void AS02Shim::Write(string filename)
         xml_writer->WriteDocumentEnd();
 
         delete xml_writer;
-    }
-    catch (...)
-    {
+    } catch (...) {
         delete xml_writer;
         throw;
     }
 }
-

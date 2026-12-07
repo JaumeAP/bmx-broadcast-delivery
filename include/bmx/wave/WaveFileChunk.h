@@ -34,10 +34,8 @@
 
 #include <bmx/wave/WaveChunk.h>
 
-
 namespace bmx
 {
-
 
 class WaveFileChunk : public WaveChunk
 {
@@ -58,8 +56,6 @@ private:
     uint32_t mPosition;
 };
 
-
-};
-
+}; // namespace bmx
 
 #endif

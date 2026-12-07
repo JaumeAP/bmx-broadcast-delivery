@@ -42,14 +42,10 @@
 #include <bmx/mxf_reader/MXFIndexEntryExt.h>
 #include <bmx/mxf_reader/MXFWaveChunk.h>
 
-
-#define CURRENT_POSITION_VALUE      (int64_t)(((uint64_t)1)<<63)
-
-
+#define CURRENT_POSITION_VALUE (int64_t)(((uint64_t)1) << 63)
 
 namespace bmx
 {
-
 
 class MXFTrackReader
 {
@@ -93,38 +89,34 @@ public:
     // Returns the rollout available after the given position.
     virtual int64_t GetAvailableRollout(int64_t position) const = 0;
 
-    virtual MXFTrackInfo* GetTrackInfo() const = 0;
-    virtual mxfpp::FileDescriptor* GetFileDescriptor() const = 0;
-    virtual mxfpp::SourcePackage* GetFileSourcePackage() const = 0;
+    virtual MXFTrackInfo *GetTrackInfo() const = 0;
+    virtual mxfpp::FileDescriptor *GetFileDescriptor() const = 0;
+    virtual mxfpp::SourcePackage *GetFileSourcePackage() const = 0;
 
     virtual size_t GetTrackIndex() const = 0;
 
     virtual bool HaveAVCIHeader() const = 0;
-    virtual const unsigned char* GetAVCIHeader() const = 0;
+    virtual const unsigned char *GetAVCIHeader() const = 0;
 
 public:
     virtual std::vector<WaveCHNA::AudioID> GetCHNAAudioIDs(uint32_t channel_index) const;
 
     virtual size_t GetNumWaveChunks() const;
-    virtual MXFWaveChunk* GetWaveChunk(size_t index) const;
+    virtual MXFWaveChunk *GetWaveChunk(size_t index) const;
 
-    virtual MXFWaveChunk* GetWaveChunk(WaveChunkId id) const;
+    virtual MXFWaveChunk *GetWaveChunk(WaveChunkId id) const;
 
-    virtual WaveCHNA* GetWaveCHNA() const;
+    virtual WaveCHNA *GetWaveCHNA() const;
 
 public:
     virtual bool IsEnabled() const = 0;
-    virtual FrameBuffer* GetFrameBuffer() = 0;
+    virtual FrameBuffer *GetFrameBuffer() = 0;
 
 public:
-    virtual MXFFrameBuffer* GetMXFFrameBuffer() = 0;
+    virtual MXFFrameBuffer *GetMXFFrameBuffer() = 0;
     virtual void SetNextFramePosition(Rational edit_rate, int64_t position) = 0;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

@@ -36,10 +36,8 @@
 
 #include <libMXF++/MXF.h>
 
-
 namespace bmx
 {
-
 
 class TimedTextMXFResourceProvider
 {
@@ -47,8 +45,8 @@ public:
     TimedTextMXFResourceProvider(mxfpp::File *file);
     ~TimedTextMXFResourceProvider();
 
-    void AddTimedTextResource(const std::vector<std::pair<int64_t, int64_t> > &ranges);
-    void AddAncillaryResource(uint32_t stream_id, const std::vector<std::pair<int64_t, int64_t> > &ranges);
+    void AddTimedTextResource(const std::vector<std::pair<int64_t, int64_t>> &ranges);
+    void AddAncillaryResource(uint32_t stream_id, const std::vector<std::pair<int64_t, int64_t>> &ranges);
 
 public:
     int64_t GetTimedTextResourceSize();
@@ -60,16 +58,14 @@ public:
 
 private:
     mxfpp::File *mFile;
-    std::map<uint32_t, std::vector<std::pair<int64_t, int64_t> > > mAncillaryResources;
-    std::vector<std::pair<int64_t, int64_t> > mTimedTextResource;
+    std::map<uint32_t, std::vector<std::pair<int64_t, int64_t>>> mAncillaryResources;
+    std::vector<std::pair<int64_t, int64_t>> mTimedTextResource;
     int64_t mRemSize;
     size_t mRangeIndex;
     int64_t mRangeRemSize;
-    std::vector<std::pair<int64_t, int64_t> > mOpenRanges;
+    std::vector<std::pair<int64_t, int64_t>> mOpenRanges;
 };
 
-
-};
-
+}; // namespace bmx
 
 #endif

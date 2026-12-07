@@ -45,12 +45,10 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 MXFTimedTextTrackReader::MXFTimedTextTrackReader(MXFFileReader *file_reader, size_t track_index,
                                                  MXFTrackInfo *track_info, FileDescriptor *file_descriptor,
                                                  SourcePackage *file_source_package)
-: MXFFileTrackReader(file_reader, track_index, track_info, file_descriptor, file_source_package)
+    : MXFFileTrackReader(file_reader, track_index, track_info, file_descriptor, file_source_package)
 {
     BMX_ASSERT(track_info->essence_type == TIMED_TEXT);
     mBodySID = 0;
@@ -59,9 +57,7 @@ MXFTimedTextTrackReader::MXFTimedTextTrackReader(MXFFileReader *file_reader, siz
     mxf_complete_essence_element_key_from_track_num(&mEssenceElementKey, track_info->file_track_number);
 }
 
-MXFTimedTextTrackReader::~MXFTimedTextTrackReader()
-{
-}
+MXFTimedTextTrackReader::~MXFTimedTextTrackReader() {}
 
 int64_t MXFTimedTextTrackReader::GetOrigin() const
 {
@@ -81,7 +77,7 @@ int64_t MXFTimedTextTrackReader::GetAvailablePrecharge(int64_t position) const
     if (position < 0)
         return 0;
     else
-        return - position;
+        return -position;
 }
 
 int16_t MXFTimedTextTrackReader::GetRollout(int64_t position, bool limit_to_available) const
@@ -104,9 +100,9 @@ void MXFTimedTextTrackReader::SetBodySID(uint32_t body_sid)
     mBodySID = body_sid;
 }
 
-TimedTextManifest* MXFTimedTextTrackReader::GetManifest()
+TimedTextManifest *MXFTimedTextTrackReader::GetManifest()
 {
-    return dynamic_cast<MXFDataTrackInfo*>(mTrackInfo)->timed_text_manifest;
+    return dynamic_cast<MXFDataTrackInfo *>(mTrackInfo)->timed_text_manifest;
 }
 
 void MXFTimedTextTrackReader::ReadTimedText(FILE *file_out, unsigned char **data_out, size_t *size_out)
@@ -116,8 +112,8 @@ void MXFTimedTextTrackReader::ReadTimedText(FILE *file_out, unsigned char **data
     ReadStream(mBodySID, &mEssenceElementKey, file_out, data_out, size_out, 0);
 }
 
-void MXFTimedTextTrackReader::ReadAncillaryResourceById(mxfUUID resource_id, FILE *file_out,
-                                                        unsigned char **data_out, size_t *size_out)
+void MXFTimedTextTrackReader::ReadAncillaryResourceById(mxfUUID resource_id, FILE *file_out, unsigned char **data_out,
+                                                        size_t *size_out)
 {
     uint32_t stream_id = 0;
     vector<TimedTextAncillaryResource> &anc_resources = GetManifest()->GetAncillaryResources();
@@ -141,7 +137,7 @@ void MXFTimedTextTrackReader::ReadAncillaryResourceByStreamId(uint32_t stream_id
     ReadStream(stream_id, &MXF_EE_K(TimedTextAnc), file_out, data_out, size_out, 0);
 }
 
-TimedTextMXFResourceProvider* MXFTimedTextTrackReader::CreateResourceProvider()
+TimedTextMXFResourceProvider *MXFTimedTextTrackReader::CreateResourceProvider()
 {
     mxfpp::File *file = 0;
     TimedTextMXFResourceProvider *provider = 0;
@@ -149,7 +145,7 @@ TimedTextMXFResourceProvider* MXFTimedTextTrackReader::CreateResourceProvider()
         file = GetFileReader()->GetFileFactory()->OpenRead(GetFileReader()->GetFilename());
         provider = new TimedTextMXFResourceProvider(file);
 
-        vector<pair<int64_t, int64_t> > ranges;
+        vector<pair<int64_t, int64_t>> ranges;
         ReadStream(mBodySID, &mEssenceElementKey, 0, 0, 0, &ranges);
         provider->AddTimedTextResource(ranges);
 
@@ -161,21 +157,20 @@ TimedTextMXFResourceProvider* MXFTimedTextTrackReader::CreateResourceProvider()
             provider->AddAncillaryResource(anc_resources[i].stream_id, ranges);
         }
     } catch (...) {
-      if (provider) {
-          delete provider;
-      } else {
-          delete file;
-      }
-      throw;
+        if (provider) {
+            delete provider;
+        } else {
+            delete file;
+        }
+        throw;
     }
 
     return provider;
 }
 
-void MXFTimedTextTrackReader::ReadStream(uint32_t stream_id, const mxfKey *stream_key,
-                                         FILE *file_out,
+void MXFTimedTextTrackReader::ReadStream(uint32_t stream_id, const mxfKey *stream_key, FILE *file_out,
                                          unsigned char **data_out, size_t *data_out_size,
-                                         std::vector<std::pair<int64_t, int64_t> > *ranges_out)
+                                         std::vector<std::pair<int64_t, int64_t>> *ranges_out)
 {
     vector<mxfKey> expected_stream_keys;
     expected_stream_keys.push_back(*stream_key);

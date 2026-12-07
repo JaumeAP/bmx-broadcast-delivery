@@ -43,10 +43,9 @@ using namespace std;
 using namespace mxfpp;
 using namespace bmx;
 
-
 // Client code relies on this logic. This allows a client to set provisional header data
 // and this header data is overwritten if the first input frame contains header data
-#define SET_HEADER_ENABLED  mSampleCount == 0
+#define SET_HEADER_ENABLED mSampleCount == 0
 
 // access unit delimiter = zero byte (0x00) + start prefix (0x000001) + type (9) +
 // primary pic type (0 == I slices) + stop_bit
@@ -54,8 +53,6 @@ static const unsigned char AVCI_ACCESS_UNIT_DELIMITER[6] = {0x00, 0x00, 0x00, 0x
 
 // filler = zero byte (0x00) + start prefix (0x000001) + type (12) + stop bit
 static const unsigned char AVCI_FILLER[6] = {0x00, 0x00, 0x00, 0x01, 0x0c, 0x80};
-
-
 
 AVCIWriterHelper::AVCIWriterHelper()
 {
@@ -76,7 +73,7 @@ AVCIWriterHelper::AVCIWriterHelper()
 
 AVCIWriterHelper::~AVCIWriterHelper()
 {
-    delete [] mHeader;
+    delete[] mHeader;
 }
 
 void AVCIWriterHelper::SetDescriptorHelper(AVCIMXFDescriptorHelper *descriptor_helper)
@@ -105,8 +102,8 @@ void AVCIWriterHelper::SetReplaceHeader(bool enable)
     mReplaceHeader = enable;
 }
 
-uint32_t AVCIWriterHelper::ProcessFrame(const unsigned char *data, uint32_t size,
-                                        const CDataBuffer **data_array, uint32_t *array_size)
+uint32_t AVCIWriterHelper::ProcessFrame(const unsigned char *data, uint32_t size, const CDataBuffer **data_array,
+                                        uint32_t *array_size)
 {
     BMX_ASSERT(!(mReplaceHeader && !mHeader));
 
@@ -117,8 +114,7 @@ uint32_t AVCIWriterHelper::ProcessFrame(const unsigned char *data, uint32_t size
     }
 
     uint32_t output_frame_size = 0;
-    switch (mMode)
-    {
+    switch (mMode) {
         case AVCI_PASS_MODE:
             output_frame_size = PassFrame(data, size, array_size);
             break;
@@ -214,18 +210,18 @@ uint32_t AVCIWriterHelper::ProcessFrame(const unsigned char *data, uint32_t size
 
     bool output_has_header;
     if (output_frame_size < size)
-      output_has_header = false;
+        output_has_header = false;
     else if (output_frame_size > size)
-      output_has_header = true;
+        output_has_header = true;
     else
-      output_has_header = input_has_header;
+        output_has_header = input_has_header;
 
     if (mSampleCount == 0) {
         if (output_has_header) {
             mSPSFirstAUOnly = true;
-            mSPSEveryAU     = true;
+            mSPSEveryAU = true;
             mPPSFirstAUOnly = true;
-            mPPSEveryAU     = true;
+            mPPSEveryAU = true;
         }
 
         if (mDescriptorHelper)
@@ -240,7 +236,6 @@ uint32_t AVCIWriterHelper::ProcessFrame(const unsigned char *data, uint32_t size
         }
     }
 
-
     mSampleCount++;
 
     *data_array = mDataArray;
@@ -251,7 +246,7 @@ void AVCIWriterHelper::CompleteProcess()
 {
     BMX_ASSERT(mDescriptorHelper);
 
-    AVCSubDescriptor *avc_sub_desc = dynamic_cast<AVCIMXFDescriptorHelper*>(mDescriptorHelper)->GetAVCSubDescriptor();
+    AVCSubDescriptor *avc_sub_desc = dynamic_cast<AVCIMXFDescriptorHelper *>(mDescriptorHelper)->GetAVCSubDescriptor();
     if (!avc_sub_desc)
         return;
 
@@ -266,18 +261,18 @@ uint32_t AVCIWriterHelper::PassFrame(const unsigned char *data, uint32_t size, u
         if (mReplaceHeader) {
             mDataArray[0].data = mHeader;
             mDataArray[0].size = AVCI_HEADER_SIZE;
-            mDataArray[1].data = (unsigned char*)data + AVCI_HEADER_SIZE;
+            mDataArray[1].data = (unsigned char *)data + AVCI_HEADER_SIZE;
             mDataArray[1].size = size - AVCI_HEADER_SIZE;
             *array_size = 2;
         } else {
-            mDataArray[0].data = (unsigned char*)data;
+            mDataArray[0].data = (unsigned char *)data;
             mDataArray[0].size = size;
             *array_size = 1;
         }
     } else if (memcmp(data, AVCI_FILLER, sizeof(AVCI_FILLER)) == 0) {
-        mDataArray[0].data = (unsigned char*)AVCI_ACCESS_UNIT_DELIMITER;
+        mDataArray[0].data = (unsigned char *)AVCI_ACCESS_UNIT_DELIMITER;
         mDataArray[0].size = sizeof(AVCI_ACCESS_UNIT_DELIMITER);
-        mDataArray[1].data = (unsigned char*)(data + sizeof(AVCI_ACCESS_UNIT_DELIMITER));
+        mDataArray[1].data = (unsigned char *)(data + sizeof(AVCI_ACCESS_UNIT_DELIMITER));
         mDataArray[1].size = (uint32_t)(size - sizeof(AVCI_ACCESS_UNIT_DELIMITER));
         *array_size = 2;
     } else {
@@ -291,7 +286,7 @@ uint32_t AVCIWriterHelper::StripFrameHeader(const unsigned char *data, uint32_t 
 {
     // strip header and ensure frame starts with access unit delimiter
     if (memcmp(data + AVCI_HEADER_SIZE, AVCI_ACCESS_UNIT_DELIMITER, sizeof(AVCI_ACCESS_UNIT_DELIMITER)) == 0) {
-        mDataArray[0].data = (unsigned char*)(data + AVCI_HEADER_SIZE);
+        mDataArray[0].data = (unsigned char *)(data + AVCI_HEADER_SIZE);
         mDataArray[0].size = size - AVCI_HEADER_SIZE;
         *array_size = 1;
     } else {
@@ -303,13 +298,15 @@ uint32_t AVCIWriterHelper::StripFrameHeader(const unsigned char *data, uint32_t 
                     break;
             }
             if (i < sizeof(AVCI_ACCESS_UNIT_DELIMITER)) {
-                BMX_EXCEPTION(("Failed to strip AVCI header because there is no padding, filler or access unit delimiter "
-                               "at offset %u", AVCI_HEADER_SIZE));
+                BMX_EXCEPTION(
+                    ("Failed to strip AVCI header because there is no padding, filler or access unit delimiter "
+                     "at offset %u",
+                     AVCI_HEADER_SIZE));
             }
         }
-        mDataArray[0].data = (unsigned char*)AVCI_ACCESS_UNIT_DELIMITER;
+        mDataArray[0].data = (unsigned char *)AVCI_ACCESS_UNIT_DELIMITER;
         mDataArray[0].size = sizeof(AVCI_ACCESS_UNIT_DELIMITER);
-        mDataArray[1].data = (unsigned char*)(data + AVCI_HEADER_SIZE + sizeof(AVCI_ACCESS_UNIT_DELIMITER));
+        mDataArray[1].data = (unsigned char *)(data + AVCI_HEADER_SIZE + sizeof(AVCI_ACCESS_UNIT_DELIMITER));
         mDataArray[1].size = (uint32_t)(size - AVCI_HEADER_SIZE - sizeof(AVCI_ACCESS_UNIT_DELIMITER));
         *array_size = 2;
     }
@@ -328,31 +325,31 @@ uint32_t AVCIWriterHelper::PrependFrameHeader(const unsigned char *data, uint32_
         uint32_t i;
         for (i = sizeof(AVCI_ACCESS_UNIT_DELIMITER); i < 512 && i < size; i++) {
             if (data[i])
-              break;
+                break;
         }
         if (i < 512) { // non-padding bytes found
             // replace access unit delimiter with filler
             mDataArray[0].data = mHeader;
             mDataArray[0].size = AVCI_HEADER_SIZE;
-            mDataArray[1].data = (unsigned char*)AVCI_FILLER;
+            mDataArray[1].data = (unsigned char *)AVCI_FILLER;
             mDataArray[1].size = sizeof(AVCI_FILLER);
-            mDataArray[2].data = (unsigned char*)(data + sizeof(AVCI_FILLER));
+            mDataArray[2].data = (unsigned char *)(data + sizeof(AVCI_FILLER));
             mDataArray[2].size = (uint32_t)(size - sizeof(AVCI_FILLER));
             *array_size = 3;
         } else {
             // replace access unit delimiter with padding
             mDataArray[0].data = mHeader;
             mDataArray[0].size = AVCI_HEADER_SIZE;
-            mDataArray[1].data = (unsigned char*)aud_overwrite_padding;
+            mDataArray[1].data = (unsigned char *)aud_overwrite_padding;
             mDataArray[1].size = sizeof(aud_overwrite_padding);
-            mDataArray[2].data = (unsigned char*)(data + sizeof(aud_overwrite_padding));
+            mDataArray[2].data = (unsigned char *)(data + sizeof(aud_overwrite_padding));
             mDataArray[2].size = (uint32_t)(size - sizeof(aud_overwrite_padding));
             *array_size = 3;
         }
     } else {
         mDataArray[0].data = mHeader;
         mDataArray[0].size = AVCI_HEADER_SIZE;
-        mDataArray[1].data = (unsigned char*)data;
+        mDataArray[1].data = (unsigned char *)data;
         mDataArray[1].size = size;
         *array_size = 2;
     }

@@ -55,12 +55,10 @@
 
 using namespace bmx;
 
-
-#define MAX_BUFFER_SIZE     50000000
-#define BUFFER_INCREMENT    8192
+#define MAX_BUFFER_SIZE 50000000
+#define BUFFER_INCREMENT 8192
 
 static const char *APP_NAME = "bmxparse";
-
 
 typedef enum
 {
@@ -74,205 +72,101 @@ typedef enum
     VC2_INPUT,
 } InputType;
 
-static const EnumInfo RDD36_CHROMA_FORMAT_ENUM[] =
-{
-    {0,     "Reserved"},
-    {1,     "Reserved"},
-    {2,     "4:2:2"},
-    {3,     "4:4:4"},
-    {0, 0}
-};
+static const EnumInfo RDD36_CHROMA_FORMAT_ENUM[] = {
+    {0, "Reserved"}, {1, "Reserved"}, {2, "4:2:2"}, {3, "4:4:4"}, {0, 0}};
 
-static const EnumInfo RDD36_INTERLACE_MODE_ENUM[] =
-{
-    {0,     "Progressive frame"},
-    {1,     "Interlaced frame (TFF)"},
-    {2,     "Interlaced frame (BFF)"},
-    {3,     "Reserved"},
-    {0, 0}
-};
+static const EnumInfo RDD36_INTERLACE_MODE_ENUM[] = {
+    {0, "Progressive frame"}, {1, "Interlaced frame (TFF)"}, {2, "Interlaced frame (BFF)"}, {3, "Reserved"}, {0, 0}};
 
-static const EnumInfo RDD36_ASPECT_RATIO_ENUM[] =
-{
-    {0,     "Reserved"},
-    {1,     "Square pixels"},
-    {2,     "4:3"},
-    {3,     "16:9"},
-    {0, 0}
-};
+static const EnumInfo RDD36_ASPECT_RATIO_ENUM[] = {
+    {0, "Reserved"}, {1, "Square pixels"}, {2, "4:3"}, {3, "16:9"}, {0, 0}};
 
-static const EnumInfo ITU_COLOR_PRIMARIES_ENUM[] =
-{
-    {0,     "Unknown/unspecified"},
-    {1,     "ITU-R BT.709"},
-    {2,     "Unknown/unspecified"},
-    {3,     "Reserved"},
-    {4,     "ITU-R BT.470-6 M"},
-    {5,     "ITU-R BT.601 625"},
-    {6,     "ITU-R BT.601 525"},
-    {7,     "SMPTE 240M"},
-    {8,     "Film"},
-    {9,     "ITU-R BT.2020"},
-    {10,    "SMPTE ST 428-1"},
-    {11,    "DCI P3"},
-    {12,    "P3 D65"},
-    {0, 0}
-};
+static const EnumInfo ITU_COLOR_PRIMARIES_ENUM[] = {{0, "Unknown/unspecified"},
+                                                    {1, "ITU-R BT.709"},
+                                                    {2, "Unknown/unspecified"},
+                                                    {3, "Reserved"},
+                                                    {4, "ITU-R BT.470-6 M"},
+                                                    {5, "ITU-R BT.601 625"},
+                                                    {6, "ITU-R BT.601 525"},
+                                                    {7, "SMPTE 240M"},
+                                                    {8, "Film"},
+                                                    {9, "ITU-R BT.2020"},
+                                                    {10, "SMPTE ST 428-1"},
+                                                    {11, "DCI P3"},
+                                                    {12, "P3 D65"},
+                                                    {0, 0}};
 
-static const EnumInfo ITU_TRANSFER_CHAR_ENUM[] =
-{
-    {0,     "Unknown/unspecified"},
-    {1,     "ITU-R BT.601/BT.709/BT.2020"},
-    {2,     "Unknown/unspecified"},
-    {3,     "Reserved"},
-    {4,     "ITU-R BT.470-6 gamma 2.2"},
-    {5,     "ITU-R BT.470-6 gamma 2.8"},
-    {6,     "SMPTE 170M"},
-    {7,     "SMPTE 240M"},
-    {8,     "Linear"},
-    {9,     "Log"},
-    {10,    "Log Sqrt"},
-    {11,    "IEC 61966-2-4"},
-    {12,    "ITU-R BT.1361"},
-    {13,    "IEC 61966-2-1"},
-    {14,    "ITU-R BT.2020 10 bit"},
-    {15,    "ITU-R BT.2020 12 bit"},
-    {16,    "SMPTE ST 2084"},
-    {17,    "SMPTE ST 428-1"},
-    {18,    "HLG"},
-    {0, 0}
-};
+static const EnumInfo ITU_TRANSFER_CHAR_ENUM[] = {{0, "Unknown/unspecified"},
+                                                  {1, "ITU-R BT.601/BT.709/BT.2020"},
+                                                  {2, "Unknown/unspecified"},
+                                                  {3, "Reserved"},
+                                                  {4, "ITU-R BT.470-6 gamma 2.2"},
+                                                  {5, "ITU-R BT.470-6 gamma 2.8"},
+                                                  {6, "SMPTE 170M"},
+                                                  {7, "SMPTE 240M"},
+                                                  {8, "Linear"},
+                                                  {9, "Log"},
+                                                  {10, "Log Sqrt"},
+                                                  {11, "IEC 61966-2-4"},
+                                                  {12, "ITU-R BT.1361"},
+                                                  {13, "IEC 61966-2-1"},
+                                                  {14, "ITU-R BT.2020 10 bit"},
+                                                  {15, "ITU-R BT.2020 12 bit"},
+                                                  {16, "SMPTE ST 2084"},
+                                                  {17, "SMPTE ST 428-1"},
+                                                  {18, "HLG"},
+                                                  {0, 0}};
 
-static const EnumInfo ITU_MATRIX_COEFF_ENUM[] =
-{
-    {0,     "GBR"},
-    {1,     "ITU-R BT.709"},
-    {2,     "Unknown/unspecified"},
-    {3,     "Reserved"},
-    {4,     "FCC"},
-    {5,     "ITU-R BT.601 625"},
-    {6,     "ITU-R BT.601 525"},
-    {7,     "SMPTE 240M"},
-    {8,     "YCgCo"},
-    {9,     "ITU-R BT.2020 NCL"},
-    {10,    "ITU-R BT.2020 CL"},
-    {11,    "SMPTE ST 2085"},
-    {0, 0}
-};
+static const EnumInfo ITU_MATRIX_COEFF_ENUM[] = {
+    {0, "GBR"},   {1, "ITU-R BT.709"},      {2, "Unknown/unspecified"}, {3, "Reserved"},
+    {4, "FCC"},   {5, "ITU-R BT.601 625"},  {6, "ITU-R BT.601 525"},    {7, "SMPTE 240M"},
+    {8, "YCgCo"}, {9, "ITU-R BT.2020 NCL"}, {10, "ITU-R BT.2020 CL"},   {11, "SMPTE ST 2085"},
+    {0, 0}};
 
-static const EnumInfo RDD36_ALPHA_CHANNEL_TYPE_ENUM[] =
-{
-    {0,     "Not present"},
-    {1,     "8 bits/sample integral"},
-    {2,     "16 bits/sample integral"},
-    {0, 0}
-};
+static const EnumInfo RDD36_ALPHA_CHANNEL_TYPE_ENUM[] = {
+    {0, "Not present"}, {1, "8 bits/sample integral"}, {2, "16 bits/sample integral"}, {0, 0}};
 
-static const EnumInfo VC2_LEVEL_ENUM[] =
-{
-    {0,     "Low Delay Profile"},
-    {1,     "Simple Profile"},
-    {2,     "Main Profile"},
-    {3,     "High Quality Profile"},
-    {0, 0}
-};
+static const EnumInfo VC2_LEVEL_ENUM[] = {
+    {0, "Low Delay Profile"}, {1, "Simple Profile"}, {2, "Main Profile"}, {3, "High Quality Profile"}, {0, 0}};
 
-static const EnumInfo VC2_BASE_FORMAT_ENUM[] =
-{
-    {0,     "Custom Format"},
-    {1,     "QSIF525"},
-    {2,     "QCIF"},
-    {3,     "SIF525"},
-    {4,     "CIF"},
-    {5,     "4SIF525"},
-    {6,     "4CIF"},
-    {7,     "SD 480I-60"},
-    {8,     "SD 576I-50"},
-    {9,     "HD 720P-60"},
-    {10,    "HD 720P-50"},
-    {11,    "HD 1080I-60"},
-    {12,    "HD 1080I-50"},
-    {13,    "HD 1080P-60"},
-    {14,    "HD 1080P-50"},
-    {15,    "DC 2K-24"},
-    {16,    "DC 4K-24"},
-    {17,    "UHDTV 4K-60"},
-    {18,    "UHDTV 4K-50"},
-    {19,    "UHDTV 8K-60"},
-    {20,    "UHDTV 8K-50"},
-    {21,    "HD 1080P-24"},
-    {22,    "SD Pro486"},
-    {0, 0}
-};
+static const EnumInfo VC2_BASE_FORMAT_ENUM[] = {
+    {0, "Custom Format"}, {1, "QSIF525"},      {2, "QCIF"},         {3, "SIF525"},
+    {4, "CIF"},           {5, "4SIF525"},      {6, "4CIF"},         {7, "SD 480I-60"},
+    {8, "SD 576I-50"},    {9, "HD 720P-60"},   {10, "HD 720P-50"},  {11, "HD 1080I-60"},
+    {12, "HD 1080I-50"},  {13, "HD 1080P-60"}, {14, "HD 1080P-50"}, {15, "DC 2K-24"},
+    {16, "DC 4K-24"},     {17, "UHDTV 4K-60"}, {18, "UHDTV 4K-50"}, {19, "UHDTV 8K-60"},
+    {20, "UHDTV 8K-50"},  {21, "HD 1080P-24"}, {22, "SD Pro486"},   {0, 0}};
 
-static const EnumInfo VC2_COLOR_DIFF_ENUM[] =
-{
-    {0,     "4:4:4"},
-    {1,     "4:2:2"},
-    {2,     "4:2:0"},
-    {0, 0}
-};
+static const EnumInfo VC2_COLOR_DIFF_ENUM[] = {{0, "4:4:4"}, {1, "4:2:2"}, {2, "4:2:0"}, {0, 0}};
 
-static const EnumInfo VC2_SOURCE_SAMPLING_ENUM[] =
-{
-    {0,     "Progressive"},
-    {1,     "Interlaced"},
-    {0, 0}
-};
+static const EnumInfo VC2_SOURCE_SAMPLING_ENUM[] = {{0, "Progressive"}, {1, "Interlaced"}, {0, 0}};
 
-static const EnumInfo VC2_PICTURE_CODING_MODE_ENUM[] =
-{
-    {0,     "Frames"},
-    {1,     "Fields"},
-    {0, 0}
-};
+static const EnumInfo VC2_PICTURE_CODING_MODE_ENUM[] = {{0, "Frames"}, {1, "Fields"}, {0, 0}};
 
-static const EnumInfo VC2_COLOR_PRIMARIES_ENUM[] =
-{
-    {0,     "HDTV"},
-    {1,     "SDTV 525"},
-    {2,     "SDTV 625"},
-    {3,     "D-Cinema"},
-    {0, 0}
-};
+static const EnumInfo VC2_COLOR_PRIMARIES_ENUM[] = {
+    {0, "HDTV"}, {1, "SDTV 525"}, {2, "SDTV 625"}, {3, "D-Cinema"}, {0, 0}};
 
-static const EnumInfo VC2_COLOR_MATRIX_ENUM[] =
-{
-    {0,     "HDTV"},
-    {1,     "SDTV"},
-    {2,     "Reversible"},
-    {3,     "RGB"},
-    {0, 0}
-};
+static const EnumInfo VC2_COLOR_MATRIX_ENUM[] = {{0, "HDTV"}, {1, "SDTV"}, {2, "Reversible"}, {3, "RGB"}, {0, 0}};
 
-static const EnumInfo VC2_TRANSFER_FUNCTION_ENUM[] =
-{
-    {0,     "TV Gamma"},
-    {1,     "Extended Gamut"},
-    {2,     "Linear"},
-    {3,     "D-Cinema Transfer Function"},
-    {0, 0}
-};
+static const EnumInfo VC2_TRANSFER_FUNCTION_ENUM[] = {
+    {0, "TV Gamma"}, {1, "Extended Gamut"}, {2, "Linear"}, {3, "D-Cinema Transfer Function"}, {0, 0}};
 
-static const EnumInfo VC2_WAVELET_FILTER_ENUM[] =
-{
-    {0,     "Deslauriers-Dubuc (9,7)"},
-    {1,     "LeGall (5,3)"},
-    {2,     "Deslauriers-Dubuc (13,7)"},
-    {3,     "Haar with no shift"},
-    {4,     "Haar with single shift per level"},
-    {5,     "Fidelity filter"},
-    {6,     "Daubechies (9,7) integer approximation"},
-    {0, 0}
-};
-
+static const EnumInfo VC2_WAVELET_FILTER_ENUM[] = {{0, "Deslauriers-Dubuc (9,7)"},
+                                                   {1, "LeGall (5,3)"},
+                                                   {2, "Deslauriers-Dubuc (13,7)"},
+                                                   {3, "Haar with no shift"},
+                                                   {4, "Haar with single shift per level"},
+                                                   {5, "Fidelity filter"},
+                                                   {6, "Daubechies (9,7) integer approximation"},
+                                                   {0, 0}};
 
 // Releases the file, writer and parser on every exit from the parse, including exceptions.
 class ParseGuard
 {
 public:
     ParseGuard(FILE **file_in, AppInfoWriter **info_writer_in, EssenceParser **parser_in)
-        : file(file_in), info_writer(info_writer_in), parser(parser_in) {}
+        : file(file_in), info_writer(info_writer_in), parser(parser_in)
+    {}
     ~ParseGuard()
     {
         delete *info_writer;
@@ -296,10 +190,7 @@ public:
         size = 0;
     }
 
-    ~Buffer()
-    {
-        delete [] data;
-    }
+    ~Buffer() { delete[] data; }
 
     size_t Fill(FILE *file, size_t amount = BUFFER_INCREMENT)
     {
@@ -312,7 +203,7 @@ public:
             unsigned char *new_data = new unsigned char[alloc_size + amount];
             if (size > 0)
                 memcpy(new_data, data, size);
-            delete [] data;
+            delete[] data;
             data = new_data;
             alloc_size += amount;
         }
@@ -342,16 +233,14 @@ public:
     size_t size;
 };
 
-
 typedef void (*print_frame_info_f)(AppInfoWriter *info_writer, EssenceParser *parser, void *parser_data,
                                    const unsigned char *frame_data, ParsedFrameSize frame_size, int64_t frame_num);
-
 
 static void print_avc_pict_info(AppInfoWriter *info_writer, EssenceParser *parser, void *parser_data,
                                 const unsigned char *frame_data, ParsedFrameSize frame_size, int64_t frame_num)
 {
-    POCState *poc_state = static_cast<POCState*>(parser_data);
-    AVCCodedPictureEssenceParser *avc_parser = dynamic_cast<AVCCodedPictureEssenceParser*>(parser);
+    POCState *poc_state = static_cast<POCState *>(parser_data);
+    AVCCodedPictureEssenceParser *avc_parser = dynamic_cast<AVCCodedPictureEssenceParser *>(parser);
     frame_size = parser->ParseFrameInfo2(frame_data, frame_size);
 
     int32_t pic_order_cnt;
@@ -380,12 +269,19 @@ static void print_avc_pict_info(AppInfoWriter *info_writer, EssenceParser *parse
     if (avc_parser->IsIDRFrame()) {
         info_writer->WriteStringItem("frame_type", "I_IDR");
     } else {
-        switch (avc_parser->GetFrameType())
-        {
-            case I_FRAME: info_writer->WriteStringItem("frame_type", "I_Non_IDR"); break;
-            case P_FRAME: info_writer->WriteStringItem("frame_type", "P"); break;
-            case B_FRAME: info_writer->WriteStringItem("frame_type", "B"); break;
-            default:      info_writer->WriteStringItem("frame_type", "Unknown"); break;
+        switch (avc_parser->GetFrameType()) {
+            case I_FRAME:
+                info_writer->WriteStringItem("frame_type", "I_Non_IDR");
+                break;
+            case P_FRAME:
+                info_writer->WriteStringItem("frame_type", "P");
+                break;
+            case B_FRAME:
+                info_writer->WriteStringItem("frame_type", "B");
+                break;
+            default:
+                info_writer->WriteStringItem("frame_type", "Unknown");
+                break;
         }
     }
     info_writer->WriteIntegerItem("frame_num", avc_parser->GetFrameNum());
@@ -407,8 +303,8 @@ static void print_avc_pict_info(AppInfoWriter *info_writer, EssenceParser *parse
 static void print_avc_frame_info(AppInfoWriter *info_writer, EssenceParser *parser, void *parser_data,
                                  const unsigned char *frame_data, ParsedFrameSize frame_size, int64_t frame_num)
 {
-    POCState *poc_state = static_cast<POCState*>(parser_data);
-    AVCEssenceParser *avc_parser = dynamic_cast<AVCEssenceParser*>(parser);
+    POCState *poc_state = static_cast<POCState *>(parser_data);
+    AVCEssenceParser *avc_parser = dynamic_cast<AVCEssenceParser *>(parser);
     frame_size = parser->ParseFrameInfo2(frame_data, frame_size);
 
     int32_t pic_order_cnt;
@@ -437,12 +333,19 @@ static void print_avc_frame_info(AppInfoWriter *info_writer, EssenceParser *pars
     if (avc_parser->IsIDRFrame()) {
         info_writer->WriteStringItem("frame_type", "I_IDR");
     } else {
-        switch (avc_parser->GetFrameType())
-        {
-            case I_FRAME: info_writer->WriteStringItem("frame_type", "I_Non_IDR"); break;
-            case P_FRAME: info_writer->WriteStringItem("frame_type", "P"); break;
-            case B_FRAME: info_writer->WriteStringItem("frame_type", "B"); break;
-            default:      info_writer->WriteStringItem("frame_type", "Unknown"); break;
+        switch (avc_parser->GetFrameType()) {
+            case I_FRAME:
+                info_writer->WriteStringItem("frame_type", "I_Non_IDR");
+                break;
+            case P_FRAME:
+                info_writer->WriteStringItem("frame_type", "P");
+                break;
+            case B_FRAME:
+                info_writer->WriteStringItem("frame_type", "B");
+                break;
+            default:
+                info_writer->WriteStringItem("frame_type", "Unknown");
+                break;
         }
     }
     info_writer->WriteIntegerItem("frame_num", avc_parser->GetFrameNum());
@@ -465,7 +368,7 @@ static void print_dv_frame_info(AppInfoWriter *info_writer, EssenceParser *parse
                                 const unsigned char *frame_data, ParsedFrameSize frame_size, int64_t frame_num)
 {
     (void)parser_data;
-    DVEssenceParser *dv_parser = dynamic_cast<DVEssenceParser*>(parser);
+    DVEssenceParser *dv_parser = dynamic_cast<DVEssenceParser *>(parser);
     frame_size = dv_parser->ParseFrameInfo2(frame_data, frame_size);
 
     Rational frame_rate;
@@ -477,14 +380,25 @@ static void print_dv_frame_info(AppInfoWriter *info_writer, EssenceParser *parse
     info_writer->StartArrayElement("frame", (size_t)frame_num);
 
     info_writer->WriteIntegerItem("size", frame_size.GetSize());
-    switch (dv_parser->GetEssenceType())
-    {
-        case DVEssenceParser::IEC_DV25:     info_writer->WriteStringItem("type", "IEC_DV25"); break;
-        case DVEssenceParser::DVBASED_DV25: info_writer->WriteStringItem("type", "DVBASED_DV25"); break;
-        case DVEssenceParser::DV50:         info_writer->WriteStringItem("type", "DV50"); break;
-        case DVEssenceParser::DV100_1080I:  info_writer->WriteStringItem("type", "DV100_1080I"); break;
-        case DVEssenceParser::DV100_720P:   info_writer->WriteStringItem("type", "DV100_720P"); break;
-        default:                            info_writer->WriteStringItem("type", "Unknown"); break;
+    switch (dv_parser->GetEssenceType()) {
+        case DVEssenceParser::IEC_DV25:
+            info_writer->WriteStringItem("type", "IEC_DV25");
+            break;
+        case DVEssenceParser::DVBASED_DV25:
+            info_writer->WriteStringItem("type", "DVBASED_DV25");
+            break;
+        case DVEssenceParser::DV50:
+            info_writer->WriteStringItem("type", "DV50");
+            break;
+        case DVEssenceParser::DV100_1080I:
+            info_writer->WriteStringItem("type", "DV100_1080I");
+            break;
+        case DVEssenceParser::DV100_720P:
+            info_writer->WriteStringItem("type", "DV100_720P");
+            break;
+        default:
+            info_writer->WriteStringItem("type", "Unknown");
+            break;
     }
     info_writer->WriteRationalItem("frame_rate", frame_rate);
     info_writer->WriteRationalItem("aspect_ratio", dv_parser->GetAspectRatio());
@@ -496,7 +410,7 @@ static void print_j2c_frame_info(AppInfoWriter *info_writer, EssenceParser *pars
                                  const unsigned char *frame_data, ParsedFrameSize frame_size, int64_t frame_num)
 {
     (void)parser_data;
-    J2CEssenceParser *j2c_parser = dynamic_cast<J2CEssenceParser*>(parser);
+    J2CEssenceParser *j2c_parser = dynamic_cast<J2CEssenceParser *>(parser);
     frame_size = j2c_parser->ParseFrameInfo2(frame_data, frame_size);
 
     info_writer->StartArrayElement("frame", (size_t)frame_num);
@@ -532,18 +446,13 @@ static void print_j2c_frame_info(AppInfoWriter *info_writer, EssenceParser *pars
     info_writer->WriteIntegerItem("sp_cod_style", j2c_parser->GetSPcodStyle(), true);
     info_writer->WriteIntegerItem("sp_cod_transform_type", j2c_parser->GetSPcodTransformType(), true);
     if (!j2c_parser->GetSPcodPrecintSizes().empty()) {
-        info_writer->WriteByteArrayItem("sp_cod_precint_sizes",
-                                        &j2c_parser->GetSPcodPrecintSizes()[0],
-                                        j2c_parser->GetSPcodPrecintSizes().size(),
-                                        true);
+        info_writer->WriteByteArrayItem("sp_cod_precint_sizes", &j2c_parser->GetSPcodPrecintSizes()[0],
+                                        j2c_parser->GetSPcodPrecintSizes().size(), true);
     }
 
     info_writer->WriteIntegerItem("s_qcd", j2c_parser->GetSqcd(), true);
     if (!j2c_parser->GetSPqcd().empty()) {
-        info_writer->WriteByteArrayItem("sp_qcd",
-                                        &j2c_parser->GetSPqcd()[0],
-                                        j2c_parser->GetSPqcd().size(),
-                                        true);
+        info_writer->WriteByteArrayItem("sp_qcd", &j2c_parser->GetSPqcd()[0], j2c_parser->GetSPqcd().size(), true);
     }
 
     info_writer->EndArrayElement();
@@ -553,7 +462,7 @@ static void print_mjpeg_frame_info(AppInfoWriter *info_writer, EssenceParser *pa
                                    const unsigned char *frame_data, ParsedFrameSize frame_size, int64_t frame_num)
 {
     (void)parser_data;
-    MJPEGEssenceParser *mjpeg_parser = dynamic_cast<MJPEGEssenceParser*>(parser);
+    MJPEGEssenceParser *mjpeg_parser = dynamic_cast<MJPEGEssenceParser *>(parser);
     frame_size = mjpeg_parser->ParseFrameInfo2(frame_data, frame_size);
 
     info_writer->StartArrayElement("frame", (size_t)frame_num);
@@ -567,7 +476,7 @@ static void print_m2v_frame_info(AppInfoWriter *info_writer, EssenceParser *pars
                                  const unsigned char *frame_data, ParsedFrameSize frame_size, int64_t frame_num)
 {
     (void)parser_data;
-    MPEG2EssenceParser *m2v_parser = dynamic_cast<MPEG2EssenceParser*>(parser);
+    MPEG2EssenceParser *m2v_parser = dynamic_cast<MPEG2EssenceParser *>(parser);
     m2v_parser->ParseFrameAllInfo(frame_data, frame_size.GetSize());
 
     info_writer->StartArrayElement("frame", (size_t)frame_num);
@@ -600,12 +509,19 @@ static void print_m2v_frame_info(AppInfoWriter *info_writer, EssenceParser *pars
     info_writer->WriteBoolItem("gop_header", m2v_parser->HaveGOPHeader());
     if (m2v_parser->HaveGOPHeader())
         info_writer->WriteBoolItem("closed_gop", m2v_parser->IsClosedGOP());
-    switch (m2v_parser->GetFrameType())
-    {
-        case I_FRAME: info_writer->WriteStringItem("frame_type", "I"); break;
-        case P_FRAME: info_writer->WriteStringItem("frame_type", "P"); break;
-        case B_FRAME: info_writer->WriteStringItem("frame_type", "B"); break;
-        default:      info_writer->WriteStringItem("frame_type", "Unknown"); break;
+    switch (m2v_parser->GetFrameType()) {
+        case I_FRAME:
+            info_writer->WriteStringItem("frame_type", "I");
+            break;
+        case P_FRAME:
+            info_writer->WriteStringItem("frame_type", "P");
+            break;
+        case B_FRAME:
+            info_writer->WriteStringItem("frame_type", "B");
+            break;
+        default:
+            info_writer->WriteStringItem("frame_type", "Unknown");
+            break;
     }
     info_writer->WriteIntegerItem("temporal_ref", m2v_parser->GetTemporalReference());
     info_writer->WriteIntegerItem("vbv_delay", m2v_parser->GetVBVDelay());
@@ -619,7 +535,7 @@ static void print_rdd36_frame_info(AppInfoWriter *info_writer, EssenceParser *pa
                                    const unsigned char *frame_data, ParsedFrameSize frame_size, int64_t frame_num)
 {
     (void)parser_data;
-    RDD36EssenceParser *rdd36_parser = dynamic_cast<RDD36EssenceParser*>(parser);
+    RDD36EssenceParser *rdd36_parser = dynamic_cast<RDD36EssenceParser *>(parser);
     frame_size = rdd36_parser->ParseFrameInfo2(frame_data, frame_size);
 
     info_writer->StartArrayElement("frame", (size_t)frame_num);
@@ -632,10 +548,14 @@ static void print_rdd36_frame_info(AppInfoWriter *info_writer, EssenceParser *pa
     info_writer->WriteEnumItem("chroma_format", RDD36_CHROMA_FORMAT_ENUM, rdd36_parser->GetChromaFormat());
     info_writer->WriteEnumItem("interlace_mode", RDD36_INTERLACE_MODE_ENUM, rdd36_parser->GetInterlaceMode());
     info_writer->WriteEnumItem("aspect_ratio", RDD36_ASPECT_RATIO_ENUM, rdd36_parser->GetAspectRatioCode());
-    info_writer->WriteEnumItem("color_primaries", ITU_COLOR_PRIMARIES_ENUM, rdd36_parser->GetColorPrimaries(), "Reserved");
-    info_writer->WriteEnumItem("transfer_characteristic", ITU_TRANSFER_CHAR_ENUM, rdd36_parser->GetTransferCharacteristic(), "Reserved");
-    info_writer->WriteEnumItem("matrix_coefficients", ITU_MATRIX_COEFF_ENUM, rdd36_parser->GetMatrixCoefficients(), "Reserved");
-    info_writer->WriteEnumItem("alpha_channel_type", RDD36_ALPHA_CHANNEL_TYPE_ENUM, rdd36_parser->GetAlphaChannelType(), "Reserved");
+    info_writer->WriteEnumItem("color_primaries", ITU_COLOR_PRIMARIES_ENUM, rdd36_parser->GetColorPrimaries(),
+                               "Reserved");
+    info_writer->WriteEnumItem("transfer_characteristic", ITU_TRANSFER_CHAR_ENUM,
+                               rdd36_parser->GetTransferCharacteristic(), "Reserved");
+    info_writer->WriteEnumItem("matrix_coefficients", ITU_MATRIX_COEFF_ENUM, rdd36_parser->GetMatrixCoefficients(),
+                               "Reserved");
+    info_writer->WriteEnumItem("alpha_channel_type", RDD36_ALPHA_CHANNEL_TYPE_ENUM, rdd36_parser->GetAlphaChannelType(),
+                               "Reserved");
 
     info_writer->EndArrayElement();
 }
@@ -644,7 +564,7 @@ static void print_vc2_frame_info(AppInfoWriter *info_writer, EssenceParser *pars
                                  const unsigned char *frame_data, ParsedFrameSize frame_size, int64_t frame_num)
 {
     (void)parser_data;
-    VC2EssenceParser *vc2_parser = dynamic_cast<VC2EssenceParser*>(parser);
+    VC2EssenceParser *vc2_parser = dynamic_cast<VC2EssenceParser *>(parser);
     frame_size = vc2_parser->ParseFrameInfo2(frame_data, frame_size);
 
     info_writer->StartArrayElement("frame", (size_t)frame_num);
@@ -659,7 +579,8 @@ static void print_vc2_frame_info(AppInfoWriter *info_writer, EssenceParser *pars
         info_writer->WriteIntegerItem("profile", sequence_header->profile);
         info_writer->WriteEnumItem("level", VC2_LEVEL_ENUM, sequence_header->level);
         info_writer->WriteEnumItem("base_video_format", VC2_BASE_FORMAT_ENUM, sequence_header->base_video_format);
-        info_writer->WriteEnumItem("picture_coding_mode", VC2_PICTURE_CODING_MODE_ENUM, sequence_header->picture_coding_mode);
+        info_writer->WriteEnumItem("picture_coding_mode", VC2_PICTURE_CODING_MODE_ENUM,
+                                   sequence_header->picture_coding_mode);
 
         const VC2EssenceParser::VideoParameters *source_params = &sequence_header->source_params;
         info_writer->StartSection("source_parameters");
@@ -670,7 +591,7 @@ static void print_vc2_frame_info(AppInfoWriter *info_writer, EssenceParser *pars
         info_writer->WriteBoolItem("top_field_first", source_params->top_field_first);
         info_writer->WriteRationalItem("frame_rate", vc2_parser->GetFrameRate());
         Rational pixel_aspect_ratio;
-        pixel_aspect_ratio.numerator   = (int32_t)source_params->pixel_aspect_ratio_numer;
+        pixel_aspect_ratio.numerator = (int32_t)source_params->pixel_aspect_ratio_numer;
         pixel_aspect_ratio.denominator = (int32_t)source_params->pixel_aspect_ratio_denom;
         info_writer->WriteRationalItem("pixel_aspect_ratio", pixel_aspect_ratio);
         info_writer->WriteIntegerItem("clean_width", source_params->clean_width);
@@ -718,7 +639,7 @@ static void print_vc3_frame_info(AppInfoWriter *info_writer, EssenceParser *pars
                                  const unsigned char *frame_data, ParsedFrameSize frame_size, int64_t frame_num)
 {
     (void)parser_data;
-    VC3EssenceParser *vc3_parser = dynamic_cast<VC3EssenceParser*>(parser);
+    VC3EssenceParser *vc3_parser = dynamic_cast<VC3EssenceParser *>(parser);
     frame_size = vc3_parser->ParseFrameInfo2(frame_data, frame_size);
 
     info_writer->StartArrayElement("frame", (size_t)frame_num);
@@ -732,7 +653,6 @@ static void print_vc3_frame_info(AppInfoWriter *info_writer, EssenceParser *pars
 
     info_writer->EndArrayElement();
 }
-
 
 static bool parse_type_str(const char *type_str, InputType *input_type)
 {
@@ -760,7 +680,7 @@ static bool parse_type_str(const char *type_str, InputType *input_type)
 
 static void usage(const char *cmd, bool error)
 {
-    FILE *output = error ? stderr: stdout;
+    FILE *output = error ? stderr : stdout;
 
     fprintf(output, "%s\n", get_app_version_info(APP_NAME).c_str());
     fprintf(output, "Text dump raw essence files using the bmx library's parser class\n");
@@ -793,60 +713,41 @@ int main(int argc, const char **argv)
         return 0;
     }
 
-    for (cmdln_index = 1; cmdln_index < argc; cmdln_index++)
-    {
-        if (strcmp(argv[cmdln_index], "--help") == 0 ||
-            strcmp(argv[cmdln_index], "-h") == 0)
-        {
+    for (cmdln_index = 1; cmdln_index < argc; cmdln_index++) {
+        if (strcmp(argv[cmdln_index], "--help") == 0 || strcmp(argv[cmdln_index], "-h") == 0) {
             usage(argv[0], false);
             return 0;
-        }
-        else if (strcmp(argv[cmdln_index], "--version") == 0 ||
-                 strcmp(argv[cmdln_index], "-v") == 0)
-        {
+        } else if (strcmp(argv[cmdln_index], "--version") == 0 || strcmp(argv[cmdln_index], "-v") == 0) {
             if (argc == 2) {
                 printf("%s\n", get_app_version_info(APP_NAME).c_str());
                 return 0;
             }
             fprintf(stderr, "%s\n", get_app_version_info(APP_NAME).c_str());
-        }
-        else if (strcmp(argv[cmdln_index], "-l") == 0)
-        {
-            if (cmdln_index + 1 >= argc)
-            {
+        } else if (strcmp(argv[cmdln_index], "-l") == 0) {
+            if (cmdln_index + 1 >= argc) {
                 usage(argv[0], true);
                 fprintf(stderr, "Missing argument for option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
             log_filename = argv[cmdln_index + 1];
             cmdln_index++;
-        }
-        else if (strcmp(argv[cmdln_index], "--log-level") == 0)
-        {
-            if (cmdln_index + 1 >= argc)
-            {
+        } else if (strcmp(argv[cmdln_index], "--log-level") == 0) {
+            if (cmdln_index + 1 >= argc) {
                 usage(argv[0], true);
                 fprintf(stderr, "Missing argument for option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (!parse_log_level(argv[cmdln_index + 1], &log_level))
-            {
+            if (!parse_log_level(argv[cmdln_index + 1], &log_level)) {
                 usage(argv[0], true);
                 fprintf(stderr, "Invalid value '%s' for option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
             cmdln_index++;
-        }
-        else if (strcmp(argv[cmdln_index], "--single-field") == 0)
-        {
+        } else if (strcmp(argv[cmdln_index], "--single-field") == 0) {
             single_field = true;
-        }
-        else if (strcmp(argv[cmdln_index], "--avc-picture") == 0)
-        {
+        } else if (strcmp(argv[cmdln_index], "--avc-picture") == 0) {
             avc_picture = true;
-        }
-        else
-        {
+        } else {
             break;
         }
     }
@@ -872,15 +773,12 @@ int main(int argc, const char **argv)
     }
     filename = argv[cmdln_index + 1];
 
-
     LOG_LEVEL = log_level;
     if (log_filename && !open_log_file(log_filename))
         return 1;
 
-
     int cmd_result = 0;
-    try
-    {
+    try {
         FILE *file = fopen(filename, "rb");
         if (!file) {
             log_error("Failed to open '%s': %s\n", filename, bmx_strerror(errno).c_str());
@@ -895,8 +793,7 @@ int main(int argc, const char **argv)
         ParseGuard parse_guard(&file, &info_writer, &parser);
         void *parser_data = 0;
         print_frame_info_f print_frame_info;
-        switch (input_type)
-        {
+        switch (input_type) {
             case AVC_INPUT:
                 if (avc_picture) {
                     parser = new AVCCodedPictureEssenceParser();
@@ -952,7 +849,6 @@ int main(int argc, const char **argv)
                     text_info_writer->PushItemValueIndent(strlen("compression_id "));
                 break;
         }
-
 
         Buffer buffer;
         buffer.Fill(file);
@@ -1014,21 +910,15 @@ int main(int argc, const char **argv)
         info_writer->End();
 
         // the file, writer and parser are released by the guard
-    }
-    catch (const BMXException &ex)
-    {
+    } catch (const BMXException &ex) {
         log_error("BMX exception caught: %s\n", ex.what());
         cmd_result = 1;
-    }
-    catch (const bool &ex)
-    {
+    } catch (const bool &ex) {
         if (ex)
             cmd_result = 0;
         else
             cmd_result = 1;
-    }
-    catch (...)
-    {
+    } catch (...) {
         log_error("Unknown exception caught\n");
         cmd_result = 1;
     }

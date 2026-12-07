@@ -43,17 +43,12 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 static const mxfKey VIDEO_ELEMENT_KEY = MXF_UNC_EE_K(0x01, MXF_UNC_FRAME_WRAPPED_EE_TYPE, 0x00);
 
-
-
-AS02UncTrack::AS02UncTrack(AS02Clip *clip, uint32_t track_index, EssenceType essence_type, File *file,
-                           string rel_uri)
-: AS02PictureTrack(clip, track_index, essence_type, file, rel_uri)
+AS02UncTrack::AS02UncTrack(AS02Clip *clip, uint32_t track_index, EssenceType essence_type, File *file, string rel_uri)
+    : AS02PictureTrack(clip, track_index, essence_type, file, rel_uri)
 {
-    mUncDescriptorHelper = dynamic_cast<UncCDCIMXFDescriptorHelper*>(mDescriptorHelper);
+    mUncDescriptorHelper = dynamic_cast<UncCDCIMXFDescriptorHelper *>(mDescriptorHelper);
     BMX_ASSERT(mUncDescriptorHelper);
 
     mUncDescriptorHelper->SetComponentDepth(8);
@@ -65,9 +60,7 @@ AS02UncTrack::AS02UncTrack(AS02Clip *clip, uint32_t track_index, EssenceType ess
     mEssenceElementKey = VIDEO_ELEMENT_KEY;
 }
 
-AS02UncTrack::~AS02UncTrack()
-{
-}
+AS02UncTrack::~AS02UncTrack() {}
 
 void AS02UncTrack::SetComponentDepth(uint32_t depth)
 {
@@ -87,8 +80,7 @@ void AS02UncTrack::PrepareWrite()
     else
         mInputSampleSize = sample_size;
 
-    BMX_CHECK_M(mInputSampleSize >= sample_size,
-                ("Insufficient input height %u for uncompressed track", mInputHeight));
+    BMX_CHECK_M(mInputSampleSize >= sample_size, ("Insufficient input height %u for uncompressed track", mInputHeight));
     mSkipSize = mInputSampleSize - sample_size;
 
     if (sample_size > (UINT32_MAX >> 8)) // > max length for llen 4
@@ -113,4 +105,3 @@ void AS02UncTrack::WriteSamples(const unsigned char *data, uint32_t size, uint32
         sample_data += mInputSampleSize;
     }
 }
-

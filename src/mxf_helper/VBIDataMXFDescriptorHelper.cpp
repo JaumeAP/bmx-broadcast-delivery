@@ -41,8 +41,6 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 EssenceType VBIDataMXFDescriptorHelper::IsSupported(mxfpp::FileDescriptor *file_descriptor, mxfUL alternative_ec_label)
 {
     (void)alternative_ec_label;
@@ -51,7 +49,7 @@ EssenceType VBIDataMXFDescriptorHelper::IsSupported(mxfpp::FileDescriptor *file_
     if (!mxf_equals_ul_mod_regver(&ec_label, &MXF_EC_L(VBIData)))
         return UNKNOWN_ESSENCE_TYPE;
 
-    VBIDataDescriptor *vbi_descriptor = dynamic_cast<VBIDataDescriptor*>(file_descriptor);
+    VBIDataDescriptor *vbi_descriptor = dynamic_cast<VBIDataDescriptor *>(file_descriptor);
     if (!vbi_descriptor)
         return UNKNOWN_ESSENCE_TYPE;
 
@@ -63,24 +61,22 @@ bool VBIDataMXFDescriptorHelper::IsSupported(EssenceType essence_type)
     return essence_type == VBI_DATA;
 }
 
-VBIDataMXFDescriptorHelper::VBIDataMXFDescriptorHelper()
-: DataMXFDescriptorHelper()
+VBIDataMXFDescriptorHelper::VBIDataMXFDescriptorHelper() : DataMXFDescriptorHelper()
 {
     mEssenceType = VBI_DATA;
 }
 
-VBIDataMXFDescriptorHelper::~VBIDataMXFDescriptorHelper()
-{
-}
+VBIDataMXFDescriptorHelper::~VBIDataMXFDescriptorHelper() {}
 
-void VBIDataMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_t mxf_version, mxfUL alternative_ec_label)
+void VBIDataMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_t mxf_version,
+                                            mxfUL alternative_ec_label)
 {
     DataMXFDescriptorHelper::Initialize(file_descriptor, mxf_version, alternative_ec_label);
 
     mEssenceType = VBI_DATA;
 }
 
-FileDescriptor* VBIDataMXFDescriptorHelper::CreateFileDescriptor(HeaderMetadata *header_metadata)
+FileDescriptor *VBIDataMXFDescriptorHelper::CreateFileDescriptor(HeaderMetadata *header_metadata)
 {
     mFileDescriptor = new VBIDataDescriptor(header_metadata);
     UpdateFileDescriptor();
@@ -91,4 +87,3 @@ mxfUL VBIDataMXFDescriptorHelper::ChooseEssenceContainerUL() const
 {
     return MXF_EC_L(VBIData);
 }
-

@@ -32,15 +32,11 @@
 #ifndef BMX_AVC_MXF_DESCRIPTOR_HELPER_H_
 #define BMX_AVC_MXF_DESCRIPTOR_HELPER_H_
 
-
 #include <bmx/mxf_helper/PictureMXFDescriptorHelper.h>
 #include <bmx/essence_parser/AVCEssenceParser.h>
 
-
-
 namespace bmx
 {
-
 
 class AVCMXFDescriptorHelper : public PictureMXFDescriptorHelper
 {
@@ -64,12 +60,12 @@ public:
     // configure and create new descriptor
     virtual void SetEssenceType(EssenceType essence_type);
 
-    virtual mxfpp::FileDescriptor* CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata);
+    virtual mxfpp::FileDescriptor *CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata);
     virtual void UpdateFileDescriptor();
     virtual void UpdateFileDescriptor(mxfpp::FileDescriptor *file_desc_in);
     void UpdateFileDescriptor(AVCEssenceParser *essence_parser);
 
-    mxfpp::AVCSubDescriptor* GetAVCSubDescriptor() const { return mAVCSubDescriptor; }
+    mxfpp::AVCSubDescriptor *GetAVCSubDescriptor() const { return mAVCSubDescriptor; }
 
 protected:
     virtual mxfUL ChooseEssenceContainerUL() const;
@@ -82,10 +78,6 @@ private:
     mxfpp::AVCSubDescriptor *mAVCSubDescriptor;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

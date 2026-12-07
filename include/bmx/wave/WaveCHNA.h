@@ -32,18 +32,14 @@
 #ifndef BMX_WAVE_CHNA_H_
 #define BMX_WAVE_CHNA_H_
 
-
 #include <vector>
 
 #include <bmx/BMXTypes.h>
 #include <bmx/wave/WaveIO.h>
 #include <bmx/wave/WaveChunk.h>
 
-
-
 namespace bmx
 {
-
 
 class WaveCHNA
 {
@@ -52,7 +48,8 @@ public:
     ~WaveCHNA();
 
 public:
-    typedef struct {
+    typedef struct
+    {
         uint16_t track_index;
         uint8_t uid[12];
         uint8_t track_ref[14];
@@ -70,9 +67,9 @@ public:
 public:
     WaveChunkId Id() const { return WAVE_CHUNK_ID("chna"); }
 
-    uint16_t GetNumTracks() const                   { return mNumTracks; }
-    uint16_t GetNumUIDs() const                     { return mNumUIDs; }
-    const std::vector<AudioID>& GetAudioIDs() const { return mAudioIDs; }
+    uint16_t GetNumTracks() const { return mNumTracks; }
+    uint16_t GetNumUIDs() const { return mNumUIDs; }
+    const std::vector<AudioID> &GetAudioIDs() const { return mAudioIDs; }
 
     std::vector<AudioID> GetAudioIDs(uint16_t track_index) const;
 
@@ -84,10 +81,6 @@ private:
     std::vector<AudioID> mAudioIDs;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

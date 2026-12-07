@@ -45,9 +45,7 @@
 using namespace std;
 using namespace bmx;
 
-
-
-BMXFileIO* BMXFileIO::OpenRead(const string &filename)
+BMXFileIO *BMXFileIO::OpenRead(const string &filename)
 {
     FILE *file = fopen(filename.c_str(), "rb");
     if (!file)
@@ -56,7 +54,7 @@ BMXFileIO* BMXFileIO::OpenRead(const string &filename)
     return new BMXFileIO(file, true);
 }
 
-BMXFileIO* BMXFileIO::OpenNew(const string &filename)
+BMXFileIO *BMXFileIO::OpenNew(const string &filename)
 {
     FILE *file = fopen(filename.c_str(), "wb");
     if (!file)
@@ -65,8 +63,7 @@ BMXFileIO* BMXFileIO::OpenNew(const string &filename)
     return new BMXFileIO(file, false);
 }
 
-BMXFileIO::BMXFileIO(FILE *file, bool read_only)
-: BMXIO()
+BMXFileIO::BMXFileIO(FILE *file, bool read_only) : BMXIO()
 {
     mFile = file;
     mReadOnly = read_only;

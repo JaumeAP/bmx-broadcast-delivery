@@ -29,7 +29,6 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
-
 #ifndef BMX_TRACK_MAPPER_H_
 #define BMX_TRACK_MAPPER_H_
 
@@ -42,10 +41,8 @@
 
 #include <bmx/EssenceType.h>
 
-
 namespace bmx
 {
-
 
 class TrackMapper
 {
@@ -129,16 +126,16 @@ private:
     class ParsedElement
     {
     public:
-        virtual ~ParsedElement() {};
+        virtual ~ParsedElement(){};
     };
 
     class ParsedInput : public ParsedElement
     {
     public:
-        static ParsedInput* Parse(ParsedDefinition *def, const std::string &ele_str);
+        static ParsedInput *Parse(ParsedDefinition *def, const std::string &ele_str);
 
     public:
-        virtual ~ParsedInput() {};
+        virtual ~ParsedInput(){};
 
         uint32_t index;
     };
@@ -146,10 +143,10 @@ private:
     class ParsedSilenceChannels : public ParsedElement
     {
     public:
-        static ParsedSilenceChannels* Parse(ParsedDefinition *def, const std::string &ele_str);
+        static ParsedSilenceChannels *Parse(ParsedDefinition *def, const std::string &ele_str);
 
     public:
-        virtual ~ParsedSilenceChannels() {};
+        virtual ~ParsedSilenceChannels(){};
 
         uint32_t channel_count;
     };
@@ -157,10 +154,10 @@ private:
     class ParsedInputRange : public ParsedElement
     {
     public:
-        static ParsedInputRange* Parse(ParsedDefinition *def, const std::string &from_str, const std::string &to_str);
+        static ParsedInputRange *Parse(ParsedDefinition *def, const std::string &from_str, const std::string &to_str);
 
     public:
-        virtual ~ParsedInputRange() {};
+        virtual ~ParsedInputRange(){};
 
         uint32_t from_index;
         uint32_t to_index;
@@ -169,33 +166,33 @@ private:
     class ParsedRemainderRange : public ParsedElement
     {
     public:
-        static ParsedRemainderRange* Parse(ParsedDefinition *def, const std::string &ele_str);
+        static ParsedRemainderRange *Parse(ParsedDefinition *def, const std::string &ele_str);
 
     public:
-        virtual ~ParsedRemainderRange() {};
+        virtual ~ParsedRemainderRange(){};
     };
 
     class ParsedGroup
     {
     public:
-        static ParsedGroup* Parse(ParsedDefinition *def, const std::string &group_str);
+        static ParsedGroup *Parse(ParsedDefinition *def, const std::string &group_str);
 
     public:
         virtual ~ParsedGroup();
 
         bool single_track;
-        std::vector<ParsedElement*> elements;
+        std::vector<ParsedElement *> elements;
     };
 
     class ParsedDefinition
     {
     public:
-        static ParsedDefinition* Parse(const std::string &def_str);
+        static ParsedDefinition *Parse(const std::string &def_str);
 
     public:
         virtual ~ParsedDefinition();
 
-        std::vector<ParsedGroup*> groups;
+        std::vector<ParsedGroup *> groups;
     };
 
 private:
@@ -203,8 +200,6 @@ private:
     ParsedDefinition *mDefinition;
 };
 
-
-};
-
+}; // namespace bmx
 
 #endif

@@ -35,12 +35,8 @@
 #include <string>
 #include <vector>
 
-
-
 namespace bmx
 {
-
-
 
 class AS02Shim
 {
@@ -68,10 +64,6 @@ private:
     std::vector<std::string> mAnnotations;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

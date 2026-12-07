@@ -39,11 +39,8 @@
 #include <bmx/as11/AS11WriterHelper.h>
 #include <bmx/mxf_reader/MXFFileReader.h>
 
-
-
 namespace bmx
 {
-
 
 class AS11Helper
 {
@@ -98,9 +95,6 @@ private:
     AS11SpecificationId mAS11SpecId;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif

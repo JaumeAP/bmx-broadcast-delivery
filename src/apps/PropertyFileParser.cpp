@@ -42,7 +42,6 @@
 using namespace std;
 using namespace bmx;
 
-
 PropertyFileParser::PropertyFileParser()
 {
     mFile = 0;
@@ -89,8 +88,8 @@ bool PropertyFileParser::ParseNext(string *name_out, string *value_out)
 
         // skip line starting with '#'
         if (mNextChar == '#') {
-            while ((mNextChar = fgetc(mFile)) != EOF && (mNextChar != '\r' && mNextChar != '\n'))
-            { }
+            while ((mNextChar = fgetc(mFile)) != EOF && (mNextChar != '\r' && mNextChar != '\n')) {
+            }
             if (mNextChar == '\n')
                 mLineNumber++;
             continue;

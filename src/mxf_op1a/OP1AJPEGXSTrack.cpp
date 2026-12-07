@@ -46,18 +46,16 @@ using namespace mxfpp;
 static const mxfKey VIDEO_ELEMENT_KEY = MXF_JPEGXS_EE_K(0x01, MXF_JPEGXS_FRAME_WRAPPED_EE_TYPE, 0x00);
 
 OP1AJPEGXSTrack::OP1AJPEGXSTrack(OP1AFile *file, uint32_t track_index, uint32_t track_id, uint8_t track_type_number,
-    mxfRational frame_rate, EssenceType essence_type)
+                                 mxfRational frame_rate, EssenceType essence_type)
     : OP1APictureTrack(file, track_index, track_id, track_type_number, frame_rate, essence_type)
 {
-    mWriterHelper.SetDescriptorHelper(dynamic_cast<JPEGXSMXFDescriptorHelper*>(mDescriptorHelper));
+    mWriterHelper.SetDescriptorHelper(dynamic_cast<JPEGXSMXFDescriptorHelper *>(mDescriptorHelper));
 
     mTrackNumber = MXF_JPEGXS_TRACK_NUM(0x01, MXF_JPEGXS_FRAME_WRAPPED_EE_TYPE, 0x00);
     mEssenceElementKey = VIDEO_ELEMENT_KEY;
 }
 
-OP1AJPEGXSTrack::~OP1AJPEGXSTrack()
-{
-}
+OP1AJPEGXSTrack::~OP1AJPEGXSTrack() {}
 
 void OP1AJPEGXSTrack::PrepareWrite(uint8_t track_count)
 {

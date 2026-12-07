@@ -43,16 +43,12 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
 static const mxfKey VIDEO_ELEMENT_KEY = MXF_MPEG_PICT_EE_K(0x01, MXF_MPEG_PICT_FRAME_WRAPPED_EE_TYPE, 0x00);
 
-
-
-AS02AVCITrack::AS02AVCITrack(AS02Clip *clip, uint32_t track_index, EssenceType essence_type, File *file,
-                             string rel_uri)
-: AS02PictureTrack(clip, track_index, essence_type, file, rel_uri)
+AS02AVCITrack::AS02AVCITrack(AS02Clip *clip, uint32_t track_index, EssenceType essence_type, File *file, string rel_uri)
+    : AS02PictureTrack(clip, track_index, essence_type, file, rel_uri)
 {
-    mAVCIDescriptorHelper = dynamic_cast<AVCIMXFDescriptorHelper*>(mDescriptorHelper);
+    mAVCIDescriptorHelper = dynamic_cast<AVCIMXFDescriptorHelper *>(mDescriptorHelper);
     BMX_ASSERT(mAVCIDescriptorHelper);
     mWriterHelper.SetDescriptorHelper(mAVCIDescriptorHelper);
 
@@ -75,8 +71,7 @@ AS02AVCITrack::~AS02AVCITrack()
 
 void AS02AVCITrack::SetMode(AS02AVCIMode mode)
 {
-    switch (mode)
-    {
+    switch (mode) {
         case AS02_AVCI_FIRST_OR_ALL_FRAME_HEADER_MODE:
             mWriterHelper.SetMode(AVCI_FIRST_OR_ALL_FRAME_HEADER_MODE);
             break;
@@ -113,7 +108,6 @@ void AS02AVCITrack::WriteSamples(const unsigned char *data, uint32_t size, uint3
     uint32_t sample_size = size / num_samples;
     BMX_CHECK(sample_size * num_samples == size);
     BMX_CHECK(sample_size == GetSampleSize() || sample_size == GetSampleWithoutHeaderSize());
-
 
     HandlePartitionInterval(true);
 
@@ -177,7 +171,6 @@ void AS02AVCITrack::WriteCBEIndexTable(Partition *partition)
             mIndexSegment1->setIndexDuration(mContainerDuration);
         }
     }
-
 
     partition->markIndexStart(mMXFFile);
 

@@ -32,15 +32,11 @@
 #ifndef BMX_MPEG2_ASPECT_RATIO_FILTER_H_
 #define BMX_MPEG2_ASPECT_RATIO_FILTER_H_
 
-
 #include <bmx/BMXTypes.h>
 #include <bmx/essence_parser/EssenceFilter.h>
 
-
-
 namespace bmx
 {
-
 
 class MPEG2AspectRatioFilter : public EssenceFilter
 {
@@ -52,19 +48,15 @@ public:
     void SetAspectRatio(Rational aspect_ratio);
 
 public:
-    virtual void Filter(const unsigned char *data_in, uint32_t size_in,
-                        unsigned char **data_out, uint32_t *size_out);
+    virtual void Filter(const unsigned char *data_in, uint32_t size_in, unsigned char **data_out, uint32_t *size_out);
 
-    virtual bool SupportsInPlaceFilter() const  { return true; }
+    virtual bool SupportsInPlaceFilter() const { return true; }
     virtual void Filter(unsigned char *data, uint32_t size);
 
 private:
     uint8_t mAspectRatioInfo;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif

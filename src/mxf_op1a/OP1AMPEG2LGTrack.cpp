@@ -42,23 +42,18 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
 static const mxfKey VIDEO_ELEMENT_KEY = MXF_MPEG_PICT_EE_K(0x01, MXF_MPEG_PICT_FRAME_WRAPPED_EE_TYPE, 0x00);
-
-
 
 OP1AMPEG2LGTrack::OP1AMPEG2LGTrack(OP1AFile *file, uint32_t track_index, uint32_t track_id, uint8_t track_type_number,
                                    mxfRational frame_rate, EssenceType essence_type)
-: OP1APictureTrack(file, track_index, track_id, track_type_number, frame_rate, essence_type)
+    : OP1APictureTrack(file, track_index, track_id, track_type_number, frame_rate, essence_type)
 {
     mTrackNumber = MXF_MPEG_PICT_TRACK_NUM(0x01, MXF_MPEG_PICT_FRAME_WRAPPED_EE_TYPE, 0x00);
     mEssenceElementKey = VIDEO_ELEMENT_KEY;
-    mWriterHelper.SetDescriptorHelper(dynamic_cast<MPEG2LGMXFDescriptorHelper*>(mDescriptorHelper));
+    mWriterHelper.SetDescriptorHelper(dynamic_cast<MPEG2LGMXFDescriptorHelper *>(mDescriptorHelper));
 }
 
-OP1AMPEG2LGTrack::~OP1AMPEG2LGTrack()
-{
-}
+OP1AMPEG2LGTrack::~OP1AMPEG2LGTrack() {}
 
 void OP1AMPEG2LGTrack::PrepareWrite(uint8_t track_count)
 {
@@ -75,7 +70,6 @@ void OP1AMPEG2LGTrack::WriteSamplesInt(const unsigned char *data, uint32_t size,
 
     mWriterHelper.ProcessFrame(data, size);
 
-
     // update previous index entry if temporal offset now known
 
     if (mWriterHelper.HavePrevTemporalOffset()) {
@@ -84,14 +78,14 @@ void OP1AMPEG2LGTrack::WriteSamplesInt(const unsigned char *data, uint32_t size,
                                           mWriterHelper.GetFramePosition() - mWriterHelper.GetPrevTemporalOffset(),
                                           mWriterHelper.GetPrevTemporalOffset());
         } else {
-            log_warn("Invalid MPEG temporal reference - failed to set MXF temporal offset in index entry before start\n");
+            log_warn(
+                "Invalid MPEG temporal reference - failed to set MXF temporal offset in index entry before start\n");
         }
     }
     if (mWriterHelper.HaveGOPHeader() && mIndexTable->RequireUpdatesAtEnd(mTrackIndex, 0)) {
         log_warn("Ignoring incomplete index table information in previous GOP\n");
         mIndexTable->IgnoreRequiredUpdates(mTrackIndex);
     }
-
 
     // write frame and add index entry
 
@@ -104,7 +98,7 @@ void OP1AMPEG2LGTrack::WriteSamplesInt(const unsigned char *data, uint32_t size,
 void OP1AMPEG2LGTrack::CompleteWrite()
 {
     // update the file descriptor with info extracted from the essence data
-    MPEGVideoDescriptor *mpeg_descriptor = dynamic_cast<MPEGVideoDescriptor*>(mDescriptorHelper->GetFileDescriptor());
+    MPEGVideoDescriptor *mpeg_descriptor = dynamic_cast<MPEGVideoDescriptor *>(mDescriptorHelper->GetFileDescriptor());
     BMX_ASSERT(mpeg_descriptor);
     mpeg_descriptor->setSingleSequence(mWriterHelper.GetSingleSequence());
     mpeg_descriptor->setConstantBFrames(mWriterHelper.GetConstantBFrames());
@@ -118,4 +112,3 @@ void OP1AMPEG2LGTrack::CompleteWrite()
     if (mWriterHelper.GetBitRate() > 0)
         mpeg_descriptor->setBitRate(mWriterHelper.GetBitRate());
 }
-

@@ -36,10 +36,8 @@
 
 #include <bmx/BMXTypes.h>
 
-
 namespace bmx
 {
-
 
 typedef enum
 {
@@ -47,7 +45,6 @@ typedef enum
     DPP_FRAMEWORK_TYPE,
     AS10_CORE_FRAMEWORK_TYPE
 } FrameworkType;
-
 
 typedef struct
 {
@@ -70,20 +67,17 @@ typedef struct
     std::string value;
 } FrameworkProperty;
 
-
-
 class FrameworkHelper
 {
 public:
-    FrameworkHelper(mxfpp::DMFramework *framework, const FrameworkInfo *info,
-                    Timecode start_tc, Rational frame_rate);
+    FrameworkHelper(mxfpp::DMFramework *framework, const FrameworkInfo *info, Timecode start_tc, Rational frame_rate);
     ~FrameworkHelper();
 
     void NormaliseStrings();
 
     bool SetProperty(const std::string &name, const std::string &value);
 
-    mxfpp::DMFramework* GetFramework() const { return mFramework; }
+    mxfpp::DMFramework *GetFramework() const { return mFramework; }
 
 private:
     mxfpp::DMFramework *mFramework;
@@ -93,9 +87,6 @@ private:
     const FrameworkInfo *mFrameworkInfo;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif

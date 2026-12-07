@@ -32,7 +32,6 @@
 #ifndef BMX_FRAME_H_
 #define BMX_FRAME_H_
 
-
 #include <map>
 #include <vector>
 #include <string>
@@ -40,14 +39,10 @@
 #include <bmx/BMXTypes.h>
 #include <bmx/ByteArray.h>
 
-
-#define NULL_FRAME_POSITION     (int64_t)(((uint64_t)1)<<63)
-
-
+#define NULL_FRAME_POSITION (int64_t)(((uint64_t)1) << 63)
 
 namespace bmx
 {
-
 
 class FrameMetadata
 {
@@ -55,14 +50,13 @@ public:
     FrameMetadata(const char *id);
     virtual ~FrameMetadata();
 
-    const char* GetId() const { return mId; }
+    const char *GetId() const { return mId; }
 
-    virtual FrameMetadata* Clone() = 0;
+    virtual FrameMetadata *Clone() = 0;
 
 protected:
     const char *mId;
 };
-
 
 class Frame
 {
@@ -72,22 +66,22 @@ public:
     virtual ~Frame();
 
     virtual uint32_t GetSize() const = 0;
-    virtual const unsigned char* GetBytes() const = 0;
+    virtual const unsigned char *GetBytes() const = 0;
 
     virtual void Grow(uint32_t min_size) = 0;
     virtual uint32_t GetSizeAvailable() const = 0;
-    virtual unsigned char* GetBytesAvailable() const = 0;
+    virtual unsigned char *GetBytesAvailable() const = 0;
     virtual void SetSize(uint32_t size) = 0;
     virtual void IncrementSize(uint32_t inc) = 0;
 
-    virtual Frame* Clone() = 0;
+    virtual Frame *Clone() = 0;
 
 public:
-    bool IsEmpty() const    { return num_samples == 0; }
+    bool IsEmpty() const { return num_samples == 0; }
     bool IsComplete() const { return num_samples == request_num_samples; }
 
-    const std::map<std::string, std::vector<FrameMetadata*> >& GetMetadata() const { return mMetadata; }
-    const std::vector<FrameMetadata*>* GetMetadata(std::string id) const;
+    const std::map<std::string, std::vector<FrameMetadata *>> &GetMetadata() const { return mMetadata; }
+    const std::vector<FrameMetadata *> *GetMetadata(std::string id) const;
     void InsertMetadata(FrameMetadata *metadata);
 
 public:
@@ -107,26 +101,24 @@ public:
     int8_t key_frame_offset;
     uint8_t flags;
 
-    int64_t cp_file_position;   // position of first KLV in content package
-    int64_t file_position;      // frame wrapped: position of KLV; clip wrapped: position of sample data
-    uint8_t kl_size;            // frame wrapped: size of KL; clip wrapped: 0
-    size_t file_id;             // file index identifier for file containing sample data
+    int64_t cp_file_position; // position of first KLV in content package
+    int64_t file_position;    // frame wrapped: position of KLV; clip wrapped: position of sample data
+    uint8_t kl_size;          // frame wrapped: size of KL; clip wrapped: 0
+    size_t file_id;           // file index identifier for file containing sample data
 
     mxfKey element_key;
 
 protected:
-    std::map<std::string, std::vector<FrameMetadata*> > mMetadata;
+    std::map<std::string, std::vector<FrameMetadata *>> mMetadata;
 };
-
 
 class FrameFactory
 {
 public:
-    virtual ~FrameFactory() {};
+    virtual ~FrameFactory(){};
 
-    virtual Frame* CreateFrame() = 0;
+    virtual Frame *CreateFrame() = 0;
 };
-
 
 class DefaultFrame : public Frame
 {
@@ -135,33 +127,28 @@ public:
     virtual ~DefaultFrame();
 
     virtual uint32_t GetSize() const;
-    virtual const unsigned char* GetBytes() const;
+    virtual const unsigned char *GetBytes() const;
 
     virtual void Grow(uint32_t min_size);
     virtual uint32_t GetSizeAvailable() const;
-    virtual unsigned char* GetBytesAvailable() const;
+    virtual unsigned char *GetBytesAvailable() const;
     virtual void SetSize(uint32_t size);
     virtual void IncrementSize(uint32_t inc);
 
-    virtual Frame* Clone();
+    virtual Frame *Clone();
 
 private:
     ByteArray mData;
 };
 
-
 class DefaultFrameFactory : public FrameFactory
 {
 public:
-    virtual ~DefaultFrameFactory() {};
+    virtual ~DefaultFrameFactory(){};
 
-    virtual Frame* CreateFrame();
+    virtual Frame *CreateFrame();
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

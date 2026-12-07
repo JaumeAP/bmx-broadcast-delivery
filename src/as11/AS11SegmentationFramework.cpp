@@ -44,10 +44,7 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 const mxfKey AS11SegmentationFramework::set_key = MXF_SET_K(AS11SegmentationFramework);
-
 
 void AS11SegmentationFramework::RegisterObjectFactory(HeaderMetadata *header_metadata)
 {
@@ -55,17 +52,16 @@ void AS11SegmentationFramework::RegisterObjectFactory(HeaderMetadata *header_met
 }
 
 AS11SegmentationFramework::AS11SegmentationFramework(HeaderMetadata *header_metadata)
-: DMFramework(header_metadata, header_metadata->createCSet(&set_key))
+    : DMFramework(header_metadata, header_metadata->createCSet(&set_key))
 {
     header_metadata->add(this);
 }
 
 AS11SegmentationFramework::AS11SegmentationFramework(HeaderMetadata *header_metadata, ::MXFMetadataSet *c_metadata_set)
-: DMFramework(header_metadata, c_metadata_set)
+    : DMFramework(header_metadata, c_metadata_set)
 {}
 
-AS11SegmentationFramework::~AS11SegmentationFramework()
-{}
+AS11SegmentationFramework::~AS11SegmentationFramework() {}
 
 uint16_t AS11SegmentationFramework::GetPartNumber()
 {
@@ -86,4 +82,3 @@ void AS11SegmentationFramework::SetPartTotal(uint16_t value)
 {
     setUInt16Item(&MXF_ITEM_K(AS11SegmentationFramework, AS11PartTotal), value);
 }
-

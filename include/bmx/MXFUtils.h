@@ -32,17 +32,13 @@
 #ifndef BMX_MXF_UTILS_H_
 #define BMX_MXF_UTILS_H_
 
-
 #include <string>
 
 #include <bmx/BMXTypes.h>
 #include <bmx/EssenceType.h>
 
-
-
 namespace bmx
 {
-
 
 void connect_libmxf_logging();
 
@@ -58,9 +54,6 @@ std::string convert_utf16_string(const unsigned char *utf16_str, uint16_t size);
 
 MXFDataDefEnum convert_essence_type_to_data_def(EssenceType essence_type);
 
-
-};
-
-
+}; // namespace bmx
 
 #endif

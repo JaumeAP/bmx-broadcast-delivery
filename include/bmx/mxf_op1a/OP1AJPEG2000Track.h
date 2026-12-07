@@ -35,17 +35,14 @@
 #include <bmx/writer_helper/JPEG2000WriterHelper.h>
 #include <bmx/mxf_op1a/OP1APictureTrack.h>
 
-
-
 namespace bmx
 {
-
 
 class OP1AJPEG2000Track : public OP1APictureTrack
 {
 public:
     OP1AJPEG2000Track(OP1AFile *file, uint32_t track_index, uint32_t track_id, uint8_t track_type_number,
-                   mxfRational frame_rate, EssenceType essence_type);
+                      mxfRational frame_rate, EssenceType essence_type);
     virtual ~OP1AJPEG2000Track();
 
 protected:
@@ -57,10 +54,6 @@ private:
     JPEG2000WriterHelper mWriterHelper;
 };
 
-
-
-};
-
-
+}; // namespace bmx
 
 #endif

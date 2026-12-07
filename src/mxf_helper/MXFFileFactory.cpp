@@ -42,9 +42,7 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
-File* DefaultMXFFileFactory::OpenNew(string filename)
+File *DefaultMXFFileFactory::OpenNew(string filename)
 {
     if (mxf_http_is_url(filename))
         BMX_EXCEPTION(("HTTP file access is not supported for writing new files"));
@@ -52,7 +50,7 @@ File* DefaultMXFFileFactory::OpenNew(string filename)
         return File::openNew(filename);
 }
 
-File* DefaultMXFFileFactory::OpenRead(string filename)
+File *DefaultMXFFileFactory::OpenRead(string filename)
 {
     if (filename.empty()) {
         MXFFile *mxf_file;
@@ -65,11 +63,10 @@ File* DefaultMXFFileFactory::OpenRead(string filename)
     }
 }
 
-File* DefaultMXFFileFactory::OpenModify(string filename)
+File *DefaultMXFFileFactory::OpenModify(string filename)
 {
     if (mxf_http_is_url(filename))
         BMX_EXCEPTION(("HTTP file access is not supported for modifying files"));
     else
         return File::openModify(filename);
 }
-

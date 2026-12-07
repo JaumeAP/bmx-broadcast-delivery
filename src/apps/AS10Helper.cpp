@@ -49,31 +49,27 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-static const PropertyInfo AS10_CORE_PROPERTY_INFO[] =
-{
-    {"ShimName",                    MXF_ITEM_K(AS10CoreFramework, AS10ShimName),                0},
-    {"Type",                        MXF_ITEM_K(AS10CoreFramework, AS10Type),                    0},
-    {"MainTitle",                   MXF_ITEM_K(AS10CoreFramework, AS10MainTitle),               0},
-    {"SubTitle",                    MXF_ITEM_K(AS10CoreFramework, AS10SubTitle),                0},
-    {"TitleDescription",            MXF_ITEM_K(AS10CoreFramework, AS10TitleDescription),        0},
-    {"OrganizationName",            MXF_ITEM_K(AS10CoreFramework, AS10OrganizationName),        0},
-    {"PersonName",                  MXF_ITEM_K(AS10CoreFramework, AS10PersonName),              0},
-    {"LocationDescription",         MXF_ITEM_K(AS10CoreFramework, AS10LocationDescription),     0},
-    {"CommonSpanningID",            MXF_ITEM_K(AS10CoreFramework, AS10CommonSpanningID),        0},
-    {"SpanningNumber",              MXF_ITEM_K(AS10CoreFramework, AS10SpanningNumber),          0},
-    {"CumulativeDuration",          MXF_ITEM_K(AS10CoreFramework, AS10CumulativeDuration),      0},
+static const PropertyInfo AS10_CORE_PROPERTY_INFO[] = {
+    {"ShimName", MXF_ITEM_K(AS10CoreFramework, AS10ShimName), 0},
+    {"Type", MXF_ITEM_K(AS10CoreFramework, AS10Type), 0},
+    {"MainTitle", MXF_ITEM_K(AS10CoreFramework, AS10MainTitle), 0},
+    {"SubTitle", MXF_ITEM_K(AS10CoreFramework, AS10SubTitle), 0},
+    {"TitleDescription", MXF_ITEM_K(AS10CoreFramework, AS10TitleDescription), 0},
+    {"OrganizationName", MXF_ITEM_K(AS10CoreFramework, AS10OrganizationName), 0},
+    {"PersonName", MXF_ITEM_K(AS10CoreFramework, AS10PersonName), 0},
+    {"LocationDescription", MXF_ITEM_K(AS10CoreFramework, AS10LocationDescription), 0},
+    {"CommonSpanningID", MXF_ITEM_K(AS10CoreFramework, AS10CommonSpanningID), 0},
+    {"SpanningNumber", MXF_ITEM_K(AS10CoreFramework, AS10SpanningNumber), 0},
+    {"CumulativeDuration", MXF_ITEM_K(AS10CoreFramework, AS10CumulativeDuration), 0},
 
     {0, g_Null_Key, 0},
 };
 
-static const FrameworkInfo AS10_FRAMEWORK_INFO[] =
-{
-    {"AS10CoreFramework",           MXF_SET_K(AS10CoreFramework),           AS10_CORE_PROPERTY_INFO},
+static const FrameworkInfo AS10_FRAMEWORK_INFO[] = {
+    {"AS10CoreFramework", MXF_SET_K(AS10CoreFramework), AS10_CORE_PROPERTY_INFO},
 
     {0, g_Null_Key, 0},
 };
-
 
 static string get_short_name(string name)
 {
@@ -82,8 +78,6 @@ static string get_short_name(string name)
     else
         return name;
 }
-
-
 
 AS10Helper::AS10Helper()
 {
@@ -187,8 +181,7 @@ bool AS10Helper::HaveMainTitle() const
     size_t i;
     for (i = 0; i < mFrameworkProperties.size(); i++) {
         if (mFrameworkProperties[i].type == AS10_CORE_FRAMEWORK_TYPE &&
-            get_short_name(mFrameworkProperties[i].name) == "MainTitle")
-        {
+            get_short_name(mFrameworkProperties[i].name) == "MainTitle") {
             return true;
         }
     }
@@ -201,8 +194,7 @@ string AS10Helper::GetMainTitle() const
     size_t i;
     for (i = 0; i < mFrameworkProperties.size(); i++) {
         if (mFrameworkProperties[i].type == AS10_CORE_FRAMEWORK_TYPE &&
-            get_short_name(mFrameworkProperties[i].name) == "MainTitle")
-        {
+            get_short_name(mFrameworkProperties[i].name) == "MainTitle") {
             return mFrameworkProperties[i].value;
         }
     }
@@ -210,13 +202,12 @@ string AS10Helper::GetMainTitle() const
     return mSourceMainTitle;
 }
 
-const char* AS10Helper::GetShimName() const
+const char *AS10Helper::GetShimName() const
 {
     size_t i;
     for (i = 0; i < mFrameworkProperties.size(); i++) {
         if (mFrameworkProperties[i].type == AS10_CORE_FRAMEWORK_TYPE &&
-            get_short_name(mFrameworkProperties[i].name) == "ShimName")
-        {
+            get_short_name(mFrameworkProperties[i].name) == "ShimName") {
             return mFrameworkProperties[i].value.c_str();
         }
     }
@@ -226,20 +217,20 @@ const char* AS10Helper::GetShimName() const
 void AS10Helper::AddMetadata(ClipWriter *clip)
 {
     if (clip->GetType() != CW_RDD9_CLIP_TYPE) {
-        BMX_EXCEPTION(("AS-10 is not supported in clip type '%s'",
-                       clip_type_to_string(clip->GetType(), NO_CLIP_SUB_TYPE)));
+        BMX_EXCEPTION(
+            ("AS-10 is not supported in clip type '%s'", clip_type_to_string(clip->GetType(), NO_CLIP_SUB_TYPE)));
     }
 
     mWriterHelper = new AS10WriterHelper(clip);
 
-    Timecode start_tc   = mWriterHelper->GetClip()->GetStartTimecode();
+    Timecode start_tc = mWriterHelper->GetClip()->GetStartTimecode();
     Rational frame_rate = mWriterHelper->GetClip()->GetFrameRate();
 
     if (mSourceInfo) {
         if (mSourceInfo->core) {
             AS10CoreFramework::RegisterObjectFactory(clip->GetHeaderMetadata());
             AS10CoreFramework *core_copy =
-                dynamic_cast<AS10CoreFramework*>(mSourceInfo->core->clone(clip->GetHeaderMetadata()));
+                dynamic_cast<AS10CoreFramework *>(mSourceInfo->core->clone(clip->GetHeaderMetadata()));
             mAS10FrameworkHelper = new FrameworkHelper(core_copy, AS10_FRAMEWORK_INFO, start_tc, frame_rate);
         }
     }
@@ -251,18 +242,17 @@ void AS10Helper::AddMetadata(ClipWriter *clip)
                 AS10CoreFramework *core_fw = new AS10CoreFramework(mWriterHelper->GetClip()->GetHeaderMetadata());
                 mAS10FrameworkHelper = new FrameworkHelper(core_fw, AS10_FRAMEWORK_INFO, start_tc, frame_rate);
             }
-            BMX_CHECK_M(mAS10FrameworkHelper->SetProperty(get_short_name(mFrameworkProperties[i].name), mFrameworkProperties[i].value),
-                        ("Failed to set AS10CoreFramework property '%s' to '%s'",
-                         mFrameworkProperties[i].name.c_str(), mFrameworkProperties[i].value.c_str()));
+            BMX_CHECK_M(mAS10FrameworkHelper->SetProperty(get_short_name(mFrameworkProperties[i].name),
+                                                          mFrameworkProperties[i].value),
+                        ("Failed to set AS10CoreFramework property '%s' to '%s'", mFrameworkProperties[i].name.c_str(),
+                         mFrameworkProperties[i].value.c_str()));
         }
     }
 
-
     if (mAS10FrameworkHelper) {
-        mWriterHelper->InsertAS10CoreFramework(dynamic_cast<AS10CoreFramework*>(mAS10FrameworkHelper->GetFramework()));
+        mWriterHelper->InsertAS10CoreFramework(dynamic_cast<AS10CoreFramework *>(mAS10FrameworkHelper->GetFramework()));
         BMX_CHECK_M(mAS10FrameworkHelper->GetFramework()->validate(true), ("AS10 Framework validation failed"));
     }
-
 }
 
 void AS10Helper::Complete()

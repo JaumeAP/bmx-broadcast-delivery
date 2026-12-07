@@ -44,8 +44,7 @@
 using namespace std;
 using namespace bmx;
 
-
-WaveCHNA* bmx::parse_chna_text_file(const string &filename)
+WaveCHNA *bmx::parse_chna_text_file(const string &filename)
 {
     PropertyFileParser property_parser;
     if (!property_parser.Open(filename))
@@ -73,7 +72,7 @@ WaveCHNA* bmx::parse_chna_text_file(const string &filename)
                 if (!have_audio_id)
                     BMX_EXCEPTION(("Missing chna track_index to start audio ID"));
 
-                if (audio_id.track_index != 0) {  // track_index == 0 means null/placeholder audio ID
+                if (audio_id.track_index != 0) { // track_index == 0 means null/placeholder audio ID
                     value.resize(sizeof(audio_id.uid));
                     memcpy(audio_id.uid, value.c_str(), sizeof(audio_id.uid));
                 }
@@ -81,7 +80,7 @@ WaveCHNA* bmx::parse_chna_text_file(const string &filename)
                 if (!have_audio_id)
                     BMX_EXCEPTION(("Missing chna track_index to start audio ID"));
 
-                if (audio_id.track_index != 0) {  // track_index == 0 means null/placeholder audio ID
+                if (audio_id.track_index != 0) { // track_index == 0 means null/placeholder audio ID
                     value.resize(sizeof(audio_id.track_ref));
                     memcpy(audio_id.track_ref, value.c_str(), sizeof(audio_id.track_ref));
                 }
@@ -89,7 +88,7 @@ WaveCHNA* bmx::parse_chna_text_file(const string &filename)
                 if (!have_audio_id)
                     BMX_EXCEPTION(("Missing chna track_index to start audio ID"));
 
-                if (audio_id.track_index != 0) {  // track_index == 0 means null/placeholder audio ID
+                if (audio_id.track_index != 0) { // track_index == 0 means null/placeholder audio ID
                     value.resize(sizeof(audio_id.pack_ref));
                     memcpy(audio_id.pack_ref, value.c_str(), sizeof(audio_id.pack_ref));
                 }
@@ -119,7 +118,8 @@ void bmx::write_chna_text_file(const string &filename, WaveCHNA *chna)
 {
     FILE *text_file = fopen(filename.c_str(), "wb");
     if (!text_file)
-        BMX_EXCEPTION(("Failed to open chna text file '%s' for writing: %s", filename.c_str(), bmx_strerror(errno).c_str()));
+        BMX_EXCEPTION(
+            ("Failed to open chna text file '%s' for writing: %s", filename.c_str(), bmx_strerror(errno).c_str()));
 
     try {
         const vector<WaveCHNA::AudioID> &audio_ids = chna->GetAudioIDs();
@@ -131,22 +131,22 @@ void bmx::write_chna_text_file(const string &filename, WaveCHNA *chna)
                 fprintf(text_file, "\n");
 
             fprintf(text_file, "track_index: %u\n", audio_id.track_index);
-            if (audio_id.track_index == 0)  // track_index == 0 means null/placeholder audio ID
+            if (audio_id.track_index == 0) // track_index == 0 means null/placeholder audio ID
                 continue;
 
             string value;
             if (audio_id.uid[0] != 0) {
-                value.assign((const char*)audio_id.uid, sizeof(audio_id.uid));
+                value.assign((const char *)audio_id.uid, sizeof(audio_id.uid));
                 fprintf(text_file, "uid: %s\n", value.c_str());
             }
 
             if (audio_id.track_ref[0] != 0) {
-                value.assign((const char*)audio_id.track_ref, sizeof(audio_id.track_ref));
+                value.assign((const char *)audio_id.track_ref, sizeof(audio_id.track_ref));
                 fprintf(text_file, "track_ref: %s\n", value.c_str());
             }
 
             if (audio_id.pack_ref[0] != 0) {
-                value.assign((const char*)audio_id.pack_ref, sizeof(audio_id.pack_ref));
+                value.assign((const char *)audio_id.pack_ref, sizeof(audio_id.pack_ref));
                 fprintf(text_file, "pack_ref: %s\n", value.c_str());
             }
         }

@@ -36,17 +36,11 @@
 
 #include <libMXF++/MXF.h>
 
-
 namespace bmx
 {
 
-
-bool check_mca_labels(const std::vector<mxfpp::MCALabelSubDescriptor*> &mca_labels);
-
+bool check_mca_labels(const std::vector<mxfpp::MCALabelSubDescriptor *> &mca_labels);
 
 };
 
-
-
 #endif
-

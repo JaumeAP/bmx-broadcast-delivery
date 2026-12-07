@@ -44,7 +44,6 @@ using namespace std;
 using namespace bmx;
 using namespace unit_test;
 
-
 static vector<unsigned char> create_mpeg2_frame(bool gop_header, uint32_t temporal_reference, int picture_type)
 {
     vector<unsigned char> data;
@@ -112,7 +111,6 @@ static void test_clip_writer_wave()
     CHECK_NO_THROW(track->SetChannelCount(2));
     delete clip;
 }
-
 
 void unit_test::get_writer_helper_tests(vector<TestCase> *tests)
 {

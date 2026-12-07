@@ -34,11 +34,8 @@
 
 #include <bmx/frame/FrameBuffer.h>
 
-
-
 namespace bmx
 {
-
 
 class MXFFrameBuffer : public FrameBuffer
 {
@@ -60,10 +57,10 @@ public:
     virtual void StartRead();
     virtual void CompleteRead();
     virtual void AbortRead();
-    virtual Frame* CreateFrame();
+    virtual Frame *CreateFrame();
     virtual void PushFrame(Frame *frame);
     virtual void PopFrame(bool del_frame);
-    virtual Frame* GetLastFrame(bool pop);
+    virtual Frame *GetLastFrame(bool pop);
     virtual size_t GetNumFrames() const;
     virtual void Clear(bool del_frames);
 
@@ -79,10 +76,6 @@ private:
     bool mUseTemporaryBuffer;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

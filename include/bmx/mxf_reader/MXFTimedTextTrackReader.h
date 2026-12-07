@@ -35,11 +35,8 @@
 #include <bmx/mxf_reader/MXFFileTrackReader.h>
 #include <bmx/mxf_helper/TimedTextMXFResourceProvider.h>
 
-
-
 namespace bmx
 {
-
 
 class MXFTimedTextTrackReader : public MXFFileTrackReader
 {
@@ -58,29 +55,24 @@ public:
 public:
     void SetBodySID(uint32_t body_sid);
 
-    TimedTextManifest* GetManifest();
+    TimedTextManifest *GetManifest();
 
     void ReadTimedText(FILE *file_out, unsigned char **data_out, size_t *size_out);
     void ReadAncillaryResourceById(mxfUUID resource_id, FILE *file_out, unsigned char **data_out, size_t *size_out);
-    void ReadAncillaryResourceByStreamId(uint32_t stream_id, FILE *file_out, unsigned char **data_out, size_t *size_out);
+    void ReadAncillaryResourceByStreamId(uint32_t stream_id, FILE *file_out, unsigned char **data_out,
+                                         size_t *size_out);
 
-    TimedTextMXFResourceProvider* CreateResourceProvider();
+    TimedTextMXFResourceProvider *CreateResourceProvider();
 
 private:
-    void ReadStream(uint32_t stream_id, const mxfKey *stream_key,
-                    FILE *file_out,
-                    unsigned char **data_out, size_t *data_out_size,
-                    std::vector<std::pair<int64_t, int64_t> > *ranges_out);
+    void ReadStream(uint32_t stream_id, const mxfKey *stream_key, FILE *file_out, unsigned char **data_out,
+                    size_t *data_out_size, std::vector<std::pair<int64_t, int64_t>> *ranges_out);
 
 private:
     uint32_t mBodySID;
     mxfKey mEssenceElementKey;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

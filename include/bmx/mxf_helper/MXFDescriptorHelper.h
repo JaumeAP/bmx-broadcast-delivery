@@ -32,38 +32,33 @@
 #ifndef BMX_MXF_DESCRIPTOR_HELPER_H_
 #define BMX_MXF_DESCRIPTOR_HELPER_H_
 
-
 #include <libMXF++/MXF.h>
 
 #include <bmx/EssenceType.h>
 
-
-#define MXFDESC_SMPTE_377_2004_FLAVOUR        0x0001
-#define MXFDESC_SMPTE_377_1_FLAVOUR           0x0002
-#define MXFDESC_AVID_FLAVOUR                  0x0004
-#define MXFDESC_RDD9_FLAVOUR                  0x0008
-#define MXFDESC_ARD_ZDF_HDF_PROFILE_FLAVOUR   0x0010
-#define MXFDESC_RDD9_AS10_FLAVOUR             0x0020
-#define MXFDESC_IMF_FLAVOUR                   0x0040
-#define MXFDESC_ARD_ZDF_XDF_PROFILE_FLAVOUR   0x0080
-
-
+#define MXFDESC_SMPTE_377_2004_FLAVOUR 0x0001
+#define MXFDESC_SMPTE_377_1_FLAVOUR 0x0002
+#define MXFDESC_AVID_FLAVOUR 0x0004
+#define MXFDESC_RDD9_FLAVOUR 0x0008
+#define MXFDESC_ARD_ZDF_HDF_PROFILE_FLAVOUR 0x0010
+#define MXFDESC_RDD9_AS10_FLAVOUR 0x0020
+#define MXFDESC_IMF_FLAVOUR 0x0040
+#define MXFDESC_ARD_ZDF_XDF_PROFILE_FLAVOUR 0x0080
 
 namespace bmx
 {
-
 
 class MXFDescriptorHelper
 {
 public:
     static EssenceType IsSupported(mxfpp::FileDescriptor *file_descriptor, mxfUL alternative_ec_label);
-    static MXFDescriptorHelper* Create(mxfpp::FileDescriptor *file_descriptor, uint16_t mxf_version,
+    static MXFDescriptorHelper *Create(mxfpp::FileDescriptor *file_descriptor, uint16_t mxf_version,
                                        mxfUL alternative_ec_label);
-    static MXFDescriptorHelper* Create(EssenceType essence_type);
+    static MXFDescriptorHelper *Create(EssenceType essence_type);
 
 protected:
-   static bool CompareECULs(mxfUL ec_label_a, mxfUL alternative_ec_label_a, mxfUL ec_label_b);
-   static bool IsNullAvidECUL(mxfUL ec_label, mxfUL alternative_ec_label);
+    static bool CompareECULs(mxfUL ec_label_a, mxfUL alternative_ec_label_a, mxfUL ec_label_b);
+    static bool IsNullAvidECUL(mxfUL ec_label, mxfUL alternative_ec_label);
 
 public:
     MXFDescriptorHelper();
@@ -79,12 +74,12 @@ public:
 
 public:
     // configure and create new descriptor
-    virtual void SetEssenceType(EssenceType essence_type);  // default depends on sub-class
-    virtual void SetSampleRate(mxfRational sample_rate);    // default 25/1
-    virtual void SetFrameWrapped(bool frame_wrapped);       // default true; clip wrapped if false
-    virtual void SetFlavour(int flavour);                   // default MXFDESC_SMPTE_377_2004_FLAVOUR
+    virtual void SetEssenceType(EssenceType essence_type); // default depends on sub-class
+    virtual void SetSampleRate(mxfRational sample_rate);   // default 25/1
+    virtual void SetFrameWrapped(bool frame_wrapped);      // default true; clip wrapped if false
+    virtual void SetFlavour(int flavour);                  // default MXFDESC_SMPTE_377_2004_FLAVOUR
 
-    virtual mxfpp::FileDescriptor* CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata) = 0;
+    virtual mxfpp::FileDescriptor *CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata) = 0;
     virtual void UpdateFileDescriptor();
     virtual void UpdateFileDescriptor(mxfpp::FileDescriptor *file_desc_in) { (void)file_desc_in; };
 
@@ -92,7 +87,7 @@ public:
     EssenceType GetEssenceType() const { return mEssenceType; }
     mxfRational GetSampleRate() const { return mSampleRate; }
     bool IsFrameWrapped() const { return mFrameWrapped; }
-    mxfpp::FileDescriptor* GetFileDescriptor() const { return mFileDescriptor; }
+    mxfpp::FileDescriptor *GetFileDescriptor() const { return mFileDescriptor; }
 
     mxfUL GetEssenceContainerUL() const;
 
@@ -110,10 +105,6 @@ protected:
     mxfpp::FileDescriptor *mFileDescriptor;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

@@ -51,9 +51,7 @@
 using namespace std;
 using namespace bmx;
 
-
-
-AppTextInfoWriter* AppTextInfoWriter::Open(const string &filename)
+AppTextInfoWriter *AppTextInfoWriter::Open(const string &filename)
 {
     FILE *text_file = fopen(filename.c_str(), "wb");
     if (!text_file) {
@@ -64,8 +62,7 @@ AppTextInfoWriter* AppTextInfoWriter::Open(const string &filename)
     return new AppTextInfoWriter(text_file);
 }
 
-AppTextInfoWriter::AppTextInfoWriter(FILE *text_file)
-: AppInfoWriter()
+AppTextInfoWriter::AppTextInfoWriter(FILE *text_file) : AppInfoWriter()
 {
     mTextFile = text_file;
     mLevel = 0;
@@ -235,4 +232,3 @@ void AppTextInfoWriter::WriteAnnotations()
 
     mAnnotations.clear();
 }
-

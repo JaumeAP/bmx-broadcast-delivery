@@ -36,11 +36,8 @@
 #include <bmx/writer_helper/MPEG2LGWriterHelper.h>
 #include <bmx/ByteArray.h>
 
-
-
 namespace bmx
 {
-
 
 class AS02MPEG2LGTrack : public AS02PictureTrack
 {
@@ -61,14 +58,10 @@ protected:
 private:
     MPEG2LGWriterHelper mWriterHelper;
 
-    std::vector<ByteArray*> mIndexSegments;
+    std::vector<ByteArray *> mIndexSegments;
     int64_t mIndexStartPosition;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

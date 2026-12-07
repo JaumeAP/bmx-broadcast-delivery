@@ -50,16 +50,13 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-static const mxfKey SS1_KEY_PREFIX                  = MXF_SS1_ELEMENT_KEY(0, 0);
+static const mxfKey SS1_KEY_PREFIX = MXF_SS1_ELEMENT_KEY(0, 0);
 static const mxfKey SDTI_CP_PACKAGE_META_KEY_PREFIX = MXF_SDTI_CP_PACKAGE_METADATA_KEY(0);
 
-static const mxfKey ESSENCE_MARK_ISO7BIT_KEY =
-    {0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x05, 0x03, 0x01, 0x02, 0x0a, 0x02, 0x00, 0x00, 0x00};
-static const mxfKey ESSENCE_MARK_UTF16_KEY =
-    {0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x05, 0x03, 0x01, 0x02, 0x0a, 0x02, 0x01, 0x00, 0x00};
-
-
+static const mxfKey ESSENCE_MARK_ISO7BIT_KEY = {0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x05,
+                                                0x03, 0x01, 0x02, 0x0a, 0x02, 0x00, 0x00, 0x00};
+static const mxfKey ESSENCE_MARK_UTF16_KEY = {0x06, 0x0e, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x05,
+                                              0x03, 0x01, 0x02, 0x0a, 0x02, 0x01, 0x00, 0x00};
 
 SystemScheme1Reader::SystemScheme1Reader(File *file, Rational frame_rate, bool is_bbc_preservation_file)
 {
@@ -84,9 +81,7 @@ void SystemScheme1Reader::Reset()
 
 bool SystemScheme1Reader::ProcessFrameMetadata(const mxfKey *key, uint64_t len)
 {
-    if (!mxf_equals_key_prefix(key, &SS1_KEY_PREFIX, 14) ||
-        (key->octet14 != 0x01 && key->octet14 != 0x02))
-    {
+    if (!mxf_equals_key_prefix(key, &SS1_KEY_PREFIX, 14) || (key->octet14 != 0x01 && key->octet14 != 0x02)) {
         if (mxf_is_gc_essence_element(key))
             mTrackNumbers.push_back(mxf_get_track_number(key));
         return false;
@@ -98,8 +93,7 @@ bool SystemScheme1Reader::ProcessFrameMetadata(const mxfKey *key, uint64_t len)
         mFile->readLocalTL(&tag, &tag_len);
         read_count += 4;
 
-        switch (tag)
-        {
+        switch (tag) {
             case 0x0102: // Timecode Array
             {
                 BMX_CHECK_M(tag_len >= 8 && tag_len % 8 == 0,
@@ -150,8 +144,7 @@ bool SystemScheme1Reader::ProcessFrameMetadata(const mxfKey *key, uint64_t len)
                 break;
         }
     }
-    BMX_CHECK_M(read_count == len,
-                ("System scheme 1 element length mismatch"));
+    BMX_CHECK_M(read_count == len, ("System scheme 1 element length mismatch"));
 
     return true;
 }
@@ -171,8 +164,6 @@ void SystemScheme1Reader::InsertFrameMetadata(Frame *frame, uint32_t track_numbe
         }
     }
 }
-
-
 
 SDTICPSystemMetadataReader::SDTICPSystemMetadataReader(File *file)
 {
@@ -199,8 +190,7 @@ bool SDTICPSystemMetadataReader::ProcessFrameMetadata(const mxfKey *key, uint64_
     delete mMetadata;
     mMetadata = new SDTICPSystemMetadata();
 
-    BMX_CHECK_M(len >= 2 && len <= 57,
-                ("Unexpected len %" PRIu64 " for system metadata pack", len));
+    BMX_CHECK_M(len >= 2 && len <= 57, ("Unexpected len %" PRIu64 " for system metadata pack", len));
     unsigned char bytes[57];
     uint32_t num_read = sizeof(bytes);
     if (num_read > len)
@@ -222,19 +212,16 @@ bool SDTICPSystemMetadataReader::ProcessFrameMetadata(const mxfKey *key, uint64_
     }
 
     // Creation Timecode (Creation Date / Timestamp)
-    if (mMetadata->mCPRate.numerator != 0 &&
-        (bytes[0] & 0x30) &&    // creation date/time stamp flag
-        bytes[23] == 0x81)      // SMPTE 12M Timecode
+    if (mMetadata->mCPRate.numerator != 0 && (bytes[0] & 0x30) && // creation date/time stamp flag
+        bytes[23] == 0x81)                                        // SMPTE 12M Timecode
     {
         mMetadata->mHaveCreationTimecode = true;
         memcpy(mMetadata->mCreationTimecode.bytes, &bytes[24], sizeof(mMetadata->mCreationTimecode.bytes));
     }
 
     // User Timecode (User Date / Timestamp)
-    if (mMetadata->mCPRate.numerator != 0 &&
-        num_read >= 57 &&
-        (bytes[0] & 0x10) &&    // user date/time stamp flag
-        bytes[40] == 0x81)      // SMPTE 12M Timecode
+    if (mMetadata->mCPRate.numerator != 0 && num_read >= 57 && (bytes[0] & 0x10) && // user date/time stamp flag
+        bytes[40] == 0x81)                                                          // SMPTE 12M Timecode
     {
         mMetadata->mHaveUserTimecode = true;
         memcpy(mMetadata->mUserTimecode.bytes, &bytes[41], sizeof(mMetadata->mUserTimecode.bytes));
@@ -250,8 +237,6 @@ void SDTICPSystemMetadataReader::InsertFrameMetadata(Frame *frame, uint32_t trac
     if (mMetadata)
         frame->InsertMetadata(new SDTICPSystemMetadata(*mMetadata));
 }
-
-
 
 SDTICPPackageMetadataReader::SDTICPPackageMetadataReader(File *file)
 {
@@ -287,9 +272,8 @@ bool SDTICPPackageMetadataReader::ProcessFrameMetadata(const mxfKey *key, uint64
         item_len = mFile->readUInt16();
         read_count += 3;
 
-        switch (block_tag)
-        {
-            case 0x83:  // UMID
+        switch (block_tag) {
+            case 0x83: // UMID
             {
                 BMX_CHECK_M(item_len == 32 || item_len == 64,
                             ("Unexpected item len %u for UMID in system item package metadata", item_len));
@@ -315,7 +299,7 @@ bool SDTICPPackageMetadataReader::ProcessFrameMetadata(const mxfKey *key, uint64
                         value.Allocate(u16_len + 1);
                         mFile->read(value.GetBytes(), u16_len);
                         value.GetBytes()[u16_len] = 0;
-                        mMetadata->mEssenceMark = (char*)value.GetBytes();
+                        mMetadata->mEssenceMark = (char *)value.GetBytes();
                     } else if (mxf_equals_key(&klv_key, &ESSENCE_MARK_UTF16_KEY)) {
                         value.Allocate(u16_len);
                         mFile->read(value.GetBytes(), u16_len);
@@ -334,8 +318,7 @@ bool SDTICPPackageMetadataReader::ProcessFrameMetadata(const mxfKey *key, uint64
                 break;
         }
     }
-    BMX_CHECK_M(read_count == len,
-                ("System item package metadata pack length mismatch"));
+    BMX_CHECK_M(read_count == len, ("System item package metadata pack length mismatch"));
 
     return true;
 }
@@ -347,8 +330,6 @@ void SDTICPPackageMetadataReader::InsertFrameMetadata(Frame *frame, uint32_t tra
     if (mMetadata)
         frame->InsertMetadata(new SDTICPPackageMetadata(*mMetadata));
 }
-
-
 
 FrameMetadataReader::FrameMetadataReader(MXFFileReader *file_reader)
 {
@@ -362,8 +343,8 @@ FrameMetadataReader::FrameMetadataReader(MXFFileReader *file_reader)
         }
     }
 
-    mReaders.push_back(new SystemScheme1Reader(file_reader->mFile, file_reader->GetEditRate(),
-                                               is_bbc_preservation_file));
+    mReaders.push_back(
+        new SystemScheme1Reader(file_reader->mFile, file_reader->GetEditRate(), is_bbc_preservation_file));
     mReaders.push_back(new SDTICPSystemMetadataReader(file_reader->mFile));
     mReaders.push_back(new SDTICPPackageMetadataReader(file_reader->mFile));
 }
@@ -399,4 +380,3 @@ void FrameMetadataReader::InsertFrameMetadata(Frame *frame, uint32_t track_numbe
     for (i = 0; i < mReaders.size(); i++)
         mReaders[i]->InsertFrameMetadata(frame, track_number);
 }
-

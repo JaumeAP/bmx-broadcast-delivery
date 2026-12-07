@@ -40,9 +40,7 @@
 using namespace std;
 using namespace bmx;
 
-#define NULL_READ_START_INDEX   (size_t)(-1)
-
-
+#define NULL_READ_START_INDEX (size_t)(-1)
 
 DefaultFrameBuffer::DefaultFrameBuffer()
 {
@@ -97,7 +95,7 @@ void DefaultFrameBuffer::AbortRead()
     mStartReadIndex = NULL_READ_START_INDEX;
 }
 
-Frame* DefaultFrameBuffer::CreateFrame()
+Frame *DefaultFrameBuffer::CreateFrame()
 {
     return mFrameFactory->CreateFrame();
 }
@@ -115,7 +113,7 @@ void DefaultFrameBuffer::PopFrame(bool del_frame)
     mFrames.pop_front();
 }
 
-Frame* DefaultFrameBuffer::GetLastFrame(bool pop)
+Frame *DefaultFrameBuffer::GetLastFrame(bool pop)
 {
     if (mFrames.empty())
         return 0;
@@ -143,4 +141,3 @@ void DefaultFrameBuffer::Clear(bool del_frames)
     mFrames.clear();
     mStartReadIndex = NULL_READ_START_INDEX;
 }
-

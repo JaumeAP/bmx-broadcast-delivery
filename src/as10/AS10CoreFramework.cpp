@@ -44,9 +44,7 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
 const mxfKey AS10CoreFramework::set_key = MXF_SET_K(AS10CoreFramework);
-
 
 void AS10CoreFramework::RegisterObjectFactory(HeaderMetadata *header_metadata)
 {
@@ -54,17 +52,16 @@ void AS10CoreFramework::RegisterObjectFactory(HeaderMetadata *header_metadata)
 }
 
 AS10CoreFramework::AS10CoreFramework(HeaderMetadata *header_metadata)
-: DMFramework(header_metadata, header_metadata->createCSet(&set_key))
+    : DMFramework(header_metadata, header_metadata->createCSet(&set_key))
 {
     header_metadata->add(this);
 }
 
 AS10CoreFramework::AS10CoreFramework(HeaderMetadata *header_metadata, ::MXFMetadataSet *c_metadata_set)
-: DMFramework(header_metadata, c_metadata_set)
+    : DMFramework(header_metadata, c_metadata_set)
 {}
 
-AS10CoreFramework::~AS10CoreFramework()
-{}
+AS10CoreFramework::~AS10CoreFramework() {}
 
 string AS10CoreFramework::GetShimName()
 {

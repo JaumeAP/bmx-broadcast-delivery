@@ -48,10 +48,8 @@
 using namespace std;
 using namespace bmx;
 
-
-#define PARSE_INFO_PREFIX   0x42424344
-#define MAX_SEARCH_COUNT    100000000   // 100MB
-
+#define PARSE_INFO_PREFIX 0x42424344
+#define MAX_SEARCH_COUNT 100000000 // 100MB
 
 typedef struct
 {
@@ -68,77 +66,52 @@ typedef struct
     uint8_t transfer_function;
 } ColorSpec;
 
-
-static const Rational PRESET_FRAME_RATE[] =
-{
-    {24000, 1001},
-    {   24,    1},
-    {   25,    1},
-    {30000, 1001},
-    {   30,    1},
-    {   50,    1},
-    {60000, 1001},
-    {   60,    1},
-    {15000, 1001},
-    {   25,    2},
-    {   48,    1},
+static const Rational PRESET_FRAME_RATE[] = {
+    {24000, 1001}, {24, 1}, {25, 1},       {30000, 1001}, {30, 1}, {50, 1},
+    {60000, 1001}, {60, 1}, {15000, 1001}, {25, 2},       {48, 1},
 };
 
-static const Rational PRESET_PIXEL_ASPECT_RATIO[] =
-{
-    { 1,  1},
-    {10, 11},
-    {12, 11},
-    {40, 33},
-    {16, 11},
-    { 4,  3},
+static const Rational PRESET_PIXEL_ASPECT_RATIO[] = {
+    {1, 1}, {10, 11}, {12, 11}, {40, 33}, {16, 11}, {4, 3},
 };
 
-static const SignalRange PRESET_SIGNAL_RANGE[] =
-{
-    {  0,  255,  128,  255},
-    { 16,  219,  128,  224},
-    { 64,  876,  512,  896},
+static const SignalRange PRESET_SIGNAL_RANGE[] = {
+    {0, 255, 128, 255},
+    {16, 219, 128, 224},
+    {64, 876, 512, 896},
     {256, 3504, 2048, 3584},
 };
 
-static const ColorSpec PRESET_COLOR_SPEC[] =
-{
-    {0, 0, 0},
-    {1, 1, 0},
-    {2, 1, 0},
-    {0, 0, 0},
-    {3, 2, 3},
+static const ColorSpec PRESET_COLOR_SPEC[] = {
+    {0, 0, 0}, {1, 1, 0}, {2, 1, 0}, {0, 0, 0}, {3, 2, 3},
 };
 
-static const VC2EssenceParser::VideoParameters DEFAULT_SOURCE_PARAMETERS[] =
-{
-    { 640,  480, 2, 0, 0, 24000, 1001,  1,  1,  640,  480, 0, 0,   0,  255,  128,  255, 0, 0, 0}, // Custom Format
-    { 176,  120, 2, 0, 0, 15000, 1001, 10, 11,  176,  120, 0, 0,   0,  255,  128,  255, 1, 1, 0}, // QSIF525
-    { 176,  144, 2, 0, 1,    25,    2, 12, 11,  176,  144, 0, 0,   0,  255,  128,  255, 2, 1, 0}, // QCIF
-    { 352,  240, 2, 0, 0, 15000, 1001, 10, 11,  352,  240, 0, 0,   0,  255,  128,  255, 1, 1, 0}, // SIF525
-    { 352,  288, 2, 0, 1,    25,    2, 12, 11,  352,  288, 0, 0,   0,  255,  128,  255, 2, 1, 0}, // CIF
-    { 704,  480, 2, 0, 0, 15000, 1001, 10, 11,  704,  480, 0, 0,   0,  255,  128,  255, 1, 1, 0}, // 4SIF525
-    { 704,  576, 2, 0, 1,    25,    2, 12, 11,  704,  576, 0, 0,   0,  255,  128,  255, 2, 1, 0}, // CIF
-    { 720,  480, 1, 1, 0, 30000, 1001, 10, 11,  704,  480, 8, 0,  64,  876,  512,  896, 1, 1, 0}, // SD480I-60
+static const VC2EssenceParser::VideoParameters DEFAULT_SOURCE_PARAMETERS[] = {
+    {640, 480, 2, 0, 0, 24000, 1001, 1, 1, 640, 480, 0, 0, 0, 255, 128, 255, 0, 0, 0},    // Custom Format
+    {176, 120, 2, 0, 0, 15000, 1001, 10, 11, 176, 120, 0, 0, 0, 255, 128, 255, 1, 1, 0},  // QSIF525
+    {176, 144, 2, 0, 1, 25, 2, 12, 11, 176, 144, 0, 0, 0, 255, 128, 255, 2, 1, 0},        // QCIF
+    {352, 240, 2, 0, 0, 15000, 1001, 10, 11, 352, 240, 0, 0, 0, 255, 128, 255, 1, 1, 0},  // SIF525
+    {352, 288, 2, 0, 1, 25, 2, 12, 11, 352, 288, 0, 0, 0, 255, 128, 255, 2, 1, 0},        // CIF
+    {704, 480, 2, 0, 0, 15000, 1001, 10, 11, 704, 480, 0, 0, 0, 255, 128, 255, 1, 1, 0},  // 4SIF525
+    {704, 576, 2, 0, 1, 25, 2, 12, 11, 704, 576, 0, 0, 0, 255, 128, 255, 2, 1, 0},        // CIF
+    {720, 480, 1, 1, 0, 30000, 1001, 10, 11, 704, 480, 8, 0, 64, 876, 512, 896, 1, 1, 0}, // SD480I-60
     // note: the pixel aspect ratio in ST 2042-1,Table C1.a index is correct but the values, 10/11 are not
-    { 720,  576, 1, 1, 1,    25,    1, 12, 11,  704,  576, 8, 0,  64,  876,  512,  896, 2, 1, 0}, // SD576I-50
-    {1280,  720, 1, 0, 1, 60000, 1001,  1,  1, 1280,  720, 0, 0,  64,  876,  512,  896, 0, 0, 0}, // HD720P-60
-    {1280,  720, 1, 0, 1,    50,    1,  1,  1, 1280,  720, 0, 0,  64,  876,  512,  896, 0, 0, 0}, // HD720P-50
-    {1920, 1080, 1, 1, 1, 30000, 1001,  1,  1, 1920, 1080, 0, 0,  64,  876,  512,  896, 0, 0, 0}, // HD1080I-60
-    {1920, 1080, 1, 1, 1,    25,    1,  1,  1, 1920, 1080, 0, 0,  64,  876,  512,  896, 0, 0, 0}, // HD1080I-50
-    {1920, 1080, 1, 0, 1, 60000, 1001,  1,  1, 1920, 1080, 0, 0,  64,  876,  512,  896, 0, 0, 0}, // HD1080P-60
-    {1920, 1080, 1, 0, 1,    50,    1,  1,  1, 1920, 1080, 0, 0,  64,  876,  512,  896, 0, 0, 0}, // HD1080P-50
-    {2048, 1080, 0, 0, 1,    24,    1,  1,  1, 2048, 1080, 0, 0, 256, 3504, 2048, 3584, 3, 3, 3}, // DC2K
-    {4096, 2160, 0, 0, 1,    24,    1,  1,  1, 4096, 2160, 0, 0, 256, 3504, 2048, 3584, 3, 3, 3}, // DC4K
-    {3840, 2160, 1, 0, 1, 60000, 1001,  1,  1, 3840, 2160, 0, 0,  64,  876,  512,  896, 0, 0, 0}, // UHDTV 4K-60
-    {3840, 2160, 1, 0, 1,    50,    1,  1,  1, 3840, 2160, 0, 0,  64,  876,  512,  896, 0, 0, 0}, // UHDTV 4K-50
-    {7680, 4320, 1, 0, 1, 60000, 1001,  1,  1, 7680, 4320, 0, 0,  64,  876,  512,  896, 0, 0, 0}, // UHDTV 8K-60
-    {7680, 4320, 1, 0, 1,    50,    1,  1,  1, 7680, 4320, 0, 0,  64,  876,  512,  896, 0, 0, 0}, // UHDTV 8K-50
-    {1920, 1080, 1, 0, 1, 24000, 1001,  1,  1, 1920, 1080, 0, 0,  64,  876,  512,  896, 0, 0, 0}, // HD1080P-24
-    { 720,  486, 1, 1, 0, 30000, 1001, 10, 11,  720,  486, 0, 0,  64,  876,  512,  896, 0, 0, 0}, // SD Pro486
+    {720, 576, 1, 1, 1, 25, 1, 12, 11, 704, 576, 8, 0, 64, 876, 512, 896, 2, 1, 0},         // SD576I-50
+    {1280, 720, 1, 0, 1, 60000, 1001, 1, 1, 1280, 720, 0, 0, 64, 876, 512, 896, 0, 0, 0},   // HD720P-60
+    {1280, 720, 1, 0, 1, 50, 1, 1, 1, 1280, 720, 0, 0, 64, 876, 512, 896, 0, 0, 0},         // HD720P-50
+    {1920, 1080, 1, 1, 1, 30000, 1001, 1, 1, 1920, 1080, 0, 0, 64, 876, 512, 896, 0, 0, 0}, // HD1080I-60
+    {1920, 1080, 1, 1, 1, 25, 1, 1, 1, 1920, 1080, 0, 0, 64, 876, 512, 896, 0, 0, 0},       // HD1080I-50
+    {1920, 1080, 1, 0, 1, 60000, 1001, 1, 1, 1920, 1080, 0, 0, 64, 876, 512, 896, 0, 0, 0}, // HD1080P-60
+    {1920, 1080, 1, 0, 1, 50, 1, 1, 1, 1920, 1080, 0, 0, 64, 876, 512, 896, 0, 0, 0},       // HD1080P-50
+    {2048, 1080, 0, 0, 1, 24, 1, 1, 1, 2048, 1080, 0, 0, 256, 3504, 2048, 3584, 3, 3, 3},   // DC2K
+    {4096, 2160, 0, 0, 1, 24, 1, 1, 1, 4096, 2160, 0, 0, 256, 3504, 2048, 3584, 3, 3, 3},   // DC4K
+    {3840, 2160, 1, 0, 1, 60000, 1001, 1, 1, 3840, 2160, 0, 0, 64, 876, 512, 896, 0, 0, 0}, // UHDTV 4K-60
+    {3840, 2160, 1, 0, 1, 50, 1, 1, 1, 3840, 2160, 0, 0, 64, 876, 512, 896, 0, 0, 0},       // UHDTV 4K-50
+    {7680, 4320, 1, 0, 1, 60000, 1001, 1, 1, 7680, 4320, 0, 0, 64, 876, 512, 896, 0, 0, 0}, // UHDTV 8K-60
+    {7680, 4320, 1, 0, 1, 50, 1, 1, 1, 7680, 4320, 0, 0, 64, 876, 512, 896, 0, 0, 0},       // UHDTV 8K-50
+    {1920, 1080, 1, 0, 1, 24000, 1001, 1, 1, 1920, 1080, 0, 0, 64, 876, 512, 896, 0, 0, 0}, // HD1080P-24
+    {720, 486, 1, 1, 0, 30000, 1001, 10, 11, 720, 486, 0, 0, 64, 876, 512, 896, 0, 0, 0},   // SD Pro486
 };
-
 
 static uint8_t intlog2(uint64_t n)
 {
@@ -153,12 +126,7 @@ static uint8_t intlog2(uint64_t n)
     return m;
 }
 
-
-
-VC2GetBitBuffer::VC2GetBitBuffer(const unsigned char *data, uint32_t data_size)
-: GetBitBuffer(data, data_size)
-{
-}
+VC2GetBitBuffer::VC2GetBitBuffer(const unsigned char *data, uint32_t data_size) : GetBitBuffer(data, data_size) {}
 
 void VC2GetBitBuffer::ByteAlign()
 {
@@ -204,16 +172,13 @@ uint64_t VC2GetBitBuffer::GetUInt()
     return value - 1;
 }
 
-
 VC2EssenceParser::VC2EssenceParser()
 {
     memset(&mSequenceHeader, 0, sizeof(mSequenceHeader));
     ResetFrameParse();
 }
 
-VC2EssenceParser::~VC2EssenceParser()
-{
-}
+VC2EssenceParser::~VC2EssenceParser() {}
 
 uint32_t VC2EssenceParser::ParseFrameStart(const unsigned char *data, uint32_t data_size)
 {
@@ -262,8 +227,7 @@ uint32_t VC2EssenceParser::ParseFrameSize(const unsigned char *data, uint32_t da
 
             if (IsSequenceHeader(mCurrentParseInfo.parse_code)) {
                 if ((mSequenceHeader.picture_coding_mode == 0 && mPictureCount == 1) ||
-                    (mSequenceHeader.picture_coding_mode == 1 && mPictureCount == 2))
-                {
+                    (mSequenceHeader.picture_coding_mode == 1 && mPictureCount == 2)) {
                     frame_size = buffer.GetPos() - VC2_PARSE_INFO_SIZE;
                     break;
                 }
@@ -272,8 +236,7 @@ uint32_t VC2EssenceParser::ParseFrameSize(const unsigned char *data, uint32_t da
                 mParseState = SEQUENCE_HEADER_STATE;
             } else if (IsPicture(mCurrentParseInfo.parse_code)) {
                 if ((mSequenceHeader.picture_coding_mode == 0 && mPictureCount == 1) ||
-                    (mSequenceHeader.picture_coding_mode == 1 && mPictureCount == 2))
-                {
+                    (mSequenceHeader.picture_coding_mode == 1 && mPictureCount == 2)) {
                     frame_size = buffer.GetPos() - VC2_PARSE_INFO_SIZE;
                     break;
                 }
@@ -286,17 +249,14 @@ uint32_t VC2EssenceParser::ParseFrameSize(const unsigned char *data, uint32_t da
                 break;
             } else {
                 // decide whether Auxiliary/Padding units appear before (true) the picture or after (false)
-                if (!mSecondaryParseInfoLocs.count(mCurrentParseInfo.parse_code))
-                {
+                if (!mSecondaryParseInfoLocs.count(mCurrentParseInfo.parse_code)) {
                     if (mPictureCount == 0 || (mPictureCount == 1 && mSequenceHeader.picture_coding_mode == 1))
                         mSecondaryParseInfoLocs[mCurrentParseInfo.parse_code] = true;
                     else
                         mSecondaryParseInfoLocs[mCurrentParseInfo.parse_code] = false;
-                }
-                else if (mSecondaryParseInfoLocs[mCurrentParseInfo.parse_code] &&
-                          ((mSequenceHeader.picture_coding_mode == 0 && mPictureCount == 1) ||
-                           (mSequenceHeader.picture_coding_mode == 1 && mPictureCount == 2)))
-                {
+                } else if (mSecondaryParseInfoLocs[mCurrentParseInfo.parse_code] &&
+                           ((mSequenceHeader.picture_coding_mode == 0 && mPictureCount == 1) ||
+                            (mSequenceHeader.picture_coding_mode == 1 && mPictureCount == 2))) {
                     frame_size = buffer.GetPos() - VC2_PARSE_INFO_SIZE;
                     break;
                 }
@@ -373,8 +333,7 @@ uint32_t VC2EssenceParser::ParseFrameSize(const unsigned char *data, uint32_t da
                     mSearchState = 0;
                 } else {
                     if (res != ESSENCE_PARSER_NULL_OFFSET &&
-                        parse_info.prev_parse_offset == VC2_PARSE_INFO_SIZE + mSearchCount - 4)
-                    {
+                        parse_info.prev_parse_offset == VC2_PARSE_INFO_SIZE + mSearchCount - 4) {
                         buffer.SetPos(buffer.GetPos() - VC2_PARSE_INFO_SIZE);
                         mOffset = buffer.GetPos();
                         mParseState = PARSE_INFO_STATE;
@@ -389,8 +348,7 @@ uint32_t VC2EssenceParser::ParseFrameSize(const unsigned char *data, uint32_t da
 
     if (frame_size > 0) {
         if ((mSequenceHeader.picture_coding_mode == 0 && mPictureCount != 1) ||
-            (mSequenceHeader.picture_coding_mode == 1 && mPictureCount != 2))
-        {
+            (mSequenceHeader.picture_coding_mode == 1 && mPictureCount != 2)) {
             log_warn("Missing Picture data unit(s)\n");
             return ESSENCE_PARSER_NULL_FRAME_SIZE;
         }
@@ -467,7 +425,7 @@ void VC2EssenceParser::SetSequenceHeader(const SequenceHeader *sequence_header)
     memcpy(&mSequenceHeader, sequence_header, sizeof(mSequenceHeader));
 }
 
-const VC2EssenceParser::PictureHeader* VC2EssenceParser::GetPictureHeader2() const
+const VC2EssenceParser::PictureHeader *VC2EssenceParser::GetPictureHeader2() const
 {
     if (mPictureCount > 1)
         return &mPictureHeader2;
@@ -485,8 +443,7 @@ Rational VC2EssenceParser::GetFrameRate() const
 
 uint32_t VC2EssenceParser::ParseParseInfo(VC2GetBitBuffer *buffer, ParseInfo *parse_info)
 {
-    try
-    {
+    try {
         memset(parse_info, 0, sizeof(*parse_info));
 
         buffer->ByteAlign();
@@ -502,17 +459,14 @@ uint32_t VC2EssenceParser::ParseParseInfo(VC2GetBitBuffer *buffer, ParseInfo *pa
         parse_info->prev_parse_offset = (uint32_t)buffer->GetUIntLit(4);
 
         return 1;
-    }
-    catch (...)
-    {
+    } catch (...) {
         return ESSENCE_PARSER_NULL_OFFSET;
     }
 }
 
 uint32_t VC2EssenceParser::ParseSequenceHeader(VC2GetBitBuffer *buffer, SequenceHeader *sequence_header)
 {
-    try
-    {
+    try {
         memset(sequence_header, 0, sizeof(*sequence_header));
 
         buffer->ByteAlign();
@@ -540,17 +494,14 @@ uint32_t VC2EssenceParser::ParseSequenceHeader(VC2GetBitBuffer *buffer, Sequence
         SetCodingParameters(sequence_header);
 
         return buffer->GetPos() - start_pos + ((buffer->GetBitPos() & 7) ? 1 : 0);
-    }
-    catch (...)
-    {
+    } catch (...) {
         return ESSENCE_PARSER_NULL_OFFSET;
     }
 }
 
 uint32_t VC2EssenceParser::ParsePictureHeader(VC2GetBitBuffer *buffer, PictureHeader *picture_header)
 {
-    try
-    {
+    try {
         memset(picture_header, 0, sizeof(*picture_header));
 
         buffer->ByteAlign();
@@ -565,9 +516,7 @@ uint32_t VC2EssenceParser::ParsePictureHeader(VC2GetBitBuffer *buffer, PictureHe
         picture_header->wavelet_index = (uint8_t)wavelet_index;
 
         return 1;
-    }
-    catch (...)
-    {
+    } catch (...) {
         return ESSENCE_PARSER_NULL_OFFSET;
     }
 }
@@ -630,8 +579,10 @@ bool VC2EssenceParser::ParseSourceParameters(VC2GetBitBuffer *buffer, SequenceHe
                 log_warn("Unknown pixel aspect ratio index %" PRIu64 "\n", index);
                 return false;
             }
-            sequence_header->source_params.pixel_aspect_ratio_numer = (uint64_t)PRESET_PIXEL_ASPECT_RATIO[index - 1].numerator;
-            sequence_header->source_params.pixel_aspect_ratio_denom = (uint64_t)PRESET_PIXEL_ASPECT_RATIO[index - 1].denominator;
+            sequence_header->source_params.pixel_aspect_ratio_numer =
+                (uint64_t)PRESET_PIXEL_ASPECT_RATIO[index - 1].numerator;
+            sequence_header->source_params.pixel_aspect_ratio_denom =
+                (uint64_t)PRESET_PIXEL_ASPECT_RATIO[index - 1].denominator;
         }
     }
 

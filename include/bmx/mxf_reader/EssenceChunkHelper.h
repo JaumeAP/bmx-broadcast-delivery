@@ -36,14 +36,10 @@
 
 #include <bmx/BMXTypes.h>
 
-
-
 namespace bmx
 {
 
-
 class MXFFileReader;
-
 
 class EssenceChunk
 {
@@ -57,8 +53,6 @@ public:
     size_t partition_id;
     mxfKey element_key;
 };
-
-
 
 class EssenceChunkHelper
 {
@@ -98,10 +92,6 @@ private:
     bool mIsComplete;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

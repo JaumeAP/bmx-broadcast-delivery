@@ -39,17 +39,15 @@
 #endif
 #include <ctype.h>
 
+#define ARRAY_SIZE(array) (sizeof(array) / sizeof((array)[0]))
 
-#define ARRAY_SIZE(array)   (sizeof(array) / sizeof((array)[0]))
-
-#define CHK(cmd)                                                                    \
-    do {                                                                            \
-        if (!(cmd)) {                                                               \
-            fprintf(stderr, "'%s' check failed at line %d\n", #cmd, __LINE__);      \
-            return 0;                                                               \
-        }                                                                           \
+#define CHK(cmd)                                                                                                       \
+    do {                                                                                                               \
+        if (!(cmd)) {                                                                                                  \
+            fprintf(stderr, "'%s' check failed at line %d\n", #cmd, __LINE__);                                         \
+            return 0;                                                                                                  \
+        }                                                                                                              \
     } while (0)
-
 
 typedef enum
 {
@@ -94,7 +92,7 @@ typedef struct TLMIndex
 typedef struct
 {
     FILE *file;
-    int owns_file;  /* file was opened by fopen (not stdin) and must be closed */
+    int owns_file; /* file was opened by fopen (not stdin) and must be closed */
     int is_seekable;
 
     int64_t file_pos;
@@ -109,7 +107,6 @@ typedef struct
     int64_t sot_offset;
     uint32_t psot;
 } ParseContext;
-
 
 static int create_tile_part_index(uint8_t st, uint16_t num_tile_parts, TLMIndex **tlm_index)
 {
@@ -202,8 +199,8 @@ static int insert_tile_part_index(ParseContext *context, TLMIndex *tlm_index)
     return 1;
 }
 
-static int get_tile_part_index_entry(ParseContext *context, uint16_t jth_tile_part,
-                                     uint16_t *tile_index_out, uint32_t *tile_part_length_out)
+static int get_tile_part_index_entry(ParseContext *context, uint16_t jth_tile_part, uint16_t *tile_index_out,
+                                     uint32_t *tile_part_length_out)
 {
     TLMIndex *tlm_index = context->tlm_index;
     uint16_t tile_index;
@@ -229,7 +226,6 @@ static int get_tile_part_index_entry(ParseContext *context, uint16_t jth_tile_pa
     *tile_part_length_out = tile_part_length;
     return 1;
 }
-
 
 static int init_context(ParseContext *context, const char *filename)
 {
@@ -380,39 +376,18 @@ static int read_uint32(ParseContext *context)
     if (!read_bytes(context, sizeof(bytes), bytes))
         return 0;
 
-    context->value = ((uint32_t)bytes[0] << 24) |
-                     ((uint32_t)bytes[1] << 16) |
-                     ((uint32_t)bytes[2] << 8)  |
-                     bytes[3];
+    context->value = ((uint32_t)bytes[0] << 24) | ((uint32_t)bytes[1] << 16) | ((uint32_t)bytes[2] << 8) | bytes[3];
 
     return 1;
 }
 
-static const char* get_marker_name(uint16_t marker)
+static const char *get_marker_name(uint16_t marker)
 {
     static const char *unknown_name = "???";
-    static const MarkerNameType marker_names[] = {
-        {SOC, "SOC"},
-        {SOT, "SOT"},
-        {SOD, "SOD"},
-        {EOC, "EOC"},
-        {SIZ, "SIZ"},
-        {COD, "COD"},
-        {COC, "COC"},
-        {RGN, "RGN"},
-        {QCD, "QCD"},
-        {QCC, "QCC"},
-        {POC, "POC"},
-        {TLM, "TLM"},
-        {PLM, "PLM"},
-        {PLT, "PLT"},
-        {PPM, "PPM"},
-        {PPT, "PPT"},
-        {SOP, "SOP"},
-        {EPH, "EPH"},
-        {CRG, "CRG"},
-        {COM, "COM"}
-    };
+    static const MarkerNameType marker_names[] = {{SOC, "SOC"}, {SOT, "SOT"}, {SOD, "SOD"}, {EOC, "EOC"}, {SIZ, "SIZ"},
+                                                  {COD, "COD"}, {COC, "COC"}, {RGN, "RGN"}, {QCD, "QCD"}, {QCC, "QCC"},
+                                                  {POC, "POC"}, {TLM, "TLM"}, {PLM, "PLM"}, {PLT, "PLT"}, {PPM, "PPM"},
+                                                  {PPT, "PPT"}, {SOP, "SOP"}, {EPH, "EPH"}, {CRG, "CRG"}, {COM, "COM"}};
 
     for (size_t i = 0; i < ARRAY_SIZE(marker_names); i++) {
         if (marker_names[i].marker == marker)
@@ -425,18 +400,17 @@ static const char* get_marker_name(uint16_t marker)
 static void print_marker(ParseContext *context, uint16_t marker)
 {
     if (context->indent == 0) {
-        printf("%s (0x%04x): size=2, offset=%" PRId64 "\n",
-               get_marker_name(marker), marker, context->file_pos - 2);
+        printf("%s (0x%04x): size=2, offset=%" PRId64 "\n", get_marker_name(marker), marker, context->file_pos - 2);
     } else {
-        printf("%*c%s (0x%04x): size=2, offset=%" PRId64 "\n", context->indent * 4, ' ',
-               get_marker_name(marker), marker, context->file_pos - 2);
+        printf("%*c%s (0x%04x): size=2, offset=%" PRId64 "\n", context->indent * 4, ' ', get_marker_name(marker),
+               marker, context->file_pos - 2);
     }
 }
 
 static void print_marker_segment(ParseContext *context, uint16_t marker, uint16_t length)
 {
-    printf("%*c%s (0x%04x): size=%d, offset=%" PRId64 "\n", context->indent * 4, ' ',
-           get_marker_name(marker), marker, length + 2, context->file_pos - 4);
+    printf("%*c%s (0x%04x): size=%d, offset=%" PRId64 "\n", context->indent * 4, ' ', get_marker_name(marker), marker,
+           length + 2, context->file_pos - 4);
 }
 
 static void print_rsiz(ParseContext *context, uint16_t rsiz)
@@ -446,27 +420,25 @@ static void print_rsiz(ParseContext *context, uint16_t rsiz)
     uint8_t mainlevel;
     uint8_t sublevel;
 
-    static const char *profile_names[] = {
-        "Capabilities specified in this Recommendation | International Standard only",
-        "Codestream restricted as described for Profile 0",
-        "Codestream restricted as described for Profile 1",
-        "2k Digital Cinema Profile",
-        "4k Digital Cinema Profile",
-        "Scalable 2k Digital Cinema Profile",
-        "Scalable 4k Digital Cinema Profile",
-        "Long-term storage Profile",
-        "Broadcast Contribution Single Tile Profile",
-        "Broadcast Contribution Multi-tile Profile",
-        "Broadcast Contribution Multi-tile Reversible Profile",
-        "Broadcast Contribution Multi-tile Reversible Profile",
-        "2k IMF Single Tile Lossy Profile",
-        "4k IMF Single Tile Lossy Profile",
-        "8k IMF Single Tile Lossy Profile",
-        "2k IMF Single/Multi Tile Reversible Profile",
-        "4k IMF Single/Multi Tile Reversible Profile",
-        "8k IMF Single/Multi Tile Reversible Profile",
-        "All other values reserved for future use by ITU-T | ISO/IEC"
-    };
+    static const char *profile_names[] = {"Capabilities specified in this Recommendation | International Standard only",
+                                          "Codestream restricted as described for Profile 0",
+                                          "Codestream restricted as described for Profile 1",
+                                          "2k Digital Cinema Profile",
+                                          "4k Digital Cinema Profile",
+                                          "Scalable 2k Digital Cinema Profile",
+                                          "Scalable 4k Digital Cinema Profile",
+                                          "Long-term storage Profile",
+                                          "Broadcast Contribution Single Tile Profile",
+                                          "Broadcast Contribution Multi-tile Profile",
+                                          "Broadcast Contribution Multi-tile Reversible Profile",
+                                          "Broadcast Contribution Multi-tile Reversible Profile",
+                                          "2k IMF Single Tile Lossy Profile",
+                                          "4k IMF Single Tile Lossy Profile",
+                                          "8k IMF Single Tile Lossy Profile",
+                                          "2k IMF Single/Multi Tile Reversible Profile",
+                                          "4k IMF Single/Multi Tile Reversible Profile",
+                                          "8k IMF Single/Multi Tile Reversible Profile",
+                                          "All other values reserved for future use by ITU-T | ISO/IEC"};
 
     if (rsiz <= 7) {
         profile_name = profile_names[rsiz];
@@ -504,14 +476,13 @@ static void print_rsiz(ParseContext *context, uint16_t rsiz)
     }
 
     if (sublevel != 255) {
-        printf("%*cRsiz: 0x%04x (profile=%u, mainlevel=%u, sublevel=%u, \"%s\")\n", context->indent * 4, ' ',
-               rsiz, profile, mainlevel, sublevel, profile_name);
+        printf("%*cRsiz: 0x%04x (profile=%u, mainlevel=%u, sublevel=%u, \"%s\")\n", context->indent * 4, ' ', rsiz,
+               profile, mainlevel, sublevel, profile_name);
     } else if (mainlevel != 255) {
-        printf("%*cRsiz: 0x%04x (profile=%u, mainlevel=%u, \"%s\")\n", context->indent * 4, ' ',
-               rsiz, profile, mainlevel, profile_name);
+        printf("%*cRsiz: 0x%04x (profile=%u, mainlevel=%u, \"%s\")\n", context->indent * 4, ' ', rsiz, profile,
+               mainlevel, profile_name);
     } else {
-        printf("%*cRsiz: 0x%04x (profile=%u, \"%s\")\n", context->indent * 4, ' ',
-               rsiz, profile, profile_name);
+        printf("%*cRsiz: 0x%04x (profile=%u, \"%s\")\n", context->indent * 4, ' ', rsiz, profile, profile_name);
     }
 }
 
@@ -534,8 +505,8 @@ static void print_scod(ParseContext *context, uint8_t scod)
     else
         entropy_marker_str = "EPH marker shall be used";
 
-    printf("%*cScod: 0x%02x (\"%s; %s; %s\")\n", context->indent * 4, ' ',
-            scod, precints_str, sop_marker_str, entropy_marker_str);
+    printf("%*cScod: 0x%02x (\"%s; %s; %s\")\n", context->indent * 4, ' ', scod, precints_str, sop_marker_str,
+           entropy_marker_str);
 }
 
 static void print_bytes_line(ParseContext *context, uint64_t index, uint8_t *line, size_t num_values, size_t line_size)
@@ -613,10 +584,7 @@ static int parse_marker(ParseContext *context, uint16_t *marker)
 
     *marker = (uint16_t)context->value;
 
-    if (((*marker) & 0xff00) != 0xff00 ||
-        ((*marker) & 0x00ff) < 0x01 ||
-        ((*marker) & 0x00ff) > 0xfe)
-    {
+    if (((*marker) & 0xff00) != 0xff00 || ((*marker) & 0x00ff) < 0x01 || ((*marker) & 0x00ff) > 0xfe) {
         fprintf(stderr, "Invalid marker 0x%04x\n", *marker);
         return 0;
     }
@@ -701,7 +669,7 @@ static int parse_siz(ParseContext *context, uint16_t length)
     printf("%*cSsiz/XRsiz/YRsiz:\n", context->indent * 4, ' ');
 
     context->indent++;
-    for (uint16_t i = 0 ; i < num_components; i++) {
+    for (uint16_t i = 0; i < num_components; i++) {
         char sign;
         uint8_t bit_depth;
         uint8_t xrsiz;
@@ -717,8 +685,7 @@ static int parse_siz(ParseContext *context, uint16_t length)
         CHK(read_uint8(context));
         yrsiz = (uint8_t)context->value;
 
-        printf("%*c%u: %c%u, %u, %u\n", context->indent * 4, ' ',
-                i, sign, bit_depth, xrsiz, yrsiz);
+        printf("%*c%u: %c%u, %u, %u\n", context->indent * 4, ' ', i, sign, bit_depth, xrsiz, yrsiz);
     }
     context->indent--;
 
@@ -770,7 +737,6 @@ static int parse_cod(ParseContext *context, uint16_t length)
     }
 
     context->indent--;
-
 
     return 1;
 }
@@ -829,8 +795,8 @@ static int parse_tlm(ParseContext *context, uint16_t length)
     ptlm_len = (uint16_t)((sp + 1) * 2);
     num_tile_parts = (uint16_t)(rem_len / (ttlm_len + ptlm_len));
     if (rem_len != num_tile_parts * (ttlm_len + ptlm_len)) {
-        fprintf(stderr, "TLM tile part lengths are invalid: %u != %u\n",
-                rem_len, num_tile_parts * (ttlm_len + ptlm_len));
+        fprintf(stderr, "TLM tile part lengths are invalid: %u != %u\n", rem_len,
+                num_tile_parts * (ttlm_len + ptlm_len));
         return 0;
     }
 
@@ -862,11 +828,10 @@ static int parse_tlm(ParseContext *context, uint16_t length)
         }
 
         if (st == 0) {
-            printf("%*c%u: %u\n", context->indent * 4, ' ',
-                   i, tlm_index->tile_part_lengths[i]);
+            printf("%*c%u: %u\n", context->indent * 4, ' ', i, tlm_index->tile_part_lengths[i]);
         } else {
-            printf("%*c%u: %u, %u\n", context->indent * 4, ' ',
-                   i, tlm_index->tile_indexes[i], tlm_index->tile_part_lengths[i]);
+            printf("%*c%u: %u, %u\n", context->indent * 4, ' ', i, tlm_index->tile_indexes[i],
+                   tlm_index->tile_part_lengths[i]);
         }
     }
     context->indent--;
@@ -885,8 +850,8 @@ static int parse_tile_part_data(ParseContext *context, uint16_t tile_part_index)
 
     if (context->psot > 0) {
         if (tile_part_length > 0 && tile_part_length != context->psot) {
-            fprintf(stderr, "TLM tile part length %u != Psot length %u. Ignoring the TLM length\n",
-                    tile_part_length, context->psot);
+            fprintf(stderr, "TLM tile part length %u != Psot length %u. Ignoring the TLM length\n", tile_part_length,
+                    context->psot);
         }
         tile_part_length = context->psot;
     }
@@ -894,8 +859,8 @@ static int parse_tile_part_data(ParseContext *context, uint16_t tile_part_index)
     if (context->sot_offset + tile_part_length >= context->file_pos) {
         int64_t skip_size = tile_part_length - (context->file_pos - context->sot_offset);
         if (skip_size > 0) {
-            printf("%*ctile part data: size=%" PRId64 ", offset=%" PRId64 "\n", context->indent * 4, ' ',
-                skip_size, context->file_pos);
+            printf("%*ctile part data: size=%" PRId64 ", offset=%" PRId64 "\n", context->indent * 4, ' ', skip_size,
+                   context->file_pos);
 
             context->indent++;
             CHK(skip_bytes(context, skip_size));
@@ -961,10 +926,9 @@ static int parse_marker_segment(ParseContext *context, uint16_t marker, uint16_t
     return 1;
 }
 
-
 static void print_usage(const char *cmd, int error)
 {
-    FILE *output = error ? stderr: stdout;
+    FILE *output = error ? stderr : stdout;
 
     fprintf(output, "Text dump of J2C codestreams (ISO/IEC 15444-1)\n");
     fprintf(output, "\n");
@@ -991,14 +955,10 @@ int main(int argc, const char **argv)
     }
 
     for (cmdln_index = 1; cmdln_index < argc; cmdln_index++) {
-        if (strcmp(argv[cmdln_index], "-h") == 0 ||
-            strcmp(argv[cmdln_index], "--help") == 0)
-        {
+        if (strcmp(argv[cmdln_index], "-h") == 0 || strcmp(argv[cmdln_index], "--help") == 0) {
             print_usage(argv[0], 0);
             return 0;
-        }
-        else
-        {
+        } else {
             break;
         }
     }
@@ -1015,7 +975,6 @@ int main(int argc, const char **argv)
     }
 
     filename = argv[cmdln_index];
-
 
     if (!init_context(&context, filename))
         return 1;
@@ -1045,7 +1004,7 @@ int main(int argc, const char **argv)
                     if (res == 0)
                         result = 1;
                     else
-                        result = 0;  // Tile part data to the EOC at the end of the file
+                        result = 0; // Tile part data to the EOC at the end of the file
                     break;
                 }
                 tile_part_index++;

@@ -35,11 +35,8 @@
 #include <bmx/avid_mxf/AvidPictureTrack.h>
 #include <bmx/mxf_helper/DVMXFDescriptorHelper.h>
 
-
-
 namespace bmx
 {
-
 
 class AvidDVTrack : public AvidPictureTrack
 {
@@ -47,16 +44,12 @@ public:
     AvidDVTrack(AvidClip *clip, uint32_t track_index, EssenceType essence_type, mxfpp::File *file);
     virtual ~AvidDVTrack();
 
-    void SetComponentDepth(uint32_t depth);  // default 8; alternative is 10 for DV 100 only
+    void SetComponentDepth(uint32_t depth); // default 8; alternative is 10 for DV 100 only
 
 private:
     DVMXFDescriptorHelper *mDVDescriptorHelper;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

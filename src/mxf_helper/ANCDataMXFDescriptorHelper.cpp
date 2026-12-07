@@ -41,8 +41,6 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 EssenceType ANCDataMXFDescriptorHelper::IsSupported(mxfpp::FileDescriptor *file_descriptor, mxfUL alternative_ec_label)
 {
     (void)alternative_ec_label;
@@ -51,7 +49,7 @@ EssenceType ANCDataMXFDescriptorHelper::IsSupported(mxfpp::FileDescriptor *file_
     if (!mxf_equals_ul_mod_regver(&ec_label, &MXF_EC_L(ANCData)))
         return UNKNOWN_ESSENCE_TYPE;
 
-    ANCDataDescriptor *anc_descriptor = dynamic_cast<ANCDataDescriptor*>(file_descriptor);
+    ANCDataDescriptor *anc_descriptor = dynamic_cast<ANCDataDescriptor *>(file_descriptor);
     if (!anc_descriptor)
         return UNKNOWN_ESSENCE_TYPE;
 
@@ -63,24 +61,22 @@ bool ANCDataMXFDescriptorHelper::IsSupported(EssenceType essence_type)
     return essence_type == ANC_DATA;
 }
 
-ANCDataMXFDescriptorHelper::ANCDataMXFDescriptorHelper()
-: DataMXFDescriptorHelper()
+ANCDataMXFDescriptorHelper::ANCDataMXFDescriptorHelper() : DataMXFDescriptorHelper()
 {
     mEssenceType = ANC_DATA;
 }
 
-ANCDataMXFDescriptorHelper::~ANCDataMXFDescriptorHelper()
-{
-}
+ANCDataMXFDescriptorHelper::~ANCDataMXFDescriptorHelper() {}
 
-void ANCDataMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_t mxf_version, mxfUL alternative_ec_label)
+void ANCDataMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_t mxf_version,
+                                            mxfUL alternative_ec_label)
 {
     DataMXFDescriptorHelper::Initialize(file_descriptor, mxf_version, alternative_ec_label);
 
     mEssenceType = ANC_DATA;
 }
 
-FileDescriptor* ANCDataMXFDescriptorHelper::CreateFileDescriptor(HeaderMetadata *header_metadata)
+FileDescriptor *ANCDataMXFDescriptorHelper::CreateFileDescriptor(HeaderMetadata *header_metadata)
 {
     mFileDescriptor = new ANCDataDescriptor(header_metadata);
     UpdateFileDescriptor();
@@ -91,4 +87,3 @@ mxfUL ANCDataMXFDescriptorHelper::ChooseEssenceContainerUL() const
 {
     return MXF_EC_L(ANCData);
 }
-

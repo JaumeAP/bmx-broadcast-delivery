@@ -35,29 +35,21 @@
 #include <bmx/as02/AS02PictureTrack.h>
 #include <bmx/mxf_helper/DVMXFDescriptorHelper.h>
 
-
-
 namespace bmx
 {
-
 
 class AS02DVTrack : public AS02PictureTrack
 {
 public:
-    AS02DVTrack(AS02Clip *clip, uint32_t track_index, EssenceType essence_type, mxfpp::File *file,
-                std::string rel_uri);
+    AS02DVTrack(AS02Clip *clip, uint32_t track_index, EssenceType essence_type, mxfpp::File *file, std::string rel_uri);
     virtual ~AS02DVTrack();
 
-    void SetComponentDepth(uint32_t depth);             // default 8; alternative is 10 for DV 100 only
+    void SetComponentDepth(uint32_t depth); // default 8; alternative is 10 for DV 100 only
 
 private:
     DVMXFDescriptorHelper *mDVDescriptorHelper;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

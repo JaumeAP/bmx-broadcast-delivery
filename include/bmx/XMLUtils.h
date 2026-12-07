@@ -32,16 +32,12 @@
 #ifndef BMX_XML_UTILS_H_
 #define BMX_XML_UTILS_H_
 
-
 #include <string>
 
 #include <bmx/BMXTypes.h>
 
-
-
 namespace bmx
 {
-
 
 std::string get_xml_bool_str(bool value);
 std::string get_xml_uint64_str(uint64_t value);
@@ -51,9 +47,6 @@ std::string get_xml_umid_str(UMID value);
 
 bool parse_xml_umid_str(std::string umid_str, UMID *umid);
 
-
-};
-
-
+}; // namespace bmx
 
 #endif

@@ -35,39 +35,36 @@
 #include <bmx/essence_parser/EssenceParser.h>
 #include <bmx/BitBuffer.h>
 
-
 namespace bmx
 {
 
-
 typedef enum
 {
-  RDD36_NO_ALPHA      = 0,
-  RDD36_ALPHA_8BIT    = 1,
-  RDD36_ALPHA_16BIT   = 2,
+    RDD36_NO_ALPHA = 0,
+    RDD36_ALPHA_8BIT = 1,
+    RDD36_ALPHA_16BIT = 2,
 } RDD36AlphaChannelType;
 
 typedef enum
 {
-  RDD36_PROGRESSIVE_FRAME   = 0,
-  RDD36_INTERLACED_TFF      = 1,
-  RDD36_INTERLACED_BFF      = 2,
+    RDD36_PROGRESSIVE_FRAME = 0,
+    RDD36_INTERLACED_TFF = 1,
+    RDD36_INTERLACED_BFF = 2,
 } RDD36InterlaceMode;
 
 typedef enum
 {
-  RDD36_CHROMA_422   = 2,
-  RDD36_CHROMA_444   = 3,
+    RDD36_CHROMA_422 = 2,
+    RDD36_CHROMA_444 = 3,
 } RDD36ChromaFormat;
 
 typedef enum
 {
-  RDD36_ASPECT_RATIO_UNKNOWN  = 0,
-  RDD36_SQUARE_PIXELS         = 1,
-  RDD36_ASPECT_RATIO_4X3      = 2,
-  RDD36_ASPECT_RATIO_16X9     = 3,
+    RDD36_ASPECT_RATIO_UNKNOWN = 0,
+    RDD36_SQUARE_PIXELS = 1,
+    RDD36_ASPECT_RATIO_4X3 = 2,
+    RDD36_ASPECT_RATIO_16X9 = 3,
 } RDD36AspectRatio;
-
 
 class RDD36GetBitBuffer : public GetBitBuffer
 {
@@ -83,7 +80,6 @@ public:
     uint32_t GetU32(uint8_t num_bits);
 };
 
-
 class RDD36EssenceParser : public EssenceParser
 {
 public:
@@ -98,17 +94,17 @@ public:
     virtual void ParseFrameInfo(const unsigned char *data, uint32_t data_size);
 
 public:
-    bool HaveFrameRate() const                  { return mFrameRate.numerator > 0 && mFrameRate.denominator > 0; }
-    Rational GetFrameRate() const               { return mFrameRate; }
-    uint16_t GetWidth() const                   { return mWidth; }
-    uint16_t GetHeight() const                  { return mHeight; }
-    uint8_t GetChromaFormat() const             { return mChromaFormat; }
-    uint8_t GetInterlaceMode() const            { return mInterlaceMode; }
-    uint8_t GetAspectRatioCode() const          { return mAspectRatioCode; }
-    uint8_t GetColorPrimaries() const           { return mColorPrimaries; }
-    uint8_t GetTransferCharacteristic() const   { return mTransferCharacteristic; }
-    uint8_t GetMatrixCoefficients() const       { return mMatrixCoefficients; }
-    uint8_t GetAlphaChannelType() const         { return mAlphaChannelType; }
+    bool HaveFrameRate() const { return mFrameRate.numerator > 0 && mFrameRate.denominator > 0; }
+    Rational GetFrameRate() const { return mFrameRate; }
+    uint16_t GetWidth() const { return mWidth; }
+    uint16_t GetHeight() const { return mHeight; }
+    uint8_t GetChromaFormat() const { return mChromaFormat; }
+    uint8_t GetInterlaceMode() const { return mInterlaceMode; }
+    uint8_t GetAspectRatioCode() const { return mAspectRatioCode; }
+    uint8_t GetColorPrimaries() const { return mColorPrimaries; }
+    uint8_t GetTransferCharacteristic() const { return mTransferCharacteristic; }
+    uint8_t GetMatrixCoefficients() const { return mMatrixCoefficients; }
+    uint8_t GetAlphaChannelType() const { return mAlphaChannelType; }
 
 private:
     void ResetFrameInfo();
@@ -126,9 +122,6 @@ private:
     uint8_t mAlphaChannelType;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif

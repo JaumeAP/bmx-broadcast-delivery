@@ -35,10 +35,8 @@
 #include <bmx/mxf_helper/TimedTextManifest.h>
 #include <bmx/mxf_helper/TimedTextMXFResourceProvider.h>
 
-
 namespace bmx
 {
-
 
 class OP1ATimedTextTrack : public OP1ATrack
 {
@@ -64,11 +62,11 @@ public:
     void UpdateTrackMetadata(int64_t duration);
 
 public:
-    mxfpp::SourcePackage* GetFileSourcePackage() const { return mFileSourcePackage; }
+    mxfpp::SourcePackage *GetFileSourcePackage() const { return mFileSourcePackage; }
 
-    uint32_t GetBodySID() const  { return mBodySID; }
+    uint32_t GetBodySID() const { return mBodySID; }
     uint32_t GetIndexSID() const { return mIndexSID; }
-    int64_t GetDuration() const  { return mDuration; }
+    int64_t GetDuration() const { return mDuration; }
 
     int64_t GetStart() const { return mTTStart; }
 
@@ -96,8 +94,6 @@ private:
     TimedTextMXFResourceProvider *mResourceProvider;
 };
 
-
-};
-
+}; // namespace bmx
 
 #endif

@@ -44,10 +44,7 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 const mxfKey UKDPPFramework::set_key = MXF_SET_K(UKDPPFramework);
-
 
 void UKDPPFramework::RegisterObjectFactory(HeaderMetadata *header_metadata)
 {
@@ -55,19 +52,16 @@ void UKDPPFramework::RegisterObjectFactory(HeaderMetadata *header_metadata)
 }
 
 UKDPPFramework::UKDPPFramework(HeaderMetadata *header_metadata)
-: DMFramework(header_metadata, header_metadata->createCSet(&set_key))
+    : DMFramework(header_metadata, header_metadata->createCSet(&set_key))
 {
     header_metadata->add(this);
 }
 
 UKDPPFramework::UKDPPFramework(HeaderMetadata *header_metadata, ::MXFMetadataSet *c_metadata_set)
-: DMFramework(header_metadata, c_metadata_set)
-{
-}
+    : DMFramework(header_metadata, c_metadata_set)
+{}
 
-UKDPPFramework::~UKDPPFramework()
-{
-}
+UKDPPFramework::~UKDPPFramework() {}
 
 string UKDPPFramework::GetProductionNumber()
 {
@@ -528,4 +522,3 @@ void UKDPPFramework::SetContactTelephoneNumber(string value)
 {
     setStringItem(&MXF_ITEM_K(UKDPPFramework, UKDPPContactTelephoneNumber), value);
 }
-

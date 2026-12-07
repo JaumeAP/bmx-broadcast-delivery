@@ -32,32 +32,26 @@
 #ifndef BMX_BIT_BUFFER_H_
 #define BMX_BIT_BUFFER_H_
 
-
 #include <bmx/BMXTypes.h>
 #include <bmx/ByteArray.h>
 
-
-
 namespace bmx
 {
-
-
 
 class GetBitBuffer
 {
 public:
     GetBitBuffer(const unsigned char *data, uint32_t size);
 
-    const unsigned char* GetData() const { return mData; }
+    const unsigned char *GetData() const { return mData; }
 
-    uint32_t GetSize() const             { return mSize; }
-    uint32_t GetPos() const              { return mPos; }
+    uint32_t GetSize() const { return mSize; }
+    uint32_t GetPos() const { return mPos; }
     uint32_t GetRemSize() const;
 
-    uint64_t GetBitSize() const          { return mBitSize; }
-    uint64_t GetBitPos() const           { return mBitPos; }
+    uint64_t GetBitSize() const { return mBitSize; }
+    uint64_t GetBitPos() const { return mBitPos; }
     uint64_t GetRemBitSize() const;
-
 
     void GetBytes(uint32_t request_size, const unsigned char **data, uint32_t *size);
 
@@ -87,17 +81,16 @@ protected:
     uint64_t mBitPos;
 };
 
-
 class PutBitBuffer
 {
 public:
     PutBitBuffer(ByteArray *w_buffer);
     PutBitBuffer(unsigned char *rw_bytes, uint32_t size);
 
-    ByteArray* GetBuffer() const { return mWBuffer; }
+    ByteArray *GetBuffer() const { return mWBuffer; }
 
     uint32_t GetSize() const;
-    uint64_t GetBitSize() const  { return mBitSize; }
+    uint64_t GetBitSize() const { return mBitSize; }
 
     void PutBytes(const unsigned char *data, uint32_t size);
 
@@ -123,15 +116,11 @@ protected:
 
 private:
     void Append(const unsigned char *bytes, uint32_t size);
-    unsigned char* GetWritePos() const;
+    unsigned char *GetWritePos() const;
     void IncrementSize(uint32_t inc);
     void Grow(uint32_t min_size);
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

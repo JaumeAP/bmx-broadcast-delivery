@@ -56,7 +56,6 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
 EssenceReaderBuffer::EssenceReaderBuffer(MXFFileReader *file_reader)
 {
     mFileReader = file_reader;
@@ -66,7 +65,7 @@ EssenceReaderBuffer::EssenceReaderBuffer(MXFFileReader *file_reader)
 
     size_t t;
     for (t = 0; t < mFileReader->GetNumInternalTrackReaders(); t++)
-        mTrackFrames.push_back(deque<Frame*>());
+        mTrackFrames.push_back(deque<Frame *>());
 }
 
 EssenceReaderBuffer::~EssenceReaderBuffer()
@@ -124,7 +123,7 @@ bool EssenceReaderBuffer::PopOrPrepareRead(int64_t position, uint32_t num_sample
     return false;
 }
 
-Frame* EssenceReaderBuffer::GetFrame(uint32_t track_index)
+Frame *EssenceReaderBuffer::GetFrame(uint32_t track_index)
 {
     BMX_ASSERT(track_index < mTrackFrames.size() && mCurrentFrame < mTrackFrames[track_index].size());
 
@@ -152,7 +151,7 @@ void EssenceReaderBuffer::PushFrames(uint32_t actual_read_num_samples)
     mCurrentFrame = GetBufferSize(); // i.e. not set
 }
 
-Frame* EssenceReaderBuffer::TakeFrame(uint32_t track_index)
+Frame *EssenceReaderBuffer::TakeFrame(uint32_t track_index)
 {
     BMX_ASSERT(track_index < mTrackFrames.size() && mCurrentFrame < mTrackFrames[track_index].size());
 
@@ -230,10 +229,8 @@ void EssenceReaderBuffer::ClearFromFrame(size_t offset)
     }
 }
 
-
-
 EssenceReader::EssenceReader(MXFFileReader *file_reader, bool file_is_complete, bool parse_only)
-: mEssenceChunkHelper(file_reader), mIndexTableHelper(file_reader), mReadFrameBuffer(file_reader)
+    : mEssenceChunkHelper(file_reader), mIndexTableHelper(file_reader), mReadFrameBuffer(file_reader)
 {
     mFileReader = file_reader;
     mFile = file_reader->mFile;
@@ -257,14 +254,12 @@ EssenceReader::EssenceReader(MXFFileReader *file_reader, bool file_is_complete, 
     mHaveFooter = file_is_complete;
     mBaseReadError = false;
 
-
     // get ImageStartOffset and ImageEndOffset properties which are used in Avid uncompressed files
     if (mFileReader->GetInternalTrackReader(0)->GetTrackInfo()->data_def == MXF_PICTURE_DDEF) {
         unique_ptr<MXFDescriptorHelper> helper(MXFDescriptorHelper::Create(
-            mFileReader->GetInternalTrackReader(0)->GetFileDescriptor(),
-            mFileReader->GetMXFVersion(),
+            mFileReader->GetInternalTrackReader(0)->GetFileDescriptor(), mFileReader->GetMXFVersion(),
             mFileReader->GetInternalTrackReader(0)->GetTrackInfo()->essence_container_label));
-        PictureMXFDescriptorHelper *picture_helper = dynamic_cast<PictureMXFDescriptorHelper*>(helper.get());
+        PictureMXFDescriptorHelper *picture_helper = dynamic_cast<PictureMXFDescriptorHelper *>(helper.get());
 
         uint32_t alignment = picture_helper->GetImageAlignmentOffset();
         mImageStartOffset = picture_helper->GetImageStartOffset();
@@ -337,19 +332,15 @@ EssenceReader::EssenceReader(MXFFileReader *file_reader, bool file_is_complete, 
 
     // if essence container layout and index table are complete then check
     // that the last indexed edit unit is available in the essence container
-    if (mEssenceChunkHelper.IsComplete() &&
-        mIndexTableHelper.IsComplete() &&
-        mIndexTableHelper.GetDuration() > 0)
-    {
+    if (mEssenceChunkHelper.IsComplete() && mIndexTableHelper.IsComplete() && mIndexTableHelper.GetDuration() > 0) {
         int64_t last_unit_offset, last_unit_size;
         mIndexTableHelper.GetEditUnit(mIndexTableHelper.GetDuration() - 1, &last_unit_offset, &last_unit_size);
         if (mEssenceChunkHelper.GetEssenceDataSize() < last_unit_offset + last_unit_size) {
             BMX_EXCEPTION(("Last edit unit (offset %" PRId64 ", size %" PRId64 ") not available in "
-                                "essence container (size %" PRId64 ")",
-                          last_unit_offset, last_unit_size, mEssenceChunkHelper.GetEssenceDataSize()));
+                           "essence container (size %" PRId64 ")",
+                           last_unit_offset, last_unit_size, mEssenceChunkHelper.GetEssenceDataSize()));
         }
     }
-
 
     // set read limits
     mReadStartPosition = 0;
@@ -408,10 +399,7 @@ uint32_t EssenceReader::Read(uint32_t num_samples)
     }
 
     // read samples if within read limits
-    if (mReadDuration > 0 &&
-        mPosition < mReadStartPosition + mReadDuration &&
-        end_position > 0)
-    {
+    if (mReadDuration > 0 && mPosition < mReadStartPosition + mReadDuration && end_position > 0) {
         // adjust sample count and seek to start of data if needed
         uint32_t first_sample_offset = 0;
         uint32_t read_num_samples = num_samples;
@@ -437,20 +425,19 @@ uint32_t EssenceReader::Read(uint32_t num_samples)
         int8_t key_frame_offset = 0;
         uint8_t flags = 0;
         if (mIndexTableHelper.HaveEditUnit(start_position)) {
-            mIndexTableHelper.GetEditUnit(start_position, &temporal_offset, &key_frame_offset,
-                                          &flags, &essence_offset);
+            mIndexTableHelper.GetEditUnit(start_position, &temporal_offset, &key_frame_offset, &flags, &essence_offset);
         }
         uint32_t i;
         for (i = 0; i < mFileReader->GetNumInternalTrackReaders(); i++) {
             Frame *frame = mReadFrameBuffer.GetFrame(i);
             if (frame) {
                 frame->first_sample_offset = first_sample_offset;
-                frame->temporal_offset     = temporal_offset;
-                frame->key_frame_offset    = key_frame_offset;
-                frame->flags               = flags;
+                frame->temporal_offset = temporal_offset;
+                frame->key_frame_offset = key_frame_offset;
+                frame->flags = flags;
 
-                mFrameMetadataReader->InsertFrameMetadata(frame,
-                    mFileReader->GetInternalTrackReader(i)->GetTrackInfo()->file_track_number);
+                mFrameMetadataReader->InsertFrameMetadata(
+                    frame, mFileReader->GetInternalTrackReader(i)->GetTrackInfo()->file_track_number);
             }
         }
     }
@@ -533,19 +520,18 @@ uint32_t EssenceReader::ReadClipWrappedSamples(uint32_t num_samples)
 
             size -= mImageEndOffset;
             if (mImageStartOffset > 0) {
-                memmove(frame->GetBytesAvailable(),
-                        frame->GetBytesAvailable() + mImageStartOffset,
+                memmove(frame->GetBytesAvailable(), frame->GetBytesAvailable() + mImageStartOffset,
                         (uint32_t)(size - mImageStartOffset));
                 size -= mImageStartOffset;
             }
 
             if (frame->IsEmpty()) {
-                frame->ec_position         = mPosition;
+                frame->ec_position = mPosition;
                 frame->temporal_reordering = mIndexTableHelper.GetTemporalReordering(0);
-                frame->cp_file_position    = current_file_position - mImageEndOffset - size;
-                frame->file_position       = frame->cp_file_position;
-                frame->file_id             = mFileReader->GetFileId();
-                frame->element_key         = element_key;
+                frame->cp_file_position = current_file_position - mImageEndOffset - size;
+                frame->file_position = frame->cp_file_position;
+                frame->file_id = mFileReader->GetFileId();
+                frame->element_key = element_key;
             }
 
             frame->IncrementSize((uint32_t)size);
@@ -567,7 +553,7 @@ uint32_t EssenceReader::ReadFrameWrappedSamples(uint32_t num_samples)
 {
     int64_t start_position = mPosition;
 
-    map<uint32_t, MXFTrackReader*> enabled_track_readers;
+    map<uint32_t, MXFTrackReader *> enabled_track_readers;
     uint32_t i;
     for (i = 0; i < num_samples; i++) {
         int64_t cp_file_position;
@@ -591,9 +577,7 @@ uint32_t EssenceReader::ReadFrameWrappedSamples(uint32_t num_samples)
         uint8_t llen;
         uint64_t len;
         int64_t cp_num_read = 0;
-        while ((size == 0 || cp_num_read < size) &&
-               ReadEssenceKL(cp_num_read == 0, &key, &llen, &len))
-        {
+        while ((size == 0 || cp_num_read < size) && ReadEssenceKL(cp_num_read == 0, &key, &llen, &len)) {
             cp_num_read += mxfKey_extlen + llen;
 
             bool processed_metadata = mFrameMetadataReader->ProcessFrameMetadata(&key, len);
@@ -610,15 +594,15 @@ uint32_t EssenceReader::ReadFrameWrappedSamples(uint32_t num_samples)
 
                         BMX_CHECK(cp_num_read <= UINT32_MAX);
 
-                        frame->ec_position         = start_position;
-                        frame->cp_file_position    = cp_file_position;
-                        frame->file_position       = cp_file_position + cp_num_read - (mxfKey_extlen + llen);
-                        frame->kl_size             = mxfKey_extlen + llen;
-                        frame->file_id             = mFileReader->GetFileId();
-                        frame->element_key         = key;
+                        frame->ec_position = start_position;
+                        frame->cp_file_position = cp_file_position;
+                        frame->file_position = cp_file_position + cp_num_read - (mxfKey_extlen + llen);
+                        frame->kl_size = mxfKey_extlen + llen;
+                        frame->file_id = mFileReader->GetFileId();
+                        frame->element_key = key;
                         if (mIndexTableHelper.HaveEditUnit(start_position)) {
-                            frame->temporal_reordering =
-                                mIndexTableHelper.GetTemporalReordering((uint32_t)(cp_num_read - (mxfKey_extlen + llen)));
+                            frame->temporal_reordering = mIndexTableHelper.GetTemporalReordering(
+                                (uint32_t)(cp_num_read - (mxfKey_extlen + llen)));
                         }
 
                         enabled_track_readers[track_number] = track_reader;
@@ -635,8 +619,7 @@ uint32_t EssenceReader::ReadFrameWrappedSamples(uint32_t num_samples)
                 if (frame) {
                     BMX_CHECK(len <= UINT32_MAX);
                     frame->Grow((uint32_t)len);
-                    if (!mParseOnly)
-                    {
+                    if (!mParseOnly) {
                         uint32_t num_read = mFile->read(frame->GetBytesAvailable(), (uint32_t)len);
                         BMX_CHECK_NOLOG(num_read == len);
                     } else {
@@ -654,9 +637,9 @@ uint32_t EssenceReader::ReadFrameWrappedSamples(uint32_t num_samples)
             cp_num_read += (int64_t)len;
         }
         if (size != 0 && cp_num_read != size) {
-           BMX_EXCEPTION(("Read content package size (0x%" PRIx64 ") does not match size in index (0x%" PRIx64 ") "
-                          "at file position 0x%" PRIx64,
-                          cp_num_read, size, mFileReader->mFile->tell()));
+            BMX_EXCEPTION(("Read content package size (0x%" PRIx64 ") does not match size in index (0x%" PRIx64 ") "
+                           "at file position 0x%" PRIx64,
+                           cp_num_read, size, mFileReader->mFile->tell()));
         }
 
         if (size == 0) {
@@ -679,8 +662,8 @@ void EssenceReader::GetEditUnit(int64_t position, mxfKey *element_key, int64_t *
     *size = essence_size;
 }
 
-void EssenceReader::GetEditUnitGroup(int64_t position, uint32_t max_samples, mxfKey *element_key, int64_t *file_position,
-                                     int64_t *size, uint32_t *num_samples)
+void EssenceReader::GetEditUnitGroup(int64_t position, uint32_t max_samples, mxfKey *element_key,
+                                     int64_t *file_position, int64_t *size, uint32_t *num_samples)
 {
     BMX_CHECK(max_samples > 0);
 
@@ -709,38 +692,38 @@ void EssenceReader::GetEditUnitGroup(int64_t position, uint32_t max_samples, mxf
         GetEditUnit(position + right_num_samples - 1, &right_element_key, &right_file_position, &right_size);
         BMX_CHECK(right_size == mIndexTableHelper.GetEditUnitSize());
 
-        if (right_file_position > first_file_position + mIndexTableHelper.GetEditUnitSize() * (right_num_samples - 1)) {
+        if (right_file_position >
+            first_file_position + (int64_t)mIndexTableHelper.GetEditUnitSize() * (right_num_samples - 1)) {
             // first to right is not contiguous - try halfway between left and right (round down)
             last_num_samples = right_num_samples;
             right_num_samples = (left_num_samples + right_num_samples) / 2;
         } else {
-            BMX_CHECK(right_file_position == first_file_position + mIndexTableHelper.GetEditUnitSize() * (right_num_samples - 1));
+            BMX_CHECK(right_file_position ==
+                      first_file_position + (int64_t)mIndexTableHelper.GetEditUnitSize() * (right_num_samples - 1));
             // first to right is contiguous - try halfway between right and last (round up)
             left_num_samples = right_num_samples;
             right_num_samples = (right_num_samples + last_num_samples + 1) / 2;
         }
     }
 
-    *element_key   = first_element_key;
+    *element_key = first_element_key;
     *file_position = first_file_position;
-    *size          = first_size * left_num_samples;
-    *num_samples   = left_num_samples;
+    *size = first_size * left_num_samples;
+    *num_samples = left_num_samples;
 }
 
 uint32_t EssenceReader::GetConstantEditUnitSize()
 {
     BMX_ASSERT(mFileReader->GetNumInternalTrackReaders() == 1);
     unique_ptr<MXFDescriptorHelper> helper(MXFDescriptorHelper::Create(
-        mFileReader->GetInternalTrackReader(0)->GetFileDescriptor(),
-        mFileReader->GetMXFVersion(),
+        mFileReader->GetInternalTrackReader(0)->GetFileDescriptor(), mFileReader->GetMXFVersion(),
         mFileReader->GetInternalTrackReader(0)->GetTrackInfo()->essence_container_label));
-    PictureMXFDescriptorHelper *picture_helper = dynamic_cast<PictureMXFDescriptorHelper*>(helper.get());
-    SoundMXFDescriptorHelper *sound_helper     = dynamic_cast<SoundMXFDescriptorHelper*>(helper.get());
+    PictureMXFDescriptorHelper *picture_helper = dynamic_cast<PictureMXFDescriptorHelper *>(helper.get());
+    SoundMXFDescriptorHelper *sound_helper = dynamic_cast<SoundMXFDescriptorHelper *>(helper.get());
 
     uint32_t edit_unit_size = 0;
     vector<uint32_t> sample_sequence;
-    switch (helper->GetEssenceType())
-    {
+    switch (helper->GetEssenceType()) {
         case IEC_DV25:
         case DVBASED_DV25:
         case DV50:
@@ -777,8 +760,7 @@ uint32_t EssenceReader::GetConstantEditUnitSize()
             break;
         case WAVE_PCM:
             if (get_sample_sequence(mFileReader->GetEditRate(), sound_helper->GetSamplingRate(), &sample_sequence) &&
-                sample_sequence.size() == 1)
-            {
+                sample_sequence.size() == 1) {
                 edit_unit_size = sample_sequence[0] * sound_helper->GetSampleSize();
             }
             break;
@@ -791,8 +773,7 @@ uint32_t EssenceReader::GetConstantEditUnitSize()
 
 bool EssenceReader::SeekEssence(int64_t base_position)
 {
-    try
-    {
+    try {
         BMX_ASSERT(base_position >= 0);
 
         if (mAtCPStart && base_position == mBasePosition)
@@ -844,15 +825,12 @@ bool EssenceReader::SeekEssence(int64_t base_position)
                     mFile->skip(len);
                 }
                 mIndexTableHelper.UpdateIndex(next_base_position,
-                                              mEssenceChunkHelper.GetEssenceOffset(next_file_position),
-                                              cp_num_read);
+                                              mEssenceChunkHelper.GetEssenceOffset(next_file_position), cp_num_read);
             }
         }
 
         return true;
-    }
-    catch (...)
-    {
+    } catch (...) {
         ResetState();
         mBaseReadError = true;
         throw;
@@ -909,8 +887,7 @@ void EssenceReader::SetContentPackageStart(int64_t base_position, int64_t file_p
 
 bool EssenceReader::ReadFirstEssenceKL(mxfKey *key_out, uint8_t *llen_out, uint64_t *len_out)
 {
-    try
-    {
+    try {
         // read the first element's KL
         if (!mAtCPStart) {
             if (!SeekContentPackageStart())
@@ -925,14 +902,12 @@ bool EssenceReader::ReadFirstEssenceKL(mxfKey *key_out, uint8_t *llen_out, uint6
         }
         // else have already read first element's KL
 
-        *key_out  = mNextKey;
+        *key_out = mNextKey;
         *llen_out = mNextLLen;
-        *len_out  = mNextLen;
+        *len_out = mNextLen;
 
         return true;
-    }
-    catch (...)
-    {
+    } catch (...) {
         ResetState();
         mBaseReadError = true;
         throw;
@@ -941,8 +916,7 @@ bool EssenceReader::ReadFirstEssenceKL(mxfKey *key_out, uint8_t *llen_out, uint6
 
 bool EssenceReader::ReadNonfirstEssenceKL(mxfKey *key_out, uint8_t *llen_out, uint64_t *len_out)
 {
-    try
-    {
+    try {
         mxfKey key;
         uint8_t llen;
         uint64_t len;
@@ -964,14 +938,12 @@ bool EssenceReader::ReadNonfirstEssenceKL(mxfKey *key_out, uint8_t *llen_out, ui
             return false;
         }
 
-        *key_out  = key;
+        *key_out = key;
         *llen_out = llen;
-        *len_out  = len;
+        *len_out = len;
 
         return true;
-    }
-    catch (...)
-    {
+    } catch (...) {
         ResetState();
         mBaseReadError = true;
         throw;
@@ -995,49 +967,38 @@ bool EssenceReader::SeekContentPackageStart()
     partition = mFile->getPartitions()[partition_id];
 
     bool at_cp_start = false;
-    while (!at_cp_start && !mFileIsComplete)
-    {
+    while (!at_cp_start && !mFileIsComplete) {
         mFile->readNextNonFillerKL(&key, &llen, &len);
 
-        if (mxf_is_partition_pack(&key))
-        {
+        if (mxf_is_partition_pack(&key)) {
             if (partition->getBodySID() == mFileReader->mBodySID)
                 mEssenceChunkHelper.UpdateLastChunk(mFile->tell() - mxfKey_extlen - llen, true);
             ReadNextPartition(&key, llen, len);
             partition_id++;
             partition = mFile->getPartitions()[partition_id];
-        }
-        else if (mxf_equals_key(&key, &g_RandomIndexPack_key))
-        {
+        } else if (mxf_equals_key(&key, &g_RandomIndexPack_key)) {
             if (!mHaveFooter)
                 BMX_EXCEPTION(("Encountered a RIP key before a footer partition pack"));
             SetFileIsComplete();
-        }
-        else if (mxf_is_header_metadata(&key))
-        {
+        } else if (mxf_is_header_metadata(&key)) {
             if (partition->getHeaderByteCount() > mxfKey_extlen + llen + len)
                 mFile->skip(partition->getHeaderByteCount() - mxfKey_extlen - llen);
             else
                 mFile->skip(len);
-        }
-        else if (mxf_is_index_table_segment(&key))
-        {
+        } else if (mxf_is_index_table_segment(&key)) {
             if (!mIndexTableHelper.IsComplete() && partition->getIndexSID() == mFileReader->mIndexSID) {
                 int64_t end_offset = mIndexTableHelper.ReadIndexTableSegment(len);
                 // if in footer then file is complete if the index table segment covers the last content package
                 if (mHaveFooter && partition_id == mFile->getPartitions().size() - 1 &&
-                    end_offset >= mIndexTableHelper.GetDuration())
-                {
+                    end_offset >= mIndexTableHelper.GetDuration()) {
                     SetFileIsComplete();
                 }
             } else {
                 mFile->skip(len);
             }
-        }
-        else if (partition->getBodySID() == mFileReader->mBodySID &&
-                 (( have_start_key && mxf_equals_key(&key, &mEssenceStartKey)) ||
-                  (!have_start_key && (mxf_is_gc_essence_element(&key) || mxf_avid_is_essence_element(&key)))))
-        {
+        } else if (partition->getBodySID() == mFileReader->mBodySID &&
+                   ((have_start_key && mxf_equals_key(&key, &mEssenceStartKey)) ||
+                    (!have_start_key && (mxf_is_gc_essence_element(&key) || mxf_avid_is_essence_element(&key))))) {
             if (mFileReader->IsClipWrapped()) {
                 // check whether this is the target essence container; skip and continue if not
                 if (!mFileReader->GetInternalTrackReaderByNumber(mxf_get_track_number(&key))) {
@@ -1048,8 +1009,7 @@ bool EssenceReader::SeekContentPackageStart()
                     mEssenceChunkHelper.AppendChunk(partition_id, mFile->tell(), &key, llen, len);
             } else {
                 if (!mEssenceChunkHelper.IsComplete() &&
-                    mEssenceChunkHelper.GetNumIndexedPartitions() < mFile->getPartitions().size())
-                {
+                    mEssenceChunkHelper.GetNumIndexedPartitions() < mFile->getPartitions().size()) {
                     mEssenceChunkHelper.AppendChunk(partition_id, mFile->tell(), &key, llen, len);
                 }
             }
@@ -1058,9 +1018,7 @@ bool EssenceReader::SeekContentPackageStart()
 
             SetNextKL(&key, llen, len);
             at_cp_start = true;
-        }
-        else
-        {
+        } else {
             mFile->skip(len);
         }
     }
@@ -1071,14 +1029,14 @@ bool EssenceReader::SeekContentPackageStart()
 void EssenceReader::ReadNextPartition(const mxfKey *key, uint8_t llen, uint64_t len)
 {
     int64_t partition_pos = mFile->tell() - mxfKey_extlen - llen;
-    BMX_ASSERT(partition_pos >= 0 &&
-               mFile->getPartitions().back()->getThisPartition() < (uint64_t)partition_pos);
+    BMX_ASSERT(partition_pos >= 0 && mFile->getPartitions().back()->getThisPartition() < (uint64_t)partition_pos);
 
     mFile->readNextPartition(key, len);
 
     Partition *partition = mFile->getPartitions().back();
     if (partition->getThisPartition() != (uint64_t)partition_pos) {
-        log_warn("Updating (in-memory) partition property ThisPartition %" PRId64 " to actual file position %" PRId64 "\n",
+        log_warn("Updating (in-memory) partition property ThisPartition %" PRId64 " to actual file position %" PRId64
+                 "\n",
                  partition->getThisPartition(), partition_pos);
         partition->setThisPartition((uint64_t)partition_pos);
     }
@@ -1109,9 +1067,9 @@ void EssenceReader::SetFileIsComplete()
 
 void EssenceReader::SetNextKL(const mxfKey *key, uint8_t llen, uint64_t len)
 {
-    mNextKey   = *key;
-    mNextLLen  = llen;
-    mNextLen   = len;
+    mNextKey = *key;
+    mNextLLen = llen;
+    mNextLen = len;
 }
 
 void EssenceReader::ResetNextKL()
@@ -1124,4 +1082,3 @@ void EssenceReader::ResetState()
     ResetNextKL();
     mAtCPStart = false;
 }
-

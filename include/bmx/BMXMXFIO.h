@@ -36,12 +36,10 @@
 
 #include <bmx/BMXIO.h>
 
-
 namespace bmx
 {
 
-
-class BMXMXFIO: public BMXIO
+class BMXMXFIO : public BMXIO
 {
 public:
     BMXMXFIO(mxfpp::File *mxf_file);
@@ -60,8 +58,6 @@ private:
     mxfpp::File *mFile;
 };
 
-
-};
-
+}; // namespace bmx
 
 #endif

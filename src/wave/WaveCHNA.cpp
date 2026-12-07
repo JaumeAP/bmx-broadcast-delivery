@@ -44,17 +44,13 @@
 using namespace std;
 using namespace bmx;
 
-
 WaveCHNA::WaveCHNA()
 {
     mNumTracks = 0;
     mNumUIDs = 0;
 }
 
-WaveCHNA::~WaveCHNA()
-{
-
-}
+WaveCHNA::~WaveCHNA() {}
 
 void WaveCHNA::AppendAudioID(const AudioID &audio_id)
 {
@@ -125,7 +121,7 @@ void WaveCHNA::Write(WaveIO *output)
         output->Write(audio_id.uid, sizeof(audio_id.uid));
         output->Write(audio_id.track_ref, sizeof(audio_id.track_ref));
         output->Write(audio_id.pack_ref, sizeof(audio_id.pack_ref));
-        output->WriteUInt8(0);  // pad byte
+        output->WriteUInt8(0); // pad byte
     }
 }
 
@@ -143,7 +139,7 @@ void WaveCHNA::Read(WaveIO *input, uint32_t size)
         input->Read(audio_id.uid, sizeof(audio_id.uid));
         input->Read(audio_id.track_ref, sizeof(audio_id.track_ref));
         input->Read(audio_id.pack_ref, sizeof(audio_id.pack_ref));
-        input->ReadUInt8();  // pad byte
+        input->ReadUInt8(); // pad byte
 
         mAudioIDs.push_back(audio_id);
     }

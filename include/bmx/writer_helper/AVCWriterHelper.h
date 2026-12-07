@@ -39,10 +39,8 @@
 #include <bmx/essence_parser/AVCEssenceParser.h>
 #include <bmx/mxf_helper/AVCMXFDescriptorHelper.h>
 
-
 namespace bmx
 {
-
 
 class AVCWriterHelper
 {
@@ -83,8 +81,8 @@ public:
 
     bool TakeCompleteIndexEntry(int64_t *position, int8_t *temporal_offset, int8_t *key_frame_offset, uint8_t *flags,
                                 MPEGFrameType *frame_type);
-    void GetIncompleteIndexEntry(int64_t *position, int8_t *temporal_offset, int8_t *key_frame_offset,
-                                 uint8_t *flags, MPEGFrameType *frame_type);
+    void GetIncompleteIndexEntry(int64_t *position, int8_t *temporal_offset, int8_t *key_frame_offset, uint8_t *flags,
+                                 MPEGFrameType *frame_type);
 
 private:
     class IndexedFrame
@@ -157,9 +155,6 @@ private:
     bool mPPSGOPStart;
 };
 
-
-
-};
-
+}; // namespace bmx
 
 #endif

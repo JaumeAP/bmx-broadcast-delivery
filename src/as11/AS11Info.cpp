@@ -49,18 +49,14 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 void AS11Info::RegisterExtensions(HeaderMetadata *header_metadata)
 {
     AS11DMS::RegisterExtensions(header_metadata);
     UKDPPDMS::RegisterExtensions(header_metadata);
 
     DataModel *data_model = header_metadata->getDataModel();
-    data_model->registerItemDef("SpecificationIdentifiers",
-                                &MXF_SET_K(Preface),
-                                &MXF_ITEM_K(Preface, SpecificationIdentifiers),
-                                0x0000,
+    data_model->registerItemDef("SpecificationIdentifiers", &MXF_SET_K(Preface),
+                                &MXF_ITEM_K(Preface, SpecificationIdentifiers), 0x0000,
                                 MXF_ULBATCH_TYPE, // AUIDArray
                                 false);
     data_model->finalise();
@@ -71,9 +67,7 @@ AS11Info::AS11Info()
     Reset();
 }
 
-AS11Info::~AS11Info()
-{
-}
+AS11Info::~AS11Info() {}
 
 bool AS11Info::Read(HeaderMetadata *header_metadata)
 {
@@ -88,7 +82,7 @@ bool AS11Info::Read(HeaderMetadata *header_metadata)
         log_warn("No material package found\n");
         return false;
     }
-    vector<GenericTrack*> tracks = mp->getTracks();
+    vector<GenericTrack *> tracks = mp->getTracks();
 
     GetStaticFrameworks(tracks);
     GetSegmentation(tracks);
@@ -105,12 +99,12 @@ void AS11Info::Reset()
     spec_identifiers.clear();
 }
 
-void AS11Info::GetStaticFrameworks(vector<GenericTrack*> &tracks)
+void AS11Info::GetStaticFrameworks(vector<GenericTrack *> &tracks)
 {
     // expect to find Static DM Track -> Sequence -> DM Segment -> DM Framework
     size_t i;
     for (i = 0; i < tracks.size(); i++) {
-        StaticTrack *st = dynamic_cast<StaticTrack*>(tracks[i]);
+        StaticTrack *st = dynamic_cast<StaticTrack *>(tracks[i]);
         if (!st)
             continue;
 
@@ -118,17 +112,17 @@ void AS11Info::GetStaticFrameworks(vector<GenericTrack*> &tracks)
         if (!sc || sc->getDataDefinition() != MXF_DDEF_L(DescriptiveMetadata))
             continue;
 
-        Sequence *seq = dynamic_cast<Sequence*>(sc);
-        DMSegment *seg = dynamic_cast<DMSegment*>(sc);
+        Sequence *seq = dynamic_cast<Sequence *>(sc);
+        DMSegment *seg = dynamic_cast<DMSegment *>(sc);
         if (!seq && !seg)
             continue;
 
         if (seq) {
-            vector<StructuralComponent*> scs = seq->getStructuralComponents();
+            vector<StructuralComponent *> scs = seq->getStructuralComponents();
             if (scs.size() != 1)
                 continue;
 
-            seg = dynamic_cast<DMSegment*>(scs[0]);
+            seg = dynamic_cast<DMSegment *>(scs[0]);
             if (!seg)
                 continue;
         }
@@ -138,8 +132,8 @@ void AS11Info::GetStaticFrameworks(vector<GenericTrack*> &tracks)
 
         DMFramework *framework = seg->getDMFrameworkLight();
         if (framework) {
-            AS11CoreFramework *core_maybe = dynamic_cast<AS11CoreFramework*>(framework);
-            UKDPPFramework *ukdpp_maybe = dynamic_cast<UKDPPFramework*>(framework);
+            AS11CoreFramework *core_maybe = dynamic_cast<AS11CoreFramework *>(framework);
+            UKDPPFramework *ukdpp_maybe = dynamic_cast<UKDPPFramework *>(framework);
             if (core_maybe)
                 core = core_maybe;
             else if (ukdpp_maybe)
@@ -148,12 +142,12 @@ void AS11Info::GetStaticFrameworks(vector<GenericTrack*> &tracks)
     }
 }
 
-void AS11Info::GetSegmentation(vector<GenericTrack*> &tracks)
+void AS11Info::GetSegmentation(vector<GenericTrack *> &tracks)
 {
     // expect to find DM Track -> Sequence -> (Filler | DM Segment -> AS11 Segmentation Framework)+
     size_t i;
     for (i = 0; i < tracks.size(); i++) {
-        Track *tt = dynamic_cast<Track*>(tracks[i]);
+        Track *tt = dynamic_cast<Track *>(tracks[i]);
         if (!tt)
             continue;
 
@@ -161,7 +155,7 @@ void AS11Info::GetSegmentation(vector<GenericTrack*> &tracks)
         if (!sc || sc->getDataDefinition() != MXF_DDEF_L(DescriptiveMetadata))
             continue;
 
-        Sequence *seq = dynamic_cast<Sequence*>(sc);
+        Sequence *seq = dynamic_cast<Sequence *>(sc);
         if (!seq)
             continue;
 
@@ -171,11 +165,9 @@ void AS11Info::GetSegmentation(vector<GenericTrack*> &tracks)
 
         size_t j;
         for (j = 0; j < segmentation.size(); j++) {
-            DMSegment *seg = dynamic_cast<DMSegment*>(segmentation[j]);
-            if ((!seg && *segmentation[j]->getKey() != MXF_SET_K(Filler)) ||
-                (seg && !seg->haveDMFramework()) ||
-                (seg && !dynamic_cast<AS11SegmentationFramework*>(seg->getDMFrameworkLight())))
-            {
+            DMSegment *seg = dynamic_cast<DMSegment *>(segmentation[j]);
+            if ((!seg && *segmentation[j]->getKey() != MXF_SET_K(Filler)) || (seg && !seg->haveDMFramework()) ||
+                (seg && !dynamic_cast<AS11SegmentationFramework *>(seg->getDMFrameworkLight()))) {
                 break;
             }
         }
@@ -188,4 +180,3 @@ void AS11Info::GetSegmentation(vector<GenericTrack*> &tracks)
         break;
     }
 }
-

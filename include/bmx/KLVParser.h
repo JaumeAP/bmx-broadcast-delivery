@@ -32,14 +32,10 @@
 #ifndef BMX_KLV_PARSER_H_
 #define BMX_KLV_PARSER_H_
 
-
 #include <bmx/BMXTypes.h>
-
-
 
 namespace bmx
 {
-
 
 class KLVParserListener
 {
@@ -49,7 +45,6 @@ public:
     virtual void ReadKLEvent(const unsigned char key[16], uint64_t len, uint8_t llen) = 0;
     virtual void ReadVEvent(const unsigned char *data, uint32_t size, uint64_t len, uint64_t offset) = 0;
 };
-
 
 class KLVParser
 {
@@ -68,10 +63,6 @@ private:
     uint64_t mVRemainder;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

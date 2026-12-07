@@ -49,8 +49,6 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 EssenceType MXFDescriptorHelper::IsSupported(mxfpp::FileDescriptor *file_descriptor, mxfUL alternative_ec_label)
 {
     EssenceType essence_type = PictureMXFDescriptorHelper::IsSupported(file_descriptor, alternative_ec_label);
@@ -63,7 +61,7 @@ EssenceType MXFDescriptorHelper::IsSupported(mxfpp::FileDescriptor *file_descrip
     return essence_type;
 }
 
-MXFDescriptorHelper* MXFDescriptorHelper::Create(mxfpp::FileDescriptor *file_descriptor, uint16_t mxf_version,
+MXFDescriptorHelper *MXFDescriptorHelper::Create(mxfpp::FileDescriptor *file_descriptor, uint16_t mxf_version,
                                                  mxfUL alternative_ec_label)
 {
     if (PictureMXFDescriptorHelper::IsSupported(file_descriptor, alternative_ec_label))
@@ -77,7 +75,7 @@ MXFDescriptorHelper* MXFDescriptorHelper::Create(mxfpp::FileDescriptor *file_des
     return 0;
 }
 
-MXFDescriptorHelper* MXFDescriptorHelper::Create(EssenceType essence_type)
+MXFDescriptorHelper *MXFDescriptorHelper::Create(EssenceType essence_type)
 {
     if (PictureMXFDescriptorHelper::IsSupported(essence_type))
         return PictureMXFDescriptorHelper::Create(essence_type);
@@ -112,9 +110,7 @@ MXFDescriptorHelper::MXFDescriptorHelper()
     // mEssenceType is set by subclass
 }
 
-MXFDescriptorHelper::~MXFDescriptorHelper()
-{
-}
+MXFDescriptorHelper::~MXFDescriptorHelper() {}
 
 void MXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_t mxf_version, mxfUL alternative_ec_label)
 {
@@ -175,4 +171,3 @@ mxfUL MXFDescriptorHelper::GetEssenceContainerUL() const
     else
         return ChooseEssenceContainerUL();
 }
-

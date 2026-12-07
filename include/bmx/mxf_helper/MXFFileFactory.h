@@ -32,40 +32,31 @@
 #ifndef BMX_MXF_FILE_FACTORY_H_
 #define BMX_MXF_FILE_FACTORY_H_
 
-
 #include <libMXF++/MXF.h>
-
-
 
 namespace bmx
 {
-
 
 class MXFFileFactory
 {
 public:
     virtual ~MXFFileFactory() {}
 
-    virtual mxfpp::File* OpenNew(std::string filename) = 0;
-    virtual mxfpp::File* OpenRead(std::string filename) = 0;
-    virtual mxfpp::File* OpenModify(std::string filename) = 0;
+    virtual mxfpp::File *OpenNew(std::string filename) = 0;
+    virtual mxfpp::File *OpenRead(std::string filename) = 0;
+    virtual mxfpp::File *OpenModify(std::string filename) = 0;
 };
-
 
 class DefaultMXFFileFactory : public MXFFileFactory
 {
 public:
     virtual ~DefaultMXFFileFactory() {}
 
-    virtual mxfpp::File* OpenNew(std::string filename);
-    virtual mxfpp::File* OpenRead(std::string filename);
-    virtual mxfpp::File* OpenModify(std::string filename);
+    virtual mxfpp::File *OpenNew(std::string filename);
+    virtual mxfpp::File *OpenRead(std::string filename);
+    virtual mxfpp::File *OpenModify(std::string filename);
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

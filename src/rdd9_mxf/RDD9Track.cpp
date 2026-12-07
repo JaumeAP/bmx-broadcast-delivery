@@ -52,33 +52,28 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 typedef struct
 {
     EssenceType essence_type;
     Rational sample_rate[10];
 } RDD9SampleRateSupport;
 
-static const RDD9SampleRateSupport RDD9_SAMPLE_RATE_SUPPORT[] =
-{
-    {MPEG2LG_422P_HL_1080I,    {                        {25, 1}, {30000, 1001},                         {0, 0}}},
-    {MPEG2LG_422P_HL_1080P,    {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001},                         {0, 0}}},
-    {MPEG2LG_422P_HL_720P,     {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {MPEG2LG_MP_HL_1920_1080I, {                        {25, 1}, {30000, 1001},                         {0, 0}}},
-    {MPEG2LG_MP_HL_1920_1080P, {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001},                         {0, 0}}},
-    {MPEG2LG_MP_HL_1440_1080I, {                        {25, 1}, {30000, 1001},                         {0, 0}}},
-    {MPEG2LG_MP_HL_1440_1080P, {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001},                         {0, 0}}},
-    {MPEG2LG_MP_HL_720P,       {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {MPEG2LG_MP_H14_1080I,     {                        {25, 1}, {30000, 1001},                         {0, 0}}},
-    {MPEG2LG_MP_H14_1080P,     {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001},                         {0, 0}}},
+static const RDD9SampleRateSupport RDD9_SAMPLE_RATE_SUPPORT[] = {
+    {MPEG2LG_422P_HL_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {MPEG2LG_422P_HL_1080P, {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {0, 0}}},
+    {MPEG2LG_422P_HL_720P, {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {MPEG2LG_MP_HL_1920_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {MPEG2LG_MP_HL_1920_1080P, {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {0, 0}}},
+    {MPEG2LG_MP_HL_1440_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {MPEG2LG_MP_HL_1440_1080P, {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {0, 0}}},
+    {MPEG2LG_MP_HL_720P, {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {MPEG2LG_MP_H14_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {MPEG2LG_MP_H14_1080P, {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {0, 0}}},
 
-    {WAVE_PCM,                 {{48000, 1}, {0, 0}}},
-    {ANC_DATA,                 {{-1, -1}, {0, 0}}},
-    {VBI_DATA,                 {{-1, -1}, {0, 0}}},
+    {WAVE_PCM, {{48000, 1}, {0, 0}}},
+    {ANC_DATA, {{-1, -1}, {0, 0}}},
+    {VBI_DATA, {{-1, -1}, {0, 0}}},
 };
-
-
 
 bool RDD9Track::IsSupported(EssenceType essence_type, Rational sample_rate)
 {
@@ -100,11 +95,10 @@ bool RDD9Track::IsSupported(EssenceType essence_type, Rational sample_rate)
     return false;
 }
 
-RDD9Track* RDD9Track::Create(RDD9File *file, uint32_t track_index, uint32_t track_id, uint8_t track_type_number,
+RDD9Track *RDD9Track::Create(RDD9File *file, uint32_t track_index, uint32_t track_id, uint8_t track_type_number,
                              Rational frame_rate, EssenceType essence_type)
 {
-    switch (essence_type)
-    {
+    switch (essence_type) {
         case MPEG2LG_422P_HL_1080I:
         case MPEG2LG_422P_HL_1080P:
         case MPEG2LG_422P_HL_720P:
@@ -169,7 +163,7 @@ RDD9Track::~RDD9Track()
 
 void RDD9Track::SetOutputTrackNumber(uint32_t track_number)
 {
-    mOutputTrackNumber    = track_number;
+    mOutputTrackNumber = track_number;
     mOutputTrackNumberSet = true;
 }
 
@@ -205,9 +199,8 @@ void RDD9Track::AddHeaderMetadata(HeaderMetadata *header_metadata, MaterialPacka
     BMX_CHECK(mxf_get_ddef_label(mDataDef, &data_def_ul));
 
     int64_t material_track_duration = -1; // unknown - could be updated if not writing in a single pass
-    int64_t source_track_duration   = -1; // unknown - could be updated if not writing in a single pass
-    int64_t source_track_origin     = 0;  // could be updated if not writing in a single pass
-
+    int64_t source_track_duration = -1;   // unknown - could be updated if not writing in a single pass
+    int64_t source_track_origin = 0;      // could be updated if not writing in a single pass
 
     // Preface - ContentStorage - MaterialPackage - Timeline Track
     Track *track = new Track(header_metadata);
@@ -236,7 +229,6 @@ void RDD9Track::AddHeaderMetadata(HeaderMetadata *header_metadata, MaterialPacka
     source_clip->setSourcePackageID(file_source_package->getPackageUID());
     source_clip->setSourceTrackID(mTrackId);
 
-
     // Preface - ContentStorage - SourcePackage - Timeline Track
     track = new Track(header_metadata);
     file_source_package->appendTracks(track);
@@ -264,7 +256,7 @@ void RDD9Track::AddHeaderMetadata(HeaderMetadata *header_metadata, MaterialPacka
     // Preface - ContentStorage - SourcePackage - FileDescriptor
     FileDescriptor *descriptor = mDescriptorHelper->CreateFileDescriptor(header_metadata);
     BMX_ASSERT(file_source_package->haveDescriptor());
-    MultipleDescriptor *mult_descriptor = dynamic_cast<MultipleDescriptor*>(file_source_package->getDescriptor());
+    MultipleDescriptor *mult_descriptor = dynamic_cast<MultipleDescriptor *>(file_source_package->getDescriptor());
     BMX_ASSERT(mult_descriptor);
     mult_descriptor->appendSubDescriptorUIDs(descriptor);
     descriptor->setLinkedTrackID(mTrackId);
@@ -279,13 +271,8 @@ void RDD9Track::WriteSamplesInt(const unsigned char *data, uint32_t size, uint32
 
 void RDD9Track::CompleteEssenceKeyAndTrackNum(uint8_t track_count)
 {
-    mxf_complete_essence_element_key(&mEssenceElementKey,
-                                     track_count,
-                                     mxf_get_essence_element_type(mTrackNumber),
+    mxf_complete_essence_element_key(&mEssenceElementKey, track_count, mxf_get_essence_element_type(mTrackNumber),
                                      mTrackTypeNumber);
-    mxf_complete_essence_element_track_num(&mTrackNumber,
-                                           track_count,
-                                           mxf_get_essence_element_type(mTrackNumber),
+    mxf_complete_essence_element_track_num(&mTrackNumber, track_count, mxf_get_essence_element_type(mTrackNumber),
                                            mTrackTypeNumber);
 }
-

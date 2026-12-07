@@ -33,7 +33,6 @@
 #include <bmx/essence_parser/KLVEssenceSource.h>
 #include <bmx/ByteArray.h>
 
-
 namespace bmx
 {
 
@@ -45,16 +44,14 @@ public:
 
     uint32_t ReadValue();
 
-    unsigned char* GetValue() const { return mValueBuffer.GetBytes(); }
-    uint32_t GetValueSize() const   { return mValueBuffer.GetSize(); }
+    unsigned char *GetValue() const { return mValueBuffer.GetBytes(); }
+    uint32_t GetValueSize() const { return mValueBuffer.GetSize(); }
 
 private:
     KLVEssenceSource *mEssenceSource;
     ByteArray mValueBuffer;
 };
 
-
-};
-
+}; // namespace bmx
 
 #endif

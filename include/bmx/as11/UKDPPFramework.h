@@ -32,14 +32,10 @@
 #ifndef BMX_UK_DPP_FRAMEWORK_H_
 #define BMX_UK_DPP_FRAMEWORK_H_
 
-
 #include <libMXF++/metadata/DMFramework.h>
-
-
 
 namespace bmx
 {
-
 
 class UKDPPFramework : public mxfpp::DMFramework
 {
@@ -154,10 +150,6 @@ protected:
     UKDPPFramework(mxfpp::HeaderMetadata *header_metadata, ::MXFMetadataSet *c_metadata_set);
 };
 
-
-
-};
-
+}; // namespace bmx
 
 #endif
-

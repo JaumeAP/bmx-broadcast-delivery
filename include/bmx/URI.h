@@ -32,27 +32,22 @@
 #ifndef BMX_URI_H_
 #define BMX_URI_H_
 
-
 #include <string>
 
-
 #if defined(_WIN32)
-#define DIR_SEPARATOR_C     '\\'
-#define DIR_SEPARATOR_S     "\\"
+#define DIR_SEPARATOR_C '\\'
+#define DIR_SEPARATOR_S "\\"
 #else
-#define DIR_SEPARATOR_C     '/'
-#define DIR_SEPARATOR_S     "/"
+#define DIR_SEPARATOR_C '/'
+#define DIR_SEPARATOR_S "/"
 #endif
 
 #ifndef BMXURIInternal
-#define BMXURIInternal      void
+#define BMXURIInternal void
 #endif
-
-
 
 namespace bmx
 {
-
 
 class URIStr
 {
@@ -67,16 +62,14 @@ public:
 
     void Clear();
 
-    char* GetStr() { return mStr; }
-    const char* GetCStr() const { return mStr; }
+    char *GetStr() { return mStr; }
+    const char *GetCStr() const { return mStr; }
 
     bool IsEmpty() const { return (!mStr || !mStr[0]); }
 
 private:
     char *mStr;
 };
-
-
 
 class URI
 {
@@ -112,7 +105,7 @@ public:
     std::string GetFirstSegment() const;
 
     bool operator==(const URI &right) const;
-    URI& operator=(const URI &right);
+    URI &operator=(const URI &right);
 
     bool IsEmpty() const { return mSourceStr.IsEmpty(); }
 
@@ -125,8 +118,6 @@ private:
     bool mWindowsNameConvert;
 };
 
-
-
-};
+}; // namespace bmx
 
 #endif

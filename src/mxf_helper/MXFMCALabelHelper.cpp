@@ -45,18 +45,18 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-bool bmx::check_mca_labels(const vector<MCALabelSubDescriptor*> &mca_labels)
+bool bmx::check_mca_labels(const vector<MCALabelSubDescriptor *> &mca_labels)
 {
-    map<UUID, pair<bool, bool> > soundfield_group_ids;
-    map<UUID, pair<bool, bool> > group_of_sf_group_ids;
+    map<UUID, pair<bool, bool>> soundfield_group_ids;
+    map<UUID, pair<bool, bool>> group_of_sf_group_ids;
     size_t i;
     for (i = 0; i < mca_labels.size(); i++) {
         const MCALabelSubDescriptor *desc = mca_labels[i];
 
-        const AudioChannelLabelSubDescriptor *c_desc             = dynamic_cast<const AudioChannelLabelSubDescriptor*>(desc);
-        const SoundfieldGroupLabelSubDescriptor *g_desc          = dynamic_cast<const SoundfieldGroupLabelSubDescriptor*>(desc);
-        const GroupOfSoundfieldGroupsLabelSubDescriptor *gg_desc = dynamic_cast<const GroupOfSoundfieldGroupsLabelSubDescriptor*>(desc);
+        const AudioChannelLabelSubDescriptor *c_desc = dynamic_cast<const AudioChannelLabelSubDescriptor *>(desc);
+        const SoundfieldGroupLabelSubDescriptor *g_desc = dynamic_cast<const SoundfieldGroupLabelSubDescriptor *>(desc);
+        const GroupOfSoundfieldGroupsLabelSubDescriptor *gg_desc =
+            dynamic_cast<const GroupOfSoundfieldGroupsLabelSubDescriptor *>(desc);
         if (c_desc) {
             if (c_desc->haveSoundfieldGroupLinkID()) {
                 UUID id = c_desc->getSoundfieldGroupLinkID();
@@ -91,11 +91,10 @@ bool bmx::check_mca_labels(const vector<MCALabelSubDescriptor*> &mca_labels)
         }
     }
 
-    map<UUID, pair<bool, bool> >::const_iterator iter;
+    map<UUID, pair<bool, bool>>::const_iterator iter;
     for (iter = soundfield_group_ids.begin(); iter != soundfield_group_ids.end(); iter++) {
         if (!iter->second.first) {
-            log_error("Soundfield group descriptor with id '%s' is missing\n",
-                       get_uuid_string(iter->first).c_str());
+            log_error("Soundfield group descriptor with id '%s' is missing\n", get_uuid_string(iter->first).c_str());
             return false;
         }
         if (iter->second.first && !iter->second.second) {
@@ -110,8 +109,9 @@ bool bmx::check_mca_labels(const vector<MCALabelSubDescriptor*> &mca_labels)
             return false;
         }
         if (iter->second.first && !iter->second.second) {
-            log_warn("Group of soundfield group descriptor with id '%s' is not linked by a soundfield group descriptor\n",
-                     get_uuid_string(iter->first).c_str());
+            log_warn(
+                "Group of soundfield group descriptor with id '%s' is not linked by a soundfield group descriptor\n",
+                get_uuid_string(iter->first).c_str());
         }
     }
 

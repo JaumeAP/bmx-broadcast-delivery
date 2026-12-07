@@ -32,16 +32,12 @@
 #ifndef BMX_AS02_TRACK_H_
 #define BMX_AS02_TRACK_H_
 
-
 #include <bmx/as02/AS02Bundle.h>
 #include <bmx/mxf_helper/MXFDescriptorHelper.h>
 #include <bmx/Checksum.h>
 
-
-
 namespace bmx
 {
-
 
 class AS02Clip;
 
@@ -50,7 +46,7 @@ class AS02Track
 public:
     static bool IsSupported(EssenceType essence_type, mxfRational sample_rate);
 
-    static AS02Track* OpenNew(AS02Clip *clip, mxfpp::File *file, std::string rel_uri, uint32_t track_index,
+    static AS02Track *OpenNew(AS02Clip *clip, mxfpp::File *file, std::string rel_uri, uint32_t track_index,
                               EssenceType essence_type);
 
 public:
@@ -67,7 +63,7 @@ public:
     void SetOutputStartOffset(int64_t offset);
     void SetOutputEndOffset(int64_t offset);
 
-    MXFDescriptorHelper* GetMXFDescriptorHelper() { return mDescriptorHelper; }
+    MXFDescriptorHelper *GetMXFDescriptorHelper() { return mDescriptorHelper; }
 
 public:
     virtual void PrepareHeaderMetadata();
@@ -84,7 +80,7 @@ public:
     std::string GetRelativeURL() const { return mRelativeURL; }
     EssenceType GetEssenceType() const { return mEssenceType; }
     virtual mxfUL GetEssenceContainerUL() const;
-    mxfpp::SourcePackage* GetFileSourcePackage() const { return mFileSourcePackage; }
+    mxfpp::SourcePackage *GetFileSourcePackage() const { return mFileSourcePackage; }
     bool IsPicture() const { return mIsPicture; }
     mxfRational GetSampleRate() const;
     std::pair<mxfUMID, uint32_t> GetSourceReference() const;
@@ -110,9 +106,10 @@ protected:
     virtual void PostSampleWriting(mxfpp::Partition *partition) { (void)partition; }
 
 protected:
-    mxfRational& GetClipFrameRate() const;
+    mxfRational &GetClipFrameRate() const;
 
-    void WriteCBEIndexTable(mxfpp::Partition *partition, uint32_t edit_unit_size, mxfpp::IndexTableSegment *&mIndexSegment);
+    void WriteCBEIndexTable(mxfpp::Partition *partition, uint32_t edit_unit_size,
+                            mxfpp::IndexTableSegment *&mIndexSegment);
 
     void UpdateEssenceOnlyChecksum(const unsigned char *data, uint32_t size);
 
@@ -159,8 +156,8 @@ private:
     int64_t mHeaderMetadataEndPos;
     mxfpp::IndexTableSegment *mCBEIndexSegment;
 
-    mxfpp::MaterialPackage* mMaterialPackage;
-    mxfpp::SourcePackage* mFileSourcePackage;
+    mxfpp::MaterialPackage *mMaterialPackage;
+    mxfpp::SourcePackage *mFileSourcePackage;
 
     bool mHaveLowerLevelSourcePackage;
     mxfpp::SourcePackage *mLowerLevelSourcePackage;
@@ -171,10 +168,6 @@ private:
     Checksum mEssenceOnlyChecksum;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

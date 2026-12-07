@@ -50,33 +50,27 @@
 using namespace std;
 using namespace bmx;
 
+#define START_EXPAT_CALLBACK try {
 
-#define START_EXPAT_CALLBACK                            \
-    try                                                 \
-    {
-
-#define END_EXPAT_CALLBACK                              \
-    }                                                   \
-    catch (const BMXException &ex)                      \
-    {                                                   \
-        log_error("%s\n", ex.what());                   \
-        XML_StopParser(mParser, XML_FALSE);             \
-    }                                                   \
-    catch (const std::exception &ex)                    \
-    {                                                   \
-        log_error("Exception: %s\n", ex.what());        \
-        XML_StopParser(mParser, XML_FALSE);             \
-    }                                                   \
-    catch (...)                                         \
-    {                                                   \
-        log_error("Unknown exception thrown\n");        \
-        XML_StopParser(mParser, XML_FALSE);             \
+#define END_EXPAT_CALLBACK                                                                                             \
+    }                                                                                                                  \
+    catch (const BMXException &ex)                                                                                     \
+    {                                                                                                                  \
+        log_error("%s\n", ex.what());                                                                                  \
+        XML_StopParser(mParser, XML_FALSE);                                                                            \
+    }                                                                                                                  \
+    catch (const std::exception &ex)                                                                                   \
+    {                                                                                                                  \
+        log_error("Exception: %s\n", ex.what());                                                                       \
+        XML_StopParser(mParser, XML_FALSE);                                                                            \
+    }                                                                                                                  \
+    catch (...)                                                                                                        \
+    {                                                                                                                  \
+        log_error("Unknown exception thrown\n");                                                                       \
+        XML_StopParser(mParser, XML_FALSE);                                                                            \
     }
 
-
 static const char NAMESPACE_SEPARATOR = ' ';
-
-
 
 static void split_qname(const char *qname, string *ns, string *name)
 {
@@ -97,30 +91,24 @@ static void expat_StartElement(void *user_data, const char *qname, const char **
 {
     string ns, name;
     split_qname(qname, &ns, &name);
-    reinterpret_cast<RDD6MetadataExpat*>(user_data)->StartElement(ns, name, atts);
+    reinterpret_cast<RDD6MetadataExpat *>(user_data)->StartElement(ns, name, atts);
 }
 
 static void expat_EndElement(void *user_data, const char *qname)
 {
     string ns, name;
     split_qname(qname, &ns, &name);
-    reinterpret_cast<RDD6MetadataExpat*>(user_data)->EndElement(ns, name);
+    reinterpret_cast<RDD6MetadataExpat *>(user_data)->EndElement(ns, name);
 }
 
 static void expat_CharacterData(void *user_data, const char *s, int len)
 {
-    reinterpret_cast<RDD6MetadataExpat*>(user_data)->CharacterData(s, len);
+    reinterpret_cast<RDD6MetadataExpat *>(user_data)->CharacterData(s, len);
 }
 
+ExpatHandler::ExpatHandler() {}
 
-
-ExpatHandler::ExpatHandler()
-{
-}
-
-ExpatHandler::~ExpatHandler()
-{
-}
+ExpatHandler::~ExpatHandler() {}
 
 bool ExpatHandler::ElementNSEquals(const string &ns, const string &left, const string &right) const
 {
@@ -153,17 +141,12 @@ string ExpatHandler::GetAttribute(const string &name, const char **atts)
     throw BMXException("Missing attribute '%s'", name.c_str());
 }
 
-
-
-IgnoreExpatHandler::IgnoreExpatHandler()
-: ExpatHandler()
+IgnoreExpatHandler::IgnoreExpatHandler() : ExpatHandler()
 {
     mLevel = 0;
 }
 
-IgnoreExpatHandler::~IgnoreExpatHandler()
-{
-}
+IgnoreExpatHandler::~IgnoreExpatHandler() {}
 
 void IgnoreExpatHandler::StartElement(const string &ns, const string &name, const char **atts)
 {
@@ -189,16 +172,9 @@ void IgnoreExpatHandler::CharacterData(const char *s, int len)
     (void)len;
 }
 
+SimpleTextExpatHandler::SimpleTextExpatHandler() : ExpatHandler() {}
 
-
-SimpleTextExpatHandler::SimpleTextExpatHandler()
-: ExpatHandler()
-{
-}
-
-SimpleTextExpatHandler::~SimpleTextExpatHandler()
-{
-}
+SimpleTextExpatHandler::~SimpleTextExpatHandler() {}
 
 void SimpleTextExpatHandler::StartElement(const string &ns, const string &name, const char **atts)
 {
@@ -225,10 +201,7 @@ void SimpleTextExpatHandler::CharacterData(const char *s, int len)
     mCData.append(s, (size_t)len);
 }
 
-
-
-SimpleChildrenExpatHandler::SimpleChildrenExpatHandler()
-: ExpatHandler()
+SimpleChildrenExpatHandler::SimpleChildrenExpatHandler() : ExpatHandler()
 {
     mChildHandler = 0;
 }
@@ -260,7 +233,7 @@ bool SimpleChildrenExpatHandler::EndElement(const string &ns, const string &name
 {
     if (mChildHandler) {
         if (mChildHandler->EndElement(ns, name)) {
-            SimpleTextExpatHandler *text_handler = dynamic_cast<SimpleTextExpatHandler*>(mChildHandler);
+            SimpleTextExpatHandler *text_handler = dynamic_cast<SimpleTextExpatHandler *>(mChildHandler);
             if (text_handler)
                 mChildren[text_handler->GetName()] = text_handler->GetCData();
             delete mChildHandler;
@@ -283,7 +256,7 @@ bool SimpleChildrenExpatHandler::HaveChild(const string &name) const
     return mChildren.find(name) != mChildren.end();
 }
 
-const string& SimpleChildrenExpatHandler::GetChildStr(const string &name) const
+const string &SimpleChildrenExpatHandler::GetChildStr(const string &name) const
 {
     map<string, string>::const_iterator res = mChildren.find(name);
     if (res == mChildren.end())
@@ -291,8 +264,6 @@ const string& SimpleChildrenExpatHandler::GetChildStr(const string &name) const
 
     return res->second;
 }
-
-
 
 DataSegmentHandler::DataSegmentHandler()
 {
@@ -310,17 +281,14 @@ void DataSegmentHandler::CompletePayload(RDD6ParsedPayload *payload)
     mDataSegment->CalcChecksum();
 }
 
-RDD6DataSegment* DataSegmentHandler::TakeDataSegment()
+RDD6DataSegment *DataSegmentHandler::TakeDataSegment()
 {
     RDD6DataSegment *ret = mDataSegment;
     mDataSegment = 0;
     return ret;
 }
 
-
-
-DescriptionTextExpatHandler::DescriptionTextExpatHandler(RDD6DolbyEComplete *payload)
-: ExpatHandler()
+DescriptionTextExpatHandler::DescriptionTextExpatHandler(RDD6DolbyEComplete *payload) : ExpatHandler()
 {
     mPayload = payload;
     mChildHandler = 0;
@@ -357,7 +325,7 @@ bool DescriptionTextExpatHandler::EndElement(const string &ns, const string &nam
 {
     if (mChildHandler) {
         if (mChildHandler->EndElement(ns, name)) {
-            SimpleTextExpatHandler *text_handler = dynamic_cast<SimpleTextExpatHandler*>(mChildHandler);
+            SimpleTextExpatHandler *text_handler = dynamic_cast<SimpleTextExpatHandler *>(mChildHandler);
             if (text_handler) {
                 if (ElementNSEquals(ns, name, "program")) {
                     if (mNextProgram >= mProgramCount)
@@ -390,7 +358,7 @@ bool DescriptionTextExpatHandler::EndElement(const string &ns, const string &nam
     } else {
         if (mNextProgram != mProgramCount) {
             throw BMXException("Count of 'program' elements, %" PRIszt " does not equal expected value %" PRIszt,
-                               mNextProgram, mProgramCount);
+                               (size_t)mNextProgram, (size_t)mProgramCount);
         }
         return true;
     }
@@ -402,9 +370,7 @@ void DescriptionTextExpatHandler::CharacterData(const char *s, int len)
         mChildHandler->CharacterData(s, len);
 }
 
-
-DolbyECompleteExpatHandler::DolbyECompleteExpatHandler()
-: DataSegmentHandler(), ExpatHandler()
+DolbyECompleteExpatHandler::DolbyECompleteExpatHandler() : DataSegmentHandler(), ExpatHandler()
 {
     mPayload = new RDD6DolbyEComplete();
     mChildHandler = 0;
@@ -422,19 +388,12 @@ void DolbyECompleteExpatHandler::StartElement(const string &ns, const string &na
         mNamespace = ns;
         mName = name;
     } else if (!mChildHandler) {
-        if (ElementNSEquals(ns, name, "program_config") ||
-            ElementNSEquals(ns, name, "frame_rate") ||
-            ElementNSEquals(ns, name, "pitch_shift_code") ||
-            ElementNSEquals(ns, name, "smpte_time_code"))
-        {
+        if (ElementNSEquals(ns, name, "program_config") || ElementNSEquals(ns, name, "frame_rate") ||
+            ElementNSEquals(ns, name, "pitch_shift_code") || ElementNSEquals(ns, name, "smpte_time_code")) {
             mChildHandler = new SimpleTextExpatHandler();
-        }
-        else if (ElementNSEquals(ns, name, "descr_text"))
-        {
+        } else if (ElementNSEquals(ns, name, "descr_text")) {
             mChildHandler = new DescriptionTextExpatHandler(mPayload);
-        }
-        else
-        {
+        } else {
             log_warn("Ignoring element '%s %s'\n", ns.c_str(), name.c_str());
             mChildHandler = new IgnoreExpatHandler();
         }
@@ -448,14 +407,13 @@ bool DolbyECompleteExpatHandler::EndElement(const string &ns, const string &name
 {
     if (mChildHandler) {
         if (mChildHandler->EndElement(ns, name)) {
-            SimpleTextExpatHandler *text_handler = dynamic_cast<SimpleTextExpatHandler*>(mChildHandler);
+            SimpleTextExpatHandler *text_handler = dynamic_cast<SimpleTextExpatHandler *>(mChildHandler);
             if (text_handler) {
                 if (ElementNSEquals(ns, name, "program_config")) {
-                    mPayload->program_config = parse_xml_enum("program_config", PROGRAM_CONFIG_ENUM,
-                                                              text_handler->GetCData());
+                    mPayload->program_config =
+                        parse_xml_enum("program_config", PROGRAM_CONFIG_ENUM, text_handler->GetCData());
                 } else if (ElementNSEquals(ns, name, "frame_rate")) {
-                    mPayload->frame_rate_code = parse_xml_enum("frame_rate", FRAME_RATE_ENUM,
-                                                               text_handler->GetCData());
+                    mPayload->frame_rate_code = parse_xml_enum("frame_rate", FRAME_RATE_ENUM, text_handler->GetCData());
                 } else if (ElementNSEquals(ns, name, "pitch_shift_code")) {
                     mPayload->pitch_shift_code = parse_xml_int16("pitch_shift_code", text_handler->GetCData());
                 } else if (ElementNSEquals(ns, name, "smpte_time_code")) {
@@ -483,10 +441,7 @@ void DolbyECompleteExpatHandler::CharacterData(const char *s, int len)
         mChildHandler->CharacterData(s, len);
 }
 
-
-
-DolbyEEssentialExpatHandler::DolbyEEssentialExpatHandler()
-: DataSegmentHandler(), SimpleChildrenExpatHandler()
+DolbyEEssentialExpatHandler::DolbyEEssentialExpatHandler() : DataSegmentHandler(), SimpleChildrenExpatHandler()
 {
     mPayload = new RDD6DolbyEEssential();
 }
@@ -511,10 +466,8 @@ bool DolbyEEssentialExpatHandler::EndElement(const string &ns, const string &nam
     return true;
 }
 
-
-
 DolbyDigitalCompleteExtBSIExpatHandler::DolbyDigitalCompleteExtBSIExpatHandler()
-: DataSegmentHandler(), SimpleChildrenExpatHandler()
+    : DataSegmentHandler(), SimpleChildrenExpatHandler()
 {
     mPayload = new RDD6DolbyDigitalCompleteExtBSI();
 }
@@ -542,7 +495,7 @@ bool DolbyDigitalCompleteExtBSIExpatHandler::EndElement(const string &ns, const 
     if (HaveChild("sur_encoded"))
         mPayload->ac3_dsurmod = (parse_xml_bool("sur_encoded", GetChildStr("sur_encoded")) ? 2 : 1);
     mPayload->ac3_lfeon = parse_xml_bool("lfe_on", GetChildStr("lfe_on"));
-    mPayload->ac3_dialnorm = (uint8_t)(- parse_xml_int8("dialnorm", GetChildStr("dialnorm")));
+    mPayload->ac3_dialnorm = (uint8_t)(-parse_xml_int8("dialnorm", GetChildStr("dialnorm")));
     if (HaveChild("lang_code")) {
         mPayload->ac3_langcode = 1;
         mPayload->ac3_langcod = parse_xml_hex_uint8("lang_code", GetChildStr("lang_code"));
@@ -551,7 +504,8 @@ bool DolbyDigitalCompleteExtBSIExpatHandler::EndElement(const string &ns, const 
         mPayload->ac3_audprodie = 1;
         mPayload->ac3_mixlevel = parse_xml_uint8("mix_level", GetChildStr("mix_level"));
         if (HaveChild("room_type"))
-            mPayload->ac3_roomtyp = parse_xml_enum("room_type", ROOM_TYPE_ENUM, GetChildStr("room_type"));;
+            mPayload->ac3_roomtyp = parse_xml_enum("room_type", ROOM_TYPE_ENUM, GetChildStr("room_type"));
+        ;
     }
     mPayload->ac3_copyrightb = parse_xml_bool("copyright", GetChildStr("copyright"));
     mPayload->ac3_origbs = parse_xml_bool("orig_bs", GetChildStr("orig_bs"));
@@ -559,13 +513,17 @@ bool DolbyDigitalCompleteExtBSIExpatHandler::EndElement(const string &ns, const 
     if (HaveChild("downmix_mode"))
         mPayload->ac3_dmixmod = parse_xml_enum("downmix_mode", DMIXMOD_ENUM, GetChildStr("downmix_mode"));
     if (HaveChild("lt_rt_center_mix"))
-        mPayload->ac3_ltrtcmixlev = parse_xml_enum("lt_rt_center_mix", LTRTCMIXLEVEL_ENUM, GetChildStr("lt_rt_center_mix"));
+        mPayload->ac3_ltrtcmixlev =
+            parse_xml_enum("lt_rt_center_mix", LTRTCMIXLEVEL_ENUM, GetChildStr("lt_rt_center_mix"));
     if (HaveChild("lt_rt_sur_mix"))
-        mPayload->ac3_ltrtsurmixlev = parse_xml_enum("lt_rt_sur_mix", LTRTSURMIXLEVEL_ENUM, GetChildStr("lt_rt_sur_mix"));
+        mPayload->ac3_ltrtsurmixlev =
+            parse_xml_enum("lt_rt_sur_mix", LTRTSURMIXLEVEL_ENUM, GetChildStr("lt_rt_sur_mix"));
     if (HaveChild("lo_ro_center_mix"))
-        mPayload->ac3_lorocmixlev = parse_xml_enum("lo_ro_center_mix", LOROCMIXLEVEL_ENUM, GetChildStr("lo_ro_center_mix"));
+        mPayload->ac3_lorocmixlev =
+            parse_xml_enum("lo_ro_center_mix", LOROCMIXLEVEL_ENUM, GetChildStr("lo_ro_center_mix"));
     if (HaveChild("lo_ro_sur_mix"))
-        mPayload->ac3_lorosurmixlev = parse_xml_enum("lo_ro_sur_mix", LOROSURMIXLEVEL_ENUM, GetChildStr("lo_ro_sur_mix"));
+        mPayload->ac3_lorosurmixlev =
+            parse_xml_enum("lo_ro_sur_mix", LOROSURMIXLEVEL_ENUM, GetChildStr("lo_ro_sur_mix"));
     mPayload->ac3_xbsi2e = 1;
     if (HaveChild("sur_ex_encoded"))
         mPayload->ac3_dsurexmod = (parse_xml_bool("sur_ex_encoded", GetChildStr("sur_ex_encoded")) ? 2 : 1);
@@ -602,10 +560,8 @@ bool DolbyDigitalCompleteExtBSIExpatHandler::EndElement(const string &ns, const 
     return true;
 }
 
-
-
 DolbyDigitalEssentialExtBSIExpatHandler::DolbyDigitalEssentialExtBSIExpatHandler()
-: DataSegmentHandler(), SimpleChildrenExpatHandler()
+    : DataSegmentHandler(), SimpleChildrenExpatHandler()
 {
     mPayload = new RDD6DolbyDigitalEssentialExtBSI();
 }
@@ -629,7 +585,7 @@ bool DolbyDigitalEssentialExtBSIExpatHandler::EndElement(const string &ns, const
     else
         mPayload->ac3_bsmod = parse_xml_enum("bs_mode", BSMOD_2_ENUM, GetChildStr("bs_mode"));
     mPayload->ac3_lfeon = parse_xml_bool("lfe_on", GetChildStr("lfe_on"));
-    mPayload->ac3_dialnorm = (uint8_t)(- parse_xml_int8("dialnorm", GetChildStr("dialnorm")));
+    mPayload->ac3_dialnorm = (uint8_t)(-parse_xml_int8("dialnorm", GetChildStr("dialnorm")));
     if (HaveChild("compr_pf_2")) {
         mPayload->ac3_compr2 = parse_xml_enum("compr_pf_2", COMPR_ENUM, GetChildStr("compr_pf_2"));
     } else {
@@ -654,10 +610,8 @@ bool DolbyDigitalEssentialExtBSIExpatHandler::EndElement(const string &ns, const
     return true;
 }
 
-
-
 DolbyDigitalCompleteExpatHandler::DolbyDigitalCompleteExpatHandler()
-: DataSegmentHandler(), SimpleChildrenExpatHandler()
+    : DataSegmentHandler(), SimpleChildrenExpatHandler()
 {
     mPayload = new RDD6DolbyDigitalComplete();
 }
@@ -683,7 +637,7 @@ bool DolbyDigitalCompleteExpatHandler::EndElement(const string &ns, const string
     if (HaveChild("sur_encoded"))
         mPayload->ac3_dsurmod = (parse_xml_bool("sur_encoded", GetChildStr("sur_encoded")) ? 2 : 1);
     mPayload->ac3_lfeon = parse_xml_bool("lfe_on", GetChildStr("lfe_on"));
-    mPayload->ac3_dialnorm = (uint8_t)(- parse_xml_int8("dialnorm", GetChildStr("dialnorm")));
+    mPayload->ac3_dialnorm = (uint8_t)(-parse_xml_int8("dialnorm", GetChildStr("dialnorm")));
     if (HaveChild("lang_code")) {
         mPayload->ac3_langcode = 1;
         mPayload->ac3_langcod = parse_xml_hex_uint8("lang_code", GetChildStr("lang_code"));
@@ -692,13 +646,13 @@ bool DolbyDigitalCompleteExpatHandler::EndElement(const string &ns, const string
         mPayload->ac3_audprodie = 1;
         mPayload->ac3_mixlevel = parse_xml_uint8("mix_level", GetChildStr("mix_level"));
         if (HaveChild("room_type"))
-            mPayload->ac3_roomtyp = parse_xml_enum("room_type", ROOM_TYPE_ENUM, GetChildStr("room_type"));;
+            mPayload->ac3_roomtyp = parse_xml_enum("room_type", ROOM_TYPE_ENUM, GetChildStr("room_type"));
+        ;
     }
     mPayload->ac3_copyrightb = parse_xml_bool("copyright", GetChildStr("copyright"));
     mPayload->ac3_origbs = parse_xml_bool("orig_bs", GetChildStr("orig_bs"));
     if (HaveChild("timecode")) {
-        parse_xml_timecode("timecode", GetChildStr("timecode"),
-                           &mPayload->ac3_timecod1e, &mPayload->ac3_timecod2e,
+        parse_xml_timecode("timecode", GetChildStr("timecode"), &mPayload->ac3_timecod1e, &mPayload->ac3_timecod2e,
                            &mPayload->ac3_timecod1, &mPayload->ac3_timecod2);
     }
     mPayload->ac3_hpfon = parse_xml_bool("hp_filter", GetChildStr("hp_filter"));
@@ -731,10 +685,8 @@ bool DolbyDigitalCompleteExpatHandler::EndElement(const string &ns, const string
     return true;
 }
 
-
-
 DolbyDigitalEssentialExpatHandler::DolbyDigitalEssentialExpatHandler()
-: DataSegmentHandler(), SimpleChildrenExpatHandler()
+    : DataSegmentHandler(), SimpleChildrenExpatHandler()
 {
     mPayload = new RDD6DolbyDigitalEssential();
 }
@@ -758,7 +710,7 @@ bool DolbyDigitalEssentialExpatHandler::EndElement(const string &ns, const strin
     else
         mPayload->ac3_bsmod = parse_xml_enum("bs_mode", BSMOD_2_ENUM, GetChildStr("bs_mode"));
     mPayload->ac3_lfeon = parse_xml_bool("lfe_on", GetChildStr("lfe_on"));
-    mPayload->ac3_dialnorm = (uint8_t)(- parse_xml_int8("dialnorm", GetChildStr("dialnorm")));
+    mPayload->ac3_dialnorm = (uint8_t)(-parse_xml_int8("dialnorm", GetChildStr("dialnorm")));
     if (HaveChild("compr_pf_2")) {
         mPayload->ac3_compr2 = parse_xml_enum("compr_pf_2", COMPR_ENUM, GetChildStr("compr_pf_2"));
     } else {
@@ -783,16 +735,9 @@ bool DolbyDigitalEssentialExpatHandler::EndElement(const string &ns, const strin
     return true;
 }
 
+RawDataSegmentExpatHandler::RawDataSegmentExpatHandler() : DataSegmentHandler(), SimpleTextExpatHandler() {}
 
-
-RawDataSegmentExpatHandler::RawDataSegmentExpatHandler()
-: DataSegmentHandler(), SimpleTextExpatHandler()
-{
-}
-
-RawDataSegmentExpatHandler::~RawDataSegmentExpatHandler()
-{
-}
+RawDataSegmentExpatHandler::~RawDataSegmentExpatHandler() {}
 
 void RawDataSegmentExpatHandler::StartElement(const string &ns, const string &name, const char **atts)
 {
@@ -807,8 +752,7 @@ bool RawDataSegmentExpatHandler::EndElement(const string &ns, const string &name
 
     if (mCData.size() > 1) {
         mDataSegment->payload_buffer.Allocate((uint32_t)(mCData.size() / 2)); // 2 hex digits per byte
-        size_t parsed_size = parse_xml_bytes(name, mCData,
-                                             mDataSegment->payload_buffer.GetBytesAvailable(),
+        size_t parsed_size = parse_xml_bytes(name, mCData, mDataSegment->payload_buffer.GetBytesAvailable(),
                                              mDataSegment->payload_buffer.GetSizeAvailable());
         if (parsed_size > 256)
             throw BMXException("Data segment size %" PRIszt " exceeds maximum size 256", parsed_size);
@@ -826,17 +770,12 @@ bool RawDataSegmentExpatHandler::EndElement(const string &ns, const string &name
     return true;
 }
 
-
-
-SyncExpatHandler::SyncExpatHandler(RDD6SyncSegment *sync_segment)
-: SimpleChildrenExpatHandler()
+SyncExpatHandler::SyncExpatHandler(RDD6SyncSegment *sync_segment) : SimpleChildrenExpatHandler()
 {
     mSyncSegment = sync_segment;
 }
 
-SyncExpatHandler::~SyncExpatHandler()
-{
-}
+SyncExpatHandler::~SyncExpatHandler() {}
 
 bool SyncExpatHandler::EndElement(const string &ns, const string &name)
 {
@@ -852,10 +791,7 @@ bool SyncExpatHandler::EndElement(const string &ns, const string &name)
     return true;
 }
 
-
-
-SubFrameExpatHandler::SubFrameExpatHandler(bool is_first)
-: ExpatHandler()
+SubFrameExpatHandler::SubFrameExpatHandler(bool is_first) : ExpatHandler()
 {
     mSubFrame = new RDD6MetadataSubFrame(is_first);
     mChildHandler = 0;
@@ -903,7 +839,7 @@ bool SubFrameExpatHandler::EndElement(const string &ns, const string &name)
 {
     if (mChildHandler) {
         if (mChildHandler->EndElement(ns, name)) {
-            DataSegmentHandler *dseg_handler = dynamic_cast<DataSegmentHandler*>(mChildHandler);
+            DataSegmentHandler *dseg_handler = dynamic_cast<DataSegmentHandler *>(mChildHandler);
             if (dseg_handler)
                 mSubFrame->data_segments.push_back(dseg_handler->TakeDataSegment());
             delete mChildHandler;
@@ -921,17 +857,14 @@ void SubFrameExpatHandler::CharacterData(const char *s, int len)
         mChildHandler->CharacterData(s, len);
 }
 
-RDD6MetadataSubFrame* SubFrameExpatHandler::TakeSubFrame()
+RDD6MetadataSubFrame *SubFrameExpatHandler::TakeSubFrame()
 {
     RDD6MetadataSubFrame *ret = mSubFrame;
     mSubFrame = 0;
     return ret;
 }
 
-
-
-RDD6MetadataExpat::RDD6MetadataExpat(RDD6MetadataFrame *rdd6_frame)
-: ExpatHandler()
+RDD6MetadataExpat::RDD6MetadataExpat(RDD6MetadataFrame *rdd6_frame) : ExpatHandler()
 {
     mRDD6Frame = rdd6_frame;
     mParser = 0;
@@ -950,8 +883,7 @@ bool RDD6MetadataExpat::ParseXML(const string &filename)
     const size_t buffer_size = 4096;
     bool result = true;
 
-    try
-    {
+    try {
         file = fopen(filename.c_str(), "rb");
         if (!file)
             throw BMXException("Failed to open XML file '%s': %s", filename.c_str(), strerror(errno));
@@ -960,8 +892,8 @@ bool RDD6MetadataExpat::ParseXML(const string &filename)
         if (!mParser)
             throw BMXException("XML_ParserCreate returned NULL");
 
-        XML_SetStartElementHandler(mParser,  expat_StartElement);
-        XML_SetEndElementHandler(mParser,    expat_EndElement);
+        XML_SetStartElementHandler(mParser, expat_StartElement);
+        XML_SetEndElementHandler(mParser, expat_EndElement);
         XML_SetCharacterDataHandler(mParser, expat_CharacterData);
         XML_SetUserData(mParser, this);
 
@@ -973,23 +905,19 @@ bool RDD6MetadataExpat::ParseXML(const string &filename)
                 throw BMXException("Failed to read from XML file: %s", bmx_strerror(errno).c_str());
 
             if (XML_Parse(mParser, buffer, (int)num_read, num_read != buffer_size) == XML_STATUS_ERROR) {
-                throw BMXException("XML parse error near line %lu: %s",
-                                   XML_GetCurrentLineNumber(mParser), XML_ErrorString(XML_GetErrorCode(mParser)));
+                throw BMXException("XML parse error near line %lu: %s", XML_GetCurrentLineNumber(mParser),
+                                   XML_ErrorString(XML_GetErrorCode(mParser)));
             }
         } while (num_read == buffer_size);
-    }
-    catch (const BMXException &ex)
-    {
+    } catch (const BMXException &ex) {
         log_error("Failed to parse RDD-6 XML file '%s': %s\n", filename.c_str(), ex.what());
         result = false;
-    }
-    catch (...)
-    {
+    } catch (...) {
         log_error("Failed to parse RDD-6 XML file '%s': unknown exception thrown\n", filename.c_str());
         result = false;
     }
 
-    delete [] buffer;
+    delete[] buffer;
     if (file)
         fclose(file);
     if (mParser) {
@@ -1032,7 +960,7 @@ bool RDD6MetadataExpat::EndElement(const string &ns, const string &name)
 
     if (mChildHandler) {
         if (mChildHandler->EndElement(ns, name)) {
-            SubFrameExpatHandler *subframe_handler = dynamic_cast<SubFrameExpatHandler*>(mChildHandler);
+            SubFrameExpatHandler *subframe_handler = dynamic_cast<SubFrameExpatHandler *>(mChildHandler);
             if (subframe_handler) {
                 RDD6MetadataSubFrame *subframe = subframe_handler->TakeSubFrame();
                 if (subframe->IsFirst()) {
@@ -1071,4 +999,3 @@ void RDD6MetadataExpat::CharacterData(const char *s, int len)
 
     END_EXPAT_CALLBACK
 }
-

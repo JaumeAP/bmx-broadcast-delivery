@@ -43,19 +43,14 @@
 using namespace std;
 using namespace bmx;
 
-
 static const mxfKey BASE_D10_ELEMENT_KEY = MXF_D10_PICTURE_EE_K(0x00);
 
-
-D10RawEssenceReader::D10RawEssenceReader(EssenceSource *essence_source)
-: RawEssenceReader(essence_source)
+D10RawEssenceReader::D10RawEssenceReader(EssenceSource *essence_source) : RawEssenceReader(essence_source)
 {
     mHaveCheckedKL = false;
 }
 
-D10RawEssenceReader::~D10RawEssenceReader()
-{
-}
+D10RawEssenceReader::~D10RawEssenceReader() {}
 
 uint32_t D10RawEssenceReader::ReadSamples(uint32_t num_samples)
 {
@@ -71,7 +66,7 @@ uint32_t D10RawEssenceReader::ReadSamples(uint32_t num_samples)
         num_read += mEssenceSource->Read(buffer, 17);
         if (num_read == 17) {
             mxfKey d10_key;
-            mxf_get_ul(buffer, static_cast<mxfUL*>(&d10_key));
+            mxf_get_ul(buffer, static_cast<mxfUL *>(&d10_key));
             if (mxf_equals_key_prefix(&d10_key, &BASE_D10_ELEMENT_KEY, 15)) {
                 // Insert the KLVEssenceSource, and initialise it to start from the V in KLV
 
@@ -106,7 +101,7 @@ uint32_t D10RawEssenceReader::ReadSamples(uint32_t num_samples)
 
         // If no KLVEssenceSource was inserted then pass the bytes read to the
         // RawEssenceReader parent class
-        if (!dynamic_cast<KLVEssenceSource*>(mEssenceSource) && num_read > 0) {
+        if (!dynamic_cast<KLVEssenceSource *>(mEssenceSource) && num_read > 0) {
             AppendBytes(buffer, num_read);
         }
     }

@@ -32,14 +32,10 @@
 #ifndef BMX_AS11_CORE_FRAMEWORK_H_
 #define BMX_AS11_CORE_FRAMEWORK_H_
 
-
 #include <libMXF++/metadata/DMFramework.h>
-
-
 
 namespace bmx
 {
-
 
 class AS11CoreFramework : public mxfpp::DMFramework
 {
@@ -84,10 +80,6 @@ protected:
     AS11CoreFramework(mxfpp::HeaderMetadata *header_metadata, ::MXFMetadataSet *c_metadata_set);
 };
 
-
-
-};
-
+}; // namespace bmx
 
 #endif
-

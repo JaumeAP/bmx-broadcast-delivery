@@ -39,32 +39,30 @@
 #include <bmx/BitBuffer.h>
 #include <bmx/EssenceType.h>
 
-#define AVCI_HEADER_SIZE    512
-
+#define AVCI_HEADER_SIZE 512
 
 namespace bmx
 {
 
-
 typedef enum
 {
-    CODED_SLICE_NON_IDR_PICT        = 1,
-    CODED_SLICE_DATA_PART_A         = 2,
-    CODED_SLICE_DATA_PART_B         = 3,
-    CODED_SLICE_DATA_PART_C         = 4,
-    CODED_SLICE_IDR_PICT            = 5,
-    SEI                             = 6,
-    SEQUENCE_PARAMETER_SET          = 7,
-    PICTURE_PARAMETER_SET           = 8,
-    ACCESS_UNIT_DELIMITER           = 9,
-    END_OF_SEQUENCE                 = 10,
-    END_OF_STREAM                   = 11,
-    FILLER                          = 12,
-    SEQUENCE_PARAMETER_SET_EXT      = 13,
-    PREFIX_NAL_UNIT                 = 14,
-    SUBSET_SEQUENCE_PARAMETER_SET   = 15,
-    CODED_SLICE_AUX_NO_PART         = 19,
-    CODED_SLICE_EXT                 = 20,
+    CODED_SLICE_NON_IDR_PICT = 1,
+    CODED_SLICE_DATA_PART_A = 2,
+    CODED_SLICE_DATA_PART_B = 3,
+    CODED_SLICE_DATA_PART_C = 4,
+    CODED_SLICE_IDR_PICT = 5,
+    SEI = 6,
+    SEQUENCE_PARAMETER_SET = 7,
+    PICTURE_PARAMETER_SET = 8,
+    ACCESS_UNIT_DELIMITER = 9,
+    END_OF_SEQUENCE = 10,
+    END_OF_STREAM = 11,
+    FILLER = 12,
+    SEQUENCE_PARAMETER_SET_EXT = 13,
+    PREFIX_NAL_UNIT = 14,
+    SUBSET_SEQUENCE_PARAMETER_SET = 15,
+    CODED_SLICE_AUX_NO_PART = 19,
+    CODED_SLICE_EXT = 20,
 } NALUnitType;
 
 typedef struct
@@ -73,7 +71,6 @@ typedef struct
     const unsigned char *data;
     uint32_t size;
 } NALReference;
-
 
 class AVCGetBitBuffer : public GetBitBuffer
 {
@@ -99,7 +96,6 @@ private:
     void GetRBSPBits(uint8_t num_bits, uint64_t *value);
 };
 
-
 class ParamSetData
 {
 public:
@@ -114,7 +110,6 @@ public:
     unsigned char *data;
     uint32_t size;
 };
-
 
 class POCState
 {
@@ -132,7 +127,6 @@ public:
     int32_t prev_frame_num;
     int32_t prev_frame_num_offset;
 };
-
 
 class AVCEssenceParser;
 
@@ -163,38 +157,38 @@ public:
     bool CheckFrameHasAVCIHeader(const unsigned char *data, uint32_t data_size);
 
 public:
-    uint8_t GetProfile() const            { return mProfile; }
-    uint8_t GetProfileConstraint() const  { return mProfileConstraint; }
-    uint8_t GetLevel() const              { return mLevel; }
-    uint32_t GetMaxBitRate() const        { return mMaxBitRate; }
-    uint8_t GetMaxNumRefFrames() const    { return mMaxNumRefFrames; }
-    bool HaveFrameRate() const            { return mFrameRate.numerator > 0; }
-    bool IsFixedFrameRate() const         { return mFixedFrameRate; }
-    Rational GetFrameRate() const         { return mFrameRate; }
-    uint32_t GetStoredWidth() const       { return mStoredWidth; }
-    uint32_t GetStoredHeight() const      { return mStoredHeight; }
-    uint32_t GetDisplayWidth() const      { return mDisplayWidth; }
-    uint32_t GetDisplayHeight() const     { return mDisplayHeight; }
-    uint32_t GetDisplayXOffset() const    { return mDisplayXOffset; }
-    uint32_t GetDisplayYOffset() const    { return mDisplayYOffset; }
+    uint8_t GetProfile() const { return mProfile; }
+    uint8_t GetProfileConstraint() const { return mProfileConstraint; }
+    uint8_t GetLevel() const { return mLevel; }
+    uint32_t GetMaxBitRate() const { return mMaxBitRate; }
+    uint8_t GetMaxNumRefFrames() const { return mMaxNumRefFrames; }
+    bool HaveFrameRate() const { return mFrameRate.numerator > 0; }
+    bool IsFixedFrameRate() const { return mFixedFrameRate; }
+    Rational GetFrameRate() const { return mFrameRate; }
+    uint32_t GetStoredWidth() const { return mStoredWidth; }
+    uint32_t GetStoredHeight() const { return mStoredHeight; }
+    uint32_t GetDisplayWidth() const { return mDisplayWidth; }
+    uint32_t GetDisplayHeight() const { return mDisplayHeight; }
+    uint32_t GetDisplayXOffset() const { return mDisplayXOffset; }
+    uint32_t GetDisplayYOffset() const { return mDisplayYOffset; }
     Rational GetSampleAspectRatio() const { return mSampleAspectRatio; }
-    uint32_t GetComponentDepth() const    { return mComponentDepth; }
-    uint8_t GetChromaFormat() const       { return mChromaFormat; }
-    uint8_t GetChromaLocation() const     { return mChromaLocation; }
-    uint8_t GetVideoFormat() const        { return mVideoFormat; }
-    uint8_t GetColorPrimaries() const     { return mColorPrimaries; }
+    uint32_t GetComponentDepth() const { return mComponentDepth; }
+    uint8_t GetChromaFormat() const { return mChromaFormat; }
+    uint8_t GetChromaLocation() const { return mChromaLocation; }
+    uint8_t GetVideoFormat() const { return mVideoFormat; }
+    uint8_t GetColorPrimaries() const { return mColorPrimaries; }
     uint8_t GetTransferCharacteristics() const { return mTransferCharacteristics; }
     uint8_t GetMatrixCoefficients() const { return mMatrixCoefficients; }
-    MPEGFrameType GetFrameType() const    { return mFrameType; }
-    bool IsIDRFrame() const               { return mIsIDRFrame; }
-    bool IsFrameMBSOnly() const           { return mFrameMBSOnlyFlag; }
-    bool IsMBAdaptiveFFEncoding() const   { return mMBAdaptiveFFEncoding; }
-    bool IsFieldPicture() const           { return mFieldPicture; }
-    bool IsBottomField() const            { return mBottomField; }
-    uint64_t GetFrameNum() const          { return mFrameNum; }
+    MPEGFrameType GetFrameType() const { return mFrameType; }
+    bool IsIDRFrame() const { return mIsIDRFrame; }
+    bool IsFrameMBSOnly() const { return mFrameMBSOnlyFlag; }
+    bool IsMBAdaptiveFFEncoding() const { return mMBAdaptiveFFEncoding; }
+    bool IsFieldPicture() const { return mFieldPicture; }
+    bool IsBottomField() const { return mBottomField; }
+    uint64_t GetFrameNum() const { return mFrameNum; }
 
-    bool FrameHasActiveSPS() const        { return mFrameHasActiveSPS; }
-    bool FrameHasActivePPS() const        { return mFrameHasActivePPS; }
+    bool FrameHasActiveSPS() const { return mFrameHasActiveSPS; }
+    bool FrameHasActivePPS() const { return mFrameHasActivePPS; }
     bool IsActiveSPSDataConstant() const;
     bool IsActivePPSDataConstant() const;
 
@@ -218,7 +212,8 @@ private:
         uint64_t log2_max_pic_order_cnt_lsb_minus4;
         uint8_t num_ref_frames_in_pic_order_cnt_cycle;
         // offset_for_ref_frame is held in SPSExtra
-        int64_t expected_delta_per_pic_order_cnt_cycle; // derived from offset_for_ref_frame and num_ref_frames_in_pic_order_cnt_cycle
+        int64_t expected_delta_per_pic_order_cnt_cycle; // derived from offset_for_ref_frame and
+                                                        // num_ref_frames_in_pic_order_cnt_cycle
         uint8_t delta_pic_order_always_zero_flag;
         int64_t offset_for_non_ref_pic;
         int64_t offset_for_top_to_bottom_field;
@@ -278,9 +273,9 @@ private:
 
     typedef struct
     {
-        uint8_t nal_ref_idc;    // derived from nal_unit_byte
-        uint8_t idr_pic_flag;   // derived from nal_unit_byte
-        uint8_t nal_unit_type;  // derived from nal_unit_byte
+        uint8_t nal_ref_idc;   // derived from nal_unit_byte
+        uint8_t idr_pic_flag;  // derived from nal_unit_byte
+        uint8_t nal_unit_type; // derived from nal_unit_byte
 
         uint64_t slice_type;
         uint8_t pic_parameter_set_id;
@@ -325,12 +320,12 @@ private:
     void ParseHRDParameters(AVCGetBitBuffer &buffer, SPS *sps);
 
     void DecodePOC(POCState *poc_state, const POCInfo *poc_info, int32_t *pic_order_cnt);
-    void DecodePOCType0(POCState *poc_state, const POCInfo *poc_info,
-                        int32_t *top_field_order_cnt, int32_t *bottom_field_order_cnt);
-    void DecodePOCType1(POCState *poc_state, const POCInfo *poc_info,
-                        int32_t *top_field_order_cnt, int32_t *bottom_field_order_cnt);
-    void DecodePOCType2(POCState *poc_state, const POCInfo *poc_info,
-                        int32_t *top_field_order_cnt, int32_t *bottom_field_order_cnt);
+    void DecodePOCType0(POCState *poc_state, const POCInfo *poc_info, int32_t *top_field_order_cnt,
+                        int32_t *bottom_field_order_cnt);
+    void DecodePOCType1(POCState *poc_state, const POCInfo *poc_info, int32_t *top_field_order_cnt,
+                        int32_t *bottom_field_order_cnt);
+    void DecodePOCType2(POCState *poc_state, const POCInfo *poc_info, int32_t *top_field_order_cnt,
+                        int32_t *bottom_field_order_cnt);
 
     bool GetParameterSets(uint8_t pic_parameter_set_id, const SPS **sps, const PPS **pps);
 
@@ -352,10 +347,10 @@ private:
     bool mFrameHasActiveSPS;
     bool mFrameHasActivePPS;
     std::map<uint8_t, SPS> mSPS;
-    std::map<uint8_t, SPSExtra*> mSPSExtra;
+    std::map<uint8_t, SPSExtra *> mSPSExtra;
     std::map<uint8_t, PPS> mPPS;
-    std::map<uint8_t, ParamSetData*> mSPSData;
-    std::map<uint8_t, ParamSetData*> mPPSData;
+    std::map<uint8_t, ParamSetData *> mSPSData;
+    std::map<uint8_t, ParamSetData *> mPPSData;
     uint8_t mProfile;
     uint8_t mProfileConstraint;
     uint8_t mLevel;
@@ -387,7 +382,6 @@ private:
     uint64_t mFrameNum;
 };
 
-
 // Parses a pair of Coded Fields or a Coded Frame
 class AVCEssenceParser : public EssenceParser
 {
@@ -412,47 +406,48 @@ public:
     bool CheckFrameHasAVCIHeader(const unsigned char *data, uint32_t data_size);
 
 public:
-    uint8_t GetProfile() const            { return mCodedPictureParser.GetProfile(); }
-    uint8_t GetProfileConstraint() const  { return mCodedPictureParser.GetProfileConstraint(); }
-    uint8_t GetLevel() const              { return mCodedPictureParser.GetLevel(); }
-    uint32_t GetMaxBitRate() const        { return mCodedPictureParser.GetMaxBitRate(); }
-    uint8_t GetMaxNumRefFrames() const    { return mCodedPictureParser.GetMaxNumRefFrames(); }
-    bool HaveFrameRate() const            { return mCodedPictureParser.HaveFrameRate(); }
-    bool IsFixedFrameRate() const         { return mCodedPictureParser.IsFixedFrameRate(); }
-    Rational GetFrameRate() const         { return mFrameRate; }
-    uint32_t GetStoredWidth() const       { return mCodedPictureParser.GetStoredWidth(); }
-    uint32_t GetStoredHeight() const      { return mCodedPictureParser.GetStoredHeight(); }
-    uint32_t GetDisplayWidth() const      { return mCodedPictureParser.GetDisplayWidth(); }
-    uint32_t GetDisplayHeight() const     { return mCodedPictureParser.GetDisplayHeight(); }
-    uint32_t GetDisplayXOffset() const    { return mCodedPictureParser.GetDisplayXOffset(); }
-    uint32_t GetDisplayYOffset() const    { return mCodedPictureParser.GetDisplayYOffset(); }
+    uint8_t GetProfile() const { return mCodedPictureParser.GetProfile(); }
+    uint8_t GetProfileConstraint() const { return mCodedPictureParser.GetProfileConstraint(); }
+    uint8_t GetLevel() const { return mCodedPictureParser.GetLevel(); }
+    uint32_t GetMaxBitRate() const { return mCodedPictureParser.GetMaxBitRate(); }
+    uint8_t GetMaxNumRefFrames() const { return mCodedPictureParser.GetMaxNumRefFrames(); }
+    bool HaveFrameRate() const { return mCodedPictureParser.HaveFrameRate(); }
+    bool IsFixedFrameRate() const { return mCodedPictureParser.IsFixedFrameRate(); }
+    Rational GetFrameRate() const { return mFrameRate; }
+    uint32_t GetStoredWidth() const { return mCodedPictureParser.GetStoredWidth(); }
+    uint32_t GetStoredHeight() const { return mCodedPictureParser.GetStoredHeight(); }
+    uint32_t GetDisplayWidth() const { return mCodedPictureParser.GetDisplayWidth(); }
+    uint32_t GetDisplayHeight() const { return mCodedPictureParser.GetDisplayHeight(); }
+    uint32_t GetDisplayXOffset() const { return mCodedPictureParser.GetDisplayXOffset(); }
+    uint32_t GetDisplayYOffset() const { return mCodedPictureParser.GetDisplayYOffset(); }
     Rational GetSampleAspectRatio() const { return mCodedPictureParser.GetSampleAspectRatio(); }
-    uint32_t GetComponentDepth() const    { return mCodedPictureParser.GetComponentDepth(); }
-    uint8_t GetChromaFormat() const       { return mCodedPictureParser.GetChromaFormat(); }
-    uint8_t GetChromaLocation() const     { return mCodedPictureParser.GetChromaLocation(); }
-    uint8_t GetVideoFormat() const        { return mCodedPictureParser.GetVideoFormat(); }
-    uint8_t GetColorPrimaries() const     { return mCodedPictureParser.GetColorPrimaries(); }
+    uint32_t GetComponentDepth() const { return mCodedPictureParser.GetComponentDepth(); }
+    uint8_t GetChromaFormat() const { return mCodedPictureParser.GetChromaFormat(); }
+    uint8_t GetChromaLocation() const { return mCodedPictureParser.GetChromaLocation(); }
+    uint8_t GetVideoFormat() const { return mCodedPictureParser.GetVideoFormat(); }
+    uint8_t GetColorPrimaries() const { return mCodedPictureParser.GetColorPrimaries(); }
     uint8_t GetTransferCharacteristics() const { return mCodedPictureParser.GetTransferCharacteristics(); }
     uint8_t GetMatrixCoefficients() const { return mCodedPictureParser.GetMatrixCoefficients(); }
-    MPEGFrameType GetFrameType() const            { return mFrameType; }
+    MPEGFrameType GetFrameType() const { return mFrameType; }
     MPEGFrameType GetSecondFieldFrameType() const { return mSecondFieldFrameType; }
-    bool IsIDRFrame() const               { return mIsIDRFrame; }
-    bool IsFrameMBSOnly() const           { return mFrameMBSOnlyFlag; }
-    bool IsMBAdaptiveFFEncoding() const   { return mMBAdaptiveFFEncoding; }
-    bool IsFieldPicture() const           { return mCodedPictureParser.IsFieldPicture(); }
-    bool IsSeparateFieldPicture() const   { return mSeparateFieldPicture > 0; }
-    bool IsBottomFieldFirst() const       { return mBottomFieldFirst; }
-    uint64_t GetFrameNum() const          { return mCodedPictureParser.GetFrameNum(); }
+    bool IsIDRFrame() const { return mIsIDRFrame; }
+    bool IsFrameMBSOnly() const { return mFrameMBSOnlyFlag; }
+    bool IsMBAdaptiveFFEncoding() const { return mMBAdaptiveFFEncoding; }
+    bool IsFieldPicture() const { return mCodedPictureParser.IsFieldPicture(); }
+    bool IsSeparateFieldPicture() const { return mSeparateFieldPicture > 0; }
+    bool IsBottomFieldFirst() const { return mBottomFieldFirst; }
+    uint64_t GetFrameNum() const { return mCodedPictureParser.GetFrameNum(); }
 
-    bool FrameHasActiveSPS() const        { return mFrameHasActiveSPS; }
-    bool SecondFieldHasActiveSPS() const  { return mSecondFieldHasActiveSPS; }
-    bool FrameHasActivePPS() const        { return mFrameHasActivePPS; }
-    bool SecondFieldHasActivePPS() const  { return mSecondFieldHasActivePPS; }
-    bool IsActiveSPSDataConstant() const  { return mActiveSPSDataConstant; };
-    bool IsActivePPSDataConstant() const  { return mActivePPSDataConstant; };
+    bool FrameHasActiveSPS() const { return mFrameHasActiveSPS; }
+    bool SecondFieldHasActiveSPS() const { return mSecondFieldHasActiveSPS; }
+    bool FrameHasActivePPS() const { return mFrameHasActivePPS; }
+    bool SecondFieldHasActivePPS() const { return mSecondFieldHasActivePPS; }
+    bool IsActiveSPSDataConstant() const { return mActiveSPSDataConstant; };
+    bool IsActivePPSDataConstant() const { return mActivePPSDataConstant; };
 
     EssenceType GetEssenceType() const { return mCodedPictureParser.GetEssenceType(); }
-    EssenceType GetAVCIEssenceType(uint32_t data_size, bool is_interlaced, bool is_progressive) const {
+    EssenceType GetAVCIEssenceType(uint32_t data_size, bool is_interlaced, bool is_progressive) const
+    {
         return mCodedPictureParser.GetAVCIEssenceType(data_size, is_interlaced, is_progressive);
     }
 
@@ -469,7 +464,7 @@ private:
     MPEGFrameType mSecondFieldFrameType;
     bool mFrameMBSOnlyFlag;
     bool mMBAdaptiveFFEncoding;
-    int mSeparateFieldPicture;  // <0 unknown, 0 false, >0 true
+    int mSeparateFieldPicture; // <0 unknown, 0 false, >0 true
     bool mBottomFieldFirst;
     bool mFrameHasActiveSPS;
     bool mSecondFieldHasActiveSPS;
@@ -481,9 +476,6 @@ private:
     AVCCodedPictureEssenceParser::POCInfo *mPOCInfo2;
 };
 
-};
-
-
+}; // namespace bmx
 
 #endif
-

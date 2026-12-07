@@ -43,17 +43,13 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 static const mxfKey VIDEO_ELEMENT_KEY = MXF_RDD36_EE_K(0x01, MXF_RDD36_FRAME_WRAPPED_EE_TYPE, 0x00);
-
-
 
 OP1ARDD36Track::OP1ARDD36Track(OP1AFile *file, uint32_t track_index, uint32_t track_id, uint8_t track_type_number,
                                mxfRational frame_rate, EssenceType essence_type)
-: OP1APictureTrack(file, track_index, track_id, track_type_number, frame_rate, essence_type)
+    : OP1APictureTrack(file, track_index, track_id, track_type_number, frame_rate, essence_type)
 {
-    mRDD36DescriptorHelper = dynamic_cast<RDD36MXFDescriptorHelper*>(mDescriptorHelper);
+    mRDD36DescriptorHelper = dynamic_cast<RDD36MXFDescriptorHelper *>(mDescriptorHelper);
     BMX_ASSERT(mRDD36DescriptorHelper);
 
     mRDD36DescriptorHelper->SetComponentDepth(10);
@@ -64,9 +60,7 @@ OP1ARDD36Track::OP1ARDD36Track(OP1AFile *file, uint32_t track_index, uint32_t tr
     mPosition = 0;
 }
 
-OP1ARDD36Track::~OP1ARDD36Track()
-{
-}
+OP1ARDD36Track::~OP1ARDD36Track() {}
 
 void OP1ARDD36Track::SetComponentDepth(uint32_t depth)
 {

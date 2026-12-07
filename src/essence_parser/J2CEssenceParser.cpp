@@ -42,7 +42,6 @@
 using namespace std;
 using namespace bmx;
 
-
 typedef enum
 {
     SOC = 0xff4f,
@@ -67,59 +66,44 @@ typedef enum
     COM = 0xff64
 } MarkerType;
 
-
 class InvalidData : public exception
 {};
 
-
-J2CEssenceParser::J2CEssenceParser()
-: EssenceParser()
+J2CEssenceParser::J2CEssenceParser() : EssenceParser()
 {
     ResetFrameInfo();
 }
 
-J2CEssenceParser::~J2CEssenceParser()
-{
-}
+J2CEssenceParser::~J2CEssenceParser() {}
 
 uint32_t J2CEssenceParser::ParseFrameStart(const unsigned char *data, uint32_t data_size)
 {
     BMX_CHECK(data_size != ESSENCE_PARSER_NULL_OFFSET);
 
     ByteBuffer data_reader(data, data_size, true);
-    try
-    {
+    try {
         uint16_t marker = data_reader.GetUInt16();
         if (marker != SOC)
             return ESSENCE_PARSER_NULL_FRAME_SIZE;
-    }
-    catch (const InsufficientBytes&)
-    {
+    } catch (const InsufficientBytes &) {
         return ESSENCE_PARSER_NULL_OFFSET;
     }
 
     return 0;
 }
 
-void J2CEssenceParser::ResetParseFrameSize()
-{
-}
+void J2CEssenceParser::ResetParseFrameSize() {}
 
 uint32_t J2CEssenceParser::ParseFrameSize(const unsigned char *data, uint32_t data_size)
 {
     BMX_CHECK(data_size != ESSENCE_PARSER_NULL_OFFSET);
 
-    try
-    {
+    try {
         ParseFrameInfo(data, data_size);
         return mFrameSize;
-    }
-    catch (const InsufficientBytes&)
-    {
+    } catch (const InsufficientBytes &) {
         return ESSENCE_PARSER_NULL_OFFSET;
-    }
-    catch (const InvalidData&)
-    {
+    } catch (const InvalidData &) {
         return ESSENCE_PARSER_NULL_FRAME_SIZE;
     }
 }
@@ -140,9 +124,7 @@ void J2CEssenceParser::ParseFrameInfo(const unsigned char *data, uint32_t data_s
         uint16_t marker = data_reader.GetUInt16();
 
         // Expect a SOC marker at the start only
-        if ((data_reader.GetPos() == 2 && marker != SOC) ||
-            (data_reader.GetPos() > 2 && marker == SOC))
-        {
+        if ((data_reader.GetPos() == 2 && marker != SOC) || (data_reader.GetPos() > 2 && marker == SOC)) {
             throw InvalidData();
         }
 
@@ -166,7 +148,7 @@ void J2CEssenceParser::ParseFrameInfo(const unsigned char *data, uint32_t data_s
             if (marker == SOT) {
                 // Record the SOT offset and the Psot for skipping the tile part data
                 sot_offset = data_reader.GetPos() - 4;
-                data_reader.GetUInt16();   // Isot
+                data_reader.GetUInt16(); // Isot
                 psot = data_reader.GetUInt32();
                 if (psot > 0 && psot < 14)
                     throw InvalidData();
@@ -265,13 +247,11 @@ bool J2CEssenceParser::GuessRGBALayout(bool is_yuv, bool is_rgb, bool include_fi
             // if both is_yuv and is_rgb are false then guess YUV because no component de-corellation was required
 
             // Check 444, 422, 420 or 411 sub-sampling
-            if (mComponentSizings[0].xr_siz != 1 ||
-                mComponentSizings[0].yr_siz != 1 ||
+            if (mComponentSizings[0].xr_siz != 1 || mComponentSizings[0].yr_siz != 1 ||
                 (mComponentSizings[1].xr_siz < 1 || mComponentSizings[1].xr_siz > 2) ||
                 (mComponentSizings[1].yr_siz < 1 || mComponentSizings[1].yr_siz > 2) ||
                 (mComponentSizings[2].xr_siz < 1 || mComponentSizings[2].xr_siz > 2) ||
-                (mComponentSizings[2].yr_siz < 1 || mComponentSizings[2].yr_siz > 2))
-            {
+                (mComponentSizings[2].yr_siz < 1 || mComponentSizings[2].yr_siz > 2)) {
                 return false;
             }
 
@@ -297,13 +277,9 @@ bool J2CEssenceParser::GuessRGBALayout(bool is_yuv, bool is_rgb, bool include_fi
             // if both is_yuv and is_rgb are false then guess RGB because component de-corellation was required
 
             // Check 444
-            if (mComponentSizings[0].xr_siz != 1 ||
-                mComponentSizings[0].yr_siz != 1 ||
-                mComponentSizings[1].xr_siz != 1 ||
-                mComponentSizings[1].yr_siz != 1 ||
-                mComponentSizings[2].xr_siz != 1 ||
-                mComponentSizings[2].yr_siz != 1)
-            {
+            if (mComponentSizings[0].xr_siz != 1 || mComponentSizings[0].yr_siz != 1 ||
+                mComponentSizings[1].xr_siz != 1 || mComponentSizings[1].yr_siz != 1 ||
+                mComponentSizings[2].xr_siz != 1 || mComponentSizings[2].yr_siz != 1) {
                 return false;
             }
 
@@ -387,16 +363,13 @@ void J2CEssenceParser::ParseSIZ(ByteBuffer &data_reader)
 
     // SIZ constraints (ITU-T T.800 Table A.9): XTOsiz <= XOsiz < Xsiz, XTsiz > 0 and XTsiz + XTOsiz > XOsiz
     // (same for Y). They guarantee that the grid size differences cannot wrap and the tile sizes are not 0.
-    if (mXTOsiz > mXOsiz || mXOsiz >= mXsiz ||
-        mYTOsiz > mYOsiz || mYOsiz >= mYsiz ||
-        mXTsiz == 0 || (uint64_t)mXTsiz + mXTOsiz <= mXOsiz ||
-        mYTsiz == 0 || (uint64_t)mYTsiz + mYTOsiz <= mYOsiz)
-    {
+    if (mXTOsiz > mXOsiz || mXOsiz >= mXsiz || mYTOsiz > mYOsiz || mYOsiz >= mYsiz || mXTsiz == 0 ||
+        (uint64_t)mXTsiz + mXTOsiz <= mXOsiz || mYTsiz == 0 || (uint64_t)mYTsiz + mYTOsiz <= mYOsiz) {
         throw InvalidData();
     }
 
     mComponentSizings.clear();
-    for (uint16_t i = 0 ; i < mCsiz; i++) {
+    for (uint16_t i = 0; i < mCsiz; i++) {
         mxfJ2KComponentSizing sizing;
         sizing.s_siz = data_reader.GetUInt8();
         sizing.xr_siz = data_reader.GetUInt8();
@@ -436,8 +409,8 @@ void J2CEssenceParser::ParseTLM(ByteBuffer &data_reader, uint16_t length, map<ui
     uint16_t rem_len = length - 2;
     TilePartData tile_part_data;
 
-    data_reader.GetUInt8();  // Ztlm
-    tile_part_data.index = data_reader.GetUInt8();  // Stlm
+    data_reader.GetUInt8();                        // Ztlm
+    tile_part_data.index = data_reader.GetUInt8(); // Stlm
 
     rem_len -= 2;
 
@@ -468,7 +441,7 @@ void J2CEssenceParser::ParseTLM(ByteBuffer &data_reader, uint16_t length, map<ui
 }
 
 void J2CEssenceParser::SkipTilePartData(ByteBuffer &data_reader, uint16_t tile_part_index,
-                                             map<uint8_t, TilePartData> &tlm_index, uint32_t sot_offset, uint32_t psot)
+                                        map<uint8_t, TilePartData> &tlm_index, uint32_t sot_offset, uint32_t psot)
 {
     uint32_t tile_part_length = 0;
     if (psot > 0) {

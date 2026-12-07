@@ -29,7 +29,6 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
-
 #ifndef BMX_RAW_INPUT_TRACK_H_
 #define BMX_RAW_INPUT_TRACK_H_
 
@@ -37,10 +36,8 @@
 
 typedef struct RawInput RawInput;
 
-
 namespace bmx
 {
-
 
 class RawInputTrack : public InputTrack
 {
@@ -51,15 +48,13 @@ public:
 public:
     virtual MXFDataDefEnum GetDataDef() { return mDataDef; }
 
-    RawInput* GetRawInput() { return mRawInput; }
+    RawInput *GetRawInput() { return mRawInput; }
 
 private:
     RawInput *mRawInput;
     MXFDataDefEnum mDataDef;
 };
 
-
-};
-
+}; // namespace bmx
 
 #endif

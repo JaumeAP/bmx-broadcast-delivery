@@ -32,10 +32,7 @@
 #ifndef BMX_MXF_FILE_TRACK_READER_H_
 #define BMX_MXF_FILE_TRACK_READER_H_
 
-
 #include <bmx/mxf_reader/MXFTrackReader.h>
-
-
 
 namespace bmx
 {
@@ -55,7 +52,7 @@ public:
 
 public:
     virtual std::vector<size_t> GetFileIds(bool internal_ess_only) const;
-    MXFFileReader* GetFileReader() { return mFileReader; }
+    MXFFileReader *GetFileReader() { return mFileReader; }
 
     virtual void GetReadLimits(bool limit_to_available, int64_t *start_position, int64_t *duration) const;
     virtual void SetReadLimits();
@@ -80,14 +77,14 @@ public:
     virtual int16_t GetRollout(int64_t position, bool limit_to_available) const;
     virtual int64_t GetAvailableRollout(int64_t position) const;
 
-    virtual MXFTrackInfo* GetTrackInfo() const { return mTrackInfo; }
-    virtual mxfpp::FileDescriptor* GetFileDescriptor() const { return mFileDescriptor; }
-    virtual mxfpp::SourcePackage* GetFileSourcePackage() const { return mFileSourcePackage; }
+    virtual MXFTrackInfo *GetTrackInfo() const { return mTrackInfo; }
+    virtual mxfpp::FileDescriptor *GetFileDescriptor() const { return mFileDescriptor; }
+    virtual mxfpp::SourcePackage *GetFileSourcePackage() const { return mFileSourcePackage; }
 
     virtual size_t GetTrackIndex() const { return mTrackIndex; }
 
-    virtual bool HaveAVCIHeader() const                { return mAVCIHeader != 0; }
-    virtual const unsigned char* GetAVCIHeader() const { return mAVCIHeader; }
+    virtual bool HaveAVCIHeader() const { return mAVCIHeader != 0; }
+    virtual const unsigned char *GetAVCIHeader() const { return mAVCIHeader; }
 
     void SetAVCIHeader(const unsigned char *frame_data, uint32_t frame_data_size);
 
@@ -95,18 +92,18 @@ public:
     virtual std::vector<WaveCHNA::AudioID> GetCHNAAudioIDs(uint32_t channel_index) const;
 
     virtual size_t GetNumWaveChunks() const { return mWaveChunks.size(); }
-    virtual MXFWaveChunk* GetWaveChunk(size_t index) const;
+    virtual MXFWaveChunk *GetWaveChunk(size_t index) const;
 
-    virtual MXFWaveChunk* GetWaveChunk(WaveChunkId id) const;
+    virtual MXFWaveChunk *GetWaveChunk(WaveChunkId id) const;
 
-    virtual WaveCHNA* GetWaveCHNA() const { return mWaveCHNA; }
-
-public:
-    virtual bool IsEnabled() const        { return mIsEnabled; }
-    virtual FrameBuffer* GetFrameBuffer() { return &mFrameBuffer; }
+    virtual WaveCHNA *GetWaveCHNA() const { return mWaveCHNA; }
 
 public:
-    virtual MXFFrameBuffer* GetMXFFrameBuffer() { return &mFrameBuffer; }
+    virtual bool IsEnabled() const { return mIsEnabled; }
+    virtual FrameBuffer *GetFrameBuffer() { return &mFrameBuffer; }
+
+public:
+    virtual MXFFrameBuffer *GetMXFFrameBuffer() { return &mFrameBuffer; }
     virtual void SetNextFramePosition(Rational edit_rate, int64_t position);
 
 protected:
@@ -122,14 +119,10 @@ protected:
 
     unsigned char *mAVCIHeader;
 
-    std::vector<MXFWaveChunk*> mWaveChunks;
+    std::vector<MXFWaveChunk *> mWaveChunks;
     WaveCHNA *mWaveCHNA;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

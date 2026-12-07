@@ -35,11 +35,8 @@
 #include <bmx/mxf_op1a/OP1APictureTrack.h>
 #include <bmx/mxf_helper/DVMXFDescriptorHelper.h>
 
-
-
 namespace bmx
 {
-
 
 class OP1ADVTrack : public OP1APictureTrack
 {
@@ -48,16 +45,12 @@ public:
                 mxfRational frame_rate, EssenceType essence_type);
     virtual ~OP1ADVTrack();
 
-    void SetComponentDepth(uint32_t depth);             // default 8; alternative is 10 for DV 100 only
+    void SetComponentDepth(uint32_t depth); // default 8; alternative is 10 for DV 100 only
 
 private:
     DVMXFDescriptorHelper *mDVDescriptorHelper;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

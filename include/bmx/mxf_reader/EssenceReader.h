@@ -32,7 +32,6 @@
 #ifndef BMX_ESSENCE_READER_H_
 #define BMX_ESSENCE_READER_H_
 
-
 #include <vector>
 #include <deque>
 
@@ -41,14 +40,10 @@
 #include <bmx/mxf_reader/EssenceChunkHelper.h>
 #include <bmx/mxf_reader/IndexTableHelper.h>
 
-
-
 namespace bmx
 {
 
-
 class MXFFileReader;
-
 
 class EssenceReaderBuffer
 {
@@ -60,13 +55,13 @@ public:
 
     bool PopOrPrepareRead(int64_t position, uint32_t num_samples, uint32_t *actual_read_num_samples);
 
-    Frame* GetFrame(uint32_t track_index);
+    Frame *GetFrame(uint32_t track_index);
     void PushFrames(uint32_t actual_read_num_samples);
 
     size_t GetBufferSize() const { return mRequestSampleCounts.size(); }
 
 private:
-    Frame* TakeFrame(uint32_t track_index);
+    Frame *TakeFrame(uint32_t track_index);
 
     size_t GetFrameBufferOffset(int64_t position);
 
@@ -77,14 +72,13 @@ private:
 
 private:
     MXFFileReader *mFileReader;
-    std::vector<std::deque<Frame*> > mTrackFrames;
+    std::vector<std::deque<Frame *>> mTrackFrames;
     std::deque<uint32_t> mRequestSampleCounts;
     std::deque<uint32_t> mReadSampleCounts;
     int64_t mStartPosition;
     size_t mCurrentFrame;
     bool mBufferFrames;
 };
-
 
 class EssenceReader
 {
@@ -98,8 +92,8 @@ public:
     uint32_t Read(uint32_t num_samples);
     void Seek(int64_t position);
 
-    mxfRational GetEditRate() const    { return mIndexTableHelper.GetEditRate(); };
-    int64_t GetPosition() const        { return mPosition; }
+    mxfRational GetEditRate() const { return mIndexTableHelper.GetEditRate(); };
+    int64_t GetPosition() const { return mPosition; }
     int64_t GetIndexedDuration() const { return mIndexTableHelper.GetDuration(); }
 
     bool GetIndexEntry(MXFIndexEntryExt *entry, int64_t position);
@@ -144,7 +138,7 @@ private:
     MXFFileReader *mFileReader;
     mxfpp::File *mFile;
     bool mFileIsComplete;
-    bool mParseOnly;    // KLV parsing only, no essence reading
+    bool mParseOnly; // KLV parsing only, no essence reading
 
     EssenceChunkHelper mEssenceChunkHelper;
     IndexTableHelper mIndexTableHelper;
@@ -172,10 +166,6 @@ private:
     bool mBaseReadError;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

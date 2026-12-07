@@ -36,11 +36,8 @@
 #include <bmx/mxf_helper/D10MXFDescriptorHelper.h>
 #include <bmx/writer_helper/D10WriterHelper.h>
 
-
-
 namespace bmx
 {
-
 
 class AvidD10Track : public AvidPictureTrack
 {
@@ -57,10 +54,6 @@ private:
     D10WriterHelper mWriterHelper;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

@@ -46,7 +46,6 @@
 using namespace std;
 using namespace bmx;
 
-
 TrackMapper::InputTrackInfo::InputTrackInfo()
 {
     external_index = 0;
@@ -56,7 +55,6 @@ TrackMapper::InputTrackInfo::InputTrackInfo()
     channel_count = 1;
 }
 
-
 TrackMapper::TrackChannelMap::TrackChannelMap()
 {
     have_input = false;
@@ -65,7 +63,6 @@ TrackMapper::TrackChannelMap::TrackChannelMap()
     input_channel_index = 0;
     output_channel_index = 0;
 }
-
 
 TrackMapper::OutputTrackMap::OutputTrackMap()
 {
@@ -80,9 +77,7 @@ void TrackMapper::OutputTrackMap::Reset()
     channel_maps.clear();
 }
 
-
-
-TrackMapper::ParsedInput* TrackMapper::ParsedInput::Parse(ParsedDefinition *def, const string &ele_str)
+TrackMapper::ParsedInput *TrackMapper::ParsedInput::Parse(ParsedDefinition *def, const string &ele_str)
 {
     (void)def;
 
@@ -94,25 +89,21 @@ TrackMapper::ParsedInput* TrackMapper::ParsedInput::Parse(ParsedDefinition *def,
     return input;
 }
 
-
-TrackMapper::ParsedInputRange* TrackMapper::ParsedInputRange::Parse(ParsedDefinition *def,
-                                                                    const string &from_str,
+TrackMapper::ParsedInputRange *TrackMapper::ParsedInputRange::Parse(ParsedDefinition *def, const string &from_str,
                                                                     const string &to_str)
 {
     (void)def;
 
     unsigned int val1, val2;
-    BMX_CHECK(sscanf(from_str.c_str(), "%u", &val1) == 1 &&
-              sscanf(to_str.c_str(), "%u", &val2) == 1);
+    BMX_CHECK(sscanf(from_str.c_str(), "%u", &val1) == 1 && sscanf(to_str.c_str(), "%u", &val2) == 1);
 
     ParsedInputRange *input = new ParsedInputRange();
     input->from_index = val1;
-    input->to_index   = val2;
+    input->to_index = val2;
     return input;
 }
 
-
-TrackMapper::ParsedSilenceChannels* TrackMapper::ParsedSilenceChannels::Parse(ParsedDefinition *def,
+TrackMapper::ParsedSilenceChannels *TrackMapper::ParsedSilenceChannels::Parse(ParsedDefinition *def,
                                                                               const string &ele_str)
 {
     (void)def;
@@ -125,8 +116,7 @@ TrackMapper::ParsedSilenceChannels* TrackMapper::ParsedSilenceChannels::Parse(Pa
     return silence_channels;
 }
 
-
-TrackMapper::ParsedRemainderRange* TrackMapper::ParsedRemainderRange::Parse(ParsedDefinition *def,
+TrackMapper::ParsedRemainderRange *TrackMapper::ParsedRemainderRange::Parse(ParsedDefinition *def,
                                                                             const string &ele_str)
 {
     (void)def;
@@ -137,13 +127,11 @@ TrackMapper::ParsedRemainderRange* TrackMapper::ParsedRemainderRange::Parse(Pars
     return rem_range;
 }
 
-
-TrackMapper::ParsedGroup* TrackMapper::ParsedGroup::Parse(ParsedDefinition *def, const string &group_str_in)
+TrackMapper::ParsedGroup *TrackMapper::ParsedGroup::Parse(ParsedDefinition *def, const string &group_str_in)
 {
     ParsedGroup *group = 0;
     ParsedElement *element = 0;
-    try
-    {
+    try {
         group = new ParsedGroup();
 
         string group_str = group_str_in;
@@ -173,7 +161,7 @@ TrackMapper::ParsedGroup* TrackMapper::ParsedGroup::Parse(ParsedDefinition *def,
                         element = ParsedInput::Parse(def, input_str);
                 } else {
                     const string &from_str = range[0];
-                    const string &to_str   = range[1];
+                    const string &to_str = range[1];
                     element = ParsedInputRange::Parse(def, from_str, to_str);
                 }
 
@@ -183,9 +171,7 @@ TrackMapper::ParsedGroup* TrackMapper::ParsedGroup::Parse(ParsedDefinition *def,
         }
 
         return group;
-    }
-    catch (...)
-    {
+    } catch (...) {
         delete group;
         delete element;
         throw;
@@ -199,14 +185,12 @@ TrackMapper::ParsedGroup::~ParsedGroup()
         delete elements[i];
 }
 
-
-TrackMapper::ParsedDefinition* TrackMapper::ParsedDefinition::Parse(const string &def_str)
+TrackMapper::ParsedDefinition *TrackMapper::ParsedDefinition::Parse(const string &def_str)
 {
     BMX_CHECK(!def_str.empty());
 
     ParsedDefinition *def = 0;
-    try
-    {
+    try {
         def = new ParsedDefinition();
 
         vector<string> groups = split_string(def_str, ';', false, true);
@@ -215,9 +199,7 @@ TrackMapper::ParsedDefinition* TrackMapper::ParsedDefinition::Parse(const string
             def->groups.push_back(ParsedGroup::Parse(def, groups[g]));
 
         return def;
-    }
-    catch (...)
-    {
+    } catch (...) {
         delete def;
         throw;
     }
@@ -229,8 +211,6 @@ TrackMapper::ParsedDefinition::~ParsedDefinition()
     for (i = 0; i < groups.size(); i++)
         delete groups[i];
 }
-
-
 
 void TrackMapper::DumpOutputTrackMap(FILE *file, const vector<InputTrackInfo> &input_tracks,
                                      const vector<OutputTrackMap> &track_maps)
@@ -253,8 +233,8 @@ void TrackMapper::DumpOutputTrackMap(FILE *file, const vector<InputTrackInfo> &i
         for (c = 0; c < track_map.channel_maps.size(); c++) {
             const TrackChannelMap &channel_map = track_map.channel_maps[c];
             if (track_map.essence_type == WAVE_PCM) {
-                uint32_t input_channel_index = input_base_channels[channel_map.input_index] +
-                                                    channel_map.input_channel_index;
+                uint32_t input_channel_index =
+                    input_base_channels[channel_map.input_index] + channel_map.input_channel_index;
                 if (channel_map.have_input)
                     fprintf(file, "  %u <- %u\n", channel_map.output_channel_index, input_channel_index);
                 else
@@ -304,13 +284,10 @@ bool TrackMapper::ParseMapDef(const string &def_str)
     if (mMapType != INPUT_DEFINITION_MAP)
         return true;
 
-    try
-    {
+    try {
         mDefinition = ParsedDefinition::Parse(def_str);
         return true;
-    }
-    catch (...)
-    {
+    } catch (...) {
         return false;
     }
 }
@@ -325,8 +302,7 @@ void TrackMapper::SetMapType(MapType type)
 vector<TrackMapper::OutputTrackMap> TrackMapper::MapTracks(const vector<InputTrackInfo> &input_tracks,
                                                            vector<InputTrackInfo> *unused_input_tracks)
 {
-    switch (mMapType)
-    {
+    switch (mMapType) {
         case INPUT_DEFINITION_MAP:
             return DefinitionMapTracks(input_tracks, unused_input_tracks);
         case MONO_AUDIO_MAP:
@@ -354,7 +330,7 @@ vector<TrackMapper::OutputTrackMap> TrackMapper::DefinitionMapTracks(const vecto
     }
 
     set<size_t> used_input_tracks;
-    vector<pair<uint32_t, uint32_t> > input_channels;
+    vector<pair<uint32_t, uint32_t>> input_channels;
     set<size_t> unused_channels;
     size_t i;
     for (i = 0; i < input_tracks.size(); i++) {
@@ -375,26 +351,26 @@ vector<TrackMapper::OutputTrackMap> TrackMapper::DefinitionMapTracks(const vecto
         size_t e;
         for (e = 0; e < group->elements.size(); e++) {
             ParsedElement *element = group->elements[e];
-            ParsedInput *input                      = dynamic_cast<ParsedInput*>(element);
-            ParsedSilenceChannels *silence_channels = dynamic_cast<ParsedSilenceChannels*>(element);
-            ParsedInputRange *input_range           = dynamic_cast<ParsedInputRange*>(element);
-            ParsedRemainderRange *rem_range         = dynamic_cast<ParsedRemainderRange*>(element);
+            ParsedInput *input = dynamic_cast<ParsedInput *>(element);
+            ParsedSilenceChannels *silence_channels = dynamic_cast<ParsedSilenceChannels *>(element);
+            ParsedInputRange *input_range = dynamic_cast<ParsedInputRange *>(element);
+            ParsedRemainderRange *rem_range = dynamic_cast<ParsedRemainderRange *>(element);
 
             if (input) {
                 if (input->index < input_channels.size()) {
-                    uint32_t input_track_index    = input_channels[input->index].first;
-                    uint32_t input_channel_index  = input_channels[input->index].second;
+                    uint32_t input_track_index = input_channels[input->index].first;
+                    uint32_t input_channel_index = input_channels[input->index].second;
                     const InputTrackInfo &input_track = input_tracks[input_track_index];
 
-                    track_map.essence_type    = input_track.essence_type;
-                    track_map.data_def        = input_track.data_def;
+                    track_map.essence_type = input_track.essence_type;
+                    track_map.data_def = input_track.data_def;
                     track_map.bits_per_sample = input_track.bits_per_sample;
 
                     TrackChannelMap channel_map;
-                    channel_map.have_input           = true;
+                    channel_map.have_input = true;
                     channel_map.input_external_index = input_track.external_index;
-                    channel_map.input_index          = input_track_index;
-                    channel_map.input_channel_index  = input_channel_index;
+                    channel_map.input_index = input_track_index;
+                    channel_map.input_channel_index = input_channel_index;
                     channel_map.output_channel_index = (uint32_t)track_map.channel_maps.size();
                     track_map.channel_maps.push_back(channel_map);
 
@@ -410,13 +386,13 @@ vector<TrackMapper::OutputTrackMap> TrackMapper::DefinitionMapTracks(const vecto
                 size_t r;
                 for (r = 0; r < silence_channels->channel_count; r++) {
                     if (track_map.channel_maps.empty()) {
-                        track_map.essence_type    = WAVE_PCM;
-                        track_map.data_def        = MXF_SOUND_DDEF;
+                        track_map.essence_type = WAVE_PCM;
+                        track_map.data_def = MXF_SOUND_DDEF;
                         track_map.bits_per_sample = 16; // could be updated if there are other channels
                     }
 
                     TrackChannelMap channel_map;
-                    channel_map.have_input           = false;
+                    channel_map.have_input = false;
                     channel_map.output_channel_index = (uint32_t)track_map.channel_maps.size();
                     track_map.channel_maps.push_back(channel_map);
 
@@ -428,19 +404,19 @@ vector<TrackMapper::OutputTrackMap> TrackMapper::DefinitionMapTracks(const vecto
             } else if (input_range) {
                 size_t r;
                 for (r = input_range->from_index; r <= input_range->to_index && r < input_channels.size(); r++) {
-                    uint32_t input_track_index    = input_channels[r].first;
-                    uint32_t input_channel_index  = input_channels[r].second;
+                    uint32_t input_track_index = input_channels[r].first;
+                    uint32_t input_channel_index = input_channels[r].second;
                     const InputTrackInfo &input_track = input_tracks[input_track_index];
 
-                    track_map.essence_type    = input_track.essence_type;
-                    track_map.data_def        = input_track.data_def;
+                    track_map.essence_type = input_track.essence_type;
+                    track_map.data_def = input_track.data_def;
                     track_map.bits_per_sample = input_track.bits_per_sample;
 
                     TrackChannelMap channel_map;
-                    channel_map.have_input           = true;
+                    channel_map.have_input = true;
                     channel_map.input_external_index = input_track.external_index;
-                    channel_map.input_index          = input_track_index;
-                    channel_map.input_channel_index  = input_channel_index;
+                    channel_map.input_index = input_track_index;
+                    channel_map.input_channel_index = input_channel_index;
                     channel_map.output_channel_index = (uint32_t)track_map.channel_maps.size();
                     track_map.channel_maps.push_back(channel_map);
 
@@ -455,19 +431,19 @@ vector<TrackMapper::OutputTrackMap> TrackMapper::DefinitionMapTracks(const vecto
             } else if (rem_range) {
                 set<size_t>::iterator iter;
                 for (iter = unused_channels.begin(); iter != unused_channels.end(); iter++) {
-                    uint32_t input_track_index    = input_channels[*iter].first;
-                    uint32_t input_channel_index  = input_channels[*iter].second;
+                    uint32_t input_track_index = input_channels[*iter].first;
+                    uint32_t input_channel_index = input_channels[*iter].second;
                     const InputTrackInfo &input_track = input_tracks[input_track_index];
 
-                    track_map.essence_type    = input_track.essence_type;
-                    track_map.data_def        = input_track.data_def;
+                    track_map.essence_type = input_track.essence_type;
+                    track_map.data_def = input_track.data_def;
                     track_map.bits_per_sample = input_track.bits_per_sample;
 
                     TrackChannelMap channel_map;
-                    channel_map.have_input           = true;
+                    channel_map.have_input = true;
                     channel_map.input_external_index = input_track.external_index;
-                    channel_map.input_index          = input_track_index;
-                    channel_map.input_channel_index  = input_channel_index;
+                    channel_map.input_index = input_track_index;
+                    channel_map.input_channel_index = input_channel_index;
                     channel_map.output_channel_index = (uint32_t)track_map.channel_maps.size();
                     track_map.channel_maps.push_back(channel_map);
 
@@ -506,15 +482,15 @@ vector<TrackMapper::OutputTrackMap> TrackMapper::MonoAudioMapTracks(const vector
             uint32_t c;
             for (c = 0; c < input_track.channel_count; c++) {
                 OutputTrackMap track_map;
-                track_map.essence_type    = input_track.essence_type;
-                track_map.data_def        = input_track.data_def;
+                track_map.essence_type = input_track.essence_type;
+                track_map.data_def = input_track.data_def;
                 track_map.bits_per_sample = input_track.bits_per_sample;
 
                 TrackChannelMap channel_map;
-                channel_map.have_input           = true;
+                channel_map.have_input = true;
                 channel_map.input_external_index = input_track.external_index;
-                channel_map.input_index          = (uint32_t)i;
-                channel_map.input_channel_index  = c;
+                channel_map.input_index = (uint32_t)i;
+                channel_map.input_channel_index = c;
                 channel_map.output_channel_index = 0;
                 track_map.channel_maps.push_back(channel_map);
 
@@ -522,15 +498,15 @@ vector<TrackMapper::OutputTrackMap> TrackMapper::MonoAudioMapTracks(const vector
             }
         } else {
             OutputTrackMap track_map;
-            track_map.essence_type    = input_track.essence_type;
-            track_map.data_def        = input_track.data_def;
+            track_map.essence_type = input_track.essence_type;
+            track_map.data_def = input_track.data_def;
             track_map.bits_per_sample = input_track.bits_per_sample;
 
             TrackChannelMap channel_map;
-            channel_map.have_input           = true;
+            channel_map.have_input = true;
             channel_map.input_external_index = input_track.external_index;
-            channel_map.input_index          = (uint32_t)i;
-            channel_map.input_channel_index  = 0;
+            channel_map.input_index = (uint32_t)i;
+            channel_map.input_channel_index = 0;
             channel_map.output_channel_index = 0;
             track_map.channel_maps.push_back(channel_map);
 
@@ -556,10 +532,10 @@ vector<TrackMapper::OutputTrackMap> TrackMapper::StereoAudioMapTracks(const vect
             uint32_t c = 0;
             if (have_mono_channel && c < input_track.channel_count) {
                 TrackChannelMap channel_map;
-                channel_map.have_input           = true;
+                channel_map.have_input = true;
                 channel_map.input_external_index = input_track.external_index;
-                channel_map.input_index          = (uint32_t)i;
-                channel_map.input_channel_index  = c;
+                channel_map.input_index = (uint32_t)i;
+                channel_map.input_channel_index = c;
                 channel_map.output_channel_index = 1;
                 output[mono_track_index].channel_maps.push_back(channel_map);
                 have_mono_channel = false;
@@ -567,24 +543,24 @@ vector<TrackMapper::OutputTrackMap> TrackMapper::StereoAudioMapTracks(const vect
             }
             while (c < input_track.channel_count) {
                 OutputTrackMap track_map;
-                track_map.essence_type    = input_track.essence_type;
-                track_map.data_def        = input_track.data_def;
+                track_map.essence_type = input_track.essence_type;
+                track_map.data_def = input_track.data_def;
                 track_map.bits_per_sample = input_track.bits_per_sample;
 
                 TrackChannelMap channel_map;
-                channel_map.have_input           = true;
+                channel_map.have_input = true;
                 channel_map.input_external_index = input_track.external_index;
-                channel_map.input_index          = (uint32_t)i;
-                channel_map.input_channel_index  = c;
+                channel_map.input_index = (uint32_t)i;
+                channel_map.input_channel_index = c;
                 channel_map.output_channel_index = 0;
                 track_map.channel_maps.push_back(channel_map);
                 c++;
                 if (c < input_track.channel_count) {
                     TrackChannelMap second_channel_map;
-                    second_channel_map.have_input           = true;
+                    second_channel_map.have_input = true;
                     second_channel_map.input_external_index = input_track.external_index;
-                    second_channel_map.input_index          = (uint32_t)i;
-                    second_channel_map.input_channel_index  = c;
+                    second_channel_map.input_index = (uint32_t)i;
+                    second_channel_map.input_channel_index = c;
                     second_channel_map.output_channel_index = 1;
                     track_map.channel_maps.push_back(second_channel_map);
                     c++;
@@ -597,15 +573,15 @@ vector<TrackMapper::OutputTrackMap> TrackMapper::StereoAudioMapTracks(const vect
             }
         } else {
             OutputTrackMap track_map;
-            track_map.essence_type    = input_track.essence_type;
-            track_map.data_def        = input_track.data_def;
+            track_map.essence_type = input_track.essence_type;
+            track_map.data_def = input_track.data_def;
             track_map.bits_per_sample = input_track.bits_per_sample;
 
             TrackChannelMap channel_map;
-            channel_map.have_input           = true;
+            channel_map.have_input = true;
             channel_map.input_external_index = input_track.external_index;
-            channel_map.input_index          = (uint32_t)i;
-            channel_map.input_channel_index  = 0;
+            channel_map.input_index = (uint32_t)i;
+            channel_map.input_channel_index = 0;
             channel_map.output_channel_index = 0;
             track_map.channel_maps.push_back(channel_map);
 
@@ -616,7 +592,7 @@ vector<TrackMapper::OutputTrackMap> TrackMapper::StereoAudioMapTracks(const vect
     // add a silence channel if there is a mono channel remaining
     if (have_mono_channel) {
         TrackChannelMap channel_map;
-        channel_map.have_input           = false;
+        channel_map.have_input = false;
         channel_map.output_channel_index = 1;
         output[mono_track_index].channel_maps.push_back(channel_map);
         have_mono_channel = false;
@@ -639,8 +615,8 @@ vector<TrackMapper::OutputTrackMap> TrackMapper::SingleMCAudioMapTracks(const ve
         if (input_track.essence_type == WAVE_PCM) {
             if (!have_pcm_output) {
                 OutputTrackMap track_map;
-                track_map.essence_type    = input_track.essence_type;
-                track_map.data_def        = input_track.data_def;
+                track_map.essence_type = input_track.essence_type;
+                track_map.data_def = input_track.data_def;
                 track_map.bits_per_sample = input_track.bits_per_sample;
                 output.push_back(track_map);
 
@@ -652,24 +628,24 @@ vector<TrackMapper::OutputTrackMap> TrackMapper::SingleMCAudioMapTracks(const ve
             uint32_t c;
             for (c = 0; c < input_track.channel_count; c++) {
                 TrackChannelMap channel_map;
-                channel_map.have_input           = true;
+                channel_map.have_input = true;
                 channel_map.input_external_index = input_track.external_index;
-                channel_map.input_index          = (uint32_t)i;
-                channel_map.input_channel_index  = c;
+                channel_map.input_index = (uint32_t)i;
+                channel_map.input_channel_index = c;
                 channel_map.output_channel_index = (uint32_t)track_map.channel_maps.size();
                 track_map.channel_maps.push_back(channel_map);
             }
         } else {
             OutputTrackMap track_map;
-            track_map.essence_type    = input_track.essence_type;
-            track_map.data_def        = input_track.data_def;
+            track_map.essence_type = input_track.essence_type;
+            track_map.data_def = input_track.data_def;
             track_map.bits_per_sample = input_track.bits_per_sample;
 
             TrackChannelMap channel_map;
-            channel_map.have_input           = true;
+            channel_map.have_input = true;
             channel_map.input_external_index = input_track.external_index;
-            channel_map.input_index          = (uint32_t)i;
-            channel_map.input_channel_index  = 0;
+            channel_map.input_index = (uint32_t)i;
+            channel_map.input_channel_index = 0;
             channel_map.output_channel_index = 0;
             track_map.channel_maps.push_back(channel_map);
 

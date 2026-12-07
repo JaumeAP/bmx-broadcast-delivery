@@ -46,9 +46,7 @@
 using namespace std;
 using namespace bmx;
 
-
-FilePatternEssenceSource::FilePatternEssenceSource(bool fill_gaps)
-: EssenceSource()
+FilePatternEssenceSource::FilePatternEssenceSource(bool fill_gaps) : EssenceSource()
 {
     mFillGaps = fill_gaps;
     mStartOffset = 0;
@@ -58,9 +56,7 @@ FilePatternEssenceSource::FilePatternEssenceSource(bool fill_gaps)
     mFileBufferOffset = 0;
 }
 
-FilePatternEssenceSource::~FilePatternEssenceSource()
-{
-}
+FilePatternEssenceSource::~FilePatternEssenceSource() {}
 
 bool FilePatternEssenceSource::Open(const string &pattern, int64_t start_offset)
 {
@@ -176,7 +172,7 @@ int64_t FilePatternEssenceSource::ReadOrSkip(unsigned char *data, uint32_t size,
             mFileBufferOffset += copy_size;
             mCurrentOffset += copy_size;
             rem_size -= copy_size;
-        } else {  // mFileBufferOffset >= mFileBuffer.GetSize()
+        } else { // mFileBufferOffset >= mFileBuffer.GetSize()
             // At the end of the current file; move to the start of the next file
             if (!NextFile())
                 break;

@@ -39,17 +39,15 @@
 
 #include <bmx/ByteArray.h>
 
-
 namespace bmx
 {
-
 
 class AvidIndexEntry
 {
 public:
     AvidIndexEntry();
-    AvidIndexEntry(int8_t temporal_offset_, int8_t key_frame_offset_, uint8_t flags_,
-                   int64_t stream_offset_, bool can_start_partition_);
+    AvidIndexEntry(int8_t temporal_offset_, int8_t key_frame_offset_, uint8_t flags_, int64_t stream_offset_,
+                   bool can_start_partition_);
 
 public:
     int64_t stream_offset;
@@ -59,7 +57,6 @@ public:
     bool can_start_partition;
 };
 
-
 class AvidIndexTable
 {
 public:
@@ -67,12 +64,9 @@ public:
     ~AvidIndexTable();
 
 public:
-    void AddIndexEntry(int64_t position, int8_t temporal_offset,
-                       int8_t key_frame_offset, uint8_t flags,
-                       int64_t stream_offset, bool can_start_partition,
-                       bool require_update);
-    void UpdateIndexEntry(int64_t position, int8_t temporal_offset,
-                          int8_t key_frame_offset, uint8_t flags);
+    void AddIndexEntry(int64_t position, int8_t temporal_offset, int8_t key_frame_offset, uint8_t flags,
+                       int64_t stream_offset, bool can_start_partition, bool require_update);
+    void UpdateIndexEntry(int64_t position, int8_t temporal_offset, int8_t key_frame_offset, uint8_t flags);
 
 public:
     void WriteVBEIndexTable(mxfpp::File *mxf_file, mxfpp::Partition *partition);
@@ -90,9 +84,6 @@ private:
     std::set<uint32_t> require_updates;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif

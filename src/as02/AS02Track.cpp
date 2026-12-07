@@ -57,15 +57,13 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-static uint32_t TIMECODE_TRACK_ID   = 901;
-static uint32_t VIDEO_TRACK_ID      = 1001;
-static uint32_t AUDIO_TRACK_ID      = 2001;
+static uint32_t TIMECODE_TRACK_ID = 901;
+static uint32_t VIDEO_TRACK_ID = 1001;
+static uint32_t AUDIO_TRACK_ID = 2001;
 
 static const char TIMECODE_TRACK_NAME[] = "Timecode";
-static const char VIDEO_TRACK_NAME[]    = "Video";
-static const char AUDIO_TRACK_NAME[]    = "Audio";
-
+static const char VIDEO_TRACK_NAME[] = "Video";
+static const char AUDIO_TRACK_NAME[] = "Audio";
 
 typedef struct
 {
@@ -73,44 +71,41 @@ typedef struct
     mxfRational sample_rate[10];
 } AS02SampleRateSupport;
 
-static const AS02SampleRateSupport AS02_SAMPLE_RATE_SUPPORT[] =
-{
-    {IEC_DV25,                 {{25, 1}, {30000, 1001}, {0, 0}}},
-    {DVBASED_DV25,             {{25, 1}, {30000, 1001}, {0, 0}}},
-    {DV50,                     {{25, 1}, {30000, 1001}, {0, 0}}},
-    {DV100_1080I,              {{25, 1}, {30000, 1001}, {0, 0}}},
-    {DV100_720P,               {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {D10_30,                   {{25, 1}, {30000, 1001}, {0, 0}}},
-    {D10_40,                   {{25, 1}, {30000, 1001}, {0, 0}}},
-    {D10_50,                   {{25, 1}, {30000, 1001}, {0, 0}}},
-    {AVCI200_1080I,            {{25, 1}, {30000, 1001}, {0, 0}}},
-    {AVCI200_1080P,            {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {AVCI200_720P,             {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {AVCI100_1080I,            {{25, 1}, {30000, 1001}, {0, 0}}},
-    {AVCI100_1080P,            {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {AVCI100_720P,             {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {AVCI50_1080I,             {{25, 1}, {30000, 1001}, {0, 0}}},
-    {AVCI50_1080P,             {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {AVCI50_720P,              {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {UNC_SD,                   {{25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {UNC_HD_1080I,             {{25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {UNC_HD_1080P,             {{25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {UNC_HD_720P,              {{25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {UNC_UHD_3840,             {{-1, -1}, {0, 0}}},
-    {MPEG2LG_422P_HL_1080I,    {{25, 1}, {30000, 1001}, {0, 0}}},
-    {MPEG2LG_422P_HL_1080P,    {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {0, 0}}},
-    {MPEG2LG_422P_HL_720P,     {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+static const AS02SampleRateSupport AS02_SAMPLE_RATE_SUPPORT[] = {
+    {IEC_DV25, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {DVBASED_DV25, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {DV50, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {DV100_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {DV100_720P, {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {D10_30, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {D10_40, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {D10_50, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {AVCI200_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {AVCI200_1080P, {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {AVCI200_720P, {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {AVCI100_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {AVCI100_1080P, {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {AVCI100_720P, {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {AVCI50_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {AVCI50_1080P, {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {AVCI50_720P, {{24000, 1001}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {UNC_SD, {{25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {UNC_HD_1080I, {{25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {UNC_HD_1080P, {{25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {UNC_HD_720P, {{25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {UNC_UHD_3840, {{-1, -1}, {0, 0}}},
+    {MPEG2LG_422P_HL_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {MPEG2LG_422P_HL_1080P, {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {0, 0}}},
+    {MPEG2LG_422P_HL_720P, {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
     {MPEG2LG_MP_HL_1920_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
     {MPEG2LG_MP_HL_1920_1080P, {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {0, 0}}},
     {MPEG2LG_MP_HL_1440_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
     {MPEG2LG_MP_HL_1440_1080P, {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {0, 0}}},
-    {MPEG2LG_MP_HL_720P,       {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
-    {MPEG2LG_MP_H14_1080I,     {{25, 1}, {30000, 1001}, {0, 0}}},
-    {MPEG2LG_MP_H14_1080P,     {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {0, 0}}},
-    {WAVE_PCM,                 {{48000,1}, {0, 0}}},
+    {MPEG2LG_MP_HL_720P, {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {50, 1}, {60000, 1001}, {0, 0}}},
+    {MPEG2LG_MP_H14_1080I, {{25, 1}, {30000, 1001}, {0, 0}}},
+    {MPEG2LG_MP_H14_1080P, {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {0, 0}}},
+    {WAVE_PCM, {{48000, 1}, {0, 0}}},
 };
-
-
 
 static string get_track_clip_name(string &clip_name, bool is_video, uint32_t track_number)
 {
@@ -119,8 +114,6 @@ static string get_track_clip_name(string &clip_name, bool is_video, uint32_t tra
 
     return clip_name + buffer;
 }
-
-
 
 bool AS02Track::IsSupported(EssenceType essence_type, mxfRational sample_rate)
 {
@@ -142,11 +135,10 @@ bool AS02Track::IsSupported(EssenceType essence_type, mxfRational sample_rate)
     return false;
 }
 
-AS02Track* AS02Track::OpenNew(AS02Clip *clip, File *file, string rel_uri, uint32_t track_index,
+AS02Track *AS02Track::OpenNew(AS02Clip *clip, File *file, string rel_uri, uint32_t track_index,
                               EssenceType essence_type)
 {
-    switch (essence_type)
-    {
+    switch (essence_type) {
         case IEC_DV25:
         case DVBASED_DV25:
         case DV50:
@@ -193,8 +185,7 @@ AS02Track* AS02Track::OpenNew(AS02Clip *clip, File *file, string rel_uri, uint32
     return 0;
 }
 
-AS02Track::AS02Track(AS02Clip *clip, uint32_t track_index, EssenceType essence_type,
-                     File *mxf_file, string rel_uri)
+AS02Track::AS02Track(AS02Clip *clip, uint32_t track_index, EssenceType essence_type, File *mxf_file, string rel_uri)
 {
     mClip = clip;
     mTrackIndex = track_index;
@@ -277,7 +268,7 @@ void AS02Track::SetLowerLevelSourcePackage(SourcePackage *package, uint32_t trac
 {
     BMX_CHECK(!mHaveLowerLevelSourcePackage);
 
-#if 0   // TODO: allow dark strong referenced sets to be cloned without resulting in an error
+#if 0 // TODO: allow dark strong referenced sets to be cloned without resulting in an error
     mLowerLevelSourcePackage = dynamic_cast<SourcePackage*>(package->clone(mHeaderMetadata));
 #else
     mLowerLevelSourcePackage = 0;
@@ -329,11 +320,9 @@ void AS02Track::CompleteWrite()
 {
     BMX_ASSERT(mMXFFile);
 
-
     // complete writing of samples
 
     PostSampleWriting(mMXFFile->getPartitions().back());
-
 
     if (!HaveCBEIndexTable() && HaveVBEIndexEntries()) {
         // write a index partition pack and VBE index table
@@ -352,12 +341,10 @@ void AS02Track::CompleteWrite()
         mMXFFile->closeMemoryFile();
     }
 
-
     // update metadata sets with duration
 
     UpdatePackageMetadata(mMaterialPackage);
     UpdatePackageMetadata(mFileSourcePackage);
-
 
     // write the footer partition pack
 
@@ -367,19 +354,15 @@ void AS02Track::CompleteWrite()
     footer_partition.setBodySID(0);
     footer_partition.write(mMXFFile);
 
-
     // write the RIP
 
     mMXFFile->writeRIP();
-
-
 
     // re-write header to memory
 
     mMXFFile->seek(0, SEEK_SET);
     mMXFFile->openMemoryFile(8192);
     mMXFFile->setMemoryPartitionIndexes(0, 0); // overwriting and updating from header pp
-
 
     // update and re-write the header partition pack
 
@@ -388,12 +371,10 @@ void AS02Track::CompleteWrite()
     header_partition.setFooterPartition(footer_partition.getThisPartition());
     header_partition.write(mMXFFile);
 
-
     // re-write the header metadata in the header partition
 
     PositionFillerWriter pos_filler_writer(mHeaderMetadataEndPos);
     mHeaderMetadata->write(mMXFFile, &header_partition, &pos_filler_writer);
-
 
     if (HaveCBEIndexTable()) {
         // update and re-write the CBE index table segment
@@ -411,16 +392,13 @@ void AS02Track::CompleteWrite()
     mMXFFile->updatePartitions();
     mMXFFile->closeMemoryFile();
 
-
     // update and re-write the body partition packs
 
     mMXFFile->updateBodyPartitions(&MXF_PP_K(ClosedComplete, Body));
 
-
     // done with the file
     delete mMXFFile;
     mMXFFile = 0;
-
 
     // finalize checksum and update manifest
     if (mManifestFile->GetMICScope() == ESSENCE_ONLY_MIC_SCOPE) {
@@ -434,26 +412,26 @@ void AS02Track::CompleteWrite()
 void AS02Track::UpdatePackageMetadata(GenericPackage *package)
 {
     BMX_ASSERT(package);
-    SourcePackage *source_package = dynamic_cast<SourcePackage*>(package);
+    SourcePackage *source_package = dynamic_cast<SourcePackage *>(package);
     FileDescriptor *file_descriptor = 0;
     if (source_package && source_package->haveDescriptor())
-        file_descriptor = dynamic_cast<FileDescriptor*>(source_package->getDescriptor());
+        file_descriptor = dynamic_cast<FileDescriptor *>(source_package->getDescriptor());
 
-    vector<GenericTrack*> tracks = package->getTracks();
+    vector<GenericTrack *> tracks = package->getTracks();
 
     // update track origin in file source package tracks and
     // duration in sequences, timecode components and source clips
     size_t i;
     for (i = 0; i < tracks.size(); i++) {
-        Track *track = dynamic_cast<Track*>(tracks[i]);
+        Track *track = dynamic_cast<Track *>(tracks[i]);
         BMX_ASSERT(track);
 
         if (source_package)
             track->setOrigin(mOutputStartOffset);
 
-        Sequence *sequence = dynamic_cast<Sequence*>(track->getSequence());
+        Sequence *sequence = dynamic_cast<Sequence *>(track->getSequence());
         BMX_ASSERT(sequence);
-        vector<StructuralComponent*> components = sequence->getStructuralComponents();
+        vector<StructuralComponent *> components = sequence->getStructuralComponents();
         if (sequence->getDuration() < 0) {
             if (source_package)
                 sequence->setDuration(GetDuration());
@@ -467,10 +445,10 @@ void AS02Track::UpdatePackageMetadata(GenericPackage *package)
                 components[0]->setDuration(GetOutputDuration(false));
         }
         if (source_package && components.size() == 1) {
-            TimecodeComponent *timecode_component = dynamic_cast<TimecodeComponent*>(components[0]);
+            TimecodeComponent *timecode_component = dynamic_cast<TimecodeComponent *>(components[0]);
             if (timecode_component) {
                 Timecode sp_start_timecode = mClip->mStartTimecode;
-                sp_start_timecode.AddOffset(- mOutputStartOffset, GetSampleRate());
+                sp_start_timecode.AddOffset(-mOutputStartOffset, GetSampleRate());
                 timecode_component->setRoundedTimecodeBase(sp_start_timecode.GetRoundedTCBase());
                 timecode_component->setDropFrame(sp_start_timecode.IsDropFrame());
                 timecode_component->setStartTimecode(sp_start_timecode.GetOffset());
@@ -541,7 +519,7 @@ int64_t AS02Track::ConvertClipDuration(int64_t clip_duration) const
     return clip_duration;
 }
 
-mxfRational& AS02Track::GetClipFrameRate() const
+mxfRational &AS02Track::GetClipFrameRate() const
 {
     return mClip->mClipFrameRate;
 }
@@ -597,15 +575,14 @@ void AS02Track::CreateHeaderMetadata()
     preface->appendIdentifications(ident);
     ident->initialise(mClip->mCompanyName, mClip->mProductName, mClip->mVersionString, mClip->mProductUID);
     if (mClip->mProductVersion.major != 0 || mClip->mProductVersion.minor != 0 || mClip->mProductVersion.patch != 0 ||
-        mClip->mProductVersion.build != 0 || mClip->mProductVersion.release != 0)
-    {
+        mClip->mProductVersion.build != 0 || mClip->mProductVersion.release != 0) {
         ident->setProductVersion(mClip->mProductVersion);
     }
     ident->setModificationDate(mClip->mCreationDate);
     ident->setThisGenerationUID(mClip->mGenerationUID);
 
     // Preface - ContentStorage
-    ContentStorage* content_storage = new ContentStorage(mHeaderMetadata);
+    ContentStorage *content_storage = new ContentStorage(mHeaderMetadata);
     preface->setContentStorage(content_storage);
 
     // Preface - ContentStorage - EssenceContainerData
@@ -701,7 +678,7 @@ void AS02Track::CreateHeaderMetadata()
     timecode_component->setDataDefinition(MXF_DDEF_L(Timecode));
     timecode_component->setDuration(-1); // updated when writing completed
     Timecode sp_start_timecode = mClip->mStartTimecode;
-    sp_start_timecode.AddOffset(- mOutputStartOffset, GetSampleRate());
+    sp_start_timecode.AddOffset(-mOutputStartOffset, GetSampleRate());
     timecode_component->setRoundedTimecodeBase(sp_start_timecode.GetRoundedTCBase());
     timecode_component->setDropFrame(sp_start_timecode.IsDropFrame());
     timecode_component->setStartTimecode(sp_start_timecode.GetOffset());
@@ -757,17 +734,15 @@ void AS02Track::CreateFile()
 
     mMXFFile->setMinLLen(mLLen);
 
-
     // write header partition and essence partition pack to memory first
 
     mMXFFile->openMemoryFile(8192);
-
 
     // write the header partition pack and header metadata
 
     Partition &header_partition = mMXFFile->createPartition();
     header_partition.setKey(&MXF_PP_K(OpenIncomplete, Header));
-    header_partition.setVersion(1, 3);  // v1.3 - smpte 377-1
+    header_partition.setVersion(1, 3); // v1.3 - smpte 377-1
     header_partition.setIndexSID(0);
     header_partition.setBodySID(0);
     header_partition.setKagSize(mKAGSize);
@@ -777,8 +752,7 @@ void AS02Track::CreateFile()
 
     KAGFillerWriter reserve_filler_writer(&header_partition, mClip->mReserveMinBytes);
     mHeaderMetadata->write(mMXFFile, &header_partition, &reserve_filler_writer);
-    mHeaderMetadataEndPos = mMXFFile->tell();  // need this position when we re-write the header metadata
-
+    mHeaderMetadataEndPos = mMXFFile->tell(); // need this position when we re-write the header metadata
 
     if (HaveCBEIndexTable()) {
         // write the CBE index partition pack and index table segment
@@ -792,7 +766,6 @@ void AS02Track::CreateFile()
         WriteCBEIndexTable(&index_partition);
     }
 
-
     // write the essence data partition pack
 
     Partition &ess_partition = mMXFFile->createPartition();
@@ -802,13 +775,10 @@ void AS02Track::CreateFile()
     ess_partition.setBodyOffset(0);
     ess_partition.write(mMXFFile);
 
-
     // update partitions and flush memory
 
     mMXFFile->updatePartitions();
     mMXFFile->closeMemoryFile();
 
-
     PreSampleWriting();
 }
-

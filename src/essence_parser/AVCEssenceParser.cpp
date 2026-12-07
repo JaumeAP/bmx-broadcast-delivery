@@ -50,51 +50,43 @@
 using namespace std;
 using namespace bmx;
 
-
-#define CEIL_DIVISION(a, b)     (((a) + (b) - 1) / (b))
-
+#define CEIL_DIVISION(a, b) (((a) + (b) - 1) / (b))
 
 typedef enum
 {
-    P_SLICE     = 0,
-    B_SLICE     = 1,
-    I_SLICE     = 2,
-    SP_SLICE    = 3,
-    SI_SLICE    = 4,
-    P_SLICE_2   = 5,
-    B_SLICE_2   = 6,
-    I_SLICE_2   = 7,
-    SP_SLICE_2  = 8,
-    SI_SLICE_2  = 9,
+    P_SLICE = 0,
+    B_SLICE = 1,
+    I_SLICE = 2,
+    SP_SLICE = 3,
+    SI_SLICE = 4,
+    P_SLICE_2 = 5,
+    B_SLICE_2 = 6,
+    I_SLICE_2 = 7,
+    SP_SLICE_2 = 8,
+    SI_SLICE_2 = 9,
 } SliceType;
 
-#define IS_P(t)     ((t) == P_SLICE  || (t) == P_SLICE_2)
-#define IS_B(t)     ((t) == B_SLICE  || (t) == B_SLICE_2)
-#define IS_I(t)     ((t) == I_SLICE  || (t) == I_SLICE_2)
-#define IS_SP(t)    ((t) == SP_SLICE || (t) == SP_SLICE_2)
-#define IS_SI(t)    ((t) == SI_SLICE || (t) == SI_SLICE_2)
+#define IS_P(t) ((t) == P_SLICE || (t) == P_SLICE_2)
+#define IS_B(t) ((t) == B_SLICE || (t) == B_SLICE_2)
+#define IS_I(t) ((t) == I_SLICE || (t) == I_SLICE_2)
+#define IS_SP(t) ((t) == SP_SLICE || (t) == SP_SLICE_2)
+#define IS_SI(t) ((t) == SI_SLICE || (t) == SI_SLICE_2)
 
 typedef enum
 {
-    BASELINE            = 66,
-    MAIN                = 77,
-    EXTENDED            = 88,
-    HIGH                = 100,
-    HIGH_10             = 110,
-    HIGH_422            = 122,
-    HIGH_444            = 244,
-    CAVLC_444_INTRA     = 44,
+    BASELINE = 66,
+    MAIN = 77,
+    EXTENDED = 88,
+    HIGH = 100,
+    HIGH_10 = 110,
+    HIGH_422 = 122,
+    HIGH_444 = 244,
+    CAVLC_444_INTRA = 44,
 } Profile;
-
 
 static const NALReference NULL_NAL_REFERENCE = {0, 0, 0};
 
-
-
-AVCGetBitBuffer::AVCGetBitBuffer(const unsigned char *data, uint32_t data_size)
-: GetBitBuffer(data, data_size)
-{
-}
+AVCGetBitBuffer::AVCGetBitBuffer(const unsigned char *data, uint32_t data_size) : GetBitBuffer(data, data_size) {}
 
 void AVCGetBitBuffer::GetF(uint8_t num_bits, uint64_t *value)
 {
@@ -127,8 +119,7 @@ void AVCGetBitBuffer::GetII(uint8_t num_bits, int64_t *value)
 void AVCGetBitBuffer::GetUE(uint64_t *value)
 {
     uint64_t start_bit_pos = mBitPos;
-    try
-    {
+    try {
         int8_t leading_zero_bits = -1;
         uint64_t b;
         uint64_t code_num;
@@ -148,9 +139,7 @@ void AVCGetBitBuffer::GetUE(uint64_t *value)
             code_num = (1ULL << leading_zero_bits) - 1 + temp;
             *value = code_num;
         }
-    }
-    catch (...)
-    {
+    } catch (...) {
         SetBitPos(start_bit_pos);
         throw;
     }
@@ -158,14 +147,14 @@ void AVCGetBitBuffer::GetUE(uint64_t *value)
 
 void AVCGetBitBuffer::GetUE(uint8_t *value, uint8_t max_value)
 {
-  uint64_t temp;
-  GetUE(&temp);
-  if (temp > max_value) {
-      log_error("Exp-Golumb property value %" PRIu64 " exceeds maximum value %u\n", temp, max_value);
-      throw false;
-  }
+    uint64_t temp;
+    GetUE(&temp);
+    if (temp > max_value) {
+        log_error("Exp-Golumb property value %" PRIu64 " exceeds maximum value %u\n", temp, max_value);
+        throw false;
+    }
 
-  *value = (uint8_t)temp;
+    *value = (uint8_t)temp;
 }
 
 void AVCGetBitBuffer::GetSE(int64_t *value)
@@ -205,12 +194,9 @@ bool AVCGetBitBuffer::NextBits(uint8_t num_bits, uint64_t *next_value)
     uint64_t orig_bit_pos = mBitPos;
     bool result = true;
 
-    try
-    {
+    try {
         GetRBSPBits(num_bits, next_value);
-    }
-    catch (...)
-    {
+    } catch (...) {
         result = false;
     }
 
@@ -264,8 +250,7 @@ void AVCGetBitBuffer::GetRBSPBits(uint8_t num_bits, uint64_t *value)
     }
 
     uint64_t start_bit_pos = mBitPos;
-    try
-    {
+    try {
         if (i < check_num_bytes) {
             // discard emulation prevention byte
             uint8_t before_bits, after_bits;
@@ -282,15 +267,11 @@ void AVCGetBitBuffer::GetRBSPBits(uint8_t num_bits, uint64_t *value)
         } else if (!GetBits(num_bits, value)) {
             throw false;
         }
-    }
-    catch (...)
-    {
+    } catch (...) {
         SetBitPos(start_bit_pos);
         throw;
     }
 }
-
-
 
 ParamSetData::ParamSetData()
 {
@@ -310,14 +291,14 @@ ParamSetData::ParamSetData(const unsigned char *data_, uint32_t size_)
 
 ParamSetData::~ParamSetData()
 {
-    delete [] data;
+    delete[] data;
 }
 
 void ParamSetData::Update(const unsigned char *data_, uint32_t size_)
 {
     if (size > 0 && (size != size_ || memcmp(data, data_, size) != 0)) {
         is_constant = false;
-        delete [] data;
+        delete[] data;
         data = 0;
         size = 0;
     }
@@ -328,8 +309,6 @@ void ParamSetData::Update(const unsigned char *data_, uint32_t size_)
         size = size_;
     }
 }
-
-
 
 POCState::POCState()
 {
@@ -346,8 +325,6 @@ void POCState::Reset()
     prev_frame_num = 0;
     prev_frame_num_offset = 0;
 }
-
-
 
 AVCCodedPictureEssenceParser::SPSExtra::SPSExtra()
 {
@@ -369,9 +346,8 @@ AVCCodedPictureEssenceParser::SPSExtra::SPSExtra(const SPSExtra &other)
 
 AVCCodedPictureEssenceParser::SPSExtra::~SPSExtra()
 {
-    delete [] offset_for_ref_frame;
+    delete[] offset_for_ref_frame;
 }
-
 
 AVCCodedPictureEssenceParser::POCInfo::POCInfo()
 {
@@ -402,7 +378,6 @@ AVCCodedPictureEssenceParser::POCInfo::~POCInfo()
     delete active_sps_extra;
 }
 
-
 AVCCodedPictureEssenceParser::AVCCodedPictureEssenceParser()
 {
     ResetParseFrameSize();
@@ -411,11 +386,11 @@ AVCCodedPictureEssenceParser::AVCCodedPictureEssenceParser()
 
 AVCCodedPictureEssenceParser::~AVCCodedPictureEssenceParser()
 {
-    map<uint8_t, SPSExtra*>::const_iterator iter1;
+    map<uint8_t, SPSExtra *>::const_iterator iter1;
     for (iter1 = mSPSExtra.begin(); iter1 != mSPSExtra.end(); iter1++)
         delete iter1->second;
 
-    map<uint8_t, ParamSetData*>::const_iterator iter2;
+    map<uint8_t, ParamSetData *>::const_iterator iter2;
     for (iter2 = mSPSData.begin(); iter2 != mSPSData.end(); iter2++)
         delete iter2->second;
     for (iter2 = mPPSData.begin(); iter2 != mPPSData.end(); iter2++)
@@ -504,10 +479,8 @@ uint32_t AVCCodedPictureEssenceParser::ParseFrameSize(const unsigned char *data,
         uint8_t nal_unit_byte = data[offset + 3];
         uint8_t nal_unit_type = nal_unit_byte & 0x1f;
 
-        if (nal_unit_type == CODED_SLICE_NON_IDR_PICT ||
-            nal_unit_type == CODED_SLICE_DATA_PART_A ||
-            nal_unit_type == CODED_SLICE_IDR_PICT)
-        {
+        if (nal_unit_type == CODED_SLICE_NON_IDR_PICT || nal_unit_type == CODED_SLICE_DATA_PART_A ||
+            nal_unit_type == CODED_SLICE_IDR_PICT) {
             if (offset + 4 >= data_size)
                 break;
 
@@ -515,9 +488,8 @@ uint32_t AVCCodedPictureEssenceParser::ParseFrameSize(const unsigned char *data,
             const SPS *sps;
             const PPS *pps;
             bool unknown_param_sets;
-            if (!ParseSliceHeader(&data[offset + 4], data_size - (offset + 4), nal_unit_byte,
-                                  &slice_header, &unknown_param_sets))
-            {
+            if (!ParseSliceHeader(&data[offset + 4], data_size - (offset + 4), nal_unit_byte, &slice_header,
+                                  &unknown_param_sets)) {
                 if (unknown_param_sets)
                     have_issue = true;
                 break;
@@ -527,23 +499,21 @@ uint32_t AVCCodedPictureEssenceParser::ParseFrameSize(const unsigned char *data,
 
             if (mHavePrimPicSliceHeader) {
                 if (slice_header.redundant_pic_cnt == 0 &&
-                        (slice_header.pic_parameter_set_id != mPrimPicSliceHeader.pic_parameter_set_id ||
-                         slice_header.frame_num != mPrimPicSliceHeader.frame_num ||
-                         slice_header.field_pic_flag != mPrimPicSliceHeader.field_pic_flag ||
-                         (slice_header.field_pic_flag &&
-                             slice_header.bottom_field_flag != mPrimPicSliceHeader.bottom_field_flag) ||
-                         (slice_header.nal_ref_idc != mPrimPicSliceHeader.nal_ref_idc &&
-                             (slice_header.nal_ref_idc != 0 || mPrimPicSliceHeader.nal_ref_idc != 0)) ||
-                         slice_header.idr_pic_flag != mPrimPicSliceHeader.idr_pic_flag ||
-                         (slice_header.idr_pic_flag == 1 &&
-                             slice_header.idr_pic_id != mPrimPicSliceHeader.idr_pic_id) ||
-                         (sps->pic_order_cnt_type == 0 &&
-                             (slice_header.pic_order_cnt_lsb != mPrimPicSliceHeader.pic_order_cnt_lsb ||
-                              slice_header.delta_pic_order_cnt_bottom != mPrimPicSliceHeader.delta_pic_order_cnt_bottom)) ||
-                         (sps->pic_order_cnt_type == 1 &&
-                             (slice_header.delta_pic_order_cnt_0 != mPrimPicSliceHeader.delta_pic_order_cnt_0 ||
-                              slice_header.delta_pic_order_cnt_1 != mPrimPicSliceHeader.delta_pic_order_cnt_1))))
-                {
+                    (slice_header.pic_parameter_set_id != mPrimPicSliceHeader.pic_parameter_set_id ||
+                     slice_header.frame_num != mPrimPicSliceHeader.frame_num ||
+                     slice_header.field_pic_flag != mPrimPicSliceHeader.field_pic_flag ||
+                     (slice_header.field_pic_flag &&
+                      slice_header.bottom_field_flag != mPrimPicSliceHeader.bottom_field_flag) ||
+                     (slice_header.nal_ref_idc != mPrimPicSliceHeader.nal_ref_idc &&
+                      (slice_header.nal_ref_idc != 0 || mPrimPicSliceHeader.nal_ref_idc != 0)) ||
+                     slice_header.idr_pic_flag != mPrimPicSliceHeader.idr_pic_flag ||
+                     (slice_header.idr_pic_flag == 1 && slice_header.idr_pic_id != mPrimPicSliceHeader.idr_pic_id) ||
+                     (sps->pic_order_cnt_type == 0 &&
+                      (slice_header.pic_order_cnt_lsb != mPrimPicSliceHeader.pic_order_cnt_lsb ||
+                       slice_header.delta_pic_order_cnt_bottom != mPrimPicSliceHeader.delta_pic_order_cnt_bottom)) ||
+                     (sps->pic_order_cnt_type == 1 &&
+                      (slice_header.delta_pic_order_cnt_0 != mPrimPicSliceHeader.delta_pic_order_cnt_0 ||
+                       slice_header.delta_pic_order_cnt_1 != mPrimPicSliceHeader.delta_pic_order_cnt_1)))) {
                     have_frame_end = true;
                     break;
                 }
@@ -556,19 +526,13 @@ uint32_t AVCCodedPictureEssenceParser::ParseFrameSize(const unsigned char *data,
                 mHavePrimPicSliceHeader = true;
                 mPrimPicSliceHeader = slice_header;
             }
-        }
-        else if (mHavePrimPicSliceHeader &&
-                    (nal_unit_type == ACCESS_UNIT_DELIMITER ||
-                     nal_unit_type == SEQUENCE_PARAMETER_SET ||
-                     nal_unit_type == PICTURE_PARAMETER_SET ||
-                     nal_unit_type == SEI ||
-                     (nal_unit_type >= 15 && nal_unit_type <= 18)))
-        {
+        } else if (mHavePrimPicSliceHeader &&
+                   (nal_unit_type == ACCESS_UNIT_DELIMITER || nal_unit_type == SEQUENCE_PARAMETER_SET ||
+                    nal_unit_type == PICTURE_PARAMETER_SET || nal_unit_type == SEI ||
+                    (nal_unit_type >= 15 && nal_unit_type <= 18))) {
             have_frame_end = true;
             break;
-        }
-        else if (nal_unit_type == SEQUENCE_PARAMETER_SET)
-        {
+        } else if (nal_unit_type == SEQUENCE_PARAMETER_SET) {
             if (offset + 4 >= data_size)
                 break;
 
@@ -577,9 +541,7 @@ uint32_t AVCCodedPictureEssenceParser::ParseFrameSize(const unsigned char *data,
             if (!ParseSPS(&data[offset + 4], data_size - (offset + 4), &sps, &sps_extra))
                 break;
             SetSPS(sps.seq_parameter_set_id, &sps, sps_extra);
-        }
-        else if (nal_unit_type == PICTURE_PARAMETER_SET)
-        {
+        } else if (nal_unit_type == PICTURE_PARAMETER_SET) {
             if (offset + 4 >= data_size)
                 break;
 
@@ -644,10 +606,8 @@ void AVCCodedPictureEssenceParser::ParseFrameInfo(const unsigned char *data, uin
         uint8_t nal_unit_byte = data[offset + 3];
         uint8_t nal_unit_type = nal_unit_byte & 0x1f;
 
-        if (nal_unit_type == CODED_SLICE_NON_IDR_PICT ||
-            nal_unit_type == CODED_SLICE_DATA_PART_A ||
-            nal_unit_type == CODED_SLICE_IDR_PICT)
-        {
+        if (nal_unit_type == CODED_SLICE_NON_IDR_PICT || nal_unit_type == CODED_SLICE_DATA_PART_A ||
+            nal_unit_type == CODED_SLICE_IDR_PICT) {
             if (offset + 4 >= data_size)
                 BMX_EXCEPTION(("Insufficient VCL NAL unit data"));
 
@@ -679,7 +639,7 @@ void AVCCodedPictureEssenceParser::ParseFrameInfo(const unsigned char *data, uin
                     slice_frame_type = B_FRAME;
 
                 if (mFrameType == UNKNOWN_FRAME_TYPE) {
-                    mFrameType  = slice_frame_type;
+                    mFrameType = slice_frame_type;
                     mIsIDRFrame = slice_header.idr_pic_flag;
                 } else if (mFrameType == I_FRAME) {
                     if (slice_frame_type != I_FRAME)
@@ -696,9 +656,9 @@ void AVCCodedPictureEssenceParser::ParseFrameInfo(const unsigned char *data, uin
 
                 // stop if have all required info
                 if (mHaveMMCO5 &&
-                    (mFrameType == B_FRAME ||           // no more changes to frame type will occur
-                        slice_header.slice_type >= 5))  // section 7.4.3 requires all slices to have the same
-                                                        // slice_type (possibly slice_type - 5) when value is 5..9
+                    (mFrameType == B_FRAME ||       // no more changes to frame type will occur
+                     slice_header.slice_type >= 5)) // section 7.4.3 requires all slices to have the same
+                                                    // slice_type (possibly slice_type - 5) when value is 5..9
                 {
                     break;
                 }
@@ -706,19 +666,13 @@ void AVCCodedPictureEssenceParser::ParseFrameInfo(const unsigned char *data, uin
                 // reached end of primary picture slices
                 break;
             }
-        }
-        else if (mHavePrimPicSliceHeader &&
-                    (nal_unit_type == ACCESS_UNIT_DELIMITER ||
-                     nal_unit_type == SEQUENCE_PARAMETER_SET ||
-                     nal_unit_type == PICTURE_PARAMETER_SET ||
-                     nal_unit_type == SEI ||
-                     (nal_unit_type >= 15 && nal_unit_type <= 18)))
-        {
+        } else if (mHavePrimPicSliceHeader &&
+                   (nal_unit_type == ACCESS_UNIT_DELIMITER || nal_unit_type == SEQUENCE_PARAMETER_SET ||
+                    nal_unit_type == PICTURE_PARAMETER_SET || nal_unit_type == SEI ||
+                    (nal_unit_type >= 15 && nal_unit_type <= 18))) {
             // This is the second field or the next frame
             break;
-        }
-        else if (nal_unit_type == SEQUENCE_PARAMETER_SET)
-        {
+        } else if (nal_unit_type == SEQUENCE_PARAMETER_SET) {
             if (offset + 4 >= data_size)
                 BMX_EXCEPTION(("Insufficient SPS NAL unit data"));
 
@@ -733,9 +687,7 @@ void AVCCodedPictureEssenceParser::ParseFrameInfo(const unsigned char *data, uin
             sps_id = sps.seq_parameter_set_id;
 
             frame_sps_ids.insert(sps.seq_parameter_set_id);
-        }
-        else if (nal_unit_type == PICTURE_PARAMETER_SET)
-        {
+        } else if (nal_unit_type == PICTURE_PARAMETER_SET) {
             if (offset + 4 >= data_size)
                 BMX_EXCEPTION(("Insufficient PPS NAL unit data"));
 
@@ -775,25 +727,27 @@ void AVCCodedPictureEssenceParser::ParseFrameInfo(const unsigned char *data, uin
     mFrameHasActiveSPS = (frame_sps_ids.count(mActiveSPSId));
     mFrameHasActivePPS = (frame_pps_ids.count(mActivePPSId));
 
-    mProfile           = sps->profile_idc;
+    mProfile = sps->profile_idc;
     mProfileConstraint = sps->constraint_flags;
-    mLevel             = sps->level_idc;
+    mLevel = sps->level_idc;
 
     if (sps->have_bit_rate_value_minus1)
-        mMaxBitRate = (uint32_t)((double)(sps->bit_rate_value_minus1_schedselidx0 + 1) * pow(2.0, 6.0 + sps->bit_rate_scale) + 0.5);
+        mMaxBitRate =
+            (uint32_t)((double)(sps->bit_rate_value_minus1_schedselidx0 + 1) * pow(2.0, 6.0 + sps->bit_rate_scale) +
+                       0.5);
     // else could be inferred according to section E.2.2, but is simply set to 0 here
 
     if (sps->timing_info_present_flag) {
         if (sps->time_scale == 0 || sps->num_units_in_tick == 0) {
-            BMX_EXCEPTION(("Invalid timing info: time_scale=%" PRIu64 ", num_units_in_tick=%" PRIu64,
-                           sps->time_scale, sps->num_units_in_tick));
+            BMX_EXCEPTION(("Invalid timing info: time_scale=%" PRIu64 ", num_units_in_tick=%" PRIu64, sps->time_scale,
+                           sps->num_units_in_tick));
         } else {
             // TODO: implement D.2.2 of H.264 spec. and explanation surrounding Table E-6
             uint64_t delta_tfi_divisor = 2;
             if (mPrimPicSliceHeader.field_pic_flag)
                 delta_tfi_divisor = 1;
 
-            mFrameRate.numerator   = (int32_t)sps->time_scale;
+            mFrameRate.numerator = (int32_t)sps->time_scale;
             mFrameRate.denominator = (int32_t)(sps->num_units_in_tick * delta_tfi_divisor);
             mFrameRate = normalize_rate(mFrameRate);
         }
@@ -805,7 +759,7 @@ void AVCCodedPictureEssenceParser::ParseFrameInfo(const unsigned char *data, uin
     else
         mMaxNumRefFrames = (uint8_t)sps->max_num_ref_frames;
 
-    mStoredWidth  = (uint32_t)((sps->pic_width_in_mbs_minus1 + 1) * 16);
+    mStoredWidth = (uint32_t)((sps->pic_width_in_mbs_minus1 + 1) * 16);
     mStoredHeight = (uint32_t)((sps->pic_height_in_map_units_minus1 + 1) * 16 * (2 - sps->frame_mbs_only_flag));
 
     uint64_t crop_unit_x, crop_unit_y;
@@ -815,13 +769,13 @@ void AVCCodedPictureEssenceParser::ParseFrameInfo(const unsigned char *data, uin
     } else {
         uint64_t sub_width_c, sub_height_c;
         if (sps->chroma_array_type == 1) {
-            sub_width_c  = 2;
+            sub_width_c = 2;
             sub_height_c = 2;
         } else if (sps->chroma_array_type == 2) {
-            sub_width_c  = 2;
+            sub_width_c = 2;
             sub_height_c = 1;
         } else { // sps->chroma_array_type == 3
-            sub_width_c  = 1;
+            sub_width_c = 1;
             sub_height_c = 1;
         }
         crop_unit_x = sub_width_c;
@@ -829,25 +783,25 @@ void AVCCodedPictureEssenceParser::ParseFrameInfo(const unsigned char *data, uin
     }
     mDisplayXOffset = (uint32_t)(crop_unit_x * sps->frame_crop_left_offset);
     mDisplayYOffset = (uint32_t)(crop_unit_y * sps->frame_crop_top_offset);
-    mDisplayWidth   = (uint32_t)(mStoredWidth  - crop_unit_x * sps->frame_crop_right_offset  - mDisplayXOffset);
-    mDisplayHeight  = (uint32_t)(mStoredHeight - crop_unit_y * sps->frame_crop_bottom_offset - mDisplayYOffset);
+    mDisplayWidth = (uint32_t)(mStoredWidth - crop_unit_x * sps->frame_crop_right_offset - mDisplayXOffset);
+    mDisplayHeight = (uint32_t)(mStoredHeight - crop_unit_y * sps->frame_crop_bottom_offset - mDisplayYOffset);
 
     SetSampleAspectRatio(sps);
 
     mComponentDepth = sps->bit_depth_luma_minus8 + 8;
 
-    mChromaFormat            = sps->chroma_format_idc;
-    mChromaLocation          = sps->chroma_sample_loc_type_top_field;
-    mVideoFormat             = sps->video_format;
-    mColorPrimaries          = sps->colour_primaries;
+    mChromaFormat = sps->chroma_format_idc;
+    mChromaLocation = sps->chroma_sample_loc_type_top_field;
+    mVideoFormat = sps->video_format;
+    mColorPrimaries = sps->colour_primaries;
     mTransferCharacteristics = sps->transfer_characteristics;
-    mMatrixCoefficients      = sps->matrix_coefficients;
+    mMatrixCoefficients = sps->matrix_coefficients;
 
-    mFrameMBSOnlyFlag     = sps->frame_mbs_only_flag;
+    mFrameMBSOnlyFlag = sps->frame_mbs_only_flag;
     mMBAdaptiveFFEncoding = sps->mb_adaptive_frame_field_flag;
-    mFieldPicture         = mPrimPicSliceHeader.field_pic_flag;
-    mBottomField          = mPrimPicSliceHeader.bottom_field_flag;
-    mFrameNum             = mPrimPicSliceHeader.frame_num;
+    mFieldPicture = mPrimPicSliceHeader.field_pic_flag;
+    mBottomField = mPrimPicSliceHeader.bottom_field_flag;
+    mFrameNum = mPrimPicSliceHeader.frame_num;
 }
 
 bool AVCCodedPictureEssenceParser::CheckFrameHasAVCIHeader(const unsigned char *data, uint32_t data_size)
@@ -856,11 +810,11 @@ bool AVCCodedPictureEssenceParser::CheckFrameHasAVCIHeader(const unsigned char *
 
     uint32_t first_offset = NextStartCodePrefix(data, data_size);
     if (first_offset == ESSENCE_PARSER_NULL_OFFSET)
-      return false;
+        return false;
 
     uint32_t next_offset = NextStartCodePrefix(&data[first_offset + 3], data_size - (first_offset + 3));
     if (next_offset == ESSENCE_PARSER_NULL_OFFSET)
-      return false;
+        return false;
     next_offset += first_offset + 3;
 
     return (data[next_offset + 3] & 0x1f) == SEQUENCE_PARAMETER_SET;
@@ -873,7 +827,8 @@ void AVCCodedPictureEssenceParser::DecodePOC(POCState *poc_state, int32_t *pic_o
     DecodePOC(poc_state, &poc_info, pic_order_cnt);
 }
 
-void AVCCodedPictureEssenceParser::ParseNALUnits(const unsigned char *data_in, uint32_t size_in, vector<NALReference> *nals)
+void AVCCodedPictureEssenceParser::ParseNALUnits(const unsigned char *data_in, uint32_t size_in,
+                                                 vector<NALReference> *nals)
 {
     const unsigned char *data = data_in;
     uint32_t size = size_in;
@@ -913,8 +868,7 @@ bool AVCCodedPictureEssenceParser::IsActivePPSDataConstant() const
 
 EssenceType AVCCodedPictureEssenceParser::GetEssenceType() const
 {
-    switch (mProfile)
-    {
+    switch (mProfile) {
         case BASELINE:
             if ((mProfileConstraint & 0x40))
                 return AVC_CONSTRAINED_BASELINE;
@@ -948,7 +902,8 @@ EssenceType AVCCodedPictureEssenceParser::GetEssenceType() const
     }
 }
 
-EssenceType AVCCodedPictureEssenceParser::GetAVCIEssenceType(uint32_t data_size, bool is_interlaced, bool is_progressive) const
+EssenceType AVCCodedPictureEssenceParser::GetAVCIEssenceType(uint32_t data_size, bool is_interlaced,
+                                                             bool is_progressive) const
 {
     if (!mIsIDRFrame || !mFixedFrameRate)
         return UNKNOWN_ESSENCE_TYPE;
@@ -957,14 +912,9 @@ EssenceType AVCCodedPictureEssenceParser::GetAVCIEssenceType(uint32_t data_size,
 
     if (mProfile == HIGH_10 && (mProfileConstraint & 0x10)) {
         if (mStoredWidth == 1440 && mStoredHeight == 1088) {
-            if (mLevel == 42 &&
-                (mFrameRate == FRAME_RATE_5994 ||
-                 mFrameRate == FRAME_RATE_50))
-            {
+            if (mLevel == 42 && (mFrameRate == FRAME_RATE_5994 || mFrameRate == FRAME_RATE_50)) {
                 essence_type = AVCI50_1080P;
-            }
-            else if (mLevel == 40)
-            {
+            } else if (mLevel == 40) {
                 if (mFrameRate == FRAME_RATE_23976) {
                     essence_type = AVCI50_1080P;
                 } else if (mFrameRate == FRAME_RATE_2997 || mFrameRate == FRAME_RATE_25) {
@@ -981,31 +931,18 @@ EssenceType AVCCodedPictureEssenceParser::GetAVCIEssenceType(uint32_t data_size,
             }
         } else if (mStoredWidth == 960 && mStoredHeight == 720) {
             if (mLevel == 32 &&
-                (mFrameRate == FRAME_RATE_5994 ||
-                 mFrameRate == FRAME_RATE_50 ||
-                 mFrameRate == FRAME_RATE_2997 ||
-                 mFrameRate == FRAME_RATE_25 ||
-                 mFrameRate == FRAME_RATE_23976))
-            {
+                (mFrameRate == FRAME_RATE_5994 || mFrameRate == FRAME_RATE_50 || mFrameRate == FRAME_RATE_2997 ||
+                 mFrameRate == FRAME_RATE_25 || mFrameRate == FRAME_RATE_23976)) {
                 essence_type = AVCI50_720P;
             }
         }
     } else if (mProfile == HIGH_422 && (mProfileConstraint & 0x10)) {
         if (mStoredWidth == 1920 && mStoredHeight == 1088) {
-            if (mLevel == 50 &&
-                (mFrameRate == FRAME_RATE_5994 ||
-                 mFrameRate == FRAME_RATE_50))
-            {
+            if (mLevel == 50 && (mFrameRate == FRAME_RATE_5994 || mFrameRate == FRAME_RATE_50)) {
                 essence_type = AVCI200_1080P;
-            }
-            else if (mLevel == 42 &&
-                (mFrameRate == FRAME_RATE_5994 ||
-                 mFrameRate == FRAME_RATE_50))
-            {
+            } else if (mLevel == 42 && (mFrameRate == FRAME_RATE_5994 || mFrameRate == FRAME_RATE_50)) {
                 essence_type = AVCI100_1080P;
-            }
-            else if (mLevel == 41)
-            {
+            } else if (mLevel == 41) {
                 // level 4.1 is used by class 100 and class 200, lets says if
                 // data size is much too big for class 100 its class 200
                 bool class200 = false;
@@ -1028,12 +965,8 @@ EssenceType AVCCodedPictureEssenceParser::GetAVCIEssenceType(uint32_t data_size,
             }
         } else if (mStoredWidth == 1280 && mStoredHeight == 720) {
             if (mLevel == 41 &&
-                (mFrameRate == FRAME_RATE_5994 ||
-                 mFrameRate == FRAME_RATE_50 ||
-                 mFrameRate == FRAME_RATE_2997 ||
-                 mFrameRate == FRAME_RATE_25 ||
-                 mFrameRate == FRAME_RATE_23976))
-            {
+                (mFrameRate == FRAME_RATE_5994 || mFrameRate == FRAME_RATE_50 || mFrameRate == FRAME_RATE_2997 ||
+                 mFrameRate == FRAME_RATE_25 || mFrameRate == FRAME_RATE_23976)) {
 
                 // level 4.1 is used by class 100 and class 200, lets says if
                 // data size is much too big for class 100 its class 200
@@ -1057,7 +990,7 @@ EssenceType AVCCodedPictureEssenceParser::GetAVCIEssenceType(uint32_t data_size,
 uint32_t AVCCodedPictureEssenceParser::NextStartCodePrefix(const unsigned char *data, uint32_t size)
 {
     const unsigned char *datap3 = data + 3;
-    const unsigned char *end    = data + size;
+    const unsigned char *end = data + size;
 
     // loop logic is based on FFmpeg's avpriv_find_start_code in libavcodec/utils.c
     while (datap3 < end) {
@@ -1093,7 +1026,7 @@ uint32_t AVCCodedPictureEssenceParser::CompletePSSize(const unsigned char *ps_st
     uint32_t u64_count = (uint32_t)(ps_end - ps_start) / 8;
     if (!(*ps_end) && u64_count > 1) {
         const unsigned char *ps_start_u64 = ps_end + 1 - u64_count * 8;
-        const unsigned char *ps_end_u64   = ps_start_u64 + (u64_count - 1) * 8;
+        const unsigned char *ps_end_u64 = ps_start_u64 + (u64_count - 1) * 8;
         if (is_zero_u64(ps_end_u64)) {
             while (ps_end_u64 != ps_start_u64 && is_zero_u64(ps_end_u64))
                 ps_end_u64 -= 8;
@@ -1106,34 +1039,32 @@ uint32_t AVCCodedPictureEssenceParser::CompletePSSize(const unsigned char *ps_st
     return (uint32_t)(ps_end - ps_start) + 1;
 }
 
-bool AVCCodedPictureEssenceParser::ParseSPS(const unsigned char *data, uint32_t data_size, SPS *sps, SPSExtra **sps_extra_out)
+bool AVCCodedPictureEssenceParser::ParseSPS(const unsigned char *data, uint32_t data_size, SPS *sps,
+                                            SPSExtra **sps_extra_out)
 {
     SPSExtra *sps_extra = new SPSExtra();
-    try
-    {
+    try {
         AVCGetBitBuffer buffer(data, data_size);
         uint64_t temp;
         int64_t stemp;
         uint8_t nal_hrd_parameters_present_flag, vcl_hrd_parameters_present_flag;
 
         memset(sps, 0, sizeof(*sps));
-        sps->chroma_format_idc        = 1;
-        sps->chroma_array_type        = 1;
-        sps->video_format             = 5;
-        sps->colour_primaries         = 2;
+        sps->chroma_format_idc = 1;
+        sps->chroma_array_type = 1;
+        sps->video_format = 5;
+        sps->colour_primaries = 2;
         sps->transfer_characteristics = 2;
-        sps->matrix_coefficients      = 2;
+        sps->matrix_coefficients = 2;
 
         buffer.GetU(8, &sps->profile_idc);
         buffer.GetU(8, &sps->constraint_flags); // constraint_set0...set5_flag + reserved_zero_2bits
         buffer.GetU(8, &sps->level_idc);
         buffer.GetUE(&sps->seq_parameter_set_id, 31);
 
-        if (sps->profile_idc == 100 || sps->profile_idc == 110 ||
-            sps->profile_idc == 122 || sps->profile_idc == 244 || sps->profile_idc ==  44 ||
-            sps->profile_idc ==  83 || sps->profile_idc ==  86 || sps->profile_idc == 118 ||
-            sps->profile_idc == 128)
-        {
+        if (sps->profile_idc == 100 || sps->profile_idc == 110 || sps->profile_idc == 122 || sps->profile_idc == 244 ||
+            sps->profile_idc == 44 || sps->profile_idc == 83 || sps->profile_idc == 86 || sps->profile_idc == 118 ||
+            sps->profile_idc == 128) {
             buffer.GetUE(&sps->chroma_format_idc, 3);
             if (sps->chroma_format_idc == 3)
                 buffer.GetU(1, &sps->separate_colour_plane_flag);
@@ -1187,7 +1118,7 @@ bool AVCCodedPictureEssenceParser::ParseSPS(const unsigned char *data, uint32_t 
             }
         }
         buffer.GetUE(&sps->max_num_ref_frames);
-        buffer.GetU(1, &temp);  // gaps_in_frame_num_value_allowed_flag
+        buffer.GetU(1, &temp); // gaps_in_frame_num_value_allowed_flag
         buffer.GetUE(&sps->pic_width_in_mbs_minus1);
         buffer.GetUE(&sps->pic_height_in_map_units_minus1);
         buffer.GetU(1, &sps->frame_mbs_only_flag);
@@ -1251,9 +1182,7 @@ bool AVCCodedPictureEssenceParser::ParseSPS(const unsigned char *data, uint32_t 
         *sps_extra_out = sps_extra;
 
         return true;
-    }
-    catch (...)
-    {
+    } catch (...) {
         delete sps_extra;
         return false;
     }
@@ -1261,8 +1190,7 @@ bool AVCCodedPictureEssenceParser::ParseSPS(const unsigned char *data, uint32_t 
 
 bool AVCCodedPictureEssenceParser::ParsePPS(const unsigned char *data, uint32_t data_size, PPS *pps)
 {
-    try
-    {
+    try {
         AVCGetBitBuffer buffer(data, data_size);
         uint64_t temp;
         int64_t stemp;
@@ -1287,8 +1215,8 @@ bool AVCCodedPictureEssenceParser::ParsePPS(const unsigned char *data, uint32_t 
                     buffer.GetUE(&temp); // bottom_right[]
                 }
             } else if (temp == 3 || temp == 4 || temp == 5) {
-                buffer.GetU(1, &temp);  // slice_group_change_direction_flag
-                buffer.GetUE(&temp);    // slice_group_change_rate_minus1
+                buffer.GetU(1, &temp); // slice_group_change_direction_flag
+                buffer.GetUE(&temp);   // slice_group_change_rate_minus1
             } else if (temp == 6) {
                 uint64_t pic_size_in_map_units_minus1;
                 buffer.GetUE(&pic_size_in_map_units_minus1);
@@ -1305,26 +1233,23 @@ bool AVCCodedPictureEssenceParser::ParsePPS(const unsigned char *data, uint32_t 
         buffer.GetUE(&pps->num_ref_idx_l1_default_active_minus1);
         buffer.GetU(1, &pps->weighted_pred_flag);
         buffer.GetU(2, &pps->weighted_bipred_idc);
-        buffer.GetSE(&stemp);   // pic_init_qp_minus26
-        buffer.GetSE(&stemp);   // pic_init_qs_minus26
-        buffer.GetSE(&stemp);   // chroma_qp_index_offset
-        buffer.GetU(1, &temp);  // deblocking_filter_control_present_flag
-        buffer.GetU(1, &temp);  // constrained_intra_pred_flag
+        buffer.GetSE(&stemp);  // pic_init_qp_minus26
+        buffer.GetSE(&stemp);  // pic_init_qs_minus26
+        buffer.GetSE(&stemp);  // chroma_qp_index_offset
+        buffer.GetU(1, &temp); // deblocking_filter_control_present_flag
+        buffer.GetU(1, &temp); // constrained_intra_pred_flag
         buffer.GetU(1, &pps->redundant_pic_cnt_present_flag);
         // ignore the rest
 
         return true;
-    }
-    catch (...)
-    {
+    } catch (...) {
         return false;
     }
 }
 
 bool AVCCodedPictureEssenceParser::ParseSEI(const unsigned char *data, uint32_t data_size)
 {
-    try
-    {
+    try {
         AVCGetBitBuffer buffer(data, data_size);
 
         do {
@@ -1359,21 +1284,19 @@ bool AVCCodedPictureEssenceParser::ParseSEI(const unsigned char *data, uint32_t 
         } while (buffer.MoreRBSPData());
 
         return true;
-    }
-    catch (...)
-    {
+    } catch (...) {
         return false;
     }
 }
 
-bool AVCCodedPictureEssenceParser::ParseSliceHeader(const unsigned char *data, uint32_t data_size, uint8_t nal_unit_byte,
-                                                  SliceHeader *slice_header, bool *unknown_param_sets)
+bool AVCCodedPictureEssenceParser::ParseSliceHeader(const unsigned char *data, uint32_t data_size,
+                                                    uint8_t nal_unit_byte, SliceHeader *slice_header,
+                                                    bool *unknown_param_sets)
 {
     if (unknown_param_sets)
         *unknown_param_sets = false;
 
-    try
-    {
+    try {
         AVCGetBitBuffer buffer(data, data_size);
         uint64_t temp;
         int64_t stemp;
@@ -1383,9 +1306,9 @@ bool AVCCodedPictureEssenceParser::ParseSliceHeader(const unsigned char *data, u
 
         memset(slice_header, 0, sizeof(*slice_header));
 
-        slice_header->nal_ref_idc   = (nal_unit_byte >> 5) & 0x03;
+        slice_header->nal_ref_idc = (nal_unit_byte >> 5) & 0x03;
         slice_header->nal_unit_type = nal_unit_byte & 0x1f;
-        slice_header->idr_pic_flag  = ((nal_unit_byte & 0x1f) == CODED_SLICE_IDR_PICT ? 1 : 0);
+        slice_header->idr_pic_flag = ((nal_unit_byte & 0x1f) == CODED_SLICE_IDR_PICT ? 1 : 0);
 
         buffer.GetUE(&temp); // first_mb_in_slice
         buffer.GetUE(&slice_header->slice_type);
@@ -1491,8 +1414,7 @@ bool AVCCodedPictureEssenceParser::ParseSliceHeader(const unsigned char *data, u
             }
         }
         if ((pps->weighted_pred_flag && (IS_P(slice_header->slice_type) || IS_SP(slice_header->slice_type))) ||
-            (pps->weighted_bipred_idc == 1 && IS_B(slice_header->slice_type)))
-        {
+            (pps->weighted_bipred_idc == 1 && IS_B(slice_header->slice_type))) {
             buffer.GetUE(&temp); // luma_log2_weight_denom
             if (sps->chroma_array_type != 0)
                 buffer.GetUE(&temp); // chroma_log2_weight_denom
@@ -1561,9 +1483,7 @@ bool AVCCodedPictureEssenceParser::ParseSliceHeader(const unsigned char *data, u
         // ignoring the rest of the slice header
 
         return true;
-    }
-    catch (...)
-    {
+    } catch (...) {
         return false;
     }
 }
@@ -1584,7 +1504,7 @@ void AVCCodedPictureEssenceParser::ParseHRDParameters(AVCGetBitBuffer &buffer, S
         } else {
             buffer.GetUE(&temp); // bit_rate_value_minus1
         }
-        buffer.GetUE(&temp); // cpb_size_value_minus1
+        buffer.GetUE(&temp);   // cpb_size_value_minus1
         buffer.GetU(1, &temp); // cbr_flag
     }
     buffer.GetU(5, &temp); // initial_cpb_removal_delay_length_minus1
@@ -1652,17 +1572,12 @@ void AVCCodedPictureEssenceParser::DecodePOCType0(POCState *poc_state, const POC
 
     int32_t pic_order_cnt_msb;
     if (pic_order_cnt_lsb < prev_pic_order_cnt_lsb &&
-        prev_pic_order_cnt_lsb - pic_order_cnt_lsb >= max_pic_order_cnt_lsb / 2)
-    {
+        prev_pic_order_cnt_lsb - pic_order_cnt_lsb >= max_pic_order_cnt_lsb / 2) {
         pic_order_cnt_msb = prev_pic_order_cnt_msb + max_pic_order_cnt_lsb;
-    }
-    else if (pic_order_cnt_lsb > prev_pic_order_cnt_lsb &&
-             pic_order_cnt_lsb - prev_pic_order_cnt_lsb > max_pic_order_cnt_lsb / 2)
-    {
+    } else if (pic_order_cnt_lsb > prev_pic_order_cnt_lsb &&
+               pic_order_cnt_lsb - prev_pic_order_cnt_lsb > max_pic_order_cnt_lsb / 2) {
         pic_order_cnt_msb = prev_pic_order_cnt_msb - max_pic_order_cnt_lsb;
-    }
-    else
-    {
+    } else {
         pic_order_cnt_msb = prev_pic_order_cnt_msb;
     }
 
@@ -1673,16 +1588,17 @@ void AVCCodedPictureEssenceParser::DecodePOCType0(POCState *poc_state, const POC
             *top_field_order_cnt = pic_order_cnt_msb + pic_order_cnt_lsb;
     } else {
         *top_field_order_cnt = pic_order_cnt_msb + pic_order_cnt_lsb;
-        *bottom_field_order_cnt = *top_field_order_cnt + (int32_t)poc_info->prim_pic_slice_header.delta_pic_order_cnt_bottom;
+        *bottom_field_order_cnt =
+            *top_field_order_cnt + (int32_t)poc_info->prim_pic_slice_header.delta_pic_order_cnt_bottom;
     }
 
     if (poc_info->is_idr_frame)
         poc_state->Reset();
     if (poc_info->prim_pic_slice_header.nal_ref_idc) {
-        poc_state->prev_have_mmco_5         = poc_info->have_mmco5;
-        poc_state->prev_bottom_field_flag   = poc_info->prim_pic_slice_header.bottom_field_flag;
-        poc_state->prev_pic_order_cnt_msb   = pic_order_cnt_msb;
-        poc_state->prev_pic_order_cnt_lsb   = pic_order_cnt_lsb;
+        poc_state->prev_have_mmco_5 = poc_info->have_mmco5;
+        poc_state->prev_bottom_field_flag = poc_info->prim_pic_slice_header.bottom_field_flag;
+        poc_state->prev_pic_order_cnt_msb = pic_order_cnt_msb;
+        poc_state->prev_pic_order_cnt_lsb = pic_order_cnt_lsb;
         poc_state->prev_top_field_order_cnt = *top_field_order_cnt;
     }
 }
@@ -1724,9 +1640,12 @@ void AVCCodedPictureEssenceParser::DecodePOCType1(POCState *poc_state, const POC
     int32_t frame_num_in_pic_order_cnt_cycle = 0;
     int32_t expected_pic_order_cnt = 0;
     if (abs_frame_num > 0) {
-        pic_order_cnt_cycle_cnt = (int32_t)((abs_frame_num - 1) / poc_info->active_sps.num_ref_frames_in_pic_order_cnt_cycle);
-        frame_num_in_pic_order_cnt_cycle = (int32_t)((abs_frame_num - 1) % poc_info->active_sps.num_ref_frames_in_pic_order_cnt_cycle);
-        expected_pic_order_cnt = (int32_t)(pic_order_cnt_cycle_cnt * poc_info->active_sps.expected_delta_per_pic_order_cnt_cycle);
+        pic_order_cnt_cycle_cnt =
+            (int32_t)((abs_frame_num - 1) / poc_info->active_sps.num_ref_frames_in_pic_order_cnt_cycle);
+        frame_num_in_pic_order_cnt_cycle =
+            (int32_t)((abs_frame_num - 1) % poc_info->active_sps.num_ref_frames_in_pic_order_cnt_cycle);
+        expected_pic_order_cnt =
+            (int32_t)(pic_order_cnt_cycle_cnt * poc_info->active_sps.expected_delta_per_pic_order_cnt_cycle);
         int32_t i;
         for (i = 0; i <= frame_num_in_pic_order_cnt_cycle; i++)
             expected_pic_order_cnt += poc_info->active_sps_extra->offset_for_ref_frame[i];
@@ -1736,20 +1655,23 @@ void AVCCodedPictureEssenceParser::DecodePOCType1(POCState *poc_state, const POC
 
     if (poc_info->prim_pic_slice_header.field_pic_flag) {
         if (poc_info->prim_pic_slice_header.bottom_field_flag) {
-            *bottom_field_order_cnt = (int32_t)(expected_pic_order_cnt + poc_info->active_sps.offset_for_top_to_bottom_field +
-                                                poc_info->prim_pic_slice_header.delta_pic_order_cnt_0);
+            *bottom_field_order_cnt =
+                (int32_t)(expected_pic_order_cnt + poc_info->active_sps.offset_for_top_to_bottom_field +
+                          poc_info->prim_pic_slice_header.delta_pic_order_cnt_0);
         } else {
-            *top_field_order_cnt = (int32_t)(expected_pic_order_cnt + poc_info->prim_pic_slice_header.delta_pic_order_cnt_0);
+            *top_field_order_cnt =
+                (int32_t)(expected_pic_order_cnt + poc_info->prim_pic_slice_header.delta_pic_order_cnt_0);
         }
     } else {
-        *top_field_order_cnt = (int32_t)(expected_pic_order_cnt + poc_info->prim_pic_slice_header.delta_pic_order_cnt_0);
+        *top_field_order_cnt =
+            (int32_t)(expected_pic_order_cnt + poc_info->prim_pic_slice_header.delta_pic_order_cnt_0);
         *bottom_field_order_cnt = (int32_t)(*top_field_order_cnt + poc_info->active_sps.offset_for_top_to_bottom_field +
                                             poc_info->prim_pic_slice_header.delta_pic_order_cnt_1);
     }
 
     poc_state->Reset();
-    poc_state->prev_have_mmco_5      = poc_info->have_mmco5;
-    poc_state->prev_frame_num        = (int32_t)poc_info->prim_pic_slice_header.frame_num;
+    poc_state->prev_have_mmco_5 = poc_info->have_mmco5;
+    poc_state->prev_frame_num = (int32_t)poc_info->prim_pic_slice_header.frame_num;
     poc_state->prev_frame_num_offset = (int32_t)frame_num_offset;
 }
 
@@ -1782,7 +1704,8 @@ void AVCCodedPictureEssenceParser::DecodePOCType2(POCState *poc_state, const POC
         if (poc_info->prim_pic_slice_header.nal_ref_idc)
             tmp_pic_order_cnt = (int32_t)(2 * (frame_num_offset + (int32_t)poc_info->prim_pic_slice_header.frame_num));
         else
-            tmp_pic_order_cnt = (int32_t)(2 * (frame_num_offset + (int32_t)poc_info->prim_pic_slice_header.frame_num) - 1);
+            tmp_pic_order_cnt =
+                (int32_t)(2 * (frame_num_offset + (int32_t)poc_info->prim_pic_slice_header.frame_num) - 1);
     }
 
     if (poc_info->prim_pic_slice_header.field_pic_flag) {
@@ -1796,8 +1719,8 @@ void AVCCodedPictureEssenceParser::DecodePOCType2(POCState *poc_state, const POC
     }
 
     poc_state->Reset();
-    poc_state->prev_have_mmco_5      = poc_info->have_mmco5;
-    poc_state->prev_frame_num        = (int32_t)poc_info->prim_pic_slice_header.frame_num;
+    poc_state->prev_have_mmco_5 = poc_info->have_mmco5;
+    poc_state->prev_frame_num = (int32_t)poc_info->prim_pic_slice_header.frame_num;
     poc_state->prev_frame_num_offset = (int32_t)frame_num_offset;
 }
 
@@ -1810,8 +1733,8 @@ bool AVCCodedPictureEssenceParser::GetParameterSets(uint8_t pic_parameter_set_id
     }
     map<uint8_t, SPS>::const_iterator sps_iter = mSPS.find(pps_iter->second.seq_parameter_set_id);
     if (sps_iter == mSPS.end()) {
-        log_warn("Missing SPS with id %u reference from PPS with id %u\n",
-                 pps_iter->second.seq_parameter_set_id, pic_parameter_set_id);
+        log_warn("Missing SPS with id %u reference from PPS with id %u\n", pps_iter->second.seq_parameter_set_id,
+                 pic_parameter_set_id);
         return false;
     }
 
@@ -1823,29 +1746,13 @@ bool AVCCodedPictureEssenceParser::GetParameterSets(uint8_t pic_parameter_set_id
 
 void AVCCodedPictureEssenceParser::SetSampleAspectRatio(const SPS *sps)
 {
-    static const Rational aspect_ratios[] =
-    {
-        {  0,  1},
-        {  1,  1},
-        { 12, 11},
-        { 10, 11},
-        { 16, 11},
-        { 40, 33},
-        { 24, 11},
-        { 20, 11},
-        { 32, 11},
-        { 80, 33},
-        { 18, 11},
-        { 15, 11},
-        { 64, 33},
-        {160, 99},
-        {  4,  3},
-        {  3,  2},
-        {  2,  1},
+    static const Rational aspect_ratios[] = {
+        {0, 1},   {1, 1},   {12, 11}, {10, 11}, {16, 11},  {40, 33}, {24, 11}, {20, 11}, {32, 11},
+        {80, 33}, {18, 11}, {15, 11}, {64, 33}, {160, 99}, {4, 3},   {3, 2},   {2, 1},
     };
 
     if (sps->aspect_ratio_idc == 255) { // extended SAR
-        mSampleAspectRatio.numerator   = (int32_t)sps->sar_width;
+        mSampleAspectRatio.numerator = (int32_t)sps->sar_width;
         mSampleAspectRatio.denominator = (int32_t)sps->sar_height;
     } else if (sps->aspect_ratio_idc >= BMX_ARRAY_SIZE(aspect_ratios)) {
         log_warn("Invalid aspect_ratio_idc %u\n", sps->aspect_ratio_idc);
@@ -1923,9 +1830,7 @@ void AVCCodedPictureEssenceParser::ResetFrameInfo()
     mFrameNum = 0;
 }
 
-
-AVCEssenceParser::AVCEssenceParser()
-: mCodedPictureParser()
+AVCEssenceParser::AVCEssenceParser() : mCodedPictureParser()
 {
     mSeparateFieldPicture = -1;
     mPOCInfo1 = 0;
@@ -1972,9 +1877,7 @@ ParsedFrameSize AVCEssenceParser::ParseFrameSize2(const unsigned char *data, uin
         BMX_CHECK(mSeparateFieldPicture > 0);
 
         uint32_t second_field_size = mCodedPictureParser.ParseFrameSize(
-            &data[mParsedFrameSize.GetFirstFieldSize()],
-            data_size - mParsedFrameSize.GetFirstFieldSize()
-        );
+            &data[mParsedFrameSize.GetFirstFieldSize()], data_size - mParsedFrameSize.GetFirstFieldSize());
         mParsedFrameSize.SetSecondFieldSize(second_field_size);
 
         return mParsedFrameSize;
@@ -2019,8 +1922,8 @@ ParsedFrameSize AVCEssenceParser::ParseFrameInfo2(const unsigned char *data, Par
                        mCodedPictureParser.IsFieldPicture() ? "field" : "frame"));
     }
     if (IsSeparateFieldPicture() && mBottomFieldFirst != mCodedPictureParser.IsBottomField()) {
-        BMX_EXCEPTION(("AVC field order changed to %s field first\n",
-                       mCodedPictureParser.IsBottomField() ? "bottom" : "top"));
+        BMX_EXCEPTION(
+            ("AVC field order changed to %s field first\n", mCodedPictureParser.IsBottomField() ? "bottom" : "top"));
     }
 
     // The frame is IDR only if the first field or frame is IDR
