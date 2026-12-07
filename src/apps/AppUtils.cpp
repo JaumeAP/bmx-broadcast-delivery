@@ -182,7 +182,7 @@ static bool parse_hex_string(const char *hex_str, unsigned char *octets, size_t 
         if (hex_str[s] != '.' && hex_str[s] != '-') {
             octets[i] = 0;
             DECODE_HEX_CHAR(hex_str[s])
-            octets[i] <<= 4;
+            octets[i] = (unsigned char)(octets[i] << 4);
             s++;
             DECODE_HEX_CHAR(hex_str[s])
             i++;
@@ -587,7 +587,7 @@ bool bmx::parse_d10_sound_flags(const char *flags_str, uint8_t *out_flags)
     uint8_t flags = 0;
     uint8_t i = 0;
     while (i < 8 && flags_str[i]) {
-        flags <<= 1;
+        flags = (uint8_t)(flags << 1);
         if (flags_str[i] == '1')
             flags |= 1;
         else if (flags_str[i] != '0')

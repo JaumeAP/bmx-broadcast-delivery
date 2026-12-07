@@ -291,7 +291,8 @@ public:
             }
 
             unsigned char *new_data = new unsigned char[alloc_size + amount];
-            memcpy(new_data, data, size);
+            if (size > 0)
+                memcpy(new_data, data, size);
             delete [] data;
             data = new_data;
             alloc_size += amount;

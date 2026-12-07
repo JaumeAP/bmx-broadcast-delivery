@@ -504,7 +504,7 @@ string AppInfoWriter::CamelCaseName(const string &name) const
             underscore = true;
         } else {
             if (underscore && name[i] >= 'a' && name[i] <= 'z')
-                cc_name.append(1, 'A' + (name[i] - 'a'));
+                cc_name.append(1, (char)('A' + (name[i] - 'a')));
             else
                 cc_name.append(1, name[i]);
             underscore = false;
