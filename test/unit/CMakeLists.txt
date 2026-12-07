@@ -1,3 +1,9 @@
+# Copyright (C) 2026, Jaume Puig. All rights reserved.
+#
+# No licence is granted. Without the prior written permission of the copyright
+# holder, no one may use, copy, modify, merge, publish, distribute, sublicense
+# or sell this file or any part of it.
+
 # The test groups: each group is a test_<group>.cpp source and a ctest entry bmx_unit_<group>, so that
 # 'ctest -R bmx_unit_<group>' runs one group
 set(unit_test_groups

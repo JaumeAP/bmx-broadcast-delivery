@@ -1,3 +1,9 @@
+# Copyright (C) 2026, Jaume Puig. All rights reserved.
+#
+# No licence is granted. Without the prior written permission of the copyright
+# holder, no one may use, copy, modify, merge, publish, distribute, sublicense
+# or sell this file or any part of it.
+
 # Wraps Dolby's example Dolby E carriers (frame337 test/sources/dde_wav: two-channel 48 kHz 24-bit WAVE files whose
 # samples hold SMPTE ST 337 bursts) as one AES3 non-audio pair beside a PCM pair, and checks that the pair is marked
 # and comes back unchanged:

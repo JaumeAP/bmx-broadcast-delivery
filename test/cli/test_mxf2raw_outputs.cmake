@@ -1,3 +1,9 @@
+# Copyright (C) 2026, Jaume Puig. All rights reserved.
+#
+# No licence is granted. Without the prior written permission of the copyright
+# holder, no one may use, copy, modify, merge, publish, distribute, sublicense
+# or sell this file or any part of it.
+
 # mxf2raw output files that can't be opened
 
 if(NOT TEST_MODE STREQUAL "check")

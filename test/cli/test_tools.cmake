@@ -1,3 +1,9 @@
+# Copyright (C) 2026, Jaume Puig. All rights reserved.
+#
+# No licence is granted. Without the prior written permission of the copyright
+# holder, no one may use, copy, modify, merge, publish, distribute, sublicense
+# or sell this file or any part of it.
+
 # The essence dump tools on valid, truncated and empty inputs, inputs with bytes >= 0x80 in printed
 # text, and output files that can't be opened. Truncated and invalid inputs may fail, but must not
 # crash.
