@@ -235,8 +235,7 @@ bool MXFGroupReader::Finalize()
             vector<uint32_t> sample_sequence;
             if (mSplitFactors[i] > 1) {
                 // positions and durations of a split member are converted with its factor
-                sample_sequence.push_back(1);
-                mSampleSequences.push_back(sample_sequence);
+                mSampleSequences.push_back(vector<uint32_t>(1, 1));
                 mSampleSequenceSizes.push_back(1);
                 continue;
             }
