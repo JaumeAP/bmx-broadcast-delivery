@@ -651,7 +651,7 @@ uint32_t EssenceReader::ReadFrameWrappedSamples(uint32_t num_samples)
                 mFile->skip(len);
             }
 
-            cp_num_read += len;
+            cp_num_read += (int64_t)len;
         }
         if (size != 0 && cp_num_read != size) {
            BMX_EXCEPTION(("Read content package size (0x%" PRIx64 ") does not match size in index (0x%" PRIx64 ") "
@@ -840,7 +840,7 @@ bool EssenceReader::SeekEssence(int64_t base_position)
                 mFile->skip(len);
                 ResetState();
                 while (ReadNonfirstEssenceKL(&key, &llen, &len)) {
-                    cp_num_read += mxfKey_extlen + llen + len;
+                    cp_num_read += (int64_t)(mxfKey_extlen + llen + len);
                     mFile->skip(len);
                 }
                 mIndexTableHelper.UpdateIndex(next_base_position,

@@ -1725,7 +1725,7 @@ void AVCCodedPictureEssenceParser::DecodePOCType1(POCState *poc_state, const POC
     int32_t expected_pic_order_cnt = 0;
     if (abs_frame_num > 0) {
         pic_order_cnt_cycle_cnt = (int32_t)((abs_frame_num - 1) / poc_info->active_sps.num_ref_frames_in_pic_order_cnt_cycle);
-        frame_num_in_pic_order_cnt_cycle = (abs_frame_num - 1) % poc_info->active_sps.num_ref_frames_in_pic_order_cnt_cycle;
+        frame_num_in_pic_order_cnt_cycle = (int32_t)((abs_frame_num - 1) % poc_info->active_sps.num_ref_frames_in_pic_order_cnt_cycle);
         expected_pic_order_cnt = (int32_t)(pic_order_cnt_cycle_cnt * poc_info->active_sps.expected_delta_per_pic_order_cnt_cycle);
         int32_t i;
         for (i = 0; i <= frame_num_in_pic_order_cnt_cycle; i++)

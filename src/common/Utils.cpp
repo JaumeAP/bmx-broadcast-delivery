@@ -400,7 +400,7 @@ int64_t bmx::get_sequence_size(const std::vector<uint32_t> &sequence)
 void bmx::offset_sample_sequence(vector<uint32_t> &sample_sequence, uint8_t offset)
 {
     rotate(sample_sequence.begin(),
-           sample_sequence.begin() + (offset % sample_sequence.size()),
+           sample_sequence.begin() + (ptrdiff_t)(offset % sample_sequence.size()),
            sample_sequence.end());
 }
 

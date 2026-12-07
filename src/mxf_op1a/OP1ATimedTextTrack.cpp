@@ -352,7 +352,7 @@ void OP1ATimedTextTrack::WriteFileData(File *mxf_file, const mxfKey *key, const 
             read_errno = errno;
             if (num_read > 0) {
                 mxf_file->write(buffer, (uint32_t)num_read);
-                total_written += num_read;
+                total_written += (int64_t)num_read;
             }
             if (num_read < sizeof(buffer)) {
                 break;
@@ -391,6 +391,6 @@ void OP1ATimedTextTrack::WriteResourceProviderData(mxfpp::File *mxf_file, const 
     while (total_written < data_size) {
         size_t num_read = mResourceProvider->Read(buffer, sizeof(buffer));
         mxf_file->write(buffer, (uint32_t)num_read);
-        total_written += num_read;
+        total_written += (int64_t)num_read;
     }
 }

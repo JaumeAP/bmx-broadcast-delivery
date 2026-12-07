@@ -284,7 +284,7 @@ void D10XMLTrack::WriteStreamXMLData(File *mxf_file)
                                    read_count, mFilename.c_str(), bmx_strerror(errno).c_str()));
                 }
                 mxf_file->write(buffer, (uint32_t)num_read);
-                rem_size -= num_read;
+                rem_size -= (int64_t)num_read;
             }
             fclose(file);
         }

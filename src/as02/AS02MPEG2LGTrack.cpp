@@ -93,7 +93,7 @@ void AS02MPEG2LGTrack::WriteSamples(const unsigned char *data, uint32_t size, ui
         uint16_t segment_offset = (uint16_t)(mWriterHelper.GetPrevTemporalOffset() * INDEX_ENTRY_SIZE);
         size_t segment_index = mIndexSegments.size() - 1;
         while (segment_index > 0 && segment_offset > mIndexSegments[segment_index]->GetSize()) {
-            segment_offset -= mIndexSegments[segment_index]->GetSize();
+            segment_offset = (uint16_t)(segment_offset - mIndexSegments[segment_index]->GetSize());
             segment_index--;
         }
 

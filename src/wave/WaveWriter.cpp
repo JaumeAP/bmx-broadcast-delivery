@@ -93,7 +93,7 @@ WaveWriter::WaveWriter(WaveIO *output, bool take_ownership)
     mQuantizationBits = 16;
     mQuantizationBitsSet = false;
     mChannelCount = 0;
-    mChannelBlockAlign = (mQuantizationBits + 7) / 8;
+    mChannelBlockAlign = (uint16_t)((mQuantizationBits + 7) / 8);
     mBlockAlign = 0;
     mBufferSize = 0;
     mSampleCount = 0;
@@ -519,7 +519,7 @@ void WaveWriter::SetQuantizationBits(uint16_t bits)
     mQuantizationBits = bits;
     mQuantizationBitsSet = true;
 
-    mChannelBlockAlign = (mQuantizationBits + 7) / 8;
+    mChannelBlockAlign = (uint16_t)((mQuantizationBits + 7) / 8);
 }
 
 void WaveWriter::RemoveChunk(WaveChunkId id)

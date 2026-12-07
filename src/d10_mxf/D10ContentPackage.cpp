@@ -140,7 +140,7 @@ void D10ContentPackage::Reset(int64_t position)
         mSoundChannelSampleCount[iter->first] = 0;
         uint8_t c;
         for (c = 0; c < iter->second.count; c++)
-            output[3] |= (1 << (iter->second.index + c));
+            output[3] = (unsigned char)(output[3] | (1 << (iter->second.index + c)));
     }
     output[3] &= ~mInfo->invalid_sound_flags;
 }
@@ -520,7 +520,7 @@ void D10ContentPackageManager::PrepareWrite()
         mInfo.sound_sequence_offset = 0;
         mInfo.sound_sequence_offset_set = true;
     } else if (mInfo.sound_sequence_offset_set) {
-        mInfo.sound_sequence_offset %= mInfo.sound_sample_sequence.size();
+        mInfo.sound_sequence_offset = (uint8_t)(mInfo.sound_sequence_offset % mInfo.sound_sample_sequence.size());
     }
 }
 
@@ -590,7 +590,7 @@ uint8_t D10ContentPackageManager::GetSoundChannelCount() const
     uint8_t max_flags = mInfo.mute_sound_flags;
     map<uint32_t, D10SoundChannelInfo>::const_iterator iter;
     for (iter = mInfo.sound_channels.begin(); iter != mInfo.sound_channels.end(); iter++)
-        max_flags |= (1 << (iter->second.index + iter->second.count - 1));
+        max_flags = (uint8_t)(max_flags | (1 << (iter->second.index + iter->second.count - 1)));
     max_flags &= ~mInfo.invalid_sound_flags;
 
     return (max_flags & 0xf0) ? 8 : 4;

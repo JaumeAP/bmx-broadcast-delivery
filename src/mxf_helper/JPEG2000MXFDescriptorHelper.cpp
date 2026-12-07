@@ -268,7 +268,7 @@ void JPEG2000MXFDescriptorHelper::UpdateFileDescriptor(J2CEssenceParser *essence
         if (pict_descriptor->getFrameLayout() == MXF_FULL_FRAME) {
             pict_descriptor->setVideoLineMap(1, 0);
         } else {
-            pict_descriptor->setVideoLineMap(1, pict_descriptor->getDisplayHeight() / 2 + 1);
+            pict_descriptor->setVideoLineMap(1, (int32_t)(pict_descriptor->getDisplayHeight() / 2 + 1));
         }
     }
 

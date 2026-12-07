@@ -170,11 +170,11 @@ static bool parse_hex_string(const char *hex_str, unsigned char *octets, size_t 
 
 #define DECODE_HEX_CHAR(c)                  \
     if ((c) >= 'a' && (c) <= 'f')           \
-        octets[i] |= 10 + ((c) - 'a');      \
+        octets[i] |= (unsigned char)(10 + ((c) - 'a')); \
     else if ((c) >= 'A' && (c) <= 'F')      \
-        octets[i] |= 10 + ((c) - 'A');      \
+        octets[i] |= (unsigned char)(10 + ((c) - 'A')); \
     else if ((c) >= '0' && (c) <= '9')      \
-        octets[i] |= ((c) - '0');           \
+        octets[i] |= (unsigned char)((c) - '0'); \
     else                                    \
         break;
 
