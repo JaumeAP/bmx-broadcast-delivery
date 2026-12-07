@@ -267,6 +267,25 @@ static const EnumInfo VC2_WAVELET_FILTER_ENUM[] =
 };
 
 
+// Releases the file, writer and parser on every exit from the parse, including exceptions.
+class ParseGuard
+{
+public:
+    ParseGuard(FILE **file_in, AppInfoWriter **info_writer_in, EssenceParser **parser_in)
+        : file(file_in), info_writer(info_writer_in), parser(parser_in) {}
+    ~ParseGuard()
+    {
+        delete *info_writer;
+        delete *parser;
+        fclose(*file);
+    }
+
+private:
+    FILE **file;
+    AppInfoWriter **info_writer;
+    EssenceParser **parser;
+};
+
 class Buffer
 {
 public:
@@ -872,7 +891,8 @@ int main(int argc, const char **argv)
         AppInfoWriter *info_writer = text_info_writer;
 
         POCState poc_state;
-        EssenceParser *parser;
+        EssenceParser *parser = 0;
+        ParseGuard parse_guard(&file, &info_writer, &parser);
         void *parser_data = 0;
         print_frame_info_f print_frame_info;
         switch (input_type)
@@ -993,9 +1013,7 @@ int main(int argc, const char **argv)
 
         info_writer->End();
 
-        delete info_writer;
-        delete parser;
-        fclose(file);
+        // the file, writer and parser are released by the guard
     }
     catch (const BMXException &ex)
     {

@@ -321,6 +321,51 @@ static void construct_anc_rdd6(RDD6MetadataFrame *rdd6_frame,
     output_element.Construct(anc_buffer);
 }
 
+// Frees the reader, clip and tracks when an exception leaves the transwrap code.
+class ReaderGuard
+{
+public:
+    explicit ReaderGuard(MXFReader **reader_in) : reader(reader_in) {}
+    ~ReaderGuard()
+    {
+        delete *reader;
+        *reader = 0;
+    }
+
+private:
+    MXFReader **reader;
+};
+
+class ClipWriterGuard
+{
+public:
+    explicit ClipWriterGuard(ClipWriter **clip_in) : clip(clip_in) {}
+    ~ClipWriterGuard()
+    {
+        delete *clip;
+        *clip = 0;
+    }
+
+private:
+    ClipWriter **clip;
+};
+
+template <typename T>
+class PointerVectorGuard
+{
+public:
+    explicit PointerVectorGuard(vector<T*> *pointers_in) : pointers(pointers_in) {}
+    ~PointerVectorGuard()
+    {
+        for (size_t i = 0; i < pointers->size(); i++)
+            delete (*pointers)[i];
+        pointers->clear();
+    }
+
+private:
+    vector<T*> *pointers;
+};
+
 static uint32_t read_samples(MXFReader *reader, const vector<uint32_t> &sample_sequence,
                              uint32_t *sample_sequence_offset, uint32_t max_samples_per_read)
 {
@@ -3020,6 +3065,7 @@ int main(int argc, const char** argv)
 
         AppMXFFileFactory file_factory;
         MXFReader *reader = 0;
+        ReaderGuard reader_guard(&reader);
         MXFFileReader *file_reader = 0;
 
         if (input_file_md5)
@@ -3035,6 +3081,7 @@ int main(int argc, const char** argv)
 
         if (use_group_reader && input_filenames.size() > 1) {
             MXFGroupReader *group_reader = new MXFGroupReader();
+            reader = group_reader;
             MXFFileReader::OpenResult result;
             size_t i;
             for (i = 0; i < input_filenames.size(); i++) {
@@ -3047,6 +3094,7 @@ int main(int argc, const char** argv)
                 if (result != MXFFileReader::MXF_RESULT_SUCCESS) {
                     log_error("Failed to open MXF file '%s': %s\n", input_filenames[i],
                               MXFFileReader::ResultToString(result).c_str());
+                    delete grp_file_reader;
                     throw false;
                 }
                 disable_tracks(grp_file_reader, disable_track_indexes[i],
@@ -3059,6 +3107,7 @@ int main(int argc, const char** argv)
             reader = group_reader;
         } else if (input_filenames.size() > 1) {
             MXFSequenceReader *seq_reader = new MXFSequenceReader();
+            reader = seq_reader;
             MXFFileReader::OpenResult result;
             size_t i;
             for (i = 0; i < input_filenames.size(); i++) {
@@ -3071,6 +3120,7 @@ int main(int argc, const char** argv)
                 if (result != MXFFileReader::MXF_RESULT_SUCCESS) {
                     log_error("Failed to open MXF file '%s': %s\n", input_filenames[i],
                               MXFFileReader::ResultToString(result).c_str());
+                    delete seq_file_reader;
                     throw false;
                 }
                 disable_tracks(seq_file_reader, disable_track_indexes[i],
@@ -3084,6 +3134,7 @@ int main(int argc, const char** argv)
         } else {
             MXFFileReader::OpenResult result;
             file_reader = new MXFFileReader();
+            reader = file_reader;
             file_reader->SetFileFactory(&file_factory, false);
             file_reader->GetPackageResolver()->SetFileFactory(&file_factory, false);
             file_reader->SetST436ManifestFrameCount(st436_manifest_count);
@@ -3745,6 +3796,7 @@ int main(int argc, const char** argv)
                 flavour |= AVID_GROWING_FILE_FLAVOUR;
         }
         ClipWriter *clip = 0;
+        ClipWriterGuard clip_guard(&clip);
         Rational clip_frame_rate = (input_edit_rate_is_sampling_rate ? timecode_rate : frame_rate);
         switch (clip_type)
         {
@@ -3968,6 +4020,8 @@ int main(int argc, const char** argv)
         map<uint32_t, MXFInputTrack*> created_input_tracks;
         vector<OutputTrack*> output_tracks;
         vector<MXFInputTrack*> input_tracks;
+        PointerVectorGuard<MXFInputTrack> input_tracks_guard(&input_tracks);
+        PointerVectorGuard<OutputTrack> output_tracks_guard(&output_tracks);
         map<MXFDataDefEnum, uint32_t> phys_src_track_indexes;
         for (i = 0; i < output_track_maps.size(); i++) {
             const TrackMapper::OutputTrackMap &output_track_map = output_track_maps[i];
@@ -5118,12 +5172,7 @@ int main(int argc, const char** argv)
         }
 
 
-        delete reader;
-        delete clip;
-        for (i = 0; i < output_tracks.size(); i++)
-            delete output_tracks[i];
-        for (i = 0; i < input_tracks.size(); i++)
-            delete input_tracks[i];
+        // the reader, clip and tracks are freed by their guards
     }
     catch (const MXFException &ex)
     {
