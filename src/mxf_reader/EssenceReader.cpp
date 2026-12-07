@@ -692,13 +692,14 @@ void EssenceReader::GetEditUnitGroup(int64_t position, uint32_t max_samples, mxf
         GetEditUnit(position + right_num_samples - 1, &right_element_key, &right_file_position, &right_size);
         BMX_CHECK(right_size == mIndexTableHelper.GetEditUnitSize());
 
-        if (right_file_position > first_file_position + mIndexTableHelper.GetEditUnitSize() * (right_num_samples - 1)) {
+        if (right_file_position >
+            first_file_position + (int64_t)mIndexTableHelper.GetEditUnitSize() * (right_num_samples - 1)) {
             // first to right is not contiguous - try halfway between left and right (round down)
             last_num_samples = right_num_samples;
             right_num_samples = (left_num_samples + right_num_samples) / 2;
         } else {
             BMX_CHECK(right_file_position ==
-                      first_file_position + mIndexTableHelper.GetEditUnitSize() * (right_num_samples - 1));
+                      first_file_position + (int64_t)mIndexTableHelper.GetEditUnitSize() * (right_num_samples - 1));
             // first to right is contiguous - try halfway between right and last (round up)
             left_num_samples = right_num_samples;
             right_num_samples = (right_num_samples + last_num_samples + 1) / 2;

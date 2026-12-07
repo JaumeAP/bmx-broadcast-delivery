@@ -645,7 +645,7 @@ void RDD9ContentPackageManager::CalcSoundSequenceOffset(bool final_write)
         input_sequence.push_back(sample_count);
     }
 
-    uint8_t offset = 0;
+    size_t offset = 0;
     while (offset < mSoundSequence.size()) {
         for (i = 0; i < input_sequence.size(); i++) {
             if (input_sequence[i] != mSoundSequence[(offset + i) % mSoundSequence.size()])
@@ -659,7 +659,7 @@ void RDD9ContentPackageManager::CalcSoundSequenceOffset(bool final_write)
     BMX_CHECK_M(offset < mSoundSequence.size(), ("Invalid sound sample sequence"));
 
     if (final_write || input_sequence.size() >= mSoundSequence.size()) {
-        mSoundSequenceOffset = offset;
+        mSoundSequenceOffset = (uint8_t)offset;
         mSoundSequenceOffsetSet = true;
         for (i = 0; i < mElements.size(); i++)
             mElements[i]->SetSoundSequenceOffset(mSoundSequenceOffset);

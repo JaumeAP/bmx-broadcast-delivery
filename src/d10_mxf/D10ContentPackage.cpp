@@ -645,7 +645,7 @@ void D10ContentPackageManager::CalcSoundSequenceOffset(bool final_write)
         input_sequence.push_back(sample_count);
     }
 
-    uint8_t offset = 0;
+    size_t offset = 0;
     while (offset < mInfo.sound_sample_sequence.size()) {
         for (i = 0; i < input_sequence.size(); i++) {
             if (input_sequence[i] != mInfo.sound_sample_sequence[(offset + i) % mInfo.sound_sample_sequence.size()])
@@ -659,7 +659,7 @@ void D10ContentPackageManager::CalcSoundSequenceOffset(bool final_write)
     BMX_CHECK_M(offset < mInfo.sound_sample_sequence.size(), ("Invalid D10 sound sample sequence"));
 
     if (final_write || input_sequence.size() >= mInfo.sound_sample_sequence.size()) {
-        mInfo.sound_sequence_offset = offset;
+        mInfo.sound_sequence_offset = (uint8_t)offset;
         mInfo.sound_sequence_offset_set = true;
     } else {
         mInfo.sound_sequence_offset = 0;

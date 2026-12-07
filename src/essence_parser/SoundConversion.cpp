@@ -65,7 +65,7 @@ uint32_t bmx::convert_aes3_to_pcm(const unsigned char *aes3_data, uint32_t aes3_
     BMX_CHECK(pcm_data_size >= block_align * sample_count);
 
     if (!(valid_flags & (1 << channel_num))) {
-        memset(pcm_data, 0, sample_count * block_align);
+        memset(pcm_data, 0, (size_t)sample_count * block_align);
         return 4 + (uint32_t)sample_count * 4 * 8;
     }
 

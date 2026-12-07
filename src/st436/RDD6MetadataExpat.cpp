@@ -358,7 +358,7 @@ bool DescriptionTextExpatHandler::EndElement(const string &ns, const string &nam
     } else {
         if (mNextProgram != mProgramCount) {
             throw BMXException("Count of 'program' elements, %" PRIszt " does not equal expected value %" PRIszt,
-                               mNextProgram, mProgramCount);
+                               (size_t)mNextProgram, (size_t)mProgramCount);
         }
         return true;
     }

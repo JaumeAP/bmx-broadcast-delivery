@@ -2290,12 +2290,13 @@ static int picture_parameter_set(ParseContext *context)
         u(1);
         DUMP_UINT("pic_scaling_matrix_present_flag");
         if (context->value) {
-            uint8_t i;
+            unsigned int i;
 
             context->indent++;
             for (i = 0; i < 6 + (context->sps->chroma_format_idc != 3 ? 2 : 6) * transform_8x8_mode_flag; i++) {
                 u(1);
-                print_scaling_list_flag_and_index(context, "pic_scaling_present_flag", (uint8_t)context->value, i);
+                print_scaling_list_flag_and_index(context, "pic_scaling_present_flag", (uint8_t)context->value,
+                                                  (uint8_t)i);
                 if (context->value) {
                     context->indent++;
                     if (i < 6) {

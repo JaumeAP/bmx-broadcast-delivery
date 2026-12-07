@@ -280,7 +280,7 @@ static void write_data(FILE *file, int64_t size)
 
 static void write_pcm_samples(FILE *file, uint16_t block_align, unsigned int samples)
 {
-    write_data(file, samples * block_align);
+    write_data(file, (int64_t)samples * block_align);
 }
 
 static void write_pcm(FILE *file, uint16_t block_align, unsigned int duration)
@@ -867,7 +867,7 @@ static void write_vc3(FILE *file, int type, unsigned int duration)
             break;
     }
 
-    write_data(file, duration * frame_size);
+    write_data(file, (int64_t)duration * frame_size);
 }
 
 static void write_avid_alpha(FILE *file, int type, unsigned int duration)
@@ -880,7 +880,7 @@ static void write_avid_alpha(FILE *file, int type, unsigned int duration)
             break;
     }
 
-    write_data(file, duration * frame_size);
+    write_data(file, (int64_t)duration * frame_size);
 }
 
 static void write_anc_data(FILE *file, unsigned int duration, bool klv_var_size)
