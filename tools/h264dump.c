@@ -1967,11 +1967,11 @@ static int sequence_parameter_set_data(ParseContext *context)
 
     u(8); profile_idc = (uint8_t)context->value;
     u(1); constraint_flags = (uint8_t)context->value;
-    u(1); constraint_flags |= (uint8_t)context->value << 1;
-    u(1); constraint_flags |= (uint8_t)context->value << 2;
-    u(1); constraint_flags |= (uint8_t)context->value << 3;
-    u(1); constraint_flags |= (uint8_t)context->value << 4;
-    u(1); constraint_flags |= (uint8_t)context->value << 5;
+    u(1); constraint_flags = (uint8_t)(constraint_flags | ((uint8_t)context->value << 1));
+    u(1); constraint_flags = (uint8_t)(constraint_flags | ((uint8_t)context->value << 2));
+    u(1); constraint_flags = (uint8_t)(constraint_flags | ((uint8_t)context->value << 3));
+    u(1); constraint_flags = (uint8_t)(constraint_flags | ((uint8_t)context->value << 4));
+    u(1); constraint_flags = (uint8_t)(constraint_flags | ((uint8_t)context->value << 5));
     print_profile_and_flags(context, profile_idc, constraint_flags);
     u(2); DUMP_UINT("reserved_zero_2bits");
     u(8); print_level(context, (uint8_t)context->value, constraint_flags);

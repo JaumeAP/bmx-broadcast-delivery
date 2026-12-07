@@ -64,8 +64,8 @@ void WaveIO::WriteZeros(uint32_t size)
 {
     static const unsigned char zeros[256] = {0};
 
-    uint32_t whole_count   = size / sizeof(zeros);
-    uint32_t partial_count = size % sizeof(zeros);
+    uint32_t whole_count   = (uint32_t)(size / sizeof(zeros));
+    uint32_t partial_count = (uint32_t)(size % sizeof(zeros));
 
     uint32_t i;
     for (i = 0; i < whole_count; i++)

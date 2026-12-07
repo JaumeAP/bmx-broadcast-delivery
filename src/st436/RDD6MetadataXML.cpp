@@ -407,7 +407,7 @@ size_t bmx::parse_xml_bytes(const string &context, const string &str, unsigned c
     for (i = 0, s = 0; i < str.size() && s < size; i += 2, s++) {
         bytes[s] = 0;
         DECODE_HEX_CHAR(str[i])
-        bytes[s] <<= 4;
+        bytes[s] = (unsigned char)(bytes[s] << 4);
         DECODE_HEX_CHAR(str[i + 1])
     }
 
