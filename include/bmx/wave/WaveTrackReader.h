@@ -32,11 +32,8 @@
 #ifndef BMX_WAVE_TRACK_READER_H_
 #define BMX_WAVE_TRACK_READER_H_
 
-
 #include <bmx/BMXTypes.h>
 #include <bmx/frame/FrameBuffer.h>
-
-
 
 namespace bmx
 {
@@ -60,15 +57,15 @@ public:
     int64_t GetDuration() const;
 
 public:
-    Rational GetSamplingRate() const        { return mSamplingRate; }
-    uint16_t GetChannelCount() const        { return mChannelCount; }
-    uint16_t GetQuantizationBits() const    { return mQuantizationBits; }
-    uint16_t GetChannelBlockAlign() const   { return mChannelBlockAlign; }
-    uint16_t GetBlockAlign() const          { return mBlockAlign; }
+    Rational GetSamplingRate() const { return mSamplingRate; }
+    uint16_t GetChannelCount() const { return mChannelCount; }
+    uint16_t GetQuantizationBits() const { return mQuantizationBits; }
+    uint16_t GetChannelBlockAlign() const { return mChannelBlockAlign; }
+    uint16_t GetBlockAlign() const { return mBlockAlign; }
 
-    bool IsEnabled() const                  { return mIsEnabled; }
+    bool IsEnabled() const { return mIsEnabled; }
 
-    FrameBuffer* GetFrameBuffer()           { return mFrameBuffer; }
+    FrameBuffer *GetFrameBuffer() { return mFrameBuffer; }
 
 private:
     WaveReader *mReader;
@@ -85,10 +82,6 @@ private:
     bool mOwnFrameBuffer;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

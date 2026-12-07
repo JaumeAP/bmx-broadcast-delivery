@@ -39,11 +39,8 @@
 #include <bmx/BMXTypes.h>
 #include <bmx/XMLWriter.h>
 
-
-
 namespace bmx
 {
-
 
 typedef enum
 {
@@ -72,8 +69,6 @@ typedef enum
     ESSENCE_ONLY_MIC_SCOPE,
     ENTIRE_FILE_MIC_SCOPE,
 } MICScope;
-
-
 
 class AS02Manifest;
 class AS02Bundle;
@@ -129,8 +124,6 @@ private:
     std::vector<std::string> mAnnotations;
 };
 
-
-
 class AS02Manifest
 {
 public:
@@ -145,14 +138,14 @@ public:
     void SetBundleId(UUID uuid);
     void SetCreator(std::string creator);
     void AppendAnnotation(std::string annotation);
-    AS02ManifestFile* RegisterFile(std::string path, FileRole role);
+    AS02ManifestFile *RegisterFile(std::string path, FileRole role);
 
     std::string GetBundleName() const { return mBundleName; }
     std::string GetBundleId() const { return mBundleId; }
     std::string GetCreator() const { return mCreator; }
     Timestamp GetCreationDate() const { return mCreationDate; }
     std::vector<std::string> GetAnnotations() const { return mAnnotations; }
-    AS02ManifestFile* GetFile(std::string path);
+    AS02ManifestFile *GetFile(std::string path);
 
 public:
     void Write(AS02Bundle *bundle, std::string filename);
@@ -168,10 +161,6 @@ private:
     std::map<std::string, AS02ManifestFile> mFiles;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

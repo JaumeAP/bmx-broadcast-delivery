@@ -32,17 +32,12 @@
 #ifndef BMX_VC3_ESSENCE_PARSER_H_
 #define BMX_VC3_ESSENCE_PARSER_H_
 
-
 #include <bmx/essence_parser/EssenceParser.h>
 
-
-#define VC3_PARSER_MIN_DATA_SIZE        44
-
-
+#define VC3_PARSER_MIN_DATA_SIZE 44
 
 namespace bmx
 {
-
 
 class VC3EssenceParser : public EssenceParser
 {
@@ -74,10 +69,6 @@ private:
     uint32_t mFrameSize;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

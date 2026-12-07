@@ -32,18 +32,14 @@
 #ifndef BMX_WAVE_BEXT_H_
 #define BMX_WAVE_BEXT_H_
 
-
 #include <vector>
 #include <string>
 
 #include <bmx/BMXTypes.h>
 #include <bmx/wave/WaveIO.h>
 
-
-
 namespace bmx
 {
-
 
 class WaveBEXT
 {
@@ -52,20 +48,20 @@ public:
     ~WaveBEXT();
 
 public:
-    void SetDescription(std::string description);           // default ""
-    void SetOriginator(std::string originator);             // default ""
-    void SetOriginatorReference(std::string reference);     // default ""
-    void SetOriginatorTimestamp(Timestamp timestamp);       // default 'now'
-    void SetTimeReference(uint64_t reference);              // default 0
-    void SetUMID(UMID umid);                                // default generated
-    void SetLoudnessValue(int16_t value);                   // default not set or 0
-    void SetLoudnessRange(int16_t range);                   // default not set or 0
-    void SetMaxTruePeakLevel(int16_t level);                // default not set or 0
-    void SetMaxMomentaryLoudness(int16_t loudness);         // default not set or 0
-    void SetMaxShortTermLoudness(int16_t loudness);         // default not set or 0
+    void SetDescription(std::string description);       // default ""
+    void SetOriginator(std::string originator);         // default ""
+    void SetOriginatorReference(std::string reference); // default ""
+    void SetOriginatorTimestamp(Timestamp timestamp);   // default 'now'
+    void SetTimeReference(uint64_t reference);          // default 0
+    void SetUMID(UMID umid);                            // default generated
+    void SetLoudnessValue(int16_t value);               // default not set or 0
+    void SetLoudnessRange(int16_t range);               // default not set or 0
+    void SetMaxTruePeakLevel(int16_t level);            // default not set or 0
+    void SetMaxMomentaryLoudness(int16_t loudness);     // default not set or 0
+    void SetMaxShortTermLoudness(int16_t loudness);     // default not set or 0
 
-    void AppendCodingHistory(std::string line);             // default ""
-    void AppendCodingHistory(std::vector<std::pair<std::string, std::string> > line);
+    void AppendCodingHistory(std::string line); // default ""
+    void AppendCodingHistory(std::vector<std::pair<std::string, std::string>> line);
 
     uint32_t GetSize();
     uint32_t GetAlignedSize() { return GetSize() + (GetSize() & 1); }
@@ -74,20 +70,20 @@ public:
     void Write(WaveIO *output);
 
 public:
-    std::string GetDescription()          { return mDescription; }
-    std::string GetOriginator()           { return mOriginator; }
-    std::string GetOriginatorReference()  { return mOriginatorReference; }
-    Timestamp GetOriginatorTimestamp()    { return mOriginatorTimestamp; }
-    uint64_t GetTimeReference()           { return mTimeReference; }
-    uint16_t GetVersion()                 { return mVersion; }
-    unsigned char* GetUMID64()            { return mUMID64; }
-    int16_t GetLoudnessValue()            { return mLoudnessValue; }
-    int16_t GetLoudnessRange()            { return mLoudnessRange; }
-    int16_t GetMaxTruePeakLevel()         { return mMaxTruePeakLevel; }
-    int16_t GetMaxMomentaryLoudness()     { return mMaxMomentaryLoudness; }
-    int16_t GetMaxShortTermLoudness()     { return mMaxShortTermLoudness; }
+    std::string GetDescription() { return mDescription; }
+    std::string GetOriginator() { return mOriginator; }
+    std::string GetOriginatorReference() { return mOriginatorReference; }
+    Timestamp GetOriginatorTimestamp() { return mOriginatorTimestamp; }
+    uint64_t GetTimeReference() { return mTimeReference; }
+    uint16_t GetVersion() { return mVersion; }
+    unsigned char *GetUMID64() { return mUMID64; }
+    int16_t GetLoudnessValue() { return mLoudnessValue; }
+    int16_t GetLoudnessRange() { return mLoudnessRange; }
+    int16_t GetMaxTruePeakLevel() { return mMaxTruePeakLevel; }
+    int16_t GetMaxMomentaryLoudness() { return mMaxMomentaryLoudness; }
+    int16_t GetMaxShortTermLoudness() { return mMaxShortTermLoudness; }
 
-    std::string GetCodingHistory()        { return mCodingHistory; }
+    std::string GetCodingHistory() { return mCodingHistory; }
 
     void Read(WaveIO *input, uint32_t size);
 
@@ -117,10 +113,6 @@ private:
     uint32_t mWrittenSize;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

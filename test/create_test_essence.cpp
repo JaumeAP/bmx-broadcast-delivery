@@ -40,87 +40,85 @@
 #include <cerrno>
 #include <inttypes.h>
 
+#define MPEG_PICTURE_START_CODE 0x00000100
+#define MPEG_SEQUENCE_HEADER_CODE 0x000001b3
+#define MPEG_SEQUENCE_EXT_CODE 0x000001b5
+#define MPEG_GROUP_HEADER_CODE 0x000001b8
 
-#define MPEG_PICTURE_START_CODE     0x00000100
-#define MPEG_SEQUENCE_HEADER_CODE   0x000001b3
-#define MPEG_SEQUENCE_EXT_CODE      0x000001b5
-#define MPEG_GROUP_HEADER_CODE      0x000001b8
+#define MPEG_I_FRAME_TYPE 0x01
+#define MPEG_P_FRAME_TYPE 0x02
+#define MPEG_B_FRAME_TYPE 0x03
 
-#define MPEG_I_FRAME_TYPE           0x01
-#define MPEG_P_FRAME_TYPE           0x02
-#define MPEG_B_FRAME_TYPE           0x03
-
-#define MPEG_4_3_ASPECT_RATIO       0x02
-#define MPEG_16_9_ASPECT_RATIO      0x03
-
+#define MPEG_4_3_ASPECT_RATIO 0x02
+#define MPEG_16_9_ASPECT_RATIO 0x03
 
 typedef enum
 {
-    TYPE_UNKNOWN                        = 0,
-    TYPE_16BIT_PCM                      = 1,
-    TYPE_IEC_DV25                       = 2,
-    TYPE_DVBASED_DV25                   = 3,
-    TYPE_DV50                           = 4,
-    TYPE_DV100_1080I                    = 5,
-    TYPE_DV100_720P                     = 6,
-    TYPE_AVCI100_1080I                  = 7,
-    TYPE_AVCI100_1080P                  = 8,
-    TYPE_AVCI50_1080I                   = 9,
-    TYPE_AVCI50_1080P                   = 10,
-    TYPE_D10_50                         = 11,
-    TYPE_D10_40                         = 12,
-    TYPE_D10_30                         = 13,
-    TYPE_MPEG2LG_422P_HL_1080I          = 14,
-    TYPE_MPEG2LG_MP_H14_1080I           = 15,
-    TYPE_MPEG2LG_MP_HL_1080I            = 16,
-    TYPE_UNC_SD                         = 17,
-    TYPE_UNC_HD_1080I                   = 18,
-    TYPE_UNC_HD_1080P                   = 19,
-    TYPE_UNC_HD_720P                    = 20,
-    TYPE_MPEG2LG_422P_HL_1080P          = 21,
-    TYPE_MPEG2LG_MP_H14_1080P           = 22,
-    TYPE_MPEG2LG_MP_HL_1080P            = 23,
-    TYPE_MPEG2LG_MP_HL_1080I_1440       = 24,
-    TYPE_MPEG2LG_MP_HL_1080P_1440       = 25,
-    TYPE_MPEG2LG_422P_HL_720P           = 26,
-    TYPE_MPEG2LG_MP_HL_720P             = 27,
-    TYPE_DV100_1080P                    = 28,
-    TYPE_AVCI100_720P                   = 29,
-    TYPE_AVCI50_720P                    = 30,
-    TYPE_VC3_1080P_1235                 = 31,
-    TYPE_VC3_1080P_1237                 = 32,
-    TYPE_VC3_1080P_1238                 = 33,
-    TYPE_VC3_1080I_1241                 = 34,
-    TYPE_VC3_1080I_1242                 = 35,
-    TYPE_VC3_1080I_1243                 = 36,
-    TYPE_VC3_720P_1250                  = 37,
-    TYPE_VC3_720P_1251                  = 38,
-    TYPE_VC3_720P_1252                  = 39,
-    TYPE_VC3_1080P_1253                 = 40,
-    TYPE_AVID_ALPHA_HD_1080I            = 41,
-    TYPE_24BIT_PCM                      = 42,
-    TYPE_ANC_DATA                       = 43,
-    TYPE_VBI_DATA                       = 44,
-    TYPE_UNC_UHD_3840                   = 45,
-    TYPE_AVCI200_1080I                  = 46,
-    TYPE_AVCI200_1080P                  = 47,
-    TYPE_AVCI200_720P                   = 48,
-    TYPE_VC3_1080I_1244                 = 49,
-    TYPE_VC3_720P_1258                  = 50,
-    TYPE_VC3_1080P_1259                 = 51,
-    TYPE_VC3_1080I_1260                 = 52,
-    TYPE_AS10_MPEG2LG_422P_HL_1080I     = 53,
-    TYPE_VC2                            = 54,
-    TYPE_RDD36_422                      = 55,
-    TYPE_RDD36_4444                     = 56,
-    TYPE_16BIT_PCM_SAMPLES              = 57,
-    TYPE_RDD36_422_ITU2020              = 58,
-    TYPE_MPEG2LG_MP_ML_576I             = 59,
-    TYPE_MPEG2LG_MP_ML_576I_4_3         = 60,
-    TYPE_KLV_ANC_DATA_VAR_SIZE          = 61,
-    TYPE_KLV_VBI_DATA_VAR_SIZE          = 62,
-    TYPE_MPEG2LG_422P_HL_1080I_CONFORM  = 63,
-    TYPE_END                            = 64,
+    TYPE_UNKNOWN = 0,
+    TYPE_16BIT_PCM = 1,
+    TYPE_IEC_DV25 = 2,
+    TYPE_DVBASED_DV25 = 3,
+    TYPE_DV50 = 4,
+    TYPE_DV100_1080I = 5,
+    TYPE_DV100_720P = 6,
+    TYPE_AVCI100_1080I = 7,
+    TYPE_AVCI100_1080P = 8,
+    TYPE_AVCI50_1080I = 9,
+    TYPE_AVCI50_1080P = 10,
+    TYPE_D10_50 = 11,
+    TYPE_D10_40 = 12,
+    TYPE_D10_30 = 13,
+    TYPE_MPEG2LG_422P_HL_1080I = 14,
+    TYPE_MPEG2LG_MP_H14_1080I = 15,
+    TYPE_MPEG2LG_MP_HL_1080I = 16,
+    TYPE_UNC_SD = 17,
+    TYPE_UNC_HD_1080I = 18,
+    TYPE_UNC_HD_1080P = 19,
+    TYPE_UNC_HD_720P = 20,
+    TYPE_MPEG2LG_422P_HL_1080P = 21,
+    TYPE_MPEG2LG_MP_H14_1080P = 22,
+    TYPE_MPEG2LG_MP_HL_1080P = 23,
+    TYPE_MPEG2LG_MP_HL_1080I_1440 = 24,
+    TYPE_MPEG2LG_MP_HL_1080P_1440 = 25,
+    TYPE_MPEG2LG_422P_HL_720P = 26,
+    TYPE_MPEG2LG_MP_HL_720P = 27,
+    TYPE_DV100_1080P = 28,
+    TYPE_AVCI100_720P = 29,
+    TYPE_AVCI50_720P = 30,
+    TYPE_VC3_1080P_1235 = 31,
+    TYPE_VC3_1080P_1237 = 32,
+    TYPE_VC3_1080P_1238 = 33,
+    TYPE_VC3_1080I_1241 = 34,
+    TYPE_VC3_1080I_1242 = 35,
+    TYPE_VC3_1080I_1243 = 36,
+    TYPE_VC3_720P_1250 = 37,
+    TYPE_VC3_720P_1251 = 38,
+    TYPE_VC3_720P_1252 = 39,
+    TYPE_VC3_1080P_1253 = 40,
+    TYPE_AVID_ALPHA_HD_1080I = 41,
+    TYPE_24BIT_PCM = 42,
+    TYPE_ANC_DATA = 43,
+    TYPE_VBI_DATA = 44,
+    TYPE_UNC_UHD_3840 = 45,
+    TYPE_AVCI200_1080I = 46,
+    TYPE_AVCI200_1080P = 47,
+    TYPE_AVCI200_720P = 48,
+    TYPE_VC3_1080I_1244 = 49,
+    TYPE_VC3_720P_1258 = 50,
+    TYPE_VC3_1080P_1259 = 51,
+    TYPE_VC3_1080I_1260 = 52,
+    TYPE_AS10_MPEG2LG_422P_HL_1080I = 53,
+    TYPE_VC2 = 54,
+    TYPE_RDD36_422 = 55,
+    TYPE_RDD36_4444 = 56,
+    TYPE_16BIT_PCM_SAMPLES = 57,
+    TYPE_RDD36_422_ITU2020 = 58,
+    TYPE_MPEG2LG_MP_ML_576I = 59,
+    TYPE_MPEG2LG_MP_ML_576I_4_3 = 60,
+    TYPE_KLV_ANC_DATA_VAR_SIZE = 61,
+    TYPE_KLV_VBI_DATA_VAR_SIZE = 62,
+    TYPE_MPEG2LG_422P_HL_1080I_CONFORM = 63,
+    TYPE_END = 64,
 } EssenceType;
 
 typedef struct
@@ -142,62 +140,37 @@ typedef struct
     bool conform;
 } MPEGInfo;
 
+static const unsigned char AVCI_AUD_DATA[] = {0x00, 0x00, 0x00, 0x01, 0x09, 0x10};
 
-static const unsigned char AVCI_AUD_DATA[] =
-{
-    0x00, 0x00, 0x00, 0x01, 0x09, 0x10
-};
+static const unsigned char AVCI_SPS_DATA[] = {
+    0x00, 0x00, 0x00, 0x01, 0x67, 0x7a, 0x10, 0x29, 0xb6, 0xd4, 0x20, 0x22, 0x33, 0x19, 0xc6, 0x63, 0x23, 0x21,
+    0x01, 0x11, 0x98, 0xce, 0x33, 0x19, 0x18, 0x21, 0x03, 0x3a, 0x46, 0x65, 0x6a, 0x65, 0x24, 0xad, 0xe9, 0x12,
+    0x32, 0x14, 0x1a, 0x26, 0x34, 0xad, 0xa4, 0x41, 0x82, 0x23, 0x01, 0x50, 0x2b, 0x1a, 0x24, 0x69, 0x48, 0x30,
+    0x40, 0x2e, 0x11, 0x12, 0x08, 0xc6, 0x8c, 0x04, 0x41, 0x28, 0x4c, 0x34, 0xf0, 0x1e, 0x01, 0x13, 0xf2, 0xe0,
+    0x3c, 0x60, 0x20, 0x20, 0x28, 0x00, 0x00, 0x03, 0x00, 0x08, 0x00, 0x00, 0x03, 0x01, 0x94, 0x20};
 
-static const unsigned char AVCI_SPS_DATA[] =
-{
-    0x00, 0x00, 0x00, 0x01, 0x67, 0x7a, 0x10, 0x29,
-    0xb6, 0xd4, 0x20, 0x22, 0x33, 0x19, 0xc6, 0x63,
-    0x23, 0x21, 0x01, 0x11, 0x98, 0xce, 0x33, 0x19,
-    0x18, 0x21, 0x03, 0x3a, 0x46, 0x65, 0x6a, 0x65,
-    0x24, 0xad, 0xe9, 0x12, 0x32, 0x14, 0x1a, 0x26,
-    0x34, 0xad, 0xa4, 0x41, 0x82, 0x23, 0x01, 0x50,
-    0x2b, 0x1a, 0x24, 0x69, 0x48, 0x30, 0x40, 0x2e,
-    0x11, 0x12, 0x08, 0xc6, 0x8c, 0x04, 0x41, 0x28,
-    0x4c, 0x34, 0xf0, 0x1e, 0x01, 0x13, 0xf2, 0xe0,
-    0x3c, 0x60, 0x20, 0x20, 0x28, 0x00, 0x00, 0x03,
-    0x00, 0x08, 0x00, 0x00, 0x03, 0x01, 0x94, 0x20
-};
+static const unsigned char AVCI_PPS_DATA[] = {0x00, 0x00, 0x00, 0x01, 0x68, 0xce, 0x33, 0x48, 0xd0};
 
-static const unsigned char AVCI_PPS_DATA[] =
-{
-    0x00, 0x00, 0x00, 0x01, 0x68, 0xce, 0x33, 0x48,
-    0xd0
-};
+static const unsigned char AVCI_SLICE_DATA[] = {0x00, 0x00, 0x00, 0x01, 0x65, 0x88, 0x80, 0x80, 0x02, 0x14, 0xf0, 0xcb,
+                                                0x07, 0x00, 0x40, 0x00, 0x42, 0x01, 0x20, 0xe0, 0x00, 0x21, 0x02, 0x00,
+                                                0x02, 0x3e, 0xbc, 0x70, 0x00, 0x38, 0x00, 0x4a, 0x8e, 0x09, 0x15, 0xcf,
+                                                0xe0, 0xe0, 0x00, 0x5c, 0x17, 0x83, 0x80, 0x04, 0xd5, 0x72, 0xb1, 0xec};
 
-static const unsigned char AVCI_SLICE_DATA[] =
-{
-    0x00, 0x00, 0x00, 0x01, 0x65, 0x88, 0x80, 0x80,
-    0x02, 0x14, 0xf0, 0xcb, 0x07, 0x00, 0x40, 0x00,
-    0x42, 0x01, 0x20, 0xe0, 0x00, 0x21, 0x02, 0x00,
-    0x02, 0x3e, 0xbc, 0x70, 0x00, 0x38, 0x00, 0x4a,
-    0x8e, 0x09, 0x15, 0xcf, 0xe0, 0xe0, 0x00, 0x5c,
-    0x17, 0x83, 0x80, 0x04, 0xd5, 0x72, 0xb1, 0xec
-};
+static const unsigned char VC2_SEQUENCE_HEADER[] = {0x70, 0x85, 0x58, 0x84, 0x3f};
 
-static const unsigned char VC2_SEQUENCE_HEADER[] =
-    {0x70, 0x85, 0x58, 0x84, 0x3f};
-
-static const unsigned char VC2_PICTURE[] =
-    {0x00, 0x00, 0x00, 0x00, 0x2d, 0x50, 0x18, 0x08, 0x1b, 0x7f, 0x10};
+static const unsigned char VC2_PICTURE[] = {0x00, 0x00, 0x00, 0x00, 0x2d, 0x50, 0x18, 0x08, 0x1b, 0x7f, 0x10};
 
 // don't care data
 static unsigned char DATA[4096];
 
-
-
 static void init_data(int init_val)
 {
     if (init_val >= 0) {
-      memset(DATA, init_val, sizeof(DATA));
+        memset(DATA, init_val, sizeof(DATA));
     } else {
-      size_t i;
-      for (i = 0; i < sizeof(DATA); i++)
-          DATA[i] = (unsigned char)i;
+        size_t i;
+        for (i = 0; i < sizeof(DATA); i++)
+            DATA[i] = (unsigned char)i;
     }
 }
 
@@ -221,7 +194,7 @@ static void set_mpeg_bits(unsigned char *data, uint32_t bit_offset, uint8_t num_
 
 static void set_mpeg_start_code(unsigned char *data, uint32_t offset, uint32_t code)
 {
-    data[offset    ] = (unsigned char)((code >> 24) & 0xff);
+    data[offset] = (unsigned char)((code >> 24) & 0xff);
     data[offset + 1] = (unsigned char)((code >> 16) & 0xff);
     data[offset + 2] = (unsigned char)((code >> 8) & 0xff);
     data[offset + 3] = (unsigned char)(code & 0xff);
@@ -238,25 +211,25 @@ static void fill_mpeg_frame(unsigned char *data, uint32_t data_size, const MPEGI
         set_offset = 0;
         set_mpeg_bits(data, set_offset * 8 + 32, 12, info->h_size);
         set_mpeg_bits(data, set_offset * 8 + 44, 12, info->v_size);
-        set_mpeg_bits(data, set_offset * 8 + 56, 4,  info->aspect_ratio);
+        set_mpeg_bits(data, set_offset * 8 + 56, 4, info->aspect_ratio);
         set_mpeg_bits(data, set_offset * 8 + 64, 18, info->bit_rate);
         if (info->conform) {
-            set_mpeg_bits(data, set_offset * 8 + 60, 4, 3);    // frame_rate_code 25 Hz
-            set_mpeg_bits(data, set_offset * 8 + 82, 1, 1);    // marker_bit
+            set_mpeg_bits(data, set_offset * 8 + 60, 4, 3); // frame_rate_code 25 Hz
+            set_mpeg_bits(data, set_offset * 8 + 82, 1, 1); // marker_bit
         }
         set_offset += 100;
 
         set_mpeg_start_code(data, set_offset, MPEG_SEQUENCE_EXT_CODE);
         set_mpeg_bits(data, set_offset * 8 + 32, 4, 0x01);
-        set_mpeg_bits(data, set_offset * 8 + 36, 8,  info->profile_level);
-        set_mpeg_bits(data, set_offset * 8 + 44, 1,  info->is_progressive);
-        set_mpeg_bits(data, set_offset * 8 + 45, 2,  info->chroma_format);
-        set_mpeg_bits(data, set_offset * 8 + 47, 2,  info->h_size >> 12);
-        set_mpeg_bits(data, set_offset * 8 + 49, 2,  info->v_size >> 12);
+        set_mpeg_bits(data, set_offset * 8 + 36, 8, info->profile_level);
+        set_mpeg_bits(data, set_offset * 8 + 44, 1, info->is_progressive);
+        set_mpeg_bits(data, set_offset * 8 + 45, 2, info->chroma_format);
+        set_mpeg_bits(data, set_offset * 8 + 47, 2, info->h_size >> 12);
+        set_mpeg_bits(data, set_offset * 8 + 49, 2, info->v_size >> 12);
         set_mpeg_bits(data, set_offset * 8 + 51, 12, info->bit_rate >> 18);
-        set_mpeg_bits(data, set_offset * 8 + 72, 1,  info->low_delay);
+        set_mpeg_bits(data, set_offset * 8 + 72, 1, info->low_delay);
         if (info->conform)
-            set_mpeg_bits(data, set_offset * 8 + 63, 1, 1);    // marker_bit
+            set_mpeg_bits(data, set_offset * 8 + 63, 1, 1); // marker_bit
         set_offset += 100;
 
         set_mpeg_start_code(data, set_offset, MPEG_GROUP_HEADER_CODE);
@@ -266,7 +239,7 @@ static void fill_mpeg_frame(unsigned char *data, uint32_t data_size, const MPEGI
 
     set_mpeg_start_code(data, set_offset, MPEG_PICTURE_START_CODE);
     set_mpeg_bits(data, set_offset * 8 + 32, 10, info->temporal_ref);
-    set_mpeg_bits(data, set_offset * 8 + 42, 3,  info->frame_type);
+    set_mpeg_bits(data, set_offset * 8 + 42, 3, info->frame_type);
 }
 
 static void write_buffer(FILE *file, const unsigned char *buffer, size_t size)
@@ -281,7 +254,7 @@ static void write_zeros(FILE *file, size_t size)
 {
     static const unsigned char zeros[256] = {0};
 
-    size_t whole_count   = size / sizeof(zeros);
+    size_t whole_count = size / sizeof(zeros);
     size_t partial_count = size % sizeof(zeros);
 
     size_t i;
@@ -410,18 +383,17 @@ static void write_d10(FILE *file, int type, unsigned int duration)
 {
     MPEGInfo mpeg_info;
     memset(&mpeg_info, 0, sizeof(mpeg_info));
-    mpeg_info.seq_header     = true;
-    mpeg_info.profile_level  = 133;
-    mpeg_info.chroma_format  = 2;
-    mpeg_info.low_delay      = true;
-    mpeg_info.h_size         = 720;
-    mpeg_info.v_size         = 608;
-    mpeg_info.aspect_ratio   = MPEG_16_9_ASPECT_RATIO;
-    mpeg_info.frame_type     = MPEG_I_FRAME_TYPE;
+    mpeg_info.seq_header = true;
+    mpeg_info.profile_level = 133;
+    mpeg_info.chroma_format = 2;
+    mpeg_info.low_delay = true;
+    mpeg_info.h_size = 720;
+    mpeg_info.v_size = 608;
+    mpeg_info.aspect_ratio = MPEG_16_9_ASPECT_RATIO;
+    mpeg_info.frame_type = MPEG_I_FRAME_TYPE;
 
     uint32_t frame_size;
-    switch (type)
-    {
+    switch (type) {
         case TYPE_D10_50:
             frame_size = 250000;
             break;
@@ -443,7 +415,7 @@ static void write_d10(FILE *file, int type, unsigned int duration)
     for (i = 0; i < duration; i++)
         write_buffer(file, data, frame_size);
 
-    delete [] data;
+    delete[] data;
 }
 
 static void write_mpeg2lg(FILE *file, int type, unsigned int duration, bool low_delay, bool closed_gop,
@@ -451,81 +423,80 @@ static void write_mpeg2lg(FILE *file, int type, unsigned int duration, bool low_
 {
     MPEGInfo mpeg_info;
     memset(&mpeg_info, 0, sizeof(mpeg_info));
-    mpeg_info.conform        = conform;
+    mpeg_info.conform = conform;
     mpeg_info.is_progressive = false;
-    mpeg_info.low_delay      = low_delay;
-    mpeg_info.aspect_ratio   = aspect_ratio;
+    mpeg_info.low_delay = low_delay;
+    mpeg_info.aspect_ratio = aspect_ratio;
 
     uint32_t i_frame_size, non_i_frame_size;
-    switch (type)
-    {
+    switch (type) {
         case TYPE_MPEG2LG_422P_HL_1080I:
         case TYPE_MPEG2LG_422P_HL_1080P:
-            i_frame_size     = 270000;
+            i_frame_size = 270000;
             non_i_frame_size = 240000;
             mpeg_info.profile_level = 0x82;
             mpeg_info.chroma_format = 2;
-            mpeg_info.h_size        = 1920;
-            mpeg_info.v_size        = 1080;
-            mpeg_info.bit_rate      = (50 * 1000 * 1000) / 400;
+            mpeg_info.h_size = 1920;
+            mpeg_info.v_size = 1080;
+            mpeg_info.bit_rate = (50 * 1000 * 1000) / 400;
             break;
         case TYPE_MPEG2LG_422P_HL_720P:
-            i_frame_size     = 270000;
+            i_frame_size = 270000;
             non_i_frame_size = 240000;
             mpeg_info.profile_level = 0x82;
             mpeg_info.chroma_format = 2;
-            mpeg_info.h_size        = 1280;
-            mpeg_info.v_size        = 720;
-            mpeg_info.bit_rate      = (50 * 1000 * 1000) / 400;
+            mpeg_info.h_size = 1280;
+            mpeg_info.v_size = 720;
+            mpeg_info.bit_rate = (50 * 1000 * 1000) / 400;
             break;
         case TYPE_MPEG2LG_MP_HL_1080I:
         case TYPE_MPEG2LG_MP_HL_1080P:
-            i_frame_size     = 270000;
+            i_frame_size = 270000;
             non_i_frame_size = 240000;
             mpeg_info.profile_level = 0x44;
             mpeg_info.chroma_format = 1;
-            mpeg_info.h_size        = 1920;
-            mpeg_info.v_size        = 1080;
-            mpeg_info.bit_rate      = (50 * 1000 * 1000) / 400;
+            mpeg_info.h_size = 1920;
+            mpeg_info.v_size = 1080;
+            mpeg_info.bit_rate = (50 * 1000 * 1000) / 400;
             break;
         case TYPE_MPEG2LG_MP_HL_720P:
-            i_frame_size     = 270000;
+            i_frame_size = 270000;
             non_i_frame_size = 240000;
             mpeg_info.profile_level = 0x44;
             mpeg_info.chroma_format = 1;
-            mpeg_info.h_size        = 1280;
-            mpeg_info.v_size        = 720;
-            mpeg_info.bit_rate      = (50 * 1000 * 1000) / 400;
+            mpeg_info.h_size = 1280;
+            mpeg_info.v_size = 720;
+            mpeg_info.bit_rate = (50 * 1000 * 1000) / 400;
             break;
         case TYPE_MPEG2LG_MP_HL_1080I_1440:
         case TYPE_MPEG2LG_MP_HL_1080P_1440:
-            i_frame_size     = 195000;
+            i_frame_size = 195000;
             non_i_frame_size = 165000;
             mpeg_info.profile_level = 0x44;
             mpeg_info.chroma_format = 1;
-            mpeg_info.h_size        = 1440;
-            mpeg_info.v_size        = 1080;
-            mpeg_info.bit_rate      = (35 * 1000 * 1000) / 400;
+            mpeg_info.h_size = 1440;
+            mpeg_info.v_size = 1080;
+            mpeg_info.bit_rate = (35 * 1000 * 1000) / 400;
             break;
         case TYPE_MPEG2LG_MP_ML_576I:
-            i_frame_size     = 19500;
+            i_frame_size = 19500;
             non_i_frame_size = 16500;
             mpeg_info.profile_level = 0x72;
             mpeg_info.chroma_format = 1;
-            mpeg_info.h_size        = 720;
-            mpeg_info.v_size        = 576;
-            mpeg_info.bit_rate      = (10 * 1000 * 1000) / 400;
+            mpeg_info.h_size = 720;
+            mpeg_info.v_size = 576;
+            mpeg_info.bit_rate = (10 * 1000 * 1000) / 400;
             break;
         case TYPE_MPEG2LG_MP_H14_1080I:
         case TYPE_MPEG2LG_MP_H14_1080P:
         default:
-            i_frame_size     = 195000;
+            i_frame_size = 195000;
             non_i_frame_size = 165000;
             mpeg_info.profile_level = 0x46;
             mpeg_info.chroma_format = 1;
-            mpeg_info.h_size        = 1440;
-            mpeg_info.v_size        = 1080;
-            mpeg_info.bit_rate      = (35 * 1000 * 1000) / 400;
+            mpeg_info.h_size = 1440;
+            mpeg_info.v_size = 1080;
+            mpeg_info.bit_rate = (35 * 1000 * 1000) / 400;
             break;
     }
     uint32_t max_frame_size = i_frame_size > non_i_frame_size ? i_frame_size : non_i_frame_size;
@@ -537,159 +508,159 @@ static void write_mpeg2lg(FILE *file, int type, unsigned int duration, bool low_
         memset(data, 0, max_frame_size);
         switch (i % 12) {
             case 0:
-                mpeg_info.seq_header   = true;
+                mpeg_info.seq_header = true;
                 if (closed_gop) {
-                    mpeg_info.closed_gop   = true;
+                    mpeg_info.closed_gop = true;
                     mpeg_info.temporal_ref = 0;
-                    mpeg_info.frame_type   = MPEG_I_FRAME_TYPE;
+                    mpeg_info.frame_type = MPEG_I_FRAME_TYPE;
                 } else {
-                    mpeg_info.closed_gop   = (i == 0);
+                    mpeg_info.closed_gop = (i == 0);
                     mpeg_info.temporal_ref = 2;
-                    mpeg_info.frame_type   = MPEG_I_FRAME_TYPE;
+                    mpeg_info.frame_type = MPEG_I_FRAME_TYPE;
                 }
                 fill_mpeg_frame(data, i_frame_size, &mpeg_info);
                 break;
             case 1:
-                mpeg_info.seq_header   = false;
+                mpeg_info.seq_header = false;
                 if (closed_gop) {
-                    mpeg_info.closed_gop   = true;
+                    mpeg_info.closed_gop = true;
                     mpeg_info.temporal_ref = 3;
-                    mpeg_info.frame_type   = MPEG_P_FRAME_TYPE;
+                    mpeg_info.frame_type = MPEG_P_FRAME_TYPE;
                 } else {
-                    mpeg_info.closed_gop   = false;
+                    mpeg_info.closed_gop = false;
                     mpeg_info.temporal_ref = 0;
-                    mpeg_info.frame_type   = MPEG_B_FRAME_TYPE;
+                    mpeg_info.frame_type = MPEG_B_FRAME_TYPE;
                 }
                 fill_mpeg_frame(data, non_i_frame_size, &mpeg_info);
                 break;
             case 2:
-                mpeg_info.seq_header   = false;
+                mpeg_info.seq_header = false;
                 if (closed_gop) {
-                    mpeg_info.closed_gop   = true;
+                    mpeg_info.closed_gop = true;
                     mpeg_info.temporal_ref = 1;
-                    mpeg_info.frame_type   = MPEG_B_FRAME_TYPE;
+                    mpeg_info.frame_type = MPEG_B_FRAME_TYPE;
                 } else {
-                    mpeg_info.closed_gop   = false;
+                    mpeg_info.closed_gop = false;
                     mpeg_info.temporal_ref = 1;
-                    mpeg_info.frame_type   = MPEG_B_FRAME_TYPE;
+                    mpeg_info.frame_type = MPEG_B_FRAME_TYPE;
                 }
                 fill_mpeg_frame(data, non_i_frame_size, &mpeg_info);
                 break;
             case 3:
-                mpeg_info.seq_header   = false;
+                mpeg_info.seq_header = false;
                 if (closed_gop) {
-                    mpeg_info.closed_gop   = true;
+                    mpeg_info.closed_gop = true;
                     mpeg_info.temporal_ref = 2;
-                    mpeg_info.frame_type   = MPEG_B_FRAME_TYPE;
+                    mpeg_info.frame_type = MPEG_B_FRAME_TYPE;
                 } else {
-                    mpeg_info.closed_gop   = false;
+                    mpeg_info.closed_gop = false;
                     mpeg_info.temporal_ref = 5;
-                    mpeg_info.frame_type   = MPEG_P_FRAME_TYPE;
+                    mpeg_info.frame_type = MPEG_P_FRAME_TYPE;
                 }
                 fill_mpeg_frame(data, non_i_frame_size, &mpeg_info);
                 break;
             case 4:
-                mpeg_info.seq_header   = false;
+                mpeg_info.seq_header = false;
                 if (closed_gop) {
-                    mpeg_info.closed_gop   = true;
+                    mpeg_info.closed_gop = true;
                     mpeg_info.temporal_ref = 6;
-                    mpeg_info.frame_type   = MPEG_P_FRAME_TYPE;
+                    mpeg_info.frame_type = MPEG_P_FRAME_TYPE;
                 } else {
-                    mpeg_info.closed_gop   = false;
+                    mpeg_info.closed_gop = false;
                     mpeg_info.temporal_ref = 3;
-                    mpeg_info.frame_type   = MPEG_B_FRAME_TYPE;
+                    mpeg_info.frame_type = MPEG_B_FRAME_TYPE;
                 }
                 fill_mpeg_frame(data, non_i_frame_size, &mpeg_info);
                 break;
             case 5:
-                mpeg_info.seq_header   = false;
+                mpeg_info.seq_header = false;
                 if (closed_gop) {
-                    mpeg_info.closed_gop   = true;
+                    mpeg_info.closed_gop = true;
                     mpeg_info.temporal_ref = 4;
-                    mpeg_info.frame_type   = MPEG_B_FRAME_TYPE;
+                    mpeg_info.frame_type = MPEG_B_FRAME_TYPE;
                 } else {
-                    mpeg_info.closed_gop   = false;
+                    mpeg_info.closed_gop = false;
                     mpeg_info.temporal_ref = 4;
-                    mpeg_info.frame_type   = MPEG_B_FRAME_TYPE;
+                    mpeg_info.frame_type = MPEG_B_FRAME_TYPE;
                 }
                 fill_mpeg_frame(data, non_i_frame_size, &mpeg_info);
                 break;
             case 6:
-                mpeg_info.seq_header   = false;
+                mpeg_info.seq_header = false;
                 if (closed_gop) {
-                    mpeg_info.closed_gop   = true;
+                    mpeg_info.closed_gop = true;
                     mpeg_info.temporal_ref = 5;
-                    mpeg_info.frame_type   = MPEG_B_FRAME_TYPE;
+                    mpeg_info.frame_type = MPEG_B_FRAME_TYPE;
                 } else {
-                    mpeg_info.closed_gop   = false;
+                    mpeg_info.closed_gop = false;
                     mpeg_info.temporal_ref = 8;
-                    mpeg_info.frame_type   = MPEG_P_FRAME_TYPE;
+                    mpeg_info.frame_type = MPEG_P_FRAME_TYPE;
                 }
                 fill_mpeg_frame(data, non_i_frame_size, &mpeg_info);
                 break;
             case 7:
-                mpeg_info.seq_header   = false;
+                mpeg_info.seq_header = false;
                 if (closed_gop) {
-                    mpeg_info.closed_gop   = true;
+                    mpeg_info.closed_gop = true;
                     mpeg_info.temporal_ref = 9;
-                    mpeg_info.frame_type   = MPEG_P_FRAME_TYPE;
+                    mpeg_info.frame_type = MPEG_P_FRAME_TYPE;
                 } else {
-                    mpeg_info.closed_gop   = false;
+                    mpeg_info.closed_gop = false;
                     mpeg_info.temporal_ref = 6;
-                    mpeg_info.frame_type   = MPEG_B_FRAME_TYPE;
+                    mpeg_info.frame_type = MPEG_B_FRAME_TYPE;
                 }
                 fill_mpeg_frame(data, non_i_frame_size, &mpeg_info);
                 break;
             case 8:
-                mpeg_info.seq_header   = false;
+                mpeg_info.seq_header = false;
                 if (closed_gop) {
-                    mpeg_info.closed_gop   = true;
+                    mpeg_info.closed_gop = true;
                     mpeg_info.temporal_ref = 7;
-                    mpeg_info.frame_type   = MPEG_B_FRAME_TYPE;
+                    mpeg_info.frame_type = MPEG_B_FRAME_TYPE;
                 } else {
-                    mpeg_info.closed_gop   = false;
+                    mpeg_info.closed_gop = false;
                     mpeg_info.temporal_ref = 7;
-                    mpeg_info.frame_type   = MPEG_B_FRAME_TYPE;
+                    mpeg_info.frame_type = MPEG_B_FRAME_TYPE;
                 }
                 fill_mpeg_frame(data, non_i_frame_size, &mpeg_info);
                 break;
             case 9:
-                mpeg_info.seq_header   = false;
+                mpeg_info.seq_header = false;
                 if (closed_gop) {
-                    mpeg_info.closed_gop   = true;
+                    mpeg_info.closed_gop = true;
                     mpeg_info.temporal_ref = 8;
-                    mpeg_info.frame_type   = MPEG_B_FRAME_TYPE;
+                    mpeg_info.frame_type = MPEG_B_FRAME_TYPE;
                 } else {
-                    mpeg_info.closed_gop   = false;
+                    mpeg_info.closed_gop = false;
                     mpeg_info.temporal_ref = 11;
-                    mpeg_info.frame_type   = MPEG_P_FRAME_TYPE;
+                    mpeg_info.frame_type = MPEG_P_FRAME_TYPE;
                 }
                 fill_mpeg_frame(data, non_i_frame_size, &mpeg_info);
                 break;
             case 10:
-                mpeg_info.seq_header   = false;
+                mpeg_info.seq_header = false;
                 if (closed_gop) {
-                    mpeg_info.closed_gop   = true;
+                    mpeg_info.closed_gop = true;
                     mpeg_info.temporal_ref = 11;
-                    mpeg_info.frame_type   = MPEG_P_FRAME_TYPE;
+                    mpeg_info.frame_type = MPEG_P_FRAME_TYPE;
                 } else {
-                    mpeg_info.closed_gop   = false;
+                    mpeg_info.closed_gop = false;
                     mpeg_info.temporal_ref = 9;
-                    mpeg_info.frame_type   = MPEG_B_FRAME_TYPE;
+                    mpeg_info.frame_type = MPEG_B_FRAME_TYPE;
                 }
                 fill_mpeg_frame(data, non_i_frame_size, &mpeg_info);
                 break;
             case 11:
             default:
-                mpeg_info.seq_header   = false;
+                mpeg_info.seq_header = false;
                 if (closed_gop) {
-                    mpeg_info.closed_gop   = true;
+                    mpeg_info.closed_gop = true;
                     mpeg_info.temporal_ref = 10;
-                    mpeg_info.frame_type   = MPEG_B_FRAME_TYPE;
+                    mpeg_info.frame_type = MPEG_B_FRAME_TYPE;
                 } else {
-                    mpeg_info.closed_gop   = false;
+                    mpeg_info.closed_gop = false;
                     mpeg_info.temporal_ref = 10;
-                    mpeg_info.frame_type   = MPEG_B_FRAME_TYPE;
+                    mpeg_info.frame_type = MPEG_B_FRAME_TYPE;
                 }
                 fill_mpeg_frame(data, non_i_frame_size, &mpeg_info);
                 break;
@@ -701,14 +672,13 @@ static void write_mpeg2lg(FILE *file, int type, unsigned int duration, bool low_
             write_buffer(file, data, non_i_frame_size);
     }
 
-    delete [] data;
+    delete[] data;
 }
 
 static void write_unc(FILE *file, int type, unsigned int duration)
 {
     uint32_t frame_size;
-    switch (type)
-    {
+    switch (type) {
         case TYPE_UNC_SD:
             frame_size = 720 * 576 * 2;
             break;
@@ -740,8 +710,8 @@ static void set_rdd36_bits(unsigned char *data, uint32_t *bit_offset, uint8_t nu
 
 static void write_rdd36(FILE *file, int type, unsigned int duration)
 {
-    #define RDD36_FRAME_SIZE        64
-    #define RDD32_FRAME_HEADER_SIZE 20
+#define RDD36_FRAME_SIZE 64
+#define RDD32_FRAME_HEADER_SIZE 20
 
     unsigned char data[RDD36_FRAME_SIZE];
     memset(data, 0, sizeof(data));
@@ -749,40 +719,40 @@ static void write_rdd36(FILE *file, int type, unsigned int duration)
     set_rdd36_bits(data, &bit_offset, 32, RDD36_FRAME_SIZE);        // frame_size
     set_rdd36_bits(data, &bit_offset, 32, 0x69637066);              // frame identifier
     set_rdd36_bits(data, &bit_offset, 16, RDD32_FRAME_HEADER_SIZE); // frame header size
-    set_rdd36_bits(data, &bit_offset,  8, 0);                       // reserved
-    set_rdd36_bits(data, &bit_offset,  8, 1);                       // bitstream version
+    set_rdd36_bits(data, &bit_offset, 8, 0);                        // reserved
+    set_rdd36_bits(data, &bit_offset, 8, 1);                        // bitstream version
     set_rdd36_bits(data, &bit_offset, 32, 0x20626d78);              // encoder identifier
     set_rdd36_bits(data, &bit_offset, 16, 1920);                    // width
     set_rdd36_bits(data, &bit_offset, 16, 1080);                    // height
     if (type == TYPE_RDD36_422 || type == TYPE_RDD36_422_ITU2020)
-        set_rdd36_bits(data, &bit_offset, 2, 2);                    // chroma_format
+        set_rdd36_bits(data, &bit_offset, 2, 2); // chroma_format
     else
-        set_rdd36_bits(data, &bit_offset, 2, 3);                    // chroma_format
-    set_rdd36_bits(data, &bit_offset,  2, 0);                       // reserved
+        set_rdd36_bits(data, &bit_offset, 2, 3); // chroma_format
+    set_rdd36_bits(data, &bit_offset, 2, 0);     // reserved
     if (type == TYPE_RDD36_422)
-        set_rdd36_bits(data, &bit_offset,  2, 1);                   // interlace mode
+        set_rdd36_bits(data, &bit_offset, 2, 1); // interlace mode
     else
-        set_rdd36_bits(data, &bit_offset,  2, 0);                   // interlace mode
-    set_rdd36_bits(data, &bit_offset,  2, 0);                       // reserved
-    set_rdd36_bits(data, &bit_offset,  4, 3);                       // aspect ratio
+        set_rdd36_bits(data, &bit_offset, 2, 0); // interlace mode
+    set_rdd36_bits(data, &bit_offset, 2, 0);     // reserved
+    set_rdd36_bits(data, &bit_offset, 4, 3);     // aspect ratio
     if (type == TYPE_RDD36_422 || type == TYPE_RDD36_422_ITU2020)
-        set_rdd36_bits(data, &bit_offset,  4, 3);                   // frame rate
+        set_rdd36_bits(data, &bit_offset, 4, 3); // frame rate
     else
-        set_rdd36_bits(data, &bit_offset,  4, 6);                   // frame rate
+        set_rdd36_bits(data, &bit_offset, 4, 6); // frame rate
     if (type == TYPE_RDD36_422_ITU2020) {
-        set_rdd36_bits(data, &bit_offset,  8, 9);                   // color primaries
-        set_rdd36_bits(data, &bit_offset,  8, 15);                  // transfer characteristic
-        set_rdd36_bits(data, &bit_offset,  8, 9);                   // matrix coefficients
+        set_rdd36_bits(data, &bit_offset, 8, 9);  // color primaries
+        set_rdd36_bits(data, &bit_offset, 8, 15); // transfer characteristic
+        set_rdd36_bits(data, &bit_offset, 8, 9);  // matrix coefficients
     } else {
-        set_rdd36_bits(data, &bit_offset,  8, 1);                   // color primaries
-        set_rdd36_bits(data, &bit_offset,  8, 1);                   // transfer characteristic
-        set_rdd36_bits(data, &bit_offset,  8, 1);                   // matrix coefficients
+        set_rdd36_bits(data, &bit_offset, 8, 1); // color primaries
+        set_rdd36_bits(data, &bit_offset, 8, 1); // transfer characteristic
+        set_rdd36_bits(data, &bit_offset, 8, 1); // matrix coefficients
     }
-    set_rdd36_bits(data, &bit_offset,  4, 0);                       // reserved
+    set_rdd36_bits(data, &bit_offset, 4, 0); // reserved
     if (type == TYPE_RDD36_422 || type == TYPE_RDD36_422_ITU2020)
-        set_rdd36_bits(data, &bit_offset, 4, 0);                    // alpha channel type
+        set_rdd36_bits(data, &bit_offset, 4, 0); // alpha channel type
     else
-        set_rdd36_bits(data, &bit_offset, 4, 1);                    // alpha channel type
+        set_rdd36_bits(data, &bit_offset, 4, 1); // alpha channel type
     // the rest is not parsed by RDD36EssenceParser
 
     unsigned int i;
@@ -851,8 +821,7 @@ static void write_vc2(FILE *file, unsigned int duration)
 static void write_vc3(FILE *file, int type, unsigned int duration)
 {
     uint32_t frame_size;
-    switch (type)
-    {
+    switch (type) {
         case TYPE_VC3_1080P_1235:
             frame_size = 917504;
             break;
@@ -904,8 +873,7 @@ static void write_vc3(FILE *file, int type, unsigned int duration)
 static void write_avid_alpha(FILE *file, int type, unsigned int duration)
 {
     uint32_t frame_size;
-    switch (type)
-    {
+    switch (type) {
         case TYPE_AVID_ALPHA_HD_1080I:
         default:
             frame_size = 1920 * 1080;
@@ -917,13 +885,16 @@ static void write_avid_alpha(FILE *file, int type, unsigned int duration)
 
 static void write_anc_data(FILE *file, unsigned int duration, bool klv_var_size)
 {
-    static const unsigned char core_anc_frame[24] =
-        {0x00, 0x01,                                        // single line / packet
-         0x00, 0x09, 0x01, 0x04, 0x00, 0x07,                // line 9, VANCFrame, ANC_8_BIT_COMP_LUMA, 7 samples
-         0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x01,    // payload array header: 8 x 1 bytes
-         0x45, 0x04, 0x04, 0x21, 0x22, 0x23, 0x24, 0x00};   // payload array: DID (1), SDID (1), DC (1), UDW (4), padding (1)
+    static const unsigned char core_anc_frame[24] = {
+        0x00, 0x01,                         // single line / packet
+        0x00, 0x09, 0x01, 0x04, 0x00, 0x07, // line 9, VANCFrame, ANC_8_BIT_COMP_LUMA, 7 samples
+        0x00, 0x00, 0x00, 0x08, 0x00, 0x00,
+        0x00, 0x01, // payload array header: 8 x 1 bytes
+        0x45, 0x04, 0x04, 0x21, 0x22, 0x23,
+        0x24, 0x00}; // payload array: DID (1), SDID (1), DC (1), UDW (4), padding (1)
     // Any key will do as it is discarded when parsing the data
-    static const unsigned char klv_key[16] = {0x41, 0x4e, 0x43, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    static const unsigned char klv_key[16] = {0x41, 0x4e, 0x43, 0x00, 0x00, 0x00, 0x00, 0x00,
+                                              0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 
     // Odd and even frame data and sizes
     unsigned char *anc_data[2];
@@ -945,8 +916,8 @@ static void write_anc_data(FILE *file, unsigned int duration, bool klv_var_size)
         anc_data[1][16 + 1 + 11] = 0x09;
         anc_data[1][anc_data_size[1] - 1] = 0x00;
     } else {
-        anc_data[0] = const_cast<unsigned char*>(core_anc_frame);
-        anc_data[1] = const_cast<unsigned char*>(core_anc_frame);
+        anc_data[0] = const_cast<unsigned char *>(core_anc_frame);
+        anc_data[1] = const_cast<unsigned char *>(core_anc_frame);
         anc_data_size[0] = sizeof(core_anc_frame);
         anc_data_size[1] = sizeof(core_anc_frame);
     }
@@ -956,20 +927,21 @@ static void write_anc_data(FILE *file, unsigned int duration, bool klv_var_size)
         write_buffer(file, anc_data[i % 2], anc_data_size[i % 2]);
 
     if (klv_var_size) {
-        delete [] anc_data[0];
-        delete [] anc_data[1];
+        delete[] anc_data[0];
+        delete[] anc_data[1];
     }
 }
 
 static void write_vbi_data(FILE *file, unsigned int duration, bool klv_var_size)
 {
-    static const unsigned char core_vbi_frame[24] =
-        {0x00, 0x01,                                        // single line
-         0x00, 0x15, 0x01, 0x04, 0x00, 0x08,                // line 21, VBIFrame, VBI_8_BIT_COMP_LUMA, 8 samples
-         0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x01,    // payload array header: 8 x 1 bytes
-         0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47};   // payload array
+    static const unsigned char core_vbi_frame[24] = {
+        0x00, 0x01,                                      // single line
+        0x00, 0x15, 0x01, 0x04, 0x00, 0x08,              // line 21, VBIFrame, VBI_8_BIT_COMP_LUMA, 8 samples
+        0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x01,  // payload array header: 8 x 1 bytes
+        0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47}; // payload array
     // Any key will do as it is discarded when parsing the data
-    static const unsigned char klv_key[16] = {0x56, 0x42, 0x49, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+    static const unsigned char klv_key[16] = {0x56, 0x42, 0x49, 0x00, 0x00, 0x00, 0x00, 0x00,
+                                              0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 
     // Odd and even frame data and sizes
     unsigned char *vbi_data[2];
@@ -991,8 +963,8 @@ static void write_vbi_data(FILE *file, unsigned int duration, bool klv_var_size)
         vbi_data[1][16 + 1 + 11] = 0x09;
         vbi_data[1][vbi_data_size[1] - 1] = 0x00;
     } else {
-        vbi_data[0] = const_cast<unsigned char*>(core_vbi_frame);
-        vbi_data[1] = const_cast<unsigned char*>(core_vbi_frame);
+        vbi_data[0] = const_cast<unsigned char *>(core_vbi_frame);
+        vbi_data[1] = const_cast<unsigned char *>(core_vbi_frame);
         vbi_data_size[0] = sizeof(core_vbi_frame);
         vbi_data_size[1] = sizeof(core_vbi_frame);
     }
@@ -1002,11 +974,10 @@ static void write_vbi_data(FILE *file, unsigned int duration, bool klv_var_size)
         write_buffer(file, vbi_data[i % 2], vbi_data_size[i % 2]);
 
     if (klv_var_size) {
-        delete [] vbi_data[0];
-        delete [] vbi_data[1];
+        delete[] vbi_data[0];
+        delete[] vbi_data[1];
     }
 }
-
 
 static void print_usage(const char *cmd)
 {
@@ -1086,8 +1057,7 @@ int main(int argc, const char **argv)
     int cmdln_index;
 
     for (cmdln_index = 1; cmdln_index < argc; cmdln_index++) {
-        if (strcmp(argv[cmdln_index], "-d") == 0)
-        {
+        if (strcmp(argv[cmdln_index], "-d") == 0) {
             if (cmdln_index + 1 >= argc) {
                 print_usage(argv[0]);
                 fprintf(stderr, "Missing argument for '%s'\n", argv[cmdln_index]);
@@ -1099,40 +1069,31 @@ int main(int argc, const char **argv)
                 return 1;
             }
             cmdln_index++;
-        }
-        else if (strcmp(argv[cmdln_index], "-t") == 0)
-        {
+        } else if (strcmp(argv[cmdln_index], "-t") == 0) {
             if (cmdln_index + 1 >= argc) {
                 print_usage(argv[0]);
                 fprintf(stderr, "Missing argument for '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (sscanf(argv[cmdln_index + 1], "%d", &type) != 1 ||
-                type <= TYPE_UNKNOWN || type >= TYPE_END)
-            {
+            if (sscanf(argv[cmdln_index + 1], "%d", &type) != 1 || type <= TYPE_UNKNOWN || type >= TYPE_END) {
                 print_usage(argv[0]);
                 fprintf(stderr, "Invalid argument '%s' for '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
             cmdln_index++;
-        }
-        else if (strcmp(argv[cmdln_index], "-s") == 0)
-        {
+        } else if (strcmp(argv[cmdln_index], "-s") == 0) {
             if (cmdln_index + 1 >= argc) {
                 print_usage(argv[0]);
                 fprintf(stderr, "Missing argument for '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (sscanf(argv[cmdln_index + 1], "%d", &init_val) != 1)
-            {
+            if (sscanf(argv[cmdln_index + 1], "%d", &init_val) != 1) {
                 print_usage(argv[0]);
                 fprintf(stderr, "Invalid argument '%s' for '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;
             }
             cmdln_index++;
-        }
-        else
-        {
+        } else {
             break;
         }
     }
@@ -1164,7 +1125,6 @@ int main(int argc, const char **argv)
 
     filename = argv[cmdln_index];
 
-
     init_data(init_val);
 
     FILE *file = fopen(filename, "wb");
@@ -1173,8 +1133,7 @@ int main(int argc, const char **argv)
         return 1;
     }
 
-    switch (type)
-    {
+    switch (type) {
         case TYPE_16BIT_PCM:
             write_pcm(file, 2, duration);
             break;
@@ -1301,4 +1260,3 @@ int main(int argc, const char **argv)
 
     return 0;
 }
-

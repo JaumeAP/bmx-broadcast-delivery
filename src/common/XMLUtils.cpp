@@ -46,8 +46,6 @@
 using namespace std;
 using namespace bmx;
 
-
-
 string bmx::get_xml_bool_str(bool value)
 {
     if (value)
@@ -67,8 +65,7 @@ string bmx::get_xml_uint64_str(uint64_t value)
 string bmx::get_xml_timestamp_str(Timestamp timestamp)
 {
     char buf[64];
-    bmx_snprintf(buf, sizeof(buf), "%04d-%02u-%02uT%02u:%02u:%02uZ",
-                 timestamp.year, timestamp.month, timestamp.day,
+    bmx_snprintf(buf, sizeof(buf), "%04d-%02u-%02uT%02u:%02u:%02uZ", timestamp.year, timestamp.month, timestamp.day,
                  timestamp.hour, timestamp.min, timestamp.sec);
 
     return buf;
@@ -78,11 +75,9 @@ string bmx::get_xml_uuid_str(UUID value)
 {
     char buf[64];
     bmx_snprintf(buf, sizeof(buf), "urn:uuid:%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x",
-                 value.octet0,  value.octet1,  value.octet2,  value.octet3,
-                 value.octet4,  value.octet5,
-                 value.octet6,  value.octet7,
-                 value.octet8,  value.octet9,
-                 value.octet10, value.octet11, value.octet12, value.octet13, value.octet14, value.octet15);
+                 value.octet0, value.octet1, value.octet2, value.octet3, value.octet4, value.octet5, value.octet6,
+                 value.octet7, value.octet8, value.octet9, value.octet10, value.octet11, value.octet12, value.octet13,
+                 value.octet14, value.octet15);
 
     return buf;
 }
@@ -102,7 +97,7 @@ string bmx::get_xml_umid_str(UMID value)
             buf[offset++] = '.';
         for (j = 0; j < 4; j++) {
             buf[offset++] = hex_chars[((&value.octet0)[i + j] >> 4) & 0x0f];
-            buf[offset++] = hex_chars[ (&value.octet0)[i + j]       & 0x0f];
+            buf[offset++] = hex_chars[(&value.octet0)[i + j] & 0x0f];
         }
     }
     buf[offset] = '\0';
@@ -119,8 +114,8 @@ bool bmx::parse_xml_umid_str(string umid_str, UMID *umid)
                         "%02x%02x%02x%02x.%02x%02x%02x%02x."
                         "%02x%02x%02x%02x.%02x%02x%02x%02x."
                         "%02x%02x%02x%02x.%02x%02x%02x%02x",
-                        &bytes[0],  &bytes[1],  &bytes[2],  &bytes[3],  &bytes[4],  &bytes[5],  &bytes[6],  &bytes[7],
-                        &bytes[8],  &bytes[9],  &bytes[10], &bytes[11], &bytes[12], &bytes[13], &bytes[14], &bytes[15],
+                        &bytes[0], &bytes[1], &bytes[2], &bytes[3], &bytes[4], &bytes[5], &bytes[6], &bytes[7],
+                        &bytes[8], &bytes[9], &bytes[10], &bytes[11], &bytes[12], &bytes[13], &bytes[14], &bytes[15],
                         &bytes[16], &bytes[17], &bytes[18], &bytes[19], &bytes[20], &bytes[21], &bytes[22], &bytes[23],
                         &bytes[24], &bytes[25], &bytes[26], &bytes[27], &bytes[28], &bytes[29], &bytes[30], &bytes[31]);
     if (result != 32)
@@ -132,4 +127,3 @@ bool bmx::parse_xml_umid_str(string umid_str, UMID *umid)
 
     return true;
 }
-

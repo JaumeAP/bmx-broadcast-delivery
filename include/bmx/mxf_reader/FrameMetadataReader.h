@@ -32,22 +32,17 @@
 #ifndef BMX_FRAME_METADATA_READER_H_
 #define BMX_FRAME_METADATA_READER_H_
 
-
 #include <bmx/mxf_reader/MXFFrameMetadata.h>
-
-
 
 namespace mxfpp
 {
-    class File;
+class File;
 };
-
 
 namespace bmx
 {
 
 class MXFFileReader;
-
 
 class FrameMetadataChildReader
 {
@@ -58,7 +53,6 @@ public:
     virtual bool ProcessFrameMetadata(const mxfKey *key, uint64_t len) = 0;
     virtual void InsertFrameMetadata(Frame *frame, uint32_t track_number) = 0;
 };
-
 
 class SystemScheme1Reader : public FrameMetadataChildReader
 {
@@ -81,7 +75,6 @@ private:
     std::vector<uint32_t> mTrackNumbers;
 };
 
-
 class SDTICPSystemMetadataReader : public FrameMetadataChildReader
 {
 public:
@@ -96,7 +89,6 @@ private:
     mxfpp::File *mFile;
     SDTICPSystemMetadata *mMetadata;
 };
-
 
 class SDTICPPackageMetadataReader : public FrameMetadataChildReader
 {
@@ -113,7 +105,6 @@ private:
     SDTICPPackageMetadata *mMetadata;
 };
 
-
 class FrameMetadataReader
 {
 public:
@@ -125,13 +116,9 @@ public:
     void InsertFrameMetadata(Frame *frame, uint32_t track_number);
 
 private:
-    std::vector<FrameMetadataChildReader*> mReaders;
+    std::vector<FrameMetadataChildReader *> mReaders;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

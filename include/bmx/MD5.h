@@ -38,11 +38,8 @@
 
 #include <bmx/BMXTypes.h>
 
-
-
 namespace bmx
 {
-
 
 typedef struct
 {
@@ -50,8 +47,6 @@ typedef struct
     uint32_t bits[2];
     unsigned char in[64];
 } MD5Context;
-
-
 
 void md5_init(MD5Context *ctx);
 void md5_update(MD5Context *ctx, const unsigned char *buf, uint32_t len);
@@ -62,10 +57,6 @@ std::string md5_digest_str(const unsigned char digest[16]);
 std::string md5_calc_file(std::string filename);
 std::string md5_calc_file(FILE *file);
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

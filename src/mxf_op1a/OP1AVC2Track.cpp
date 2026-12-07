@@ -42,29 +42,23 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 static const mxfKey VIDEO_ELEMENT_KEY = MXF_VC2_EE_K(0x01, MXF_VC2_FRAME_WRAPPED_EE_TYPE, 0x00);
-
-
 
 OP1AVC2Track::OP1AVC2Track(OP1AFile *file, uint32_t track_index, uint32_t track_id, uint8_t track_type_number,
                            mxfRational frame_rate)
-: OP1APictureTrack(file, track_index, track_id, track_type_number, frame_rate, VC2)
+    : OP1APictureTrack(file, track_index, track_id, track_type_number, frame_rate, VC2)
 {
-    mVC2DescriptorHelper = dynamic_cast<VC2MXFDescriptorHelper*>(mDescriptorHelper);
+    mVC2DescriptorHelper = dynamic_cast<VC2MXFDescriptorHelper *>(mDescriptorHelper);
     BMX_ASSERT(mVC2DescriptorHelper);
 
     mTrackNumber = MXF_VC2_TRACK_NUM(0x01, MXF_VC2_FRAME_WRAPPED_EE_TYPE, 0x00);
     mEssenceElementKey = VIDEO_ELEMENT_KEY;
-    mWriterHelper.SetDescriptorHelper(dynamic_cast<VC2MXFDescriptorHelper*>(mDescriptorHelper));
+    mWriterHelper.SetDescriptorHelper(dynamic_cast<VC2MXFDescriptorHelper *>(mDescriptorHelper));
 
     SetModeFlags(VC2_PICTURE_ONLY | VC2_COMPLETE_SEQUENCES);
 }
 
-OP1AVC2Track::~OP1AVC2Track()
-{
-}
+OP1AVC2Track::~OP1AVC2Track() {}
 
 void OP1AVC2Track::SetModeFlags(int flags)
 {

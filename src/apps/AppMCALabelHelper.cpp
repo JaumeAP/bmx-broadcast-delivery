@@ -53,18 +53,17 @@ using namespace std;
 using namespace mxfpp;
 using namespace bmx;
 
-
 // Multi-channel audio labels from D-Cinema, SMPTE ST 428-12:2013
 
-#define DC_MCA_LABEL(type, octet11) \
-    {0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x0d, 0x03, 0x02, type, octet11, 0x00, 0x00, 0x00, 0x00}
+#define DC_MCA_LABEL(type, octet11)                                                                                    \
+    {                                                                                                                  \
+        0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x0d, 0x03, 0x02, type, octet11, 0x00, 0x00, 0x00, 0x00              \
+    }
 
-#define DC_CHANNEL_LABEL(octet11)  DC_MCA_LABEL(0x01, octet11)
-#define DC_SOUNDFIELD_GROUP_LABEL(octet11)  DC_MCA_LABEL(0x02, octet11)
+#define DC_CHANNEL_LABEL(octet11) DC_MCA_LABEL(0x01, octet11)
+#define DC_SOUNDFIELD_GROUP_LABEL(octet11) DC_MCA_LABEL(0x02, octet11)
 
-
-static const MCALabelEntry DC_MCA_LABELS[] =
-{
+static const MCALabelEntry DC_MCA_LABELS[] = {
     // Channels
     {AUDIO_CHANNEL_LABEL, "chL", "Left", DC_CHANNEL_LABEL(0x01)},
     {AUDIO_CHANNEL_LABEL, "chR", "Right", DC_CHANNEL_LABEL(0x02)},
@@ -90,19 +89,18 @@ static const MCALabelEntry DC_MCA_LABELS[] =
     {SOUNDFIELD_GROUP_LABEL, "sgM", "Monoaural", DC_SOUNDFIELD_GROUP_LABEL(0x05)},
 };
 
-
 // Multi-channel audio labels from IMF, SMPTE ST 2067-8:2013
 
-#define IMF_MCA_LABEL(type, octet12, octet13) \
-    {0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x0d, 0x03, 0x02, type, 0x20, octet12, octet13, 0x00, 0x00}
+#define IMF_MCA_LABEL(type, octet12, octet13)                                                                          \
+    {                                                                                                                  \
+        0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x0d, 0x03, 0x02, type, 0x20, octet12, octet13, 0x00, 0x00           \
+    }
 
-#define IMF_CHANNEL_LABEL(octet12, octet13)  IMF_MCA_LABEL(0x01, octet12, octet13)
-#define IMF_SOUNDFIELD_GROUP_LABEL(octet12)  IMF_MCA_LABEL(0x02, octet12, 0x00)
-#define IMF_GROUP_OF_SOUNDFIELD_GROUP_LABEL(octet12)  IMF_MCA_LABEL(0x03, octet12, 0x00)
+#define IMF_CHANNEL_LABEL(octet12, octet13) IMF_MCA_LABEL(0x01, octet12, octet13)
+#define IMF_SOUNDFIELD_GROUP_LABEL(octet12) IMF_MCA_LABEL(0x02, octet12, 0x00)
+#define IMF_GROUP_OF_SOUNDFIELD_GROUP_LABEL(octet12) IMF_MCA_LABEL(0x03, octet12, 0x00)
 
-
-static const MCALabelEntry IMF_MCA_LABELS[] =
-{
+static const MCALabelEntry IMF_MCA_LABELS[] = {
     //  Channels
     {AUDIO_CHANNEL_LABEL, "chM1", "Mono One", IMF_CHANNEL_LABEL(0x01, 0x00)},
     {AUDIO_CHANNEL_LABEL, "chM2", "Mono Two", IMF_CHANNEL_LABEL(0x02, 0x00)},
@@ -132,19 +130,18 @@ static const MCALabelEntry IMF_MCA_LABELS[] =
     {GROUP_OF_SOUNDFIELD_GROUP_LABEL, "ggDcm", "Dialog Centric Mix", IMF_GROUP_OF_SOUNDFIELD_GROUP_LABEL(0x03)},
 };
 
-
 // Multi-channel audio labels from AMWA AS-11
 
-#define AS11_MCA_LABEL(type, octet14) \
-    {0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x01, 0x0d, 0x01, 0x08, 0x01, 0x01, type, octet14, 0x00}
+#define AS11_MCA_LABEL(type, octet14)                                                                                  \
+    {                                                                                                                  \
+        0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x01, 0x0d, 0x01, 0x08, 0x01, 0x01, type, octet14, 0x00              \
+    }
 
-#define AS11_CHANNEL_LABEL(octet14)  AS11_MCA_LABEL(0x01, octet14)
-#define AS11_SOUNDFIELD_GROUP_LABEL(octet14)  AS11_MCA_LABEL(0x02, octet14)
-#define AS11_GROUP_OF_SOUNDFIELD_GROUP_LABEL(octet14)  AS11_MCA_LABEL(0x03, octet14)
+#define AS11_CHANNEL_LABEL(octet14) AS11_MCA_LABEL(0x01, octet14)
+#define AS11_SOUNDFIELD_GROUP_LABEL(octet14) AS11_MCA_LABEL(0x02, octet14)
+#define AS11_GROUP_OF_SOUNDFIELD_GROUP_LABEL(octet14) AS11_MCA_LABEL(0x03, octet14)
 
-
-static const MCALabelEntry AS11_MCA_LABELS[] =
-{
+static const MCALabelEntry AS11_MCA_LABELS[] = {
     //  Channels
     {AUDIO_CHANNEL_LABEL, "chADSSdc", "AD Studio Signal Data Channel", AS11_CHANNEL_LABEL(0x01)},
 
@@ -153,48 +150,53 @@ static const MCALabelEntry AS11_MCA_LABELS[] =
 
     // Group of Soundfield Groups
     {GROUP_OF_SOUNDFIELD_GROUP_LABEL, "ggAPg", "Alternative Program", AS11_GROUP_OF_SOUNDFIELD_GROUP_LABEL(0x01)},
-    {GROUP_OF_SOUNDFIELD_GROUP_LABEL, "ggADPgMx", "Audio Description Program Mix", AS11_GROUP_OF_SOUNDFIELD_GROUP_LABEL(0x02)},
+    {GROUP_OF_SOUNDFIELD_GROUP_LABEL, "ggADPgMx", "Audio Description Program Mix",
+     AS11_GROUP_OF_SOUNDFIELD_GROUP_LABEL(0x02)},
     {GROUP_OF_SOUNDFIELD_GROUP_LABEL, "ggAD", "Audio Description", AS11_GROUP_OF_SOUNDFIELD_GROUP_LABEL(0x03)},
     {GROUP_OF_SOUNDFIELD_GROUP_LABEL, "ggME", "Music and Effects", AS11_GROUP_OF_SOUNDFIELD_GROUP_LABEL(0x04)},
     {GROUP_OF_SOUNDFIELD_GROUP_LABEL, "ggUnAu", "Unused Audio", AS11_GROUP_OF_SOUNDFIELD_GROUP_LABEL(0x05)},
 };
 
-static const MCALabelEntry AS11_OVERRIDE_MCA_LABELS[] =
-{
+static const MCALabelEntry AS11_OVERRIDE_MCA_LABELS[] = {
     // The label below is named "Visually Impaired-Narrative" in DC/IMF, i.e. with a "-"
-    {AUDIO_CHANNEL_LABEL, "chVIN", "Visually Impaired Narrative", DC_CHANNEL_LABEL(0x0f)}
-};
-
+    {AUDIO_CHANNEL_LABEL, "chVIN", "Visually Impaired Narrative", DC_CHANNEL_LABEL(0x0f)}};
 
 // Multi-channel audio labels from ADM, SMPTE ST 2131
 
-static const UL ADM_SG_DICT_ID = {0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x0d, 0x03, 0x02, 0x02, 0x23, 0x00, 0x00, 0x00, 0x00};
+static const UL ADM_SG_DICT_ID = {0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x0d,
+                                  0x03, 0x02, 0x02, 0x23, 0x00, 0x00, 0x00, 0x00};
 
-static const MCALabelEntry ADM_MCA_LABELS[] =
-{
+static const MCALabelEntry ADM_MCA_LABELS[] = {
     // Soundfield Groups
     {SOUNDFIELD_GROUP_LABEL, "ADM", "ADM", ADM_SG_DICT_ID},
 };
 
-
-#define PROPERTY_FUNCTIONS(name) \
-    static void Set##name (MCALabelSubDescriptor *descriptor, const string &value) {  \
-        descriptor->set##name (value);  \
-    }  \
-    static bool Check##name (MCALabelSubDescriptor *descriptor, const string &value) {  \
-        return descriptor->have##name () && descriptor->get##name () == value;  \
+#define PROPERTY_FUNCTIONS(name)                                                                                       \
+    static void Set##name(MCALabelSubDescriptor *descriptor, const string &value)                                      \
+    {                                                                                                                  \
+        descriptor->set##name(value);                                                                                  \
+    }                                                                                                                  \
+    static bool Check##name(MCALabelSubDescriptor *descriptor, const string &value)                                    \
+    {                                                                                                                  \
+        return descriptor->have##name() && descriptor->get##name() == value;                                           \
     }
 
-#define ADM_PROPERTY_FUNCTIONS(name) \
-    static void Set##name (MCALabelSubDescriptor *descriptor, const string &value) {  \
-        ADMSoundfieldGroupLabelSubDescriptor *adm_descriptor = dynamic_cast<ADMSoundfieldGroupLabelSubDescriptor*>(descriptor);  \
-        BMX_CHECK_M(adm_descriptor, ("Can't set ADM SG label property on non-ADM SG label descriptor. Missing 'chunk_id'?"));  \
-        adm_descriptor->set##name (value);  \
-    }  \
-    static bool Check##name (MCALabelSubDescriptor *descriptor, const string &value) {  \
-        ADMSoundfieldGroupLabelSubDescriptor *adm_descriptor = dynamic_cast<ADMSoundfieldGroupLabelSubDescriptor*>(descriptor);  \
-        BMX_CHECK_M(adm_descriptor, ("Can't check ADM SG label property on non-ADM SG label descriptor. Missing 'chunk_id'?"));  \
-        return adm_descriptor->have##name () && adm_descriptor->get##name () == value;  \
+#define ADM_PROPERTY_FUNCTIONS(name)                                                                                   \
+    static void Set##name(MCALabelSubDescriptor *descriptor, const string &value)                                      \
+    {                                                                                                                  \
+        ADMSoundfieldGroupLabelSubDescriptor *adm_descriptor =                                                         \
+            dynamic_cast<ADMSoundfieldGroupLabelSubDescriptor *>(descriptor);                                          \
+        BMX_CHECK_M(adm_descriptor,                                                                                    \
+                    ("Can't set ADM SG label property on non-ADM SG label descriptor. Missing 'chunk_id'?"));          \
+        adm_descriptor->set##name(value);                                                                              \
+    }                                                                                                                  \
+    static bool Check##name(MCALabelSubDescriptor *descriptor, const string &value)                                    \
+    {                                                                                                                  \
+        ADMSoundfieldGroupLabelSubDescriptor *adm_descriptor =                                                         \
+            dynamic_cast<ADMSoundfieldGroupLabelSubDescriptor *>(descriptor);                                          \
+        BMX_CHECK_M(adm_descriptor,                                                                                    \
+                    ("Can't check ADM SG label property on non-ADM SG label descriptor. Missing 'chunk_id'?"));        \
+        return adm_descriptor->have##name() && adm_descriptor->get##name() == value;                                   \
     }
 
 class MCAPropertyFunctions
@@ -221,36 +223,36 @@ public:
     ADM_PROPERTY_FUNCTIONS(ADMAudioObjectID_ST2131);
 };
 
-#define PROPERTY_FUNCTION_REFS(name)  MCAPropertyFunctions::Set##name, MCAPropertyFunctions::Check##name
+#define PROPERTY_FUNCTION_REFS(name) MCAPropertyFunctions::Set##name, MCAPropertyFunctions::Check##name
 
-struct MCAPropertyMapEntry {
+struct MCAPropertyMapEntry
+{
     const char *name;
     property_setter_func setter;
     property_checker_func checker;
 } MCAPropertyMap[] = {
-   {"lang", PROPERTY_FUNCTION_REFS(RFC5646SpokenLanguage)},  // legacy / alternate name for "rfc5646spokenlanguage"
-   {"mcapartitionkind", PROPERTY_FUNCTION_REFS(MCAPartitionKind)},
-   {"mcapartitionnumber", PROPERTY_FUNCTION_REFS(MCAPartitionNumber)},
-   {"mcatitle", PROPERTY_FUNCTION_REFS(MCATitle)},
-   {"mcatitleversion", PROPERTY_FUNCTION_REFS(MCATitleVersion)},
-   {"mcatitlesubversion", PROPERTY_FUNCTION_REFS(MCATitleSubVersion)},
-   {"mcaepisode", PROPERTY_FUNCTION_REFS(MCAEpisode)},
-   {"rfc5646spokenlanguage", PROPERTY_FUNCTION_REFS(RFC5646SpokenLanguage)},
-   {"mcaaudiocontentkind", PROPERTY_FUNCTION_REFS(MCAAudioContentKind)},
-   {"mcaaudioelementkind", PROPERTY_FUNCTION_REFS(MCAAudioElementKind)},
-   {"mcacontent", PROPERTY_FUNCTION_REFS(MCAContent)},
-   {"mcauseclass", PROPERTY_FUNCTION_REFS(MCAUseClass)},
-   {"mcacontentsubtype", PROPERTY_FUNCTION_REFS(MCAContentSubtype)},
-   {"mcacontentdifferentiator", PROPERTY_FUNCTION_REFS(MCAContentDifferentiator)},
-   {"mcaspokenlanguageattribute", PROPERTY_FUNCTION_REFS(MCASpokenLanguageAttribute)},
-   {"rfc5646additionalspokenlanguages", PROPERTY_FUNCTION_REFS(RFC5646AdditionalSpokenLanguages)},
-   {"mcaadditionallanguageattributes", PROPERTY_FUNCTION_REFS(MCAAdditionalLanguageAttributes)},
-   // ADM propertues will be identified by the "adm" prefix in AppMCALabelHelper
-   {"admaudioprogrammeid", PROPERTY_FUNCTION_REFS(ADMAudioProgrammeID_ST2131)},
-   {"admaudiocontentid", PROPERTY_FUNCTION_REFS(ADMAudioContentID_ST2131)},
-   {"admaudioobjectid", PROPERTY_FUNCTION_REFS(ADMAudioObjectID_ST2131)},
+    {"lang", PROPERTY_FUNCTION_REFS(RFC5646SpokenLanguage)}, // legacy / alternate name for "rfc5646spokenlanguage"
+    {"mcapartitionkind", PROPERTY_FUNCTION_REFS(MCAPartitionKind)},
+    {"mcapartitionnumber", PROPERTY_FUNCTION_REFS(MCAPartitionNumber)},
+    {"mcatitle", PROPERTY_FUNCTION_REFS(MCATitle)},
+    {"mcatitleversion", PROPERTY_FUNCTION_REFS(MCATitleVersion)},
+    {"mcatitlesubversion", PROPERTY_FUNCTION_REFS(MCATitleSubVersion)},
+    {"mcaepisode", PROPERTY_FUNCTION_REFS(MCAEpisode)},
+    {"rfc5646spokenlanguage", PROPERTY_FUNCTION_REFS(RFC5646SpokenLanguage)},
+    {"mcaaudiocontentkind", PROPERTY_FUNCTION_REFS(MCAAudioContentKind)},
+    {"mcaaudioelementkind", PROPERTY_FUNCTION_REFS(MCAAudioElementKind)},
+    {"mcacontent", PROPERTY_FUNCTION_REFS(MCAContent)},
+    {"mcauseclass", PROPERTY_FUNCTION_REFS(MCAUseClass)},
+    {"mcacontentsubtype", PROPERTY_FUNCTION_REFS(MCAContentSubtype)},
+    {"mcacontentdifferentiator", PROPERTY_FUNCTION_REFS(MCAContentDifferentiator)},
+    {"mcaspokenlanguageattribute", PROPERTY_FUNCTION_REFS(MCASpokenLanguageAttribute)},
+    {"rfc5646additionalspokenlanguages", PROPERTY_FUNCTION_REFS(RFC5646AdditionalSpokenLanguages)},
+    {"mcaadditionallanguageattributes", PROPERTY_FUNCTION_REFS(MCAAdditionalLanguageAttributes)},
+    // ADM propertues will be identified by the "adm" prefix in AppMCALabelHelper
+    {"admaudioprogrammeid", PROPERTY_FUNCTION_REFS(ADMAudioProgrammeID_ST2131)},
+    {"admaudiocontentid", PROPERTY_FUNCTION_REFS(ADMAudioContentID_ST2131)},
+    {"admaudioobjectid", PROPERTY_FUNCTION_REFS(ADMAudioObjectID_ST2131)},
 };
-
 
 AppMCALabelHelper::LabelLine::LabelLine()
 {
@@ -268,15 +270,12 @@ void AppMCALabelHelper::LabelLine::Reset()
     adm_sg_chunk_id = {0, 0, 0, 0};
 }
 
-
 void AppMCALabelHelper::SoundfieldGroup::Reset()
 {
     sg_label_line.Reset();
     c_label_lines.clear();
     gosg_label_lines.clear();
 }
-
-
 
 bool AppMCALabelHelper::ParseAudioLayoutMode(const string &audio_mode_str, UL *label)
 {
@@ -385,8 +384,7 @@ bool AppMCALabelHelper::ParseTrackLabels(const string &filename)
     }
 
     int line_number = 0;
-    try
-    {
+    try {
         vector<string> track_lines;
         string line;
         while (std::getline(input, line)) {
@@ -413,15 +411,11 @@ bool AppMCALabelHelper::ParseTrackLabels(const string &filename)
             ParseTrackLines(track_lines);
 
         return true;
-    }
-    catch (const BMXException &ex)
-    {
+    } catch (const BMXException &ex) {
         log_error("%s\n", ex.what());
         log_error("Failed to parse track labels, in label group ending at line %d\n", line_number);
         return false;
-    }
-    catch (...)
-    {
+    } catch (...) {
         log_error("Failed to parse track labels, in label group ending at line %d\n", line_number);
         return false;
     }
@@ -431,19 +425,18 @@ void AppMCALabelHelper::InsertTrackLabels(ClipWriter *clip)
 {
     BMX_CHECK(clip->GetOP1AClip() || clip->GetRDD9Clip());
 
-    vector<ClipWriterTrack*> pcm_tracks;
+    vector<ClipWriterTrack *> pcm_tracks;
     size_t i;
     for (i = 0; i < clip->GetNumTracks(); i++) {
         ClipWriterTrack *clip_track = clip->GetTrack((uint32_t)i);
-        OP1APCMTrack *op1a_pcm_track = dynamic_cast<OP1APCMTrack*>(clip_track->GetOP1ATrack());
-        RDD9PCMTrack *rdd9_pcm_track = dynamic_cast<RDD9PCMTrack*>(clip_track->GetRDD9Track());
+        OP1APCMTrack *op1a_pcm_track = dynamic_cast<OP1APCMTrack *>(clip_track->GetOP1ATrack());
+        RDD9PCMTrack *rdd9_pcm_track = dynamic_cast<RDD9PCMTrack *>(clip_track->GetRDD9Track());
         if (op1a_pcm_track || rdd9_pcm_track)
             pcm_tracks.push_back(clip_track);
     }
 
-
-    map<string, SoundfieldGroupLabelSubDescriptor*> package_sg_desc_byid;
-    map<string, GroupOfSoundfieldGroupsLabelSubDescriptor*> package_gosg_desc_byid;
+    map<string, SoundfieldGroupLabelSubDescriptor *> package_sg_desc_byid;
+    map<string, GroupOfSoundfieldGroupsLabelSubDescriptor *> package_gosg_desc_byid;
 
     for (i = 0; i < mTrackLabels.size(); i++) {
         TrackLabels *track_labels = mTrackLabels[i];
@@ -454,8 +447,8 @@ void AppMCALabelHelper::InsertTrackLabels(ClipWriter *clip)
             BMX_EXCEPTION(("PCM (only) output track index %u does not exist", track_labels->track_index));
         ClipWriterTrack *pcm_track = pcm_tracks[track_labels->track_index];
 
-        map<string, SoundfieldGroupLabelSubDescriptor*> track_sg_desc_byid;
-        map<string, GroupOfSoundfieldGroupsLabelSubDescriptor*> track_gosg_desc_byid;
+        map<string, SoundfieldGroupLabelSubDescriptor *> track_sg_desc_byid;
+        map<string, GroupOfSoundfieldGroupsLabelSubDescriptor *> track_gosg_desc_byid;
 
         size_t g;
         for (g = 0; g < track_labels->soundfield_groups.size(); g++) {
@@ -488,7 +481,8 @@ void AppMCALabelHelper::InsertTrackLabels(ClipWriter *clip)
                     }
                 } else {
                     if (!gosg_label_line.repeat) {
-                        log_warn("Ignoring 'repeat' false attribute on first occurance of group of soundfield group label with id '%s'\n",
+                        log_warn("Ignoring 'repeat' false attribute on first occurance of group of soundfield group "
+                                 "label with id '%s'\n",
                                  gosg_label_line.id.c_str());
                     }
 
@@ -532,13 +526,13 @@ void AppMCALabelHelper::InsertTrackLabels(ClipWriter *clip)
                         vector<UUID> first_link_ids = sg_desc->getGroupOfSoundfieldGroupsLinkID();
                         if (first_link_ids.size() != gosg_link_ids.size()) {
                             BMX_EXCEPTION(("Different link id counts for same soundfield group labels with id '%s'",
-                                        sg_label_line.id.c_str()));
+                                           sg_label_line.id.c_str()));
                         }
                         size_t y;
                         for (y = 0; y < first_link_ids.size(); y++) {
                             if (!gosg_link_ids.count(first_link_ids[y])) {
                                 BMX_EXCEPTION(("Different link ids for same soundfield group labels with id '%s'",
-                                            sg_label_line.id.c_str()));
+                                               sg_label_line.id.c_str()));
                             }
                         }
                     }
@@ -549,7 +543,8 @@ void AppMCALabelHelper::InsertTrackLabels(ClipWriter *clip)
                     }
                 } else {
                     if (!sg_label_line.repeat) {
-                        log_warn("Ignoring 'repeat' false attribute on first occurance of soundfield group label with id '%s'\n",
+                        log_warn("Ignoring 'repeat' false attribute on first occurance of soundfield group label with "
+                                 "id '%s'\n",
                                  sg_label_line.id.c_str());
                     }
 
@@ -560,7 +555,8 @@ void AppMCALabelHelper::InsertTrackLabels(ClipWriter *clip)
                         uint32_t stream_id = clip->GetADMWaveChunkStreamID(sg_label_line.adm_sg_chunk_id);
 
                         sg_desc = pcm_track->AddADMSoundfieldGroupLabel();
-                        dynamic_cast<ADMSoundfieldGroupLabelSubDescriptor*>(sg_desc)->setRIFFChunkStreamID_link2(stream_id);
+                        dynamic_cast<ADMSoundfieldGroupLabelSubDescriptor *>(sg_desc)->setRIFFChunkStreamID_link2(
+                            stream_id);
                     } else {
                         sg_desc = pcm_track->AddSoundfieldGroupLabel();
                     }
@@ -637,8 +633,7 @@ void AppMCALabelHelper::CheckPropertiesEqual(MCALabelSubDescriptor *descriptor, 
 void AppMCALabelHelper::ParseTrackLines(const vector<string> &lines)
 {
     TrackLabels *track_labels = 0;
-    try
-    {
+    try {
         BMX_ASSERT(!lines.empty());
 
         unsigned int track_index;
@@ -661,7 +656,8 @@ void AppMCALabelHelper::ParseTrackLines(const vector<string> &lines)
             if (label_line.label->type == AUDIO_CHANNEL_LABEL) {
                 // Add all the SGs created for this track before this CH
                 if (!sgs.empty()) {
-                    track_labels->soundfield_groups.insert(track_labels->soundfield_groups.end(), sgs.begin(), sgs.end());
+                    track_labels->soundfield_groups.insert(track_labels->soundfield_groups.end(), sgs.begin(),
+                                                           sgs.end());
                     sgs.clear();
                 }
 
@@ -675,7 +671,8 @@ void AppMCALabelHelper::ParseTrackLines(const vector<string> &lines)
                     if (next_sg.c_label_lines.empty())
                         throw BMXException("No channels in non-ADM soundfield group. Missing 'chunk_id'?");
                     if (!sgs.empty())
-                        throw BMXException("Multiple soundfield group labels with non-ADM soundfield group. Missing 'chunk_id'?");
+                        throw BMXException(
+                            "Multiple soundfield group labels with non-ADM soundfield group. Missing 'chunk_id'?");
                 }
 
                 next_sg.sg_label_line = label_line;
@@ -706,9 +703,7 @@ void AppMCALabelHelper::ParseTrackLines(const vector<string> &lines)
 
         mTrackLabels.push_back(track_labels);
         mTrackLabelsByTrackIndex[track_index] = track_labels;
-    }
-    catch (...)
-    {
+    } catch (...) {
         delete track_labels;
         throw;
     }
@@ -718,7 +713,8 @@ AppMCALabelHelper::LabelLine AppMCALabelHelper::ParseLabelLine(const string &lin
 {
     LabelLine label_line;
 
-    typedef enum {
+    typedef enum
+    {
         PARSE_LABEL,
         PARSE_PROPERTY_NAME,
         PARSE_PROPERTY_VALUE,
@@ -974,7 +970,7 @@ AppMCALabelHelper::LabelLine AppMCALabelHelper::ParseLabelLine(const string &lin
     return label_line;
 }
 
-const MCALabelEntry* AppMCALabelHelper::Find(const string &id_str)
+const MCALabelEntry *AppMCALabelHelper::Find(const string &id_str)
 {
     if (mEntries.count(id_str))
         return mEntries[id_str];

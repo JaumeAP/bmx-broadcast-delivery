@@ -45,8 +45,6 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 typedef struct
 {
     mxfUL pc_label;
@@ -68,37 +66,450 @@ typedef struct
     mxfUL coding_eq;
 } SupportedEssence;
 
-static const SupportedEssence SUPPORTED_ESSENCE[] =
-{
-    {MXF_CMDEF_L(IECDV_25_625_50),          MXF_EC_L(IECDV_25_625_50_FrameWrapped),        IEC_DV25,         {25, 1},         true,    0x00,  144000,  2,  2,  720,    288,    720,    {23, 335},  MXF_COLOR_SITING_LINE_ALTERN,   MXF_SEPARATE_FIELDS,   MXF_SIGNAL_STANDARD_ITU601,      ITUR_BT601_CODING_EQ},
-    {MXF_CMDEF_L(IECDV_25_625_50),          MXF_EC_L(IECDV_25_625_50_ClipWrapped),         IEC_DV25,         {25, 1},         false,   0x8d,  144000,  2,  2,  720,    288,    720,    {23, 335},  MXF_COLOR_SITING_LINE_ALTERN,   MXF_SEPARATE_FIELDS,   MXF_SIGNAL_STANDARD_ITU601,      ITUR_BT601_CODING_EQ},
-    {MXF_CMDEF_L(IECDV_25_525_60),          MXF_EC_L(IECDV_25_525_60_FrameWrapped),        IEC_DV25,         {30000, 1001},   true,    0x00,  120000,  4,  1,  720,    240,    720,    {23, 285},  MXF_COLOR_SITING_REC601,        MXF_SEPARATE_FIELDS,   MXF_SIGNAL_STANDARD_ITU601,      ITUR_BT601_CODING_EQ},
-    {MXF_CMDEF_L(IECDV_25_525_60),          MXF_EC_L(IECDV_25_525_60_ClipWrapped),         IEC_DV25,         {30000, 1001},   false,   0x8c,  120000,  4,  1,  720,    240,    720,    {23, 285},  MXF_COLOR_SITING_REC601,        MXF_SEPARATE_FIELDS,   MXF_SIGNAL_STANDARD_ITU601,      ITUR_BT601_CODING_EQ},
-    {MXF_CMDEF_L(DVBased_25_625_50),        MXF_EC_L(DVBased_25_625_50_FrameWrapped),      DVBASED_DV25,     {25, 1},         true,    0x00,  144000,  4,  1,  720,    288,    720,    {23, 335},  MXF_COLOR_SITING_REC601,        MXF_SEPARATE_FIELDS,   MXF_SIGNAL_STANDARD_ITU601,      ITUR_BT601_CODING_EQ},
-    {MXF_CMDEF_L(DVBased_25_625_50),        MXF_EC_L(DVBased_25_625_50_ClipWrapped),       DVBASED_DV25,     {25, 1},         false,   0x8c,  144000,  4,  1,  720,    288,    720,    {23, 335},  MXF_COLOR_SITING_REC601,        MXF_SEPARATE_FIELDS,   MXF_SIGNAL_STANDARD_ITU601,      ITUR_BT601_CODING_EQ},
-    {MXF_CMDEF_L(DVBased_25_525_60),        MXF_EC_L(DVBased_25_525_60_FrameWrapped),      DVBASED_DV25,     {30000, 1001},   true,    0x00,  120000,  4,  1,  720,    240,    720,    {23, 285},  MXF_COLOR_SITING_REC601,        MXF_SEPARATE_FIELDS,   MXF_SIGNAL_STANDARD_ITU601,      ITUR_BT601_CODING_EQ},
-    {MXF_CMDEF_L(DVBased_25_525_60),        MXF_EC_L(DVBased_25_525_60_ClipWrapped),       DVBASED_DV25,     {30000, 1001},   false,   0x8c,  120000,  4,  1,  720,    240,    720,    {23, 285},  MXF_COLOR_SITING_REC601,        MXF_SEPARATE_FIELDS,   MXF_SIGNAL_STANDARD_ITU601,      ITUR_BT601_CODING_EQ},
-    {MXF_CMDEF_L(DVBased_50_625_50),        MXF_EC_L(DVBased_50_625_50_FrameWrapped),      DV50,             {25, 1},         true,    0x00,  288000,  2,  1,  720,    288,    720,    {23, 335},  MXF_COLOR_SITING_REC601,        MXF_SEPARATE_FIELDS,   MXF_SIGNAL_STANDARD_ITU601,      ITUR_BT601_CODING_EQ},
-    {MXF_CMDEF_L(DVBased_50_625_50),        MXF_EC_L(DVBased_50_625_50_ClipWrapped),       DV50,             {25, 1},         false,   0x8e,  288000,  2,  1,  720,    288,    720,    {23, 335},  MXF_COLOR_SITING_REC601,        MXF_SEPARATE_FIELDS,   MXF_SIGNAL_STANDARD_ITU601,      ITUR_BT601_CODING_EQ},
-    {MXF_CMDEF_L(DVBased_50_525_60),        MXF_EC_L(DVBased_50_525_60_FrameWrapped),      DV50,             {30000, 1001},   true,    0x00,  240000,  2,  1,  720,    240,    720,    {23, 285},  MXF_COLOR_SITING_REC601,        MXF_SEPARATE_FIELDS,   MXF_SIGNAL_STANDARD_ITU601,      ITUR_BT601_CODING_EQ},
-    {MXF_CMDEF_L(DVBased_50_525_60),        MXF_EC_L(DVBased_50_525_60_ClipWrapped),       DV50,             {30000, 1001},   false,   0x8e,  240000,  2,  1,  720,    240,    720,    {23, 285},  MXF_COLOR_SITING_REC601,        MXF_SEPARATE_FIELDS,   MXF_SIGNAL_STANDARD_ITU601,      ITUR_BT601_CODING_EQ},
-    {MXF_CMDEF_L(DVBased_100_1080_50_I),    MXF_EC_L(DVBased_100_1080_50_I_FrameWrapped),  DV100_1080I,      {25, 1},         true,    0x00,  576000,  2,  1,  1920,   540,    1440,   {21, 584},  MXF_COLOR_SITING_REC601,        MXF_SEPARATE_FIELDS,   MXF_SIGNAL_STANDARD_SMPTE274M,   ITUR_BT709_CODING_EQ},
-    {MXF_CMDEF_L(DVBased_100_1080_50_I),    MXF_EC_L(DVBased_100_1080_50_I_ClipWrapped),   DV100_1080I,      {25, 1},         false,   0x00,  576000,  2,  1,  1920,   540,    1440,   {21, 584},  MXF_COLOR_SITING_REC601,        MXF_SEPARATE_FIELDS,   MXF_SIGNAL_STANDARD_SMPTE274M,   ITUR_BT709_CODING_EQ},
-    {MXF_CMDEF_L(DVBased_100_1080_60_I),    MXF_EC_L(DVBased_100_1080_60_I_FrameWrapped),  DV100_1080I,      {30000, 1001},   true,    0x00,  480000,  2,  1,  1920,   540,    1280,   {21, 584},  MXF_COLOR_SITING_REC601,        MXF_SEPARATE_FIELDS,   MXF_SIGNAL_STANDARD_SMPTE274M,   ITUR_BT709_CODING_EQ},
-    {MXF_CMDEF_L(DVBased_100_1080_60_I),    MXF_EC_L(DVBased_100_1080_60_I_ClipWrapped),   DV100_1080I,      {30000, 1001},   false,   0x00,  480000,  2,  1,  1920,   540,    1280,   {21, 584},  MXF_COLOR_SITING_REC601,        MXF_SEPARATE_FIELDS,   MXF_SIGNAL_STANDARD_SMPTE274M,   ITUR_BT709_CODING_EQ},
-    {MXF_CMDEF_L(DVBased_100_720_50_P),     MXF_EC_L(DVBased_100_720_50_P_FrameWrapped),   DV100_720P,       {50, 1},         true,    0x00,  288000,  2,  1,  1280,   720,    960,    {26, 0},    MXF_COLOR_SITING_REC601,        MXF_FULL_FRAME,        MXF_SIGNAL_STANDARD_SMPTE296M,   ITUR_BT709_CODING_EQ},
-    {MXF_CMDEF_L(DVBased_100_720_50_P),     MXF_EC_L(DVBased_100_720_50_P_ClipWrapped),    DV100_720P,       {50, 1},         false,   0x00,  288000,  2,  1,  1280,   720,    960,    {26, 0},    MXF_COLOR_SITING_REC601,        MXF_FULL_FRAME,        MXF_SIGNAL_STANDARD_SMPTE296M,   ITUR_BT709_CODING_EQ},
-    {MXF_CMDEF_L(DVBased_100_720_50_P),     MXF_EC_L(DVBased_100_720_50_P_FrameWrapped),   DV100_720P,       {25, 1},         true,    0x00,  288000,  2,  1,  1280,   720,    960,    {26, 0},    MXF_COLOR_SITING_REC601,        MXF_FULL_FRAME,        MXF_SIGNAL_STANDARD_SMPTE296M,   ITUR_BT709_CODING_EQ},
-    {MXF_CMDEF_L(DVBased_100_720_50_P),     MXF_EC_L(DVBased_100_720_50_P_ClipWrapped),    DV100_720P,       {25, 1},         false,   0x00,  288000,  2,  1,  1280,   720,    960,    {26, 0},    MXF_COLOR_SITING_REC601,        MXF_FULL_FRAME,        MXF_SIGNAL_STANDARD_SMPTE296M,   ITUR_BT709_CODING_EQ},
-    {MXF_CMDEF_L(DVBased_100_720_60_P),     MXF_EC_L(DVBased_100_720_60_P_FrameWrapped),   DV100_720P,       {60000, 1001},   true,    0x00,  240000,  2,  1,  1280,   720,    960,    {26, 0},    MXF_COLOR_SITING_REC601,        MXF_FULL_FRAME,        MXF_SIGNAL_STANDARD_SMPTE296M,   ITUR_BT709_CODING_EQ},
-    {MXF_CMDEF_L(DVBased_100_720_60_P),     MXF_EC_L(DVBased_100_720_60_P_ClipWrapped),    DV100_720P,       {60000, 1001},   false,   0x00,  240000,  2,  1,  1280,   720,    960,    {26, 0},    MXF_COLOR_SITING_REC601,        MXF_FULL_FRAME,        MXF_SIGNAL_STANDARD_SMPTE296M,   ITUR_BT709_CODING_EQ},
-    {MXF_CMDEF_L(DVBased_100_720_60_P),     MXF_EC_L(DVBased_100_720_60_P_FrameWrapped),   DV100_720P,       {30000, 1001},   true,    0x00,  240000,  2,  1,  1280,   720,    960,    {26, 0},    MXF_COLOR_SITING_REC601,        MXF_FULL_FRAME,        MXF_SIGNAL_STANDARD_SMPTE296M,   ITUR_BT709_CODING_EQ},
-    {MXF_CMDEF_L(DVBased_100_720_60_P),     MXF_EC_L(DVBased_100_720_60_P_ClipWrapped),    DV100_720P,       {30000, 1001},   false,   0x00,  240000,  2,  1,  1280,   720,    960,    {26, 0},    MXF_COLOR_SITING_REC601,        MXF_FULL_FRAME,        MXF_SIGNAL_STANDARD_SMPTE296M,   ITUR_BT709_CODING_EQ},
-    {MXF_CMDEF_L(DVBased_100_720_60_P),     MXF_EC_L(DVBased_100_720_60_P_FrameWrapped),   DV100_720P,       {24000, 1001},   true,    0x00,  240000,  2,  1,  1280,   720,    960,    {26, 0},    MXF_COLOR_SITING_REC601,        MXF_FULL_FRAME,        MXF_SIGNAL_STANDARD_SMPTE296M,   ITUR_BT709_CODING_EQ},
-    {MXF_CMDEF_L(DVBased_100_720_60_P),     MXF_EC_L(DVBased_100_720_60_P_ClipWrapped),    DV100_720P,       {24000, 1001},   false,   0x00,  240000,  2,  1,  1280,   720,    960,    {26, 0},    MXF_COLOR_SITING_REC601,        MXF_FULL_FRAME,        MXF_SIGNAL_STANDARD_SMPTE296M,   ITUR_BT709_CODING_EQ},
+static const SupportedEssence SUPPORTED_ESSENCE[] = {
+    {MXF_CMDEF_L(IECDV_25_625_50),
+     MXF_EC_L(IECDV_25_625_50_FrameWrapped),
+     IEC_DV25,
+     {25, 1},
+     true,
+     0x00,
+     144000,
+     2,
+     2,
+     720,
+     288,
+     720,
+     {23, 335},
+     MXF_COLOR_SITING_LINE_ALTERN,
+     MXF_SEPARATE_FIELDS,
+     MXF_SIGNAL_STANDARD_ITU601,
+     ITUR_BT601_CODING_EQ},
+    {MXF_CMDEF_L(IECDV_25_625_50),
+     MXF_EC_L(IECDV_25_625_50_ClipWrapped),
+     IEC_DV25,
+     {25, 1},
+     false,
+     0x8d,
+     144000,
+     2,
+     2,
+     720,
+     288,
+     720,
+     {23, 335},
+     MXF_COLOR_SITING_LINE_ALTERN,
+     MXF_SEPARATE_FIELDS,
+     MXF_SIGNAL_STANDARD_ITU601,
+     ITUR_BT601_CODING_EQ},
+    {MXF_CMDEF_L(IECDV_25_525_60),
+     MXF_EC_L(IECDV_25_525_60_FrameWrapped),
+     IEC_DV25,
+     {30000, 1001},
+     true,
+     0x00,
+     120000,
+     4,
+     1,
+     720,
+     240,
+     720,
+     {23, 285},
+     MXF_COLOR_SITING_REC601,
+     MXF_SEPARATE_FIELDS,
+     MXF_SIGNAL_STANDARD_ITU601,
+     ITUR_BT601_CODING_EQ},
+    {MXF_CMDEF_L(IECDV_25_525_60),
+     MXF_EC_L(IECDV_25_525_60_ClipWrapped),
+     IEC_DV25,
+     {30000, 1001},
+     false,
+     0x8c,
+     120000,
+     4,
+     1,
+     720,
+     240,
+     720,
+     {23, 285},
+     MXF_COLOR_SITING_REC601,
+     MXF_SEPARATE_FIELDS,
+     MXF_SIGNAL_STANDARD_ITU601,
+     ITUR_BT601_CODING_EQ},
+    {MXF_CMDEF_L(DVBased_25_625_50),
+     MXF_EC_L(DVBased_25_625_50_FrameWrapped),
+     DVBASED_DV25,
+     {25, 1},
+     true,
+     0x00,
+     144000,
+     4,
+     1,
+     720,
+     288,
+     720,
+     {23, 335},
+     MXF_COLOR_SITING_REC601,
+     MXF_SEPARATE_FIELDS,
+     MXF_SIGNAL_STANDARD_ITU601,
+     ITUR_BT601_CODING_EQ},
+    {MXF_CMDEF_L(DVBased_25_625_50),
+     MXF_EC_L(DVBased_25_625_50_ClipWrapped),
+     DVBASED_DV25,
+     {25, 1},
+     false,
+     0x8c,
+     144000,
+     4,
+     1,
+     720,
+     288,
+     720,
+     {23, 335},
+     MXF_COLOR_SITING_REC601,
+     MXF_SEPARATE_FIELDS,
+     MXF_SIGNAL_STANDARD_ITU601,
+     ITUR_BT601_CODING_EQ},
+    {MXF_CMDEF_L(DVBased_25_525_60),
+     MXF_EC_L(DVBased_25_525_60_FrameWrapped),
+     DVBASED_DV25,
+     {30000, 1001},
+     true,
+     0x00,
+     120000,
+     4,
+     1,
+     720,
+     240,
+     720,
+     {23, 285},
+     MXF_COLOR_SITING_REC601,
+     MXF_SEPARATE_FIELDS,
+     MXF_SIGNAL_STANDARD_ITU601,
+     ITUR_BT601_CODING_EQ},
+    {MXF_CMDEF_L(DVBased_25_525_60),
+     MXF_EC_L(DVBased_25_525_60_ClipWrapped),
+     DVBASED_DV25,
+     {30000, 1001},
+     false,
+     0x8c,
+     120000,
+     4,
+     1,
+     720,
+     240,
+     720,
+     {23, 285},
+     MXF_COLOR_SITING_REC601,
+     MXF_SEPARATE_FIELDS,
+     MXF_SIGNAL_STANDARD_ITU601,
+     ITUR_BT601_CODING_EQ},
+    {MXF_CMDEF_L(DVBased_50_625_50),
+     MXF_EC_L(DVBased_50_625_50_FrameWrapped),
+     DV50,
+     {25, 1},
+     true,
+     0x00,
+     288000,
+     2,
+     1,
+     720,
+     288,
+     720,
+     {23, 335},
+     MXF_COLOR_SITING_REC601,
+     MXF_SEPARATE_FIELDS,
+     MXF_SIGNAL_STANDARD_ITU601,
+     ITUR_BT601_CODING_EQ},
+    {MXF_CMDEF_L(DVBased_50_625_50),
+     MXF_EC_L(DVBased_50_625_50_ClipWrapped),
+     DV50,
+     {25, 1},
+     false,
+     0x8e,
+     288000,
+     2,
+     1,
+     720,
+     288,
+     720,
+     {23, 335},
+     MXF_COLOR_SITING_REC601,
+     MXF_SEPARATE_FIELDS,
+     MXF_SIGNAL_STANDARD_ITU601,
+     ITUR_BT601_CODING_EQ},
+    {MXF_CMDEF_L(DVBased_50_525_60),
+     MXF_EC_L(DVBased_50_525_60_FrameWrapped),
+     DV50,
+     {30000, 1001},
+     true,
+     0x00,
+     240000,
+     2,
+     1,
+     720,
+     240,
+     720,
+     {23, 285},
+     MXF_COLOR_SITING_REC601,
+     MXF_SEPARATE_FIELDS,
+     MXF_SIGNAL_STANDARD_ITU601,
+     ITUR_BT601_CODING_EQ},
+    {MXF_CMDEF_L(DVBased_50_525_60),
+     MXF_EC_L(DVBased_50_525_60_ClipWrapped),
+     DV50,
+     {30000, 1001},
+     false,
+     0x8e,
+     240000,
+     2,
+     1,
+     720,
+     240,
+     720,
+     {23, 285},
+     MXF_COLOR_SITING_REC601,
+     MXF_SEPARATE_FIELDS,
+     MXF_SIGNAL_STANDARD_ITU601,
+     ITUR_BT601_CODING_EQ},
+    {MXF_CMDEF_L(DVBased_100_1080_50_I),
+     MXF_EC_L(DVBased_100_1080_50_I_FrameWrapped),
+     DV100_1080I,
+     {25, 1},
+     true,
+     0x00,
+     576000,
+     2,
+     1,
+     1920,
+     540,
+     1440,
+     {21, 584},
+     MXF_COLOR_SITING_REC601,
+     MXF_SEPARATE_FIELDS,
+     MXF_SIGNAL_STANDARD_SMPTE274M,
+     ITUR_BT709_CODING_EQ},
+    {MXF_CMDEF_L(DVBased_100_1080_50_I),
+     MXF_EC_L(DVBased_100_1080_50_I_ClipWrapped),
+     DV100_1080I,
+     {25, 1},
+     false,
+     0x00,
+     576000,
+     2,
+     1,
+     1920,
+     540,
+     1440,
+     {21, 584},
+     MXF_COLOR_SITING_REC601,
+     MXF_SEPARATE_FIELDS,
+     MXF_SIGNAL_STANDARD_SMPTE274M,
+     ITUR_BT709_CODING_EQ},
+    {MXF_CMDEF_L(DVBased_100_1080_60_I),
+     MXF_EC_L(DVBased_100_1080_60_I_FrameWrapped),
+     DV100_1080I,
+     {30000, 1001},
+     true,
+     0x00,
+     480000,
+     2,
+     1,
+     1920,
+     540,
+     1280,
+     {21, 584},
+     MXF_COLOR_SITING_REC601,
+     MXF_SEPARATE_FIELDS,
+     MXF_SIGNAL_STANDARD_SMPTE274M,
+     ITUR_BT709_CODING_EQ},
+    {MXF_CMDEF_L(DVBased_100_1080_60_I),
+     MXF_EC_L(DVBased_100_1080_60_I_ClipWrapped),
+     DV100_1080I,
+     {30000, 1001},
+     false,
+     0x00,
+     480000,
+     2,
+     1,
+     1920,
+     540,
+     1280,
+     {21, 584},
+     MXF_COLOR_SITING_REC601,
+     MXF_SEPARATE_FIELDS,
+     MXF_SIGNAL_STANDARD_SMPTE274M,
+     ITUR_BT709_CODING_EQ},
+    {MXF_CMDEF_L(DVBased_100_720_50_P),
+     MXF_EC_L(DVBased_100_720_50_P_FrameWrapped),
+     DV100_720P,
+     {50, 1},
+     true,
+     0x00,
+     288000,
+     2,
+     1,
+     1280,
+     720,
+     960,
+     {26, 0},
+     MXF_COLOR_SITING_REC601,
+     MXF_FULL_FRAME,
+     MXF_SIGNAL_STANDARD_SMPTE296M,
+     ITUR_BT709_CODING_EQ},
+    {MXF_CMDEF_L(DVBased_100_720_50_P),
+     MXF_EC_L(DVBased_100_720_50_P_ClipWrapped),
+     DV100_720P,
+     {50, 1},
+     false,
+     0x00,
+     288000,
+     2,
+     1,
+     1280,
+     720,
+     960,
+     {26, 0},
+     MXF_COLOR_SITING_REC601,
+     MXF_FULL_FRAME,
+     MXF_SIGNAL_STANDARD_SMPTE296M,
+     ITUR_BT709_CODING_EQ},
+    {MXF_CMDEF_L(DVBased_100_720_50_P),
+     MXF_EC_L(DVBased_100_720_50_P_FrameWrapped),
+     DV100_720P,
+     {25, 1},
+     true,
+     0x00,
+     288000,
+     2,
+     1,
+     1280,
+     720,
+     960,
+     {26, 0},
+     MXF_COLOR_SITING_REC601,
+     MXF_FULL_FRAME,
+     MXF_SIGNAL_STANDARD_SMPTE296M,
+     ITUR_BT709_CODING_EQ},
+    {MXF_CMDEF_L(DVBased_100_720_50_P),
+     MXF_EC_L(DVBased_100_720_50_P_ClipWrapped),
+     DV100_720P,
+     {25, 1},
+     false,
+     0x00,
+     288000,
+     2,
+     1,
+     1280,
+     720,
+     960,
+     {26, 0},
+     MXF_COLOR_SITING_REC601,
+     MXF_FULL_FRAME,
+     MXF_SIGNAL_STANDARD_SMPTE296M,
+     ITUR_BT709_CODING_EQ},
+    {MXF_CMDEF_L(DVBased_100_720_60_P),
+     MXF_EC_L(DVBased_100_720_60_P_FrameWrapped),
+     DV100_720P,
+     {60000, 1001},
+     true,
+     0x00,
+     240000,
+     2,
+     1,
+     1280,
+     720,
+     960,
+     {26, 0},
+     MXF_COLOR_SITING_REC601,
+     MXF_FULL_FRAME,
+     MXF_SIGNAL_STANDARD_SMPTE296M,
+     ITUR_BT709_CODING_EQ},
+    {MXF_CMDEF_L(DVBased_100_720_60_P),
+     MXF_EC_L(DVBased_100_720_60_P_ClipWrapped),
+     DV100_720P,
+     {60000, 1001},
+     false,
+     0x00,
+     240000,
+     2,
+     1,
+     1280,
+     720,
+     960,
+     {26, 0},
+     MXF_COLOR_SITING_REC601,
+     MXF_FULL_FRAME,
+     MXF_SIGNAL_STANDARD_SMPTE296M,
+     ITUR_BT709_CODING_EQ},
+    {MXF_CMDEF_L(DVBased_100_720_60_P),
+     MXF_EC_L(DVBased_100_720_60_P_FrameWrapped),
+     DV100_720P,
+     {30000, 1001},
+     true,
+     0x00,
+     240000,
+     2,
+     1,
+     1280,
+     720,
+     960,
+     {26, 0},
+     MXF_COLOR_SITING_REC601,
+     MXF_FULL_FRAME,
+     MXF_SIGNAL_STANDARD_SMPTE296M,
+     ITUR_BT709_CODING_EQ},
+    {MXF_CMDEF_L(DVBased_100_720_60_P),
+     MXF_EC_L(DVBased_100_720_60_P_ClipWrapped),
+     DV100_720P,
+     {30000, 1001},
+     false,
+     0x00,
+     240000,
+     2,
+     1,
+     1280,
+     720,
+     960,
+     {26, 0},
+     MXF_COLOR_SITING_REC601,
+     MXF_FULL_FRAME,
+     MXF_SIGNAL_STANDARD_SMPTE296M,
+     ITUR_BT709_CODING_EQ},
+    {MXF_CMDEF_L(DVBased_100_720_60_P),
+     MXF_EC_L(DVBased_100_720_60_P_FrameWrapped),
+     DV100_720P,
+     {24000, 1001},
+     true,
+     0x00,
+     240000,
+     2,
+     1,
+     1280,
+     720,
+     960,
+     {26, 0},
+     MXF_COLOR_SITING_REC601,
+     MXF_FULL_FRAME,
+     MXF_SIGNAL_STANDARD_SMPTE296M,
+     ITUR_BT709_CODING_EQ},
+    {MXF_CMDEF_L(DVBased_100_720_60_P),
+     MXF_EC_L(DVBased_100_720_60_P_ClipWrapped),
+     DV100_720P,
+     {24000, 1001},
+     false,
+     0x00,
+     240000,
+     2,
+     1,
+     1280,
+     720,
+     960,
+     {26, 0},
+     MXF_COLOR_SITING_REC601,
+     MXF_FULL_FRAME,
+     MXF_SIGNAL_STANDARD_SMPTE296M,
+     ITUR_BT709_CODING_EQ},
 };
-
-
 
 EssenceType DVMXFDescriptorHelper::IsSupported(FileDescriptor *file_descriptor, mxfUL alternative_ec_label)
 {
@@ -106,7 +517,7 @@ EssenceType DVMXFDescriptorHelper::IsSupported(FileDescriptor *file_descriptor, 
 
     mxfRational sample_rate = normalize_rate(file_descriptor->getSampleRate());
 
-    GenericPictureEssenceDescriptor *pic_descriptor = dynamic_cast<GenericPictureEssenceDescriptor*>(file_descriptor);
+    GenericPictureEssenceDescriptor *pic_descriptor = dynamic_cast<GenericPictureEssenceDescriptor *>(file_descriptor);
     if (!pic_descriptor || !pic_descriptor->havePictureEssenceCoding())
         return UNKNOWN_ESSENCE_TYPE;
 
@@ -114,23 +525,18 @@ EssenceType DVMXFDescriptorHelper::IsSupported(FileDescriptor *file_descriptor, 
     mxfUL ec_label = file_descriptor->getEssenceContainer();
     size_t i;
     for (i = 0; i < BMX_ARRAY_SIZE(SUPPORTED_ESSENCE); i++) {
-        if (mxf_equals_ul_mod_regver(&ec_label, &MXF_EC_L(AvidAAFKLVEssenceContainer)))
-        {
+        if (mxf_equals_ul_mod_regver(&ec_label, &MXF_EC_L(AvidAAFKLVEssenceContainer))) {
             // legacy Avid files use the wrong essence container label
             // eg. alternative_ec_label is DVBased_25_625_50_ClipWrapped for IEC DV25)
             // and so we check just the picture coding label
             if (mxf_equals_ul_mod_regver(&pc_label, &SUPPORTED_ESSENCE[i].pc_label) &&
-                !SUPPORTED_ESSENCE[i].frame_wrapped &&
-                SUPPORTED_ESSENCE[i].sample_rate == sample_rate)
-            {
+                !SUPPORTED_ESSENCE[i].frame_wrapped && SUPPORTED_ESSENCE[i].sample_rate == sample_rate) {
                 return SUPPORTED_ESSENCE[i].essence_type;
             }
-        }
-        else if (mxf_equals_ul_mod_regver(&pc_label, &SUPPORTED_ESSENCE[i].pc_label) &&
-                 (CompareECULs(ec_label, alternative_ec_label, SUPPORTED_ESSENCE[i].ec_label) ||
-                     IsNullAvidECUL(ec_label, alternative_ec_label)) &&
-                 SUPPORTED_ESSENCE[i].sample_rate == sample_rate)
-        {
+        } else if (mxf_equals_ul_mod_regver(&pc_label, &SUPPORTED_ESSENCE[i].pc_label) &&
+                   (CompareECULs(ec_label, alternative_ec_label, SUPPORTED_ESSENCE[i].ec_label) ||
+                    IsNullAvidECUL(ec_label, alternative_ec_label)) &&
+                   SUPPORTED_ESSENCE[i].sample_rate == sample_rate) {
             return SUPPORTED_ESSENCE[i].essence_type;
         }
     }
@@ -149,17 +555,15 @@ bool DVMXFDescriptorHelper::IsSupported(EssenceType essence_type)
     return false;
 }
 
-DVMXFDescriptorHelper::DVMXFDescriptorHelper()
-: PictureMXFDescriptorHelper()
+DVMXFDescriptorHelper::DVMXFDescriptorHelper() : PictureMXFDescriptorHelper()
 {
     mEssenceIndex = 0;
-    mEssenceType = SUPPORTED_ESSENCE[0].essence_type;;
+    mEssenceType = SUPPORTED_ESSENCE[0].essence_type;
+    ;
     mComponentDepth = 8;
 }
 
-DVMXFDescriptorHelper::~DVMXFDescriptorHelper()
-{
-}
+DVMXFDescriptorHelper::~DVMXFDescriptorHelper() {}
 
 void DVMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_t mxf_version,
                                        mxfUL alternative_ec_label)
@@ -170,29 +574,24 @@ void DVMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_t
 
     mxfRational sample_rate = normalize_rate(file_descriptor->getSampleRate());
 
-    GenericPictureEssenceDescriptor *pic_descriptor = dynamic_cast<GenericPictureEssenceDescriptor*>(file_descriptor);
+    GenericPictureEssenceDescriptor *pic_descriptor = dynamic_cast<GenericPictureEssenceDescriptor *>(file_descriptor);
 
     mxfUL pc_label = pic_descriptor->getPictureEssenceCoding();
     mxfUL ec_label = file_descriptor->getEssenceContainer();
     size_t i;
     for (i = 0; i < BMX_ARRAY_SIZE(SUPPORTED_ESSENCE); i++) {
-        if (mxf_equals_ul_mod_regver(&ec_label, &MXF_EC_L(AvidAAFKLVEssenceContainer)))
-        {
+        if (mxf_equals_ul_mod_regver(&ec_label, &MXF_EC_L(AvidAAFKLVEssenceContainer))) {
             // legacy Avid files use the wrong essence container label
             // eg. alternative_ec_label is DVBased_25_625_50_ClipWrapped for IEC DV25)
             // and so we check just the picture coding label
             if (mxf_equals_ul_mod_regver(&pc_label, &SUPPORTED_ESSENCE[i].pc_label) &&
-                !SUPPORTED_ESSENCE[i].frame_wrapped &&
-                SUPPORTED_ESSENCE[i].sample_rate == sample_rate)
-            {
+                !SUPPORTED_ESSENCE[i].frame_wrapped && SUPPORTED_ESSENCE[i].sample_rate == sample_rate) {
                 break;
             }
-        }
-        else if (mxf_equals_ul_mod_regver(&pc_label, &SUPPORTED_ESSENCE[i].pc_label) &&
-                 (CompareECULs(ec_label, alternative_ec_label, SUPPORTED_ESSENCE[i].ec_label) ||
-                     IsNullAvidECUL(ec_label, alternative_ec_label)) &&
-                 SUPPORTED_ESSENCE[i].sample_rate == sample_rate)
-        {
+        } else if (mxf_equals_ul_mod_regver(&pc_label, &SUPPORTED_ESSENCE[i].pc_label) &&
+                   (CompareECULs(ec_label, alternative_ec_label, SUPPORTED_ESSENCE[i].ec_label) ||
+                    IsNullAvidECUL(ec_label, alternative_ec_label)) &&
+                   SUPPORTED_ESSENCE[i].sample_rate == sample_rate) {
             break;
         }
     }
@@ -207,8 +606,7 @@ void DVMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_t
 void DVMXFDescriptorHelper::SetComponentDepth(uint32_t depth)
 {
     BMX_ASSERT(!mFileDescriptor);
-    BMX_CHECK(depth == 8 ||
-             (depth == 10 && (mEssenceType == DV100_720P || mEssenceType == DV100_1080I)));
+    BMX_CHECK(depth == 8 || (depth == 10 && (mEssenceType == DV100_720P || mEssenceType == DV100_1080I)));
 
     mComponentDepth = depth;
 }
@@ -240,7 +638,7 @@ void DVMXFDescriptorHelper::SetFrameWrapped(bool frame_wrapped)
     UpdateEssenceIndex();
 }
 
-FileDescriptor* DVMXFDescriptorHelper::CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata)
+FileDescriptor *DVMXFDescriptorHelper::CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata)
 {
     UpdateEssenceIndex();
 
@@ -253,7 +651,7 @@ void DVMXFDescriptorHelper::UpdateFileDescriptor()
 {
     PictureMXFDescriptorHelper::UpdateFileDescriptor();
 
-    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor*>(mFileDescriptor);
+    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor *>(mFileDescriptor);
     BMX_ASSERT(cdci_descriptor);
 
     SetColorSitingMod(SUPPORTED_ESSENCE[mEssenceIndex].color_siting);
@@ -300,10 +698,8 @@ void DVMXFDescriptorHelper::UpdateEssenceIndex()
 {
     size_t i;
     for (i = 0; i < BMX_ARRAY_SIZE(SUPPORTED_ESSENCE); i++) {
-        if (SUPPORTED_ESSENCE[i].essence_type == mEssenceType &&
-            SUPPORTED_ESSENCE[i].sample_rate == mSampleRate &&
-            SUPPORTED_ESSENCE[i].frame_wrapped == mFrameWrapped)
-        {
+        if (SUPPORTED_ESSENCE[i].essence_type == mEssenceType && SUPPORTED_ESSENCE[i].sample_rate == mSampleRate &&
+            SUPPORTED_ESSENCE[i].frame_wrapped == mFrameWrapped) {
             mEssenceIndex = i;
             mAvidResolutionId = SUPPORTED_ESSENCE[i].avid_resolution_id;
             break;
@@ -311,4 +707,3 @@ void DVMXFDescriptorHelper::UpdateEssenceIndex()
     }
     BMX_CHECK(i < BMX_ARRAY_SIZE(SUPPORTED_ESSENCE));
 }
-

@@ -46,8 +46,6 @@
 using namespace std;
 using namespace bmx;
 
-
-
 static void stdio_vlog2(LogLevel level, const char *source, const char *format, va_list p_arg);
 static void stdio_vlog(LogLevel level, const char *format, va_list p_arg);
 static void stdio_log(LogLevel level, const char *format, ...);
@@ -59,12 +57,9 @@ LogLevel bmx::LOG_LEVEL = INFO_LOG;
 
 static FILE *LOG_FILE = 0;
 
-
-
 static void log_message(FILE *file, LogLevel level, const char *source, const char *format, va_list p_arg)
 {
-    switch (level)
-    {
+    switch (level) {
         case DEBUG_LOG:
             fprintf(file, "Debug");
             break;
@@ -138,7 +133,7 @@ static void file_vlog(LogLevel level, const char *format, va_list p_arg)
     file_vlog2(level, 0, format, p_arg);
 }
 
-static void file_log(LogLevel level, const char* format, ...)
+static void file_log(LogLevel level, const char *format, ...)
 {
     va_list p_arg;
 
@@ -146,8 +141,6 @@ static void file_log(LogLevel level, const char* format, ...)
     file_vlog2(level, 0, format, p_arg);
     va_end(p_arg);
 }
-
-
 
 bool bmx::open_log_file(string filename)
 {

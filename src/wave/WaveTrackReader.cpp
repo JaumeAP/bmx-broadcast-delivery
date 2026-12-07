@@ -41,8 +41,6 @@
 using namespace std;
 using namespace bmx;
 
-
-
 WaveTrackReader::WaveTrackReader(WaveReader *reader, uint16_t channel_offset, uint16_t channel_count)
 {
     mReader = reader;
@@ -96,4 +94,3 @@ int64_t WaveTrackReader::GetDuration() const
 {
     return mReader->GetDuration();
 }
-

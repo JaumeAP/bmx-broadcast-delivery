@@ -40,31 +40,25 @@
 using namespace std;
 using namespace bmx;
 
+WaveIO::WaveIO() {}
 
-
-WaveIO::WaveIO()
-{
-}
-
-WaveIO::~WaveIO()
-{
-}
+WaveIO::~WaveIO() {}
 
 void WaveIO::WriteId(const char *id)
 {
-    Write((const unsigned char*)id, 4);
+    Write((const unsigned char *)id, 4);
 }
 
 void WaveIO::WriteId(WaveChunkId id)
 {
-    Write((const unsigned char*)&id, 4);
+    Write((const unsigned char *)&id, 4);
 }
 
 void WaveIO::WriteZeros(uint32_t size)
 {
     static const unsigned char zeros[256] = {0};
 
-    uint32_t whole_count   = (uint32_t)(size / sizeof(zeros));
+    uint32_t whole_count = (uint32_t)(size / sizeof(zeros));
     uint32_t partial_count = (uint32_t)(size % sizeof(zeros));
 
     uint32_t i;
@@ -78,10 +72,10 @@ void WaveIO::WriteZeros(uint32_t size)
 void WaveIO::WriteString(const char *value, uint32_t len, uint32_t fixed_size)
 {
     if (len < fixed_size) {
-        Write((const unsigned char*)value, len);
+        Write((const unsigned char *)value, len);
         WriteZeros(fixed_size - len);
     } else {
-        Write((const unsigned char*)value, fixed_size);
+        Write((const unsigned char *)value, fixed_size);
     }
 }
 
@@ -92,22 +86,22 @@ void WaveIO::WriteUInt8(uint8_t value)
 
 void WaveIO::WriteUInt16(uint16_t value)
 {
-    PutChar((unsigned char)( value        & 0xff));
-    PutChar((unsigned char)((value >> 8)  & 0xff));
+    PutChar((unsigned char)(value & 0xff));
+    PutChar((unsigned char)((value >> 8) & 0xff));
 }
 
 void WaveIO::WriteUInt32(uint32_t value)
 {
-    PutChar((unsigned char)( value        & 0xff));
-    PutChar((unsigned char)((value >> 8 ) & 0xff));
+    PutChar((unsigned char)(value & 0xff));
+    PutChar((unsigned char)((value >> 8) & 0xff));
     PutChar((unsigned char)((value >> 16) & 0xff));
     PutChar((unsigned char)((value >> 24) & 0xff));
 }
 
 void WaveIO::WriteUInt64(uint64_t value)
 {
-    PutChar((unsigned char)( value        & 0xff));
-    PutChar((unsigned char)((value >> 8 ) & 0xff));
+    PutChar((unsigned char)(value & 0xff));
+    PutChar((unsigned char)((value >> 8) & 0xff));
     PutChar((unsigned char)((value >> 16) & 0xff));
     PutChar((unsigned char)((value >> 24) & 0xff));
     PutChar((unsigned char)((value >> 32) & 0xff));
@@ -123,22 +117,22 @@ void WaveIO::WriteInt8(int8_t value)
 
 void WaveIO::WriteInt16(int16_t value)
 {
-    PutChar((unsigned char)(  (uint16_t)value         & 0xff));
-    PutChar((unsigned char)((((uint16_t)value) >> 8)  & 0xff));
+    PutChar((unsigned char)((uint16_t)value & 0xff));
+    PutChar((unsigned char)((((uint16_t)value) >> 8) & 0xff));
 }
 
 void WaveIO::WriteInt32(int32_t value)
 {
-    PutChar((unsigned char)(( (uint32_t)value)        & 0xff));
-    PutChar((unsigned char)((((uint32_t)value) >> 8 ) & 0xff));
+    PutChar((unsigned char)(((uint32_t)value) & 0xff));
+    PutChar((unsigned char)((((uint32_t)value) >> 8) & 0xff));
     PutChar((unsigned char)((((uint32_t)value) >> 16) & 0xff));
     PutChar((unsigned char)((((uint32_t)value) >> 24) & 0xff));
 }
 
 void WaveIO::WriteInt64(int64_t value)
 {
-    PutChar((unsigned char)(( (uint64_t)value)        & 0xff));
-    PutChar((unsigned char)((((uint64_t)value) >> 8 ) & 0xff));
+    PutChar((unsigned char)(((uint64_t)value) & 0xff));
+    PutChar((unsigned char)((((uint64_t)value) >> 8) & 0xff));
     PutChar((unsigned char)((((uint64_t)value) >> 16) & 0xff));
     PutChar((unsigned char)((((uint64_t)value) >> 24) & 0xff));
     PutChar((unsigned char)((((uint64_t)value) >> 32) & 0xff));
@@ -158,16 +152,15 @@ void WaveIO::WriteChunk(WaveChunk *chunk)
         PutChar(0);
 }
 
-
 bool WaveIO::ReadId(WaveChunkId *id)
 {
     // could fail if reached eof
-    return Read((unsigned char*)id, 4) == 4;
+    return Read((unsigned char *)id, 4) == 4;
 }
 
 void WaveIO::ReadString(char *value, uint32_t fixed_size)
 {
-    if (Read((unsigned char*)value, fixed_size) != fixed_size)
+    if (Read((unsigned char *)value, fixed_size) != fixed_size)
         BMX_EXCEPTION(("Failed to read wave string with fixed size %u\n", fixed_size));
 }
 
@@ -184,8 +177,7 @@ uint16_t WaveIO::ReadUInt16()
     unsigned char buffer[2];
     BMX_CHECK(Read(buffer, 2) == 2);
 
-    return (uint16_t)(((uint16_t)buffer[0]     ) |
-                      ((uint16_t)buffer[1] << 8));
+    return (uint16_t)(((uint16_t)buffer[0]) | ((uint16_t)buffer[1] << 8));
 }
 
 uint32_t WaveIO::ReadUInt32()
@@ -193,9 +185,7 @@ uint32_t WaveIO::ReadUInt32()
     unsigned char buffer[4];
     BMX_CHECK(Read(buffer, 4) == 4);
 
-    return ((uint32_t)buffer[0]      ) |
-           ((uint32_t)buffer[1] << 8 ) |
-           ((uint32_t)buffer[2] << 16) |
+    return ((uint32_t)buffer[0]) | ((uint32_t)buffer[1] << 8) | ((uint32_t)buffer[2] << 16) |
            ((uint32_t)buffer[3] << 24);
 }
 
@@ -204,14 +194,9 @@ uint64_t WaveIO::ReadUInt64()
     unsigned char buffer[8];
     BMX_CHECK(Read(buffer, 8) == 8);
 
-    return ((uint64_t)buffer[0]      ) |
-           ((uint64_t)buffer[1] << 8 ) |
-           ((uint64_t)buffer[2] << 16) |
-           ((uint64_t)buffer[3] << 24) |
-           ((uint64_t)buffer[4] << 32) |
-           ((uint64_t)buffer[5] << 40) |
-           ((uint64_t)buffer[6] << 48) |
-           ((uint64_t)buffer[7] << 56);
+    return ((uint64_t)buffer[0]) | ((uint64_t)buffer[1] << 8) | ((uint64_t)buffer[2] << 16) |
+           ((uint64_t)buffer[3] << 24) | ((uint64_t)buffer[4] << 32) | ((uint64_t)buffer[5] << 40) |
+           ((uint64_t)buffer[6] << 48) | ((uint64_t)buffer[7] << 56);
 }
 
 int8_t WaveIO::ReadInt8()
@@ -233,4 +218,3 @@ int64_t WaveIO::ReadInt64()
 {
     return (int64_t)ReadUInt64();
 }
-

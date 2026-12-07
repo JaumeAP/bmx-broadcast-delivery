@@ -43,10 +43,7 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
-BMXMXFIO::BMXMXFIO(File *mxf_file)
-: BMXIO()
+BMXMXFIO::BMXMXFIO(File *mxf_file) : BMXIO()
 {
     mFile = mxf_file;
 }

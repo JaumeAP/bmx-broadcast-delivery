@@ -37,11 +37,8 @@
 #include <bmx/as10/AS10WriterHelper.h>
 #include <bmx/mxf_reader/MXFFileReader.h>
 
-
-
 namespace bmx
 {
-
 
 class AS10Helper
 {
@@ -57,7 +54,7 @@ public:
 
     bool HaveMainTitle() const;
     std::string GetMainTitle() const;
-    const char* GetShimName() const;
+    const char *GetShimName() const;
 
 public:
     void AddMetadata(ClipWriter *clip);
@@ -77,9 +74,6 @@ private:
     FrameworkHelper *mAS10FrameworkHelper;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif

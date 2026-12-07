@@ -37,8 +37,6 @@
 
 using namespace bmx;
 
-
-
 MXFIndexEntryExt::MXFIndexEntryExt()
 {
     container_offset = 0;
@@ -48,4 +46,3 @@ MXFIndexEntryExt::MXFIndexEntryExt()
     key_frame_offset = 0;
     flags = 0;
 }
-

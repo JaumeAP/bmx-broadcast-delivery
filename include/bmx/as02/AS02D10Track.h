@@ -36,11 +36,8 @@
 #include <bmx/mxf_helper/D10MXFDescriptorHelper.h>
 #include <bmx/writer_helper/D10WriterHelper.h>
 
-
-
 namespace bmx
 {
-
 
 class AS02D10Track : public AS02PictureTrack
 {
@@ -58,10 +55,6 @@ private:
     D10WriterHelper mWriterHelper;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

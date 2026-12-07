@@ -35,11 +35,8 @@
 #include <bmx/mxf_op1a/OP1ATrack.h>
 #include <bmx/mxf_helper/PictureMXFDescriptorHelper.h>
 
-
-
 namespace bmx
 {
-
 
 class OP1APictureTrack : public OP1ATrack
 {
@@ -58,10 +55,6 @@ protected:
     PictureMXFDescriptorHelper *mPictureDescriptorHelper;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

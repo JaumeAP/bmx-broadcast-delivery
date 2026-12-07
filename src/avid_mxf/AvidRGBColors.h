@@ -32,30 +32,21 @@
 #ifndef BMX_AVID_RGB_COLORS_H_
 #define BMX_AVID_RGB_COLORS_H_
 
-
-
 namespace bmx
 {
 
-
 // AVID RGB values matching color names defined in enum Color
-static const RGBColor AVID_RGB_COLORS[] =
-{
+static const RGBColor AVID_RGB_COLORS[] = {
     {65534, 65535, 65535}, // white
-    {41471, 12134, 6564 }, // red
-    {58981, 58981, 6553 }, // yellow
+    {41471, 12134, 6564},  // red
+    {58981, 58981, 6553},  // yellow
     {13107, 52428, 13107}, // green
     {13107, 52428, 52428}, // cyan
     {13107, 13107, 52428}, // blue
     {52428, 13107, 52428}, // magenta
-    {0    , 0    , 0    }  // black
+    {0, 0, 0}              // black
 };
 
-
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

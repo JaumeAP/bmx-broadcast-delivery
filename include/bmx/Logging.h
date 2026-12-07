@@ -36,11 +36,8 @@
 
 #include <string>
 
-
-
 namespace bmx
 {
-
 
 typedef enum
 {
@@ -59,7 +56,6 @@ extern vlog_func vlog;
 extern vlog2_func vlog2;
 extern LogLevel LOG_LEVEL;
 
-
 bool open_log_file(std::string filename);
 void close_log_file();
 
@@ -69,7 +65,6 @@ void set_stdio_log_file();
 
 void flush_log();
 
-
 void log_debug(const char *format, ...);
 void log_info(const char *format, ...);
 void log_warn(const char *format, ...);
@@ -77,9 +72,6 @@ void log_error(const char *format, ...);
 
 void log_error_nl(const char *format, ...);
 
-
-};
-
-
+}; // namespace bmx
 
 #endif

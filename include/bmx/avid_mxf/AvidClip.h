@@ -32,7 +32,6 @@
 #ifndef BMX_AVID_CLIP_H_
 #define BMX_AVID_CLIP_H_
 
-
 #include <string>
 #include <vector>
 #include <map>
@@ -44,15 +43,11 @@
 #include <bmx/mxf_helper/UniqueIdHelper.h>
 #include <bmx/avid_mxf/AvidTypes.h>
 
-
-#define AVID_DEFAULT_FLAVOUR                0x0000
-#define AVID_GROWING_FILE_FLAVOUR           0x0001
-
-
+#define AVID_DEFAULT_FLAVOUR 0x0000
+#define AVID_GROWING_FILE_FLAVOUR 0x0001
 
 namespace bmx
 {
-
 
 class AvidClip
 {
@@ -65,17 +60,17 @@ public:
              std::string filename_prefix = "");
     ~AvidClip();
 
-    void SetProjectName(std::string name);                              // default ""
-    void SetClipName(std::string name);                                 // default ""
-    void SetStartTimecode(Timecode start_timecode);                     // default 00:00:00:00, non-drop frame
+    void SetProjectName(std::string name);          // default ""
+    void SetClipName(std::string name);             // default ""
+    void SetStartTimecode(Timecode start_timecode); // default 00:00:00:00, non-drop frame
     void SetAuxiliaryTimecodes(const std::vector<Timecode> &aux_timecodes);
     void SetProductInfo(std::string company_name, std::string product_name, mxfProductVersion product_version,
                         std::string version, mxfUUID product_uid);
-    void SetCreationDate(mxfTimestamp creation_date);                   // default generated ('now')
-    void SetGenerationUID(mxfUUID generation_uid);                      // default generated
-    void SetMaterialPackageCreationDate(mxfTimestamp creation_date);    // default file creation date
-    void SetMaterialPackageUID(mxfUMID package_uid);                    // default generated
-    void SetGrowingDuration(int64_t duration);                          // default -1; requires growing file flavour
+    void SetCreationDate(mxfTimestamp creation_date);                // default generated ('now')
+    void SetGenerationUID(mxfUUID generation_uid);                   // default generated
+    void SetMaterialPackageCreationDate(mxfTimestamp creation_date); // default file creation date
+    void SetMaterialPackageUID(mxfUMID package_uid);                 // default generated
+    void SetGrowingDuration(int64_t duration);                       // default -1; requires growing file flavour
 
 public:
     void SetUserComment(std::string name, std::string value);
@@ -83,21 +78,22 @@ public:
 
 public:
     // default source package creation
-    mxfpp::SourcePackage* CreateDefaultTapeSource(std::string name, uint32_t num_video_tracks, uint32_t num_audio_tracks);
-    mxfpp::SourcePackage* CreateDefaultImportSource(std::string uri, std::string name,
-                                                    uint32_t num_video_tracks, uint32_t num_audio_tracks);
-    std::vector<std::pair<mxfUMID, uint32_t> > GetSourceReferences(mxfpp::SourcePackage *source_package,
-                                                                   MXFDataDefEnum data_def);
+    mxfpp::SourcePackage *CreateDefaultTapeSource(std::string name, uint32_t num_video_tracks,
+                                                  uint32_t num_audio_tracks);
+    mxfpp::SourcePackage *CreateDefaultImportSource(std::string uri, std::string name, uint32_t num_video_tracks,
+                                                    uint32_t num_audio_tracks);
+    std::vector<std::pair<mxfUMID, uint32_t>> GetSourceReferences(mxfpp::SourcePackage *source_package,
+                                                                  MXFDataDefEnum data_def);
 
     // custom source package creation
-    mxfpp::DataModel* GetDataModel() const { return mDataModel; }
-    mxfpp::AvidHeaderMetadata* GetHeaderMetadata() const { return mHeaderMetadata; }
-    mxfpp::ContentStorage* GetContentStorage() const { return mContentStorage; }
+    mxfpp::DataModel *GetDataModel() const { return mDataModel; }
+    mxfpp::AvidHeaderMetadata *GetHeaderMetadata() const { return mHeaderMetadata; }
+    mxfpp::ContentStorage *GetContentStorage() const { return mContentStorage; }
     void RegisterPhysicalSource(mxfpp::SourcePackage *source_package);
 
 public:
-    AvidTrack* CreateTrack(EssenceType essence_type);
-    AvidTrack* CreateTrack(EssenceType essence_type, std::string filename);
+    AvidTrack *CreateTrack(EssenceType essence_type);
+    AvidTrack *CreateTrack(EssenceType essence_type, std::string filename);
 
 public:
     void PrepareHeaderMetadata();
@@ -109,14 +105,14 @@ public:
     mxfRational GetFrameRate() const { return mClipFrameRate; }
 
     uint32_t GetNumTracks() const { return (uint32_t)mTracks.size(); }
-    AvidTrack* GetTrack(uint32_t track_index) const;
+    AvidTrack *GetTrack(uint32_t track_index) const;
 
     int64_t GetFilePosition(uint32_t track_index) const;
 
     mxfUMID GetMaterialPackageUID() const { return mMaterialPackageUID; }
 
-    UniqueIdHelper* GetTrackIdHelper()  { return &mTrackIdHelper; }
-    UniqueIdHelper* GetStreamIdHelper() { return &mStreamIdHelper; }
+    UniqueIdHelper *GetTrackIdHelper() { return &mTrackIdHelper; }
+    UniqueIdHelper *GetStreamIdHelper() { return &mStreamIdHelper; }
 
 private:
     void CreateMinimalHeaderMetadata();
@@ -162,21 +158,18 @@ private:
     bool mHavePreparedHeaderMetadata;
     mxfpp::ContentStorage *mContentStorage;
     mxfpp::MaterialPackage *mMaterialPackage;
-    mxfpp::SourcePackage* mPhysicalSourcePackage;
+    mxfpp::SourcePackage *mPhysicalSourcePackage;
     bool mHavePhysSourceTimecodeTrack;
     mxfpp::TimecodeComponent *mMaterialTimecodeComponent;
 
     uint32_t mLocatorDescribedTrackId;
 
-    std::vector<AvidTrack*> mTracks;
+    std::vector<AvidTrack *> mTracks;
 
     UniqueIdHelper mTrackIdHelper;
     UniqueIdHelper mStreamIdHelper;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif

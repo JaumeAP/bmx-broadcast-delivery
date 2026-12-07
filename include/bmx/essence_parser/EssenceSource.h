@@ -32,16 +32,12 @@
 #ifndef BMX_ESSENCE_SOURCE_H_
 #define BMX_ESSENCE_SOURCE_H_
 
-
 #include <string>
 
 #include <bmx/BMXTypes.h>
 
-
-
 namespace bmx
 {
-
 
 class EssenceSource
 {
@@ -57,10 +53,6 @@ public:
     virtual std::string GetStrError() const = 0;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

@@ -38,11 +38,8 @@
 #include <bmx/MD5.h>
 #include <bmx/SHA1.h>
 
-
-
 namespace bmx
 {
-
 
 typedef enum
 {
@@ -50,7 +47,6 @@ typedef enum
     MD5_CHECKSUM,
     SHA1_CHECKSUM,
 } ChecksumType;
-
 
 class Checksum
 {
@@ -86,10 +82,6 @@ private:
     unsigned char mDigest[20];
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

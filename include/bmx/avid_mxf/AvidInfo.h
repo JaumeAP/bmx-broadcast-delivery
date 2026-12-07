@@ -32,14 +32,10 @@
 #ifndef BMX_AVID_INFO_H_
 #define BMX_AVID_INFO_H_
 
-
 #include <bmx/avid_mxf/AvidTypes.h>
-
-
 
 namespace bmx
 {
-
 
 class AvidInfo
 {
@@ -61,15 +57,15 @@ private:
     void GetPhysicalPackageInfo(mxfpp::HeaderMetadata *header_metadata);
 
     void GetAvidTaggedValues(mxfpp::MetadataSet *parent_set, const mxfKey *item_key,
-                             std::vector<AvidTaggedValue*> *tags);
-    AvidTaggedValue* GetAvidTaggedValue(mxfpp::MetadataSet *tag_set);
+                             std::vector<AvidTaggedValue *> *tags);
+    AvidTaggedValue *GetAvidTaggedValue(mxfpp::MetadataSet *tag_set);
 
-    void ClearAvidTaggedValues(std::vector<AvidTaggedValue*> &tags);
+    void ClearAvidTaggedValues(std::vector<AvidTaggedValue *> &tags);
 
 public:
     std::string project_name;
-    std::vector<AvidTaggedValue*> material_package_attrs;
-    std::vector<AvidTaggedValue*> user_comments;
+    std::vector<AvidTaggedValue *> material_package_attrs;
+    std::vector<AvidTaggedValue *> user_comments;
     std::vector<AvidLocator> locators;
     Rational locators_edit_rate;
     bool have_phys_package;
@@ -80,9 +76,6 @@ public:
     int32_t resolution_id;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif

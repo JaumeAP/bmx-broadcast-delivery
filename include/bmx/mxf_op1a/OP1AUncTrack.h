@@ -35,11 +35,8 @@
 #include <bmx/mxf_op1a/OP1APictureTrack.h>
 #include <bmx/mxf_helper/UncCDCIMXFDescriptorHelper.h>
 
-
-
 namespace bmx
 {
-
 
 class OP1AUncTrack : public OP1APictureTrack
 {
@@ -48,8 +45,8 @@ public:
                  mxfRational frame_rate, EssenceType essence_type);
     virtual ~OP1AUncTrack();
 
-    void SetComponentDepth(uint32_t depth);             // default 8; alternative is 10
-    void SetInputHeight(uint32_t height);               // default stored height
+    void SetComponentDepth(uint32_t depth); // default 8; alternative is 10
+    void SetInputHeight(uint32_t height);   // default stored height
 
 protected:
     virtual void PrepareWrite(uint8_t track_count);
@@ -62,10 +59,6 @@ private:
     uint32_t mSkipSize;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

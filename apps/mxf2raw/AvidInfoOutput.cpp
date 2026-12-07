@@ -41,30 +41,14 @@
 using namespace std;
 using namespace bmx;
 
+static const EnumInfo COLOR_EINFO[] = {{COLOR_WHITE, "White"},     {COLOR_RED, "Red"},     {COLOR_YELLOW, "Yellow"},
+                                       {COLOR_GREEN, "Green"},     {COLOR_CYAN, "Cyan"},   {COLOR_BLUE, "Blue"},
+                                       {COLOR_MAGENTA, "Magenta"}, {COLOR_BLACK, "Black"}, {0, 0}};
 
-static const EnumInfo COLOR_EINFO[] =
-{
-    {COLOR_WHITE,       "White"},
-    {COLOR_RED,         "Red"},
-    {COLOR_YELLOW,      "Yellow"},
-    {COLOR_GREEN,       "Green"},
-    {COLOR_CYAN,        "Cyan"},
-    {COLOR_BLUE,        "Blue"},
-    {COLOR_MAGENTA,     "Magenta"},
-    {COLOR_BLACK,       "Black"},
-    {0, 0}
-};
+static const EnumInfo PACKAGE_TYPE_EINFO[] = {
+    {TAPE_PACKAGE_TYPE, "Tape"}, {IMPORT_PACKAGE_TYPE, "Import"}, {RECORDING_PACKAGE_TYPE, "Recording"}, {0, 0}};
 
-static const EnumInfo PACKAGE_TYPE_EINFO[] =
-{
-    {TAPE_PACKAGE_TYPE,         "Tape"},
-    {IMPORT_PACKAGE_TYPE,       "Import"},
-    {RECORDING_PACKAGE_TYPE,    "Recording"},
-    {0, 0}
-};
-
-
-static void print_avid_tagged_values(AppInfoWriter *info_writer, const vector<AvidTaggedValue*> &tags,
+static void print_avid_tagged_values(AppInfoWriter *info_writer, const vector<AvidTaggedValue *> &tags,
                                      const string &section_name)
 {
     size_t i;
@@ -80,8 +64,6 @@ static void print_avid_tagged_values(AppInfoWriter *info_writer, const vector<Av
         info_writer->EndArrayElement();
     }
 }
-
-
 
 void bmx::avid_register_extensions(MXFFileReader *file_reader)
 {
@@ -141,4 +123,3 @@ void bmx::avid_write_info(AppInfoWriter *info_writer, MXFFileReader *file_reader
 
     info_writer->EndSection();
 }
-

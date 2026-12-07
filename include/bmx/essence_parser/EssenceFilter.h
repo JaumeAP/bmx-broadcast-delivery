@@ -32,27 +32,21 @@
 #ifndef BMX_ESSENCE_FILTER_H_
 #define BMX_ESSENCE_FILTER_H_
 
-
-
 namespace bmx
 {
-
 
 class EssenceFilter
 {
 public:
     virtual ~EssenceFilter() {}
 
-    virtual void Filter(const unsigned char *data_in, uint32_t size_in,
-                        unsigned char **data_out, uint32_t *size_out) = 0;
+    virtual void Filter(const unsigned char *data_in, uint32_t size_in, unsigned char **data_out,
+                        uint32_t *size_out) = 0;
 
     virtual bool SupportsInPlaceFilter() const = 0;
     virtual void Filter(unsigned char *data, uint32_t size) = 0;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif

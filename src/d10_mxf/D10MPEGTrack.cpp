@@ -42,12 +42,10 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 D10MPEGTrack::D10MPEGTrack(D10File *file, uint32_t track_index, mxfRational frame_rate, EssenceType essence_type)
-: D10Track(file, track_index, frame_rate, essence_type)
+    : D10Track(file, track_index, frame_rate, essence_type)
 {
-    mD10DescriptorHelper = dynamic_cast<D10MXFDescriptorHelper*>(mDescriptorHelper);
+    mD10DescriptorHelper = dynamic_cast<D10MXFDescriptorHelper *>(mDescriptorHelper);
     BMX_ASSERT(mD10DescriptorHelper);
 
     mWriterHelper.SetOutputMaxSampleSize(true);
@@ -55,9 +53,7 @@ D10MPEGTrack::D10MPEGTrack(D10File *file, uint32_t track_index, mxfRational fram
     mD10DescriptorHelper->SetAspectRatio(ASPECT_RATIO_16_9);
 }
 
-D10MPEGTrack::~D10MPEGTrack()
-{
-}
+D10MPEGTrack::~D10MPEGTrack() {}
 
 void D10MPEGTrack::SetOutputTrackNumber(uint32_t track_number)
 {
@@ -76,7 +72,7 @@ void D10MPEGTrack::SetAFD(uint8_t afd)
     mD10DescriptorHelper->SetAFD(afd);
 }
 
-FileDescriptor* D10MPEGTrack::CreateFileDescriptor(HeaderMetadata *header_metadata)
+FileDescriptor *D10MPEGTrack::CreateFileDescriptor(HeaderMetadata *header_metadata)
 {
     return mD10DescriptorHelper->CreateFileDescriptor(header_metadata);
 }
@@ -103,4 +99,3 @@ void D10MPEGTrack::WriteSamplesInt(const unsigned char *data, uint32_t size, uin
         D10Track::WriteSampleInt(data_array, data_array_size);
     }
 }
-

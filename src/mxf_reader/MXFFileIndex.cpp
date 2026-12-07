@@ -40,15 +40,9 @@
 using namespace std;
 using namespace bmx;
 
+MXFFileIndex::MXFFileIndex() {}
 
-
-MXFFileIndex::MXFFileIndex()
-{
-}
-
-MXFFileIndex::~MXFFileIndex()
-{
-}
+MXFFileIndex::~MXFFileIndex() {}
 
 size_t MXFFileIndex::RegisterFile(const IndexEntry &entry)
 {
@@ -68,8 +62,8 @@ size_t MXFFileIndex::RegisterFile(const IndexEntry &entry)
 size_t MXFFileIndex::RegisterFile(const URI &abs_uri, const URI &rel_uri, const string &filename)
 {
     IndexEntry entry;
-    entry.abs_uri  = abs_uri;
-    entry.rel_uri  = rel_uri;
+    entry.abs_uri = abs_uri;
+    entry.rel_uri = rel_uri;
     entry.filename = filename;
 
     return RegisterFile(entry);
@@ -82,7 +76,7 @@ void MXFFileIndex::RegisterFiles(const MXFFileIndex *replaced_index)
         RegisterFile(replaced_index->GetEntry(i));
 }
 
-const MXFFileIndex::IndexEntry& MXFFileIndex::GetEntry(size_t id) const
+const MXFFileIndex::IndexEntry &MXFFileIndex::GetEntry(size_t id) const
 {
     BMX_CHECK(id < mEntries.size());
     return mEntries[id];
@@ -111,4 +105,3 @@ string MXFFileIndex::GetFilename(size_t id) const
     else
         return "";
 }
-

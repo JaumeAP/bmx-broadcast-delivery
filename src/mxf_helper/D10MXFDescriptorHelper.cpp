@@ -45,8 +45,6 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 typedef struct
 {
     mxfUL pc_label;
@@ -62,35 +60,212 @@ typedef struct
     mxfVideoLineMap video_line_map;
 } SupportedEssence;
 
-static const SupportedEssence SUPPORTED_ESSENCE[] =
-{
-    {MXF_CMDEF_L(D10_30_625_50),    MXF_EC_L(D10_30_625_50_picture_only),      D10_30,   {25, 1},         true,    0x00,   150000, 720,    304,    16, {7, 320}},
-    {MXF_CMDEF_L(D10_30_625_50),    MXF_EC_L(D10_30_625_50_defined_template),  D10_30,   {25, 1},         true,    0x00,   150000, 720,    304,    16, {7, 320}},
-    {MXF_CMDEF_L(D10_30_625_50),    MXF_EC_L(AvidIMX30_625_50),                D10_30,   {25, 1},         false,   0xa2,   151552, 720,    304,    16, {7, 320}},
-    {MXF_CMDEF_L(D10_30_525_60),    MXF_EC_L(D10_30_525_60_picture_only),      D10_30,   {30000, 1001},   true,    0x00,   125125, 720,    256,    13, {7, 270}},
-    {MXF_CMDEF_L(D10_30_525_60),    MXF_EC_L(D10_30_525_60_defined_template),  D10_30,   {30000, 1001},   true,    0x00,   125125, 720,    256,    13, {7, 270}},
-    {MXF_CMDEF_L(D10_30_525_60),    MXF_EC_L(AvidIMX30_525_60),                D10_30,   {30000, 1001},   false,   0xa2,   126976, 720,    256,    13, {7, 270}},
-    {MXF_CMDEF_L(D10_40_625_50),    MXF_EC_L(D10_40_625_50_picture_only),      D10_40,   {25, 1},         true,    0x00,   200000, 720,    304,    16, {7, 320}},
-    {MXF_CMDEF_L(D10_40_625_50),    MXF_EC_L(D10_40_625_50_defined_template),  D10_40,   {25, 1},         true,    0x00,   200000, 720,    304,    16, {7, 320}},
-    {MXF_CMDEF_L(D10_40_625_50),    MXF_EC_L(AvidIMX40_625_50),                D10_40,   {25, 1},         false,   0xa1,   200704, 720,    304,    16, {7, 320}},
-    {MXF_CMDEF_L(D10_40_525_60),    MXF_EC_L(D10_40_525_60_picture_only),      D10_40,   {30000, 1001},   true,    0x00,   166833, 720,    256,    13, {7, 270}},
-    {MXF_CMDEF_L(D10_40_525_60),    MXF_EC_L(D10_40_525_60_defined_template),  D10_40,   {30000, 1001},   true,    0x00,   166833, 720,    256,    13, {7, 270}},
-    {MXF_CMDEF_L(D10_40_525_60),    MXF_EC_L(AvidIMX40_525_60),                D10_40,   {30000, 1001},   false,   0xa1,   167936, 720,    256,    13, {7, 270}},
-    {MXF_CMDEF_L(D10_50_625_50),    MXF_EC_L(D10_50_625_50_picture_only),      D10_50,   {25, 1},         true,    0x00,   250000, 720,    304,    16, {7, 320}},
-    {MXF_CMDEF_L(D10_50_625_50),    MXF_EC_L(D10_50_625_50_defined_template),  D10_50,   {25, 1},         true,    0x00,   250000, 720,    304,    16, {7, 320}},
-    {MXF_CMDEF_L(D10_50_625_50),    MXF_EC_L(AvidIMX50_625_50),                D10_50,   {25, 1},         false,   0xa0,   253952, 720,    304,    16, {7, 320}},
-    {MXF_CMDEF_L(D10_50_525_60),    MXF_EC_L(D10_50_525_60_picture_only),      D10_50,   {30000, 1001},   true,    0x00,   208541, 720,    256,    13, {7, 270}},
-    {MXF_CMDEF_L(D10_50_525_60),    MXF_EC_L(D10_50_525_60_defined_template),  D10_50,   {30000, 1001},   true,    0x00,   208541, 720,    256,    13, {7, 270}},
-    {MXF_CMDEF_L(D10_50_525_60),    MXF_EC_L(AvidIMX50_525_60),                D10_50,   {30000, 1001},   false,   0xa0,   208896, 720,    256,    13, {7, 270}},
+static const SupportedEssence SUPPORTED_ESSENCE[] = {
+    {MXF_CMDEF_L(D10_30_625_50),
+     MXF_EC_L(D10_30_625_50_picture_only),
+     D10_30,
+     {25, 1},
+     true,
+     0x00,
+     150000,
+     720,
+     304,
+     16,
+     {7, 320}},
+    {MXF_CMDEF_L(D10_30_625_50),
+     MXF_EC_L(D10_30_625_50_defined_template),
+     D10_30,
+     {25, 1},
+     true,
+     0x00,
+     150000,
+     720,
+     304,
+     16,
+     {7, 320}},
+    {MXF_CMDEF_L(D10_30_625_50),
+     MXF_EC_L(AvidIMX30_625_50),
+     D10_30,
+     {25, 1},
+     false,
+     0xa2,
+     151552,
+     720,
+     304,
+     16,
+     {7, 320}},
+    {MXF_CMDEF_L(D10_30_525_60),
+     MXF_EC_L(D10_30_525_60_picture_only),
+     D10_30,
+     {30000, 1001},
+     true,
+     0x00,
+     125125,
+     720,
+     256,
+     13,
+     {7, 270}},
+    {MXF_CMDEF_L(D10_30_525_60),
+     MXF_EC_L(D10_30_525_60_defined_template),
+     D10_30,
+     {30000, 1001},
+     true,
+     0x00,
+     125125,
+     720,
+     256,
+     13,
+     {7, 270}},
+    {MXF_CMDEF_L(D10_30_525_60),
+     MXF_EC_L(AvidIMX30_525_60),
+     D10_30,
+     {30000, 1001},
+     false,
+     0xa2,
+     126976,
+     720,
+     256,
+     13,
+     {7, 270}},
+    {MXF_CMDEF_L(D10_40_625_50),
+     MXF_EC_L(D10_40_625_50_picture_only),
+     D10_40,
+     {25, 1},
+     true,
+     0x00,
+     200000,
+     720,
+     304,
+     16,
+     {7, 320}},
+    {MXF_CMDEF_L(D10_40_625_50),
+     MXF_EC_L(D10_40_625_50_defined_template),
+     D10_40,
+     {25, 1},
+     true,
+     0x00,
+     200000,
+     720,
+     304,
+     16,
+     {7, 320}},
+    {MXF_CMDEF_L(D10_40_625_50),
+     MXF_EC_L(AvidIMX40_625_50),
+     D10_40,
+     {25, 1},
+     false,
+     0xa1,
+     200704,
+     720,
+     304,
+     16,
+     {7, 320}},
+    {MXF_CMDEF_L(D10_40_525_60),
+     MXF_EC_L(D10_40_525_60_picture_only),
+     D10_40,
+     {30000, 1001},
+     true,
+     0x00,
+     166833,
+     720,
+     256,
+     13,
+     {7, 270}},
+    {MXF_CMDEF_L(D10_40_525_60),
+     MXF_EC_L(D10_40_525_60_defined_template),
+     D10_40,
+     {30000, 1001},
+     true,
+     0x00,
+     166833,
+     720,
+     256,
+     13,
+     {7, 270}},
+    {MXF_CMDEF_L(D10_40_525_60),
+     MXF_EC_L(AvidIMX40_525_60),
+     D10_40,
+     {30000, 1001},
+     false,
+     0xa1,
+     167936,
+     720,
+     256,
+     13,
+     {7, 270}},
+    {MXF_CMDEF_L(D10_50_625_50),
+     MXF_EC_L(D10_50_625_50_picture_only),
+     D10_50,
+     {25, 1},
+     true,
+     0x00,
+     250000,
+     720,
+     304,
+     16,
+     {7, 320}},
+    {MXF_CMDEF_L(D10_50_625_50),
+     MXF_EC_L(D10_50_625_50_defined_template),
+     D10_50,
+     {25, 1},
+     true,
+     0x00,
+     250000,
+     720,
+     304,
+     16,
+     {7, 320}},
+    {MXF_CMDEF_L(D10_50_625_50),
+     MXF_EC_L(AvidIMX50_625_50),
+     D10_50,
+     {25, 1},
+     false,
+     0xa0,
+     253952,
+     720,
+     304,
+     16,
+     {7, 320}},
+    {MXF_CMDEF_L(D10_50_525_60),
+     MXF_EC_L(D10_50_525_60_picture_only),
+     D10_50,
+     {30000, 1001},
+     true,
+     0x00,
+     208541,
+     720,
+     256,
+     13,
+     {7, 270}},
+    {MXF_CMDEF_L(D10_50_525_60),
+     MXF_EC_L(D10_50_525_60_defined_template),
+     D10_50,
+     {30000, 1001},
+     true,
+     0x00,
+     208541,
+     720,
+     256,
+     13,
+     {7, 270}},
+    {MXF_CMDEF_L(D10_50_525_60),
+     MXF_EC_L(AvidIMX50_525_60),
+     D10_50,
+     {30000, 1001},
+     false,
+     0xa0,
+     208896,
+     720,
+     256,
+     13,
+     {7, 270}},
 };
-
-
 
 EssenceType D10MXFDescriptorHelper::IsSupported(FileDescriptor *file_descriptor, mxfUL alternative_ec_label)
 {
     mxfRational sample_rate = normalize_rate(file_descriptor->getSampleRate());
 
-    GenericPictureEssenceDescriptor *pic_descriptor = dynamic_cast<GenericPictureEssenceDescriptor*>(file_descriptor);
+    GenericPictureEssenceDescriptor *pic_descriptor = dynamic_cast<GenericPictureEssenceDescriptor *>(file_descriptor);
     if (!pic_descriptor || !pic_descriptor->havePictureEssenceCoding())
         return UNKNOWN_ESSENCE_TYPE;
 
@@ -100,9 +275,8 @@ EssenceType D10MXFDescriptorHelper::IsSupported(FileDescriptor *file_descriptor,
     for (i = 0; i < BMX_ARRAY_SIZE(SUPPORTED_ESSENCE); i++) {
         if (mxf_equals_ul_mod_regver(&pc_label, &SUPPORTED_ESSENCE[i].pc_label) &&
             (CompareECULs(ec_label, alternative_ec_label, SUPPORTED_ESSENCE[i].ec_label) ||
-                IsNullAvidECUL(ec_label, alternative_ec_label)) &&
-            SUPPORTED_ESSENCE[i].sample_rate == sample_rate)
-        {
+             IsNullAvidECUL(ec_label, alternative_ec_label)) &&
+            SUPPORTED_ESSENCE[i].sample_rate == sample_rate) {
             return SUPPORTED_ESSENCE[i].essence_type;
         }
     }
@@ -121,17 +295,15 @@ bool D10MXFDescriptorHelper::IsSupported(EssenceType essence_type)
     return false;
 }
 
-D10MXFDescriptorHelper::D10MXFDescriptorHelper()
-: PictureMXFDescriptorHelper()
+D10MXFDescriptorHelper::D10MXFDescriptorHelper() : PictureMXFDescriptorHelper()
 {
     mEssenceIndex = 0;
-    mEssenceType = SUPPORTED_ESSENCE[0].essence_type;;
+    mEssenceType = SUPPORTED_ESSENCE[0].essence_type;
+    ;
     mSampleSize = 0;
 }
 
-D10MXFDescriptorHelper::~D10MXFDescriptorHelper()
-{
-}
+D10MXFDescriptorHelper::~D10MXFDescriptorHelper() {}
 
 void D10MXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_t mxf_version,
                                         mxfUL alternative_ec_label)
@@ -142,7 +314,7 @@ void D10MXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_
 
     mxfRational sample_rate = normalize_rate(file_descriptor->getSampleRate());
 
-    GenericPictureEssenceDescriptor *pic_descriptor = dynamic_cast<GenericPictureEssenceDescriptor*>(file_descriptor);
+    GenericPictureEssenceDescriptor *pic_descriptor = dynamic_cast<GenericPictureEssenceDescriptor *>(file_descriptor);
 
     mxfUL pc_label = pic_descriptor->getPictureEssenceCoding();
     mxfUL ec_label = file_descriptor->getEssenceContainer();
@@ -150,9 +322,8 @@ void D10MXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_
     for (i = 0; i < BMX_ARRAY_SIZE(SUPPORTED_ESSENCE); i++) {
         if (mxf_equals_ul_mod_regver(&pc_label, &SUPPORTED_ESSENCE[i].pc_label) &&
             (CompareECULs(ec_label, alternative_ec_label, SUPPORTED_ESSENCE[i].ec_label) ||
-                IsNullAvidECUL(ec_label, alternative_ec_label)) &&
-            SUPPORTED_ESSENCE[i].sample_rate == sample_rate)
-        {
+             IsNullAvidECUL(ec_label, alternative_ec_label)) &&
+            SUPPORTED_ESSENCE[i].sample_rate == sample_rate) {
             mEssenceIndex = i;
             mEssenceType = SUPPORTED_ESSENCE[i].essence_type;
             mFrameWrapped = SUPPORTED_ESSENCE[i].frame_wrapped;
@@ -207,7 +378,7 @@ void D10MXFDescriptorHelper::SetSampleSize(uint32_t size)
     mSampleSize = size;
 }
 
-FileDescriptor* D10MXFDescriptorHelper::CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata)
+FileDescriptor *D10MXFDescriptorHelper::CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata)
 {
     UpdateEssenceIndex();
 
@@ -226,7 +397,7 @@ void D10MXFDescriptorHelper::UpdateFileDescriptor()
 
     PictureMXFDescriptorHelper::UpdateFileDescriptor();
 
-    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor*>(mFileDescriptor);
+    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor *>(mFileDescriptor);
     BMX_ASSERT(cdci_descriptor);
 
     cdci_descriptor->setSignalStandard(MXF_SIGNAL_STANDARD_ITU601);
@@ -236,14 +407,15 @@ void D10MXFDescriptorHelper::UpdateFileDescriptor()
     cdci_descriptor->setSampledWidth(cdci_descriptor->getStoredWidth());
     cdci_descriptor->setSampledHeight(cdci_descriptor->getStoredHeight());
     cdci_descriptor->setDisplayWidth(cdci_descriptor->getStoredWidth());
-    cdci_descriptor->setDisplayHeight(cdci_descriptor->getStoredHeight() - (uint32_t)SUPPORTED_ESSENCE[mEssenceIndex].display_y_offset);
+    cdci_descriptor->setDisplayHeight(cdci_descriptor->getStoredHeight() -
+                                      (uint32_t)SUPPORTED_ESSENCE[mEssenceIndex].display_y_offset);
     cdci_descriptor->setDisplayXOffset(0);
     cdci_descriptor->setDisplayYOffset(SUPPORTED_ESSENCE[mEssenceIndex].display_y_offset);
     cdci_descriptor->setVideoLineMap(SUPPORTED_ESSENCE[mEssenceIndex].video_line_map);
     cdci_descriptor->setStoredF2Offset(0);
     cdci_descriptor->setSampledXOffset(0);
     cdci_descriptor->setSampledYOffset(0);
-    cdci_descriptor->setDisplayF2Offset(0);  // Note workaround at the top of this method
+    cdci_descriptor->setDisplayF2Offset(0); // Note workaround at the top of this method
     cdci_descriptor->setAlphaTransparency(false);
     cdci_descriptor->setCaptureGamma(ITUR_BT470_TRANSFER_CH);
     cdci_descriptor->setImageAlignmentOffset(0);
@@ -284,11 +456,9 @@ void D10MXFDescriptorHelper::UpdateEssenceIndex()
 {
     size_t i;
     for (i = 0; i < BMX_ARRAY_SIZE(SUPPORTED_ESSENCE); i++) {
-        if (SUPPORTED_ESSENCE[i].essence_type == mEssenceType &&
-            SUPPORTED_ESSENCE[i].sample_rate == mSampleRate &&
+        if (SUPPORTED_ESSENCE[i].essence_type == mEssenceType && SUPPORTED_ESSENCE[i].sample_rate == mSampleRate &&
             SUPPORTED_ESSENCE[i].frame_wrapped == mFrameWrapped &&
-            (SUPPORTED_ESSENCE[i].avid_resolution_id != 0 || !(mFlavour & MXFDESC_AVID_FLAVOUR)))
-        {
+            (SUPPORTED_ESSENCE[i].avid_resolution_id != 0 || !(mFlavour & MXFDESC_AVID_FLAVOUR))) {
             mEssenceIndex = i;
             mAvidResolutionId = SUPPORTED_ESSENCE[i].avid_resolution_id;
             break;
@@ -296,4 +466,3 @@ void D10MXFDescriptorHelper::UpdateEssenceIndex()
     }
     BMX_CHECK(i < BMX_ARRAY_SIZE(SUPPORTED_ESSENCE));
 }
-

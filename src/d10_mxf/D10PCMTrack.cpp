@@ -44,16 +44,14 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 D10PCMTrack::D10PCMTrack(D10File *file, uint32_t track_index, mxfRational frame_rate, EssenceType essence_type)
-: D10Track(file, track_index, frame_rate, essence_type)
+    : D10Track(file, track_index, frame_rate, essence_type)
 {
     BMX_ASSERT(essence_type == WAVE_PCM);
 
     mIsPicture = false;
 
-    mSoundDescriptorHelper = dynamic_cast<SoundMXFDescriptorHelper*>(mDescriptorHelper);
+    mSoundDescriptorHelper = dynamic_cast<SoundMXFDescriptorHelper *>(mDescriptorHelper);
     BMX_ASSERT(mSoundDescriptorHelper);
 
     mSoundDescriptorHelper->SetSamplingRate(SAMPLING_RATE_48K);
@@ -66,15 +64,12 @@ D10PCMTrack::D10PCMTrack(D10File *file, uint32_t track_index, mxfRational frame_
     SetSampleSequence();
 }
 
-D10PCMTrack::~D10PCMTrack()
-{
-}
+D10PCMTrack::~D10PCMTrack() {}
 
 void D10PCMTrack::SetOutputTrackNumber(uint32_t track_number)
 {
-    BMX_CHECK_M(track_number > 0,
-               ("A zero D-10 AES-3 track number is not allowed. "
-                "The AES-3 sound channel index is calculated as track number - 1"));
+    BMX_CHECK_M(track_number > 0, ("A zero D-10 AES-3 track number is not allowed. "
+                                   "The AES-3 sound channel index is calculated as track number - 1"));
     BMX_CHECK(track_number <= 8);
 
     D10Track::SetOutputTrackNumber(track_number);
@@ -155,4 +150,3 @@ void D10PCMTrack::SetSampleSequence()
     mSampleSequence.clear();
     BMX_CHECK(get_sample_sequence(mFrameRate, mSoundDescriptorHelper->GetSamplingRate(), &mSampleSequence));
 }
-

@@ -38,14 +38,11 @@
 #include <bmx/essence_parser/EssenceParser.h>
 #include <bmx/BitBuffer.h>
 
-
-#define VC2_PARSE_INFO_SIZE         13
-#define VC2_PARSER_MIN_DATA_SIZE    VC2_PARSE_INFO_SIZE
-
+#define VC2_PARSE_INFO_SIZE 13
+#define VC2_PARSER_MIN_DATA_SIZE VC2_PARSE_INFO_SIZE
 
 namespace bmx
 {
-
 
 class VC2GetBitBuffer : public GetBitBuffer
 {
@@ -61,16 +58,15 @@ public:
     uint64_t GetUInt();
 };
 
-
 class VC2EssenceParser : public EssenceParser
 {
 public:
     typedef struct
     {
-      uint32_t frame_offset;
-      uint8_t parse_code;
-      uint32_t next_parse_offset;
-      uint32_t prev_parse_offset;
+        uint32_t frame_offset;
+        uint8_t parse_code;
+        uint32_t next_parse_offset;
+        uint32_t prev_parse_offset;
     } ParseInfo;
 
     typedef struct
@@ -97,7 +93,8 @@ public:
         uint8_t transfer_function;
     } VideoParameters;
 
-    typedef struct {
+    typedef struct
+    {
         uint64_t luma_width;
         uint64_t luma_height;
         uint64_t color_diff_width;
@@ -126,10 +123,10 @@ public:
 
 public:
     static bool IsSequenceHeader(uint8_t parse_code) { return parse_code == 0x00; }
-    static bool IsPicture(uint8_t parse_code)        { return (parse_code & 0x08) == 0x08; }
-    static bool IsAuxiliaryData(uint8_t parse_code)  { return (parse_code & 0xf8) == 0x20;}
-    static bool IsPadding(uint8_t parse_code)        { return parse_code == 0x30; }
-    static bool IsEndOfSequence(uint8_t parse_code)  { return parse_code == 0x10; }
+    static bool IsPicture(uint8_t parse_code) { return (parse_code & 0x08) == 0x08; }
+    static bool IsAuxiliaryData(uint8_t parse_code) { return (parse_code & 0xf8) == 0x20; }
+    static bool IsPadding(uint8_t parse_code) { return parse_code == 0x30; }
+    static bool IsEndOfSequence(uint8_t parse_code) { return parse_code == 0x10; }
 
 public:
     VC2EssenceParser();
@@ -150,24 +147,24 @@ public:
     void SetSequenceHeader(const SequenceHeader *sequence_header);
 
 public:
-    bool FrameHasSequenceHeader() const               { return mFrameHasSequenceHeader; }
-    const SequenceHeader* GetSequenceHeader() const   { return &mSequenceHeader; }
-    int GetPictureCount() const                       { return mPictureCount; }
-    const PictureHeader* GetPictureHeader1() const    { return &mPictureHeader1; }
-    const PictureHeader* GetPictureHeader2() const;
+    bool FrameHasSequenceHeader() const { return mFrameHasSequenceHeader; }
+    const SequenceHeader *GetSequenceHeader() const { return &mSequenceHeader; }
+    int GetPictureCount() const { return mPictureCount; }
+    const PictureHeader *GetPictureHeader1() const { return &mPictureHeader1; }
+    const PictureHeader *GetPictureHeader2() const;
 
     Rational GetFrameRate() const;
 
-    std::vector<ParseInfo> GetParseInfos() const      { return mParseInfos; }
+    std::vector<ParseInfo> GetParseInfos() const { return mParseInfos; }
 
 private:
     typedef enum
     {
-      PARSE_INFO_STATE,
-      SEQUENCE_HEADER_STATE,
-      PICTURE_STATE,
-      NEXT_PARSE_INFO_STATE,
-      SEARCH_PARSE_INFO_STATE,
+        PARSE_INFO_STATE,
+        SEQUENCE_HEADER_STATE,
+        PICTURE_STATE,
+        NEXT_PARSE_INFO_STATE,
+        SEARCH_PARSE_INFO_STATE,
     } ParseState;
 
 private:
@@ -196,9 +193,6 @@ private:
     PictureHeader mPictureHeader2;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif

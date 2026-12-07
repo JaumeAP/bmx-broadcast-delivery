@@ -35,11 +35,8 @@
 #include <bmx/as02/AS02Track.h>
 #include <bmx/mxf_helper/WaveMXFDescriptorHelper.h>
 
-
-
 namespace bmx
 {
-
 
 class AS02PCMTrack : public AS02Track
 {
@@ -47,17 +44,17 @@ public:
     AS02PCMTrack(AS02Clip *clip, uint32_t track_index, mxfpp::File *file, std::string rel_uri);
     virtual ~AS02PCMTrack();
 
-    void SetSamplingRate(mxfRational sampling_rate);    // default 48000/1
-    void SetQuantizationBits(uint32_t bits);            // default 16
-    void SetChannelCount(uint32_t count);               // default 1
-    void SetLocked(bool locked);                        // default not set
-    void SetAudioRefLevel(int8_t level);                // default not set
-    void SetDialNorm(int8_t dial_norm);                 // default not set
-    void SetSequenceOffset(uint8_t offset);             // default not set
-    void SetChannelAssignment(UL label);                // default not set
+    void SetSamplingRate(mxfRational sampling_rate); // default 48000/1
+    void SetQuantizationBits(uint32_t bits);         // default 16
+    void SetChannelCount(uint32_t count);            // default 1
+    void SetLocked(bool locked);                     // default not set
+    void SetAudioRefLevel(int8_t level);             // default not set
+    void SetDialNorm(int8_t dial_norm);              // default not set
+    void SetSequenceOffset(uint8_t offset);          // default not set
+    void SetChannelAssignment(UL label);             // default not set
 
 public:
-    const std::vector<uint32_t>& GetSampleSequence() const { return mSampleSequence; }
+    const std::vector<uint32_t> &GetSampleSequence() const { return mSampleSequence; }
     uint8_t GetSequenceOffset() const { return mWaveDescriptorHelper->GetSequenceOffset(); }
     std::vector<uint32_t> GetShiftedSampleSequence() const;
     uint32_t GetChannelCount() const;
@@ -82,10 +79,6 @@ private:
     std::vector<uint32_t> mSampleSequence;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

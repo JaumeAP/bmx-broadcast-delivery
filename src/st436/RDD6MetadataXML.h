@@ -36,18 +36,14 @@
 
 #include <bmx/BMXTypes.h>
 
-
-
 namespace bmx
 {
-
 
 typedef struct
 {
     const char *name;
     int value;
 } XMLEnumInfo;
-
 
 extern const char RDD6_NAMESPACE[];
 
@@ -66,11 +62,9 @@ extern const XMLEnumInfo LTRTSURMIXLEVEL_ENUM[];
 extern const XMLEnumInfo ADCONVTYPE_ENUM[];
 extern const XMLEnumInfo COMPR_ENUM[];
 
-
-#define LOROCMIXLEVEL_ENUM      LTRTCMIXLEVEL_ENUM
-#define LOROSURMIXLEVEL_ENUM    LTRTSURMIXLEVEL_ENUM
-#define DYNRNG_ENUM             COMPR_ENUM
-
+#define LOROCMIXLEVEL_ENUM LTRTCMIXLEVEL_ENUM
+#define LOROSURMIXLEVEL_ENUM LTRTSURMIXLEVEL_ENUM
+#define DYNRNG_ENUM COMPR_ENUM
 
 uint8_t parse_xml_uint8(const std::string &context, const std::string &str);
 int8_t parse_xml_int8(const std::string &context, const std::string &str);
@@ -81,9 +75,8 @@ uint8_t parse_xml_hex_uint8(const std::string &context, const std::string &str);
 uint16_t parse_xml_hex_uint16(const std::string &context, const std::string &str);
 bool parse_xml_bool(const std::string &context, const std::string &str);
 uint64_t parse_xml_smpte_timecode(const std::string &context, const std::string &str);
-void parse_xml_timecode(const std::string &context, const std::string &str,
-                        uint8_t *timecode_1_e, uint8_t *timecode_2_e,
-                        uint16_t *timecode_1, uint16_t *timecode_2);
+void parse_xml_timecode(const std::string &context, const std::string &str, uint8_t *timecode_1_e,
+                        uint8_t *timecode_2_e, uint16_t *timecode_1, uint16_t *timecode_2);
 uint8_t parse_xml_enum(const std::string &context, const XMLEnumInfo *info, const std::string &str);
 size_t parse_xml_bytes(const std::string &context, const std::string &str, unsigned char *bytes, size_t size);
 
@@ -96,14 +89,10 @@ std::string unparse_xml_hex_uint8(uint8_t value);
 std::string unparse_xml_hex_uint16(uint16_t value);
 std::string unparse_xml_bool(bool value);
 std::string unparse_xml_smpte_timecode(uint64_t value);
-std::string unparse_xml_timecode(uint8_t timecode_1_e, uint8_t timecode_2_e,
-                                 uint16_t timecode_1, uint16_t timecode_2);
+std::string unparse_xml_timecode(uint8_t timecode_1_e, uint8_t timecode_2_e, uint16_t timecode_1, uint16_t timecode_2);
 std::string unparse_xml_enum(const std::string &context, const XMLEnumInfo *info, int value);
 std::string unparse_xml_bytes(const unsigned char *bytes, size_t size);
 
-};
-
-
+}; // namespace bmx
 
 #endif
-

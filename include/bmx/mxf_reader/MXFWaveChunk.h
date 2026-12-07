@@ -41,10 +41,8 @@
 #include <bmx/mxf_reader/GenericStreamReader.h>
 #include <bmx/wave/WaveChunk.h>
 
-
 namespace bmx
 {
-
 
 class MXFWaveChunk : public WaveChunk
 {
@@ -63,8 +61,6 @@ private:
     GenericStreamReader *mGSReader;
 };
 
-
-};
-
+}; // namespace bmx
 
 #endif

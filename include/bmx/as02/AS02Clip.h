@@ -39,11 +39,8 @@
 #include <bmx/mxf_helper/UniqueIdHelper.h>
 #include <bmx/as02/AS02Track.h>
 
-
-
 namespace bmx
 {
-
 
 class AS02Clip
 {
@@ -55,23 +52,23 @@ public:
     virtual ~AS02Clip();
 
     void SetClipName(std::string name);
-    void SetStartTimecode(Timecode start_timecode);                     // default 00:00:00:00, non-drop frame
+    void SetStartTimecode(Timecode start_timecode); // default 00:00:00:00, non-drop frame
     void SetProductInfo(std::string company_name, std::string product_name, mxfProductVersion product_version,
                         std::string version, mxfUUID product_uid);
-    void SetCreationDate(mxfTimestamp creation_date);                   // default generated ('now')
-    void SetGenerationUID(mxfUUID generation_uid);                      // default generated
-    void ReserveHeaderMetadataSpace(uint32_t min_bytes);                // default 8192
+    void SetCreationDate(mxfTimestamp creation_date);    // default generated ('now')
+    void SetGenerationUID(mxfUUID generation_uid);       // default generated
+    void ReserveHeaderMetadataSpace(uint32_t min_bytes); // default 8192
 
 public:
-    AS02Track* CreateTrack(EssenceType essence_type);
+    AS02Track *CreateTrack(EssenceType essence_type);
 
     virtual void PrepareHeaderMetadata();
     virtual void PrepareWrite();
     void WriteSamples(uint32_t track_index, const unsigned char *data, uint32_t size, uint32_t num_samples);
     virtual void CompleteWrite();
 
-    virtual UniqueIdHelper* GetTrackIdHelper() = 0;
-    virtual UniqueIdHelper* GetStreamIdHelper() = 0;
+    virtual UniqueIdHelper *GetTrackIdHelper() = 0;
+    virtual UniqueIdHelper *GetStreamIdHelper() = 0;
 
 public:
     mxfRational GetFrameRate() const { return mClipFrameRate; }
@@ -79,9 +76,9 @@ public:
     uint32_t GetNumTracks() const { return (uint32_t)mTracks.size(); }
     int64_t GetDuration() const;
 
-    AS02Track* GetTrack(uint32_t track_index);
+    AS02Track *GetTrack(uint32_t track_index);
 
-    AS02Bundle* GetBundle() const { return mBundle; }
+    AS02Bundle *GetBundle() const { return mBundle; }
 
 protected:
     AS02Bundle *mBundle;
@@ -99,16 +96,12 @@ protected:
     mxfUUID mGenerationUID;
     bool mHavePreparedHeaderMetadata;
 
-    std::vector<AS02Track*> mTracks;
-    std::map<uint32_t, AS02Track*> mTrackMap;
+    std::vector<AS02Track *> mTracks;
+    std::map<uint32_t, AS02Track *> mTrackMap;
     uint32_t mNextVideoTrackNumber;
     uint32_t mNextAudioTrackNumber;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

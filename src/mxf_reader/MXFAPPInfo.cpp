@@ -45,8 +45,6 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 void MXFAPPInfo::RegisterExtensions(HeaderMetadata *header_metadata)
 {
     BMX_CHECK(mxf_app_load_extensions(header_metadata->getDataModel()->getCDataModel()));
@@ -80,7 +78,6 @@ MXFAPPInfo::~MXFAPPInfo()
 bool MXFAPPInfo::CheckIssues(mxfpp::HeaderMetadata *header_metadata)
 {
     return mxf_app_check_issues(header_metadata->getCHeaderMetadata());
-
 }
 
 bool MXFAPPInfo::ReadAll(HeaderMetadata *header_metadata)
@@ -106,19 +103,19 @@ bool MXFAPPInfo::ReadInfo(HeaderMetadata *header_metadata)
     if (!mxf_app_get_info(header_metadata->getCHeaderMetadata(), &info))
         return false;
 
-    original_filename       = info.filename;
+    original_filename = info.filename;
     if (info.haveSourceInfaxData) {
         source_record = new InfaxData;
-        *source_record      = info.sourceInfaxData;
+        *source_record = info.sourceInfaxData;
     }
     if (info.haveLTOInfaxData) {
         lto_record = new InfaxData;
-        *lto_record         = info.ltoInfaxData;
+        *lto_record = info.ltoInfaxData;
     }
-    vtr_error_count         = info.vtrErrorCount;
-    pse_failure_count       = info.pseFailureCount;
-    digibeta_dropout_count  = info.digibetaDropoutCount;
-    timecode_break_count    = info.timecodeBreakCount;
+    vtr_error_count = info.vtrErrorCount;
+    pse_failure_count = info.pseFailureCount;
+    digibeta_dropout_count = info.digibetaDropoutCount;
+    timecode_break_count = info.timecodeBreakCount;
 
     return true;
 }
@@ -141,7 +138,8 @@ bool MXFAPPInfo::ReadDigiBetaDropouts(HeaderMetadata *header_metadata)
 {
     ResetDigiBetaDropouts();
 
-    return mxf_app_get_digibeta_dropouts(header_metadata->getCHeaderMetadata(), &digibeta_dropouts, &num_digibeta_dropouts);
+    return mxf_app_get_digibeta_dropouts(header_metadata->getCHeaderMetadata(), &digibeta_dropouts,
+                                         &num_digibeta_dropouts);
 }
 
 bool MXFAPPInfo::ReadTimecodeBreaks(HeaderMetadata *header_metadata)
@@ -196,4 +194,3 @@ void MXFAPPInfo::ResetTimecodeBreaks()
     timecode_breaks = 0;
     num_timecode_breaks = 0;
 }
-

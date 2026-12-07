@@ -45,8 +45,6 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 typedef struct
 {
     mxfUL pc_label;
@@ -60,40 +58,147 @@ typedef struct
     uint8_t frame_layout;
 } SupportedEssence;
 
+static const SupportedEssence SUPPORTED_ESSENCE[] = {
+    {MXF_CMDEF_L(AvidMJPEG21_PAL),
+     MJPEG_2_1,
+     {25, 1},
+     g_AvidMJPEG21_ResolutionID,
+     {15, 328},
+     720,
+     296,
+     8,
+     MXF_SEPARATE_FIELDS},
+    {MXF_CMDEF_L(AvidMJPEG31_PAL),
+     MJPEG_3_1,
+     {25, 1},
+     g_AvidMJPEG31_ResolutionID,
+     {15, 328},
+     720,
+     296,
+     8,
+     MXF_SEPARATE_FIELDS},
+    {MXF_CMDEF_L(AvidMJPEG101_PAL),
+     MJPEG_10_1,
+     {25, 1},
+     g_AvidMJPEG101_ResolutionID,
+     {15, 328},
+     720,
+     296,
+     8,
+     MXF_SEPARATE_FIELDS},
+    {MXF_CMDEF_L(AvidMJPEG201_PAL),
+     MJPEG_20_1,
+     {25, 1},
+     g_AvidMJPEG201_ResolutionID,
+     {15, 328},
+     720,
+     296,
+     8,
+     MXF_SEPARATE_FIELDS},
+    {MXF_CMDEF_L(AvidMJPEG41m_PAL),
+     MJPEG_4_1M,
+     {25, 1},
+     g_AvidMJPEG41m_ResolutionID,
+     {15, 0},
+     288,
+     296,
+     8,
+     MXF_SINGLE_FIELD},
+    {MXF_CMDEF_L(AvidMJPEG101m_PAL),
+     MJPEG_10_1M,
+     {25, 1},
+     g_AvidMJPEG101m_ResolutionID,
+     {15, 0},
+     288,
+     296,
+     8,
+     MXF_SINGLE_FIELD},
+    {MXF_CMDEF_L(AvidMJPEG151s_PAL),
+     MJPEG_15_1S,
+     {25, 1},
+     g_AvidMJPEG151s_ResolutionID,
+     {15, 0},
+     352,
+     296,
+     8,
+     MXF_SINGLE_FIELD},
 
-static const SupportedEssence SUPPORTED_ESSENCE[] =
-{
-    {MXF_CMDEF_L(AvidMJPEG21_PAL),      MJPEG_2_1,     {25, 1},        g_AvidMJPEG21_ResolutionID,     {15, 328},  720, 296, 8, MXF_SEPARATE_FIELDS},
-    {MXF_CMDEF_L(AvidMJPEG31_PAL),      MJPEG_3_1,     {25, 1},        g_AvidMJPEG31_ResolutionID,     {15, 328},  720, 296, 8, MXF_SEPARATE_FIELDS},
-    {MXF_CMDEF_L(AvidMJPEG101_PAL),     MJPEG_10_1,    {25, 1},        g_AvidMJPEG101_ResolutionID,    {15, 328},  720, 296, 8, MXF_SEPARATE_FIELDS},
-    {MXF_CMDEF_L(AvidMJPEG201_PAL),     MJPEG_20_1,    {25, 1},        g_AvidMJPEG201_ResolutionID,    {15, 328},  720, 296, 8, MXF_SEPARATE_FIELDS},
-    {MXF_CMDEF_L(AvidMJPEG41m_PAL),     MJPEG_4_1M,    {25, 1},        g_AvidMJPEG41m_ResolutionID,    {15, 0},    288, 296, 8, MXF_SINGLE_FIELD},
-    {MXF_CMDEF_L(AvidMJPEG101m_PAL),    MJPEG_10_1M,   {25, 1},        g_AvidMJPEG101m_ResolutionID,   {15, 0},    288, 296, 8, MXF_SINGLE_FIELD},
-    {MXF_CMDEF_L(AvidMJPEG151s_PAL),    MJPEG_15_1S,   {25, 1},        g_AvidMJPEG151s_ResolutionID,   {15, 0},    352, 296, 8, MXF_SINGLE_FIELD},
-
-    {MXF_CMDEF_L(AvidMJPEG21_NTSC),     MJPEG_2_1,     {30000, 1001},  g_AvidMJPEG21_ResolutionID,     {16, 278},  720, 248, 5, MXF_SEPARATE_FIELDS},
-    {MXF_CMDEF_L(AvidMJPEG31_NTSC),     MJPEG_3_1,     {30000, 1001},  g_AvidMJPEG31_ResolutionID,     {16, 278},  720, 248, 5, MXF_SEPARATE_FIELDS},
-    {MXF_CMDEF_L(AvidMJPEG101_NTSC),    MJPEG_10_1,    {30000, 1001},  g_AvidMJPEG101_ResolutionID,    {16, 278},  720, 248, 5, MXF_SEPARATE_FIELDS},
-    {MXF_CMDEF_L(AvidMJPEG201_NTSC),    MJPEG_20_1,    {30000, 1001},  g_AvidMJPEG201_ResolutionID,    {16, 278},  720, 248, 5, MXF_SEPARATE_FIELDS},
-    {MXF_CMDEF_L(AvidMJPEG41m_NTSC),    MJPEG_4_1M,    {30000, 1001},  g_AvidMJPEG41m_ResolutionID,    {16, 0},    288, 248, 5, MXF_SINGLE_FIELD},
-    {MXF_CMDEF_L(AvidMJPEG101m_NTSC),   MJPEG_10_1M,   {30000, 1001},  g_AvidMJPEG101m_ResolutionID,   {16, 0},    288, 248, 5, MXF_SINGLE_FIELD},
-    {MXF_CMDEF_L(AvidMJPEG151s_NTSC),   MJPEG_15_1S,   {30000, 1001},  g_AvidMJPEG151s_ResolutionID,   {16, 0},    352, 248, 5, MXF_SINGLE_FIELD},
+    {MXF_CMDEF_L(AvidMJPEG21_NTSC),
+     MJPEG_2_1,
+     {30000, 1001},
+     g_AvidMJPEG21_ResolutionID,
+     {16, 278},
+     720,
+     248,
+     5,
+     MXF_SEPARATE_FIELDS},
+    {MXF_CMDEF_L(AvidMJPEG31_NTSC),
+     MJPEG_3_1,
+     {30000, 1001},
+     g_AvidMJPEG31_ResolutionID,
+     {16, 278},
+     720,
+     248,
+     5,
+     MXF_SEPARATE_FIELDS},
+    {MXF_CMDEF_L(AvidMJPEG101_NTSC),
+     MJPEG_10_1,
+     {30000, 1001},
+     g_AvidMJPEG101_ResolutionID,
+     {16, 278},
+     720,
+     248,
+     5,
+     MXF_SEPARATE_FIELDS},
+    {MXF_CMDEF_L(AvidMJPEG201_NTSC),
+     MJPEG_20_1,
+     {30000, 1001},
+     g_AvidMJPEG201_ResolutionID,
+     {16, 278},
+     720,
+     248,
+     5,
+     MXF_SEPARATE_FIELDS},
+    {MXF_CMDEF_L(AvidMJPEG41m_NTSC),
+     MJPEG_4_1M,
+     {30000, 1001},
+     g_AvidMJPEG41m_ResolutionID,
+     {16, 0},
+     288,
+     248,
+     5,
+     MXF_SINGLE_FIELD},
+    {MXF_CMDEF_L(AvidMJPEG101m_NTSC),
+     MJPEG_10_1M,
+     {30000, 1001},
+     g_AvidMJPEG101m_ResolutionID,
+     {16, 0},
+     288,
+     248,
+     5,
+     MXF_SINGLE_FIELD},
+    {MXF_CMDEF_L(AvidMJPEG151s_NTSC),
+     MJPEG_15_1S,
+     {30000, 1001},
+     g_AvidMJPEG151s_ResolutionID,
+     {16, 0},
+     352,
+     248,
+     5,
+     MXF_SINGLE_FIELD},
 };
-
-
 
 EssenceType MJPEGMXFDescriptorHelper::IsSupported(FileDescriptor *file_descriptor, mxfUL alternative_ec_label)
 {
     mxfUL ec_label = file_descriptor->getEssenceContainer();
     if (!CompareECULs(ec_label, alternative_ec_label, MXF_EC_L(AvidMJPEGClipWrapped)) &&
-        !IsNullAvidECUL(ec_label, alternative_ec_label))
-    {
+        !IsNullAvidECUL(ec_label, alternative_ec_label)) {
         return UNKNOWN_ESSENCE_TYPE;
     }
 
     mxfRational sample_rate = normalize_rate(file_descriptor->getSampleRate());
 
-    GenericPictureEssenceDescriptor *pic_descriptor = dynamic_cast<GenericPictureEssenceDescriptor*>(file_descriptor);
+    GenericPictureEssenceDescriptor *pic_descriptor = dynamic_cast<GenericPictureEssenceDescriptor *>(file_descriptor);
     if (!pic_descriptor || !pic_descriptor->havePictureEssenceCoding())
         return UNKNOWN_ESSENCE_TYPE;
 
@@ -120,16 +225,13 @@ bool MJPEGMXFDescriptorHelper::IsSupported(EssenceType essence_type)
     return false;
 }
 
-MJPEGMXFDescriptorHelper::MJPEGMXFDescriptorHelper()
-: PictureMXFDescriptorHelper()
+MJPEGMXFDescriptorHelper::MJPEGMXFDescriptorHelper() : PictureMXFDescriptorHelper()
 {
     mEssenceIndex = 0;
     mEssenceType = SUPPORTED_ESSENCE[0].essence_type;
 }
 
-MJPEGMXFDescriptorHelper::~MJPEGMXFDescriptorHelper()
-{
-}
+MJPEGMXFDescriptorHelper::~MJPEGMXFDescriptorHelper() {}
 
 void MJPEGMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_t mxf_version,
                                           mxfUL alternative_ec_label)
@@ -140,7 +242,7 @@ void MJPEGMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint1
 
     mFrameWrapped = false; // only clip wrapped is supported
 
-    GenericPictureEssenceDescriptor *pic_descriptor = dynamic_cast<GenericPictureEssenceDescriptor*>(file_descriptor);
+    GenericPictureEssenceDescriptor *pic_descriptor = dynamic_cast<GenericPictureEssenceDescriptor *>(file_descriptor);
     mxfUL pc_label = pic_descriptor->getPictureEssenceCoding();
     size_t i;
     for (i = 0; i < BMX_ARRAY_SIZE(SUPPORTED_ESSENCE); i++) {
@@ -180,7 +282,7 @@ void MJPEGMXFDescriptorHelper::SetFrameWrapped(bool frame_wrapped)
     UpdateEssenceIndex();
 }
 
-FileDescriptor* MJPEGMXFDescriptorHelper::CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata)
+FileDescriptor *MJPEGMXFDescriptorHelper::CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata)
 {
     UpdateEssenceIndex();
 
@@ -193,7 +295,7 @@ void MJPEGMXFDescriptorHelper::UpdateFileDescriptor()
 {
     PictureMXFDescriptorHelper::UpdateFileDescriptor();
 
-    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor*>(mFileDescriptor);
+    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor *>(mFileDescriptor);
     BMX_ASSERT(cdci_descriptor);
 
     cdci_descriptor->setPictureEssenceCoding(SUPPORTED_ESSENCE[mEssenceIndex].pc_label);
@@ -208,7 +310,8 @@ void MJPEGMXFDescriptorHelper::UpdateFileDescriptor()
     cdci_descriptor->setStoredWidth(SUPPORTED_ESSENCE[mEssenceIndex].stored_width);
     cdci_descriptor->setStoredHeight(SUPPORTED_ESSENCE[mEssenceIndex].stored_height);
     cdci_descriptor->setDisplayWidth(cdci_descriptor->getStoredWidth());
-    cdci_descriptor->setDisplayHeight(cdci_descriptor->getStoredHeight() - (uint32_t)SUPPORTED_ESSENCE[mEssenceIndex].display_y_offset);
+    cdci_descriptor->setDisplayHeight(cdci_descriptor->getStoredHeight() -
+                                      (uint32_t)SUPPORTED_ESSENCE[mEssenceIndex].display_y_offset);
     cdci_descriptor->setSampledWidth(cdci_descriptor->getStoredWidth());
     cdci_descriptor->setSampledHeight(cdci_descriptor->getStoredHeight());
     cdci_descriptor->setDisplayYOffset(SUPPORTED_ESSENCE[mEssenceIndex].display_y_offset);
@@ -240,9 +343,7 @@ void MJPEGMXFDescriptorHelper::UpdateEssenceIndex()
 {
     size_t i;
     for (i = 0; i < BMX_ARRAY_SIZE(SUPPORTED_ESSENCE); i++) {
-        if (SUPPORTED_ESSENCE[i].essence_type == mEssenceType &&
-            SUPPORTED_ESSENCE[i].sample_rate == mSampleRate)
-        {
+        if (SUPPORTED_ESSENCE[i].essence_type == mEssenceType && SUPPORTED_ESSENCE[i].sample_rate == mSampleRate) {
             mEssenceIndex = i;
             mAvidResolutionId = SUPPORTED_ESSENCE[i].avid_resolution_id;
             break;
@@ -250,4 +351,3 @@ void MJPEGMXFDescriptorHelper::UpdateEssenceIndex()
     }
     BMX_CHECK(i < BMX_ARRAY_SIZE(SUPPORTED_ESSENCE));
 }
-

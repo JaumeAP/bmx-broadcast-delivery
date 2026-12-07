@@ -50,16 +50,13 @@
 using namespace std;
 using namespace bmx;
 
-
 AppInfoWriter::AppInfoWriter()
 {
     mClipEditRate = ZERO_RATIONAL;
     mIsAnnotation = false;
 }
 
-AppInfoWriter::~AppInfoWriter()
-{
-}
+AppInfoWriter::~AppInfoWriter() {}
 
 void AppInfoWriter::SetClipEditRate(Rational rate)
 {
@@ -228,12 +225,8 @@ void AppInfoWriter::WriteTimecodeItem(const string &name, Timecode timecode)
 {
     char buffer[32];
 
-    bmx_snprintf(buffer, sizeof(buffer), "%02d:%02d:%02d%c%02d",
-                 timecode.GetHour(),
-                 timecode.GetMin(),
-                 timecode.GetSec(),
-                 timecode.IsDropFrame() ? ';' : ':',
-                 timecode.GetFrame());
+    bmx_snprintf(buffer, sizeof(buffer), "%02d:%02d:%02d%c%02d", timecode.GetHour(), timecode.GetMin(),
+                 timecode.GetSec(), timecode.IsDropFrame() ? ';' : ':', timecode.GetFrame());
 
     if (mIsAnnotation) {
         mAnnotations.push_back(make_pair(name, buffer));
@@ -250,11 +243,11 @@ void AppInfoWriter::WriteTimecodeItem(const string &name, Timecode timecode)
 void AppInfoWriter::WriteAUIDItem(const string &name, UL value)
 {
     // UL as-is, UUID half-swapped
-    if (mxf_is_ul((mxfUID*)&value)) {
+    if (mxf_is_ul((mxfUID *)&value)) {
         WriteULItem(name, &value);
     } else {
         UUID uuid;
-        mxf_swap_uid((mxfUID*)&uuid, &value);
+        mxf_swap_uid((mxfUID *)&uuid, &value);
         WriteUUIDItem(name, &uuid);
     }
 }
@@ -262,9 +255,9 @@ void AppInfoWriter::WriteAUIDItem(const string &name, UL value)
 void AppInfoWriter::WriteIDAUItem(const string &name, UUID value)
 {
     // UL half-swapped, UUID as-is
-    if (mxf_is_swapped_ul((mxfUID*)&value)) {
+    if (mxf_is_swapped_ul((mxfUID *)&value)) {
         UL ul;
-        mxf_swap_uid(&ul, (const mxfUID*)&value);
+        mxf_swap_uid(&ul, (const mxfUID *)&value);
         WriteULItem(name, &ul);
     } else {
         WriteUUIDItem(name, &value);
@@ -286,8 +279,7 @@ void AppInfoWriter::WriteTimestampItem(const string &name, Timestamp value)
 {
     char buffer[64];
 
-    bmx_snprintf(buffer, sizeof(buffer), "%d-%02u-%02u %02u:%02u:%02u.%03u",
-                 value.year, value.month, value.day,
+    bmx_snprintf(buffer, sizeof(buffer), "%d-%02u-%02u %02u:%02u:%02u.%03u", value.year, value.month, value.day,
                  value.hour, value.min, value.sec, value.qmsec * 4);
 
     if (mIsAnnotation)
@@ -324,8 +316,8 @@ void AppInfoWriter::WriteProductVersionItem(const string &name, mxfProductVersio
 {
     char buffer[64];
 
-    bmx_snprintf(buffer, sizeof(buffer), "%u.%u.%u.%u.%u",
-                 value.major, value.minor, value.patch, value.build, value.release);
+    bmx_snprintf(buffer, sizeof(buffer), "%u.%u.%u.%u.%u", value.major, value.minor, value.patch, value.build,
+                 value.release);
 
     if (mIsAnnotation)
         mAnnotations.push_back(make_pair(name, buffer));
@@ -359,7 +351,7 @@ void AppInfoWriter::WritePositionItem(const string &name, int64_t position, Rati
         position_str = get_duration_string(position, rate);
     } else {
         position_str = "-";
-        position_str.append(get_duration_string(- position, rate));
+        position_str.append(get_duration_string(-position, rate));
     }
 
     if (mIsAnnotation) {
@@ -476,11 +468,10 @@ void AppInfoWriter::WriteUUIDItem(const string &name, const UUID *value)
     char buffer[64];
 
     bmx_snprintf(buffer, sizeof(buffer),
-                 "urn:uuid:%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x",
-                 value->octet0,  value->octet1,  value->octet2,  value->octet3,
-                 value->octet4,  value->octet5,  value->octet6,  value->octet7,
-                 value->octet8,  value->octet9,  value->octet10, value->octet11,
-                 value->octet12, value->octet13, value->octet14, value->octet15);
+                 "urn:uuid:%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x", value->octet0,
+                 value->octet1, value->octet2, value->octet3, value->octet4, value->octet5, value->octet6,
+                 value->octet7, value->octet8, value->octet9, value->octet10, value->octet11, value->octet12,
+                 value->octet13, value->octet14, value->octet15);
 
     if (mIsAnnotation)
         mAnnotations.push_back(make_pair(name, buffer));
@@ -513,4 +504,3 @@ string AppInfoWriter::CamelCaseName(const string &name) const
 
     return cc_name;
 }
-

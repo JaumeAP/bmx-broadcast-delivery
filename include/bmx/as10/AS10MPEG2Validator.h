@@ -37,63 +37,64 @@
 #include <bmx/mxf_helper/MPEG2Validator.h>
 #include <bmx/as10/AS10ShimNames.h>
 
-
 namespace bmx
 {
 
-
-//N.B nlogged = 1 used for very first check to ignore any user assignements
+// N.B nlogged = 1 used for very first check to ignore any user assignements
 typedef struct
-{   const char *name;
-    uint32_t   defaultvalue;
-    uint32_t   value;
-    bool       issetbyuser;
-    uint32_t   nlogged;
+{
+    const char *name;
+    uint32_t defaultvalue;
+    uint32_t value;
+    bool issetbyuser;
+    uint32_t nlogged;
 } DescriptorValue;
 
 typedef struct
-{   const char *name;
-    Rational   defaultvalue;
-    Rational   value;
-    bool       issetbyuser;
-    uint32_t   nlogged;
+{
+    const char *name;
+    Rational defaultvalue;
+    Rational value;
+    bool issetbyuser;
+    uint32_t nlogged;
 } DescriptorRationalValue;
 
 typedef struct
-{   AS10Shim shim;
-    DescriptorValue  mSingleSequence;
+{
+    AS10Shim shim;
+    DescriptorValue mSingleSequence;
     DescriptorRationalValue mAspectRatio;
     DescriptorRationalValue mSampleRate;
-    DescriptorValue  mBitRate;
-    DescriptorValue  mBitRateDelta;
-    DescriptorValue  mConstBitRate;
-    DescriptorValue  mIsProgressive; //0 int, 1 - prgr, 2 - *any*
-    DescriptorValue  mUniqShimHVSize;
-    DescriptorValue  mHorizontalSize;
-    DescriptorValue  mVerticalSize;
-    DescriptorValue  mChromaFormat;
-    DescriptorValue  mColorPrimaries;
-    DescriptorValue  mTFF;
-    DescriptorValue  mLowDelay;
-    DescriptorValue  mClosedGOP;
-    DescriptorValue  mIdenticalGOP;
-    DescriptorValue  mMaxGOP;
-    DescriptorValue  mBPictureCount;
-    DescriptorValue  mConstantBFrames;
+    DescriptorValue mBitRate;
+    DescriptorValue mBitRateDelta;
+    DescriptorValue mConstBitRate;
+    DescriptorValue mIsProgressive; // 0 int, 1 - prgr, 2 - *any*
+    DescriptorValue mUniqShimHVSize;
+    DescriptorValue mHorizontalSize;
+    DescriptorValue mVerticalSize;
+    DescriptorValue mChromaFormat;
+    DescriptorValue mColorPrimaries;
+    DescriptorValue mTFF;
+    DescriptorValue mLowDelay;
+    DescriptorValue mClosedGOP;
+    DescriptorValue mIdenticalGOP;
+    DescriptorValue mMaxGOP;
+    DescriptorValue mBPictureCount;
+    DescriptorValue mConstantBFrames;
 } MpegDefaults;
 
-typedef struct {
+typedef struct
+{
     std::string name;
     int modified;
     std::string value;
 } descriptor;
 
-
 class AS10MPEG2Validator : public MPEG2Validator
 {
 public:
-    AS10MPEG2Validator(AS10Shim as10_shim, const char *fname, int max_same_warn_messages,
-                       bool print_defaults, bool loose_checks);
+    AS10MPEG2Validator(AS10Shim as10_shim, const char *fname, int max_same_warn_messages, bool print_defaults,
+                       bool loose_checks);
     virtual ~AS10MPEG2Validator();
 
     virtual void ProcessFrame(const unsigned char *data, uint32_t size);
@@ -118,7 +119,7 @@ private:
     bool mPrintParsingReport;
 
     MpegDefaults mHDRefaults;
-    std::map<std::string, DescriptorValue*> mDfaultsMap;
+    std::map<std::string, DescriptorValue *> mDfaultsMap;
 
     uint32_t mMaxLoggedViolations;
 
@@ -128,12 +129,10 @@ private:
     void AllHeadersChecks();
     void AssignMapVals();
     void log_warn_descr_value(const DescriptorValue *dv);
-    void modify_descriptors(std::vector<descriptor> &mxf_descriptors, const char *name, const int &modified, const char *value);
+    void modify_descriptors(std::vector<descriptor> &mxf_descriptors, const char *name, const int &modified,
+                            const char *value);
 };
 
-
-
-};
-
+}; // namespace bmx
 
 #endif

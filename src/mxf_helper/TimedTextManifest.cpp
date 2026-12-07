@@ -39,21 +39,18 @@
 using namespace std;
 using namespace bmx;
 
-
 typedef struct
 {
     TimedTextProfile profile;
     const char *designator;
 } IMSCProfileMap;
 
-static IMSCProfileMap IMSC_PROFILE_MAP[] =
-{
-    {IMSC_1_TEXT_PROFILE,      "http://www.w3.org/ns/ttml/profile/imsc1/text"},
-    {IMSC_1_IMAGE_PROFILE,     "http://www.w3.org/ns/ttml/profile/imsc1/image"},
-    {IMSC_1_1_TEXT_PROFILE,    "http://www.w3.org/ns/ttml/profile/imsc1.1/text"},
-    {IMSC_1_1_IMAGE_PROFILE,   "http://www.w3.org/ns/ttml/profile/imsc1.1/image"},
+static IMSCProfileMap IMSC_PROFILE_MAP[] = {
+    {IMSC_1_TEXT_PROFILE, "http://www.w3.org/ns/ttml/profile/imsc1/text"},
+    {IMSC_1_IMAGE_PROFILE, "http://www.w3.org/ns/ttml/profile/imsc1/image"},
+    {IMSC_1_1_TEXT_PROFILE, "http://www.w3.org/ns/ttml/profile/imsc1.1/text"},
+    {IMSC_1_1_IMAGE_PROFILE, "http://www.w3.org/ns/ttml/profile/imsc1.1/image"},
 };
-
 
 TimedTextAncillaryResource::TimedTextAncillaryResource()
 {
@@ -61,16 +58,12 @@ TimedTextAncillaryResource::TimedTextAncillaryResource()
     stream_id = 0;
 }
 
-
-
 TimedTextManifest::TimedTextManifest()
 {
     Reset();
 }
 
-TimedTextManifest::~TimedTextManifest()
-{
-}
+TimedTextManifest::~TimedTextManifest() {}
 
 string TimedTextManifest::GetProfileDesignator() const
 {

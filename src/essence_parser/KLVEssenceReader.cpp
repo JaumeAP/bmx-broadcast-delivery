@@ -42,7 +42,6 @@
 using namespace std;
 using namespace bmx;
 
-
 KLVEssenceReader::KLVEssenceReader(KLVEssenceSource *essence_source)
 {
     mEssenceSource = essence_source;

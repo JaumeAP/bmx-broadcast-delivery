@@ -46,25 +46,20 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
 static const mxfKey VIDEO_ELEMENT_KEY = MXF_MPEG_PICT_EE_K(0x01, MXF_MPEG_PICT_CLIP_WRAPPED_EE_TYPE, 0x01);
 
-
-
 AvidAVCTrack::AvidAVCTrack(AvidClip *clip, uint32_t track_index, EssenceType essence_type, File *file)
-: AvidPictureTrack(clip, track_index, essence_type, file)
-, mIndexTable(mIndexSID, mBodySID, mDescriptorHelper->GetSampleRate())
+    : AvidPictureTrack(clip, track_index, essence_type, file),
+      mIndexTable(mIndexSID, mBodySID, mDescriptorHelper->GetSampleRate())
 {
     mTrackNumber = MXF_MPEG_PICT_TRACK_NUM(0x01, MXF_MPEG_PICT_CLIP_WRAPPED_EE_TYPE, 0x01);
     mEssenceElementKey = VIDEO_ELEMENT_KEY;
-    mWriterHelper.SetDescriptorHelper(dynamic_cast<AVCMXFDescriptorHelper*>(mDescriptorHelper));
+    mWriterHelper.SetDescriptorHelper(dynamic_cast<AVCMXFDescriptorHelper *>(mDescriptorHelper));
 
     log_warn("AVC support is work-in-progress\n");
 }
 
-AvidAVCTrack::~AvidAVCTrack()
-{
-}
+AvidAVCTrack::~AvidAVCTrack() {}
 
 void AvidAVCTrack::SetHeader(const unsigned char *data, uint32_t size)
 {
@@ -89,7 +84,6 @@ void AvidAVCTrack::WriteSamples(const unsigned char *data, uint32_t size, uint32
 
     mWriterHelper.ProcessFrame(data, size);
 
-
     // update previous index entries and get the current index
 
     bool require_update = true;
@@ -110,16 +104,14 @@ void AvidAVCTrack::WriteSamples(const unsigned char *data, uint32_t size, uint32
         mWriterHelper.GetIncompleteIndexEntry(&position, &temporal_offset, &key_frame_offset, &flags, &frame_type);
     }
 
-
     // write frame
 
     BMX_CHECK(mMXFFile->write(data, size) == size);
 
-
     // add index entry
 
-    mIndexTable.AddIndexEntry(position, temporal_offset, key_frame_offset, flags,
-            mContainerSize, frame_type == I_FRAME, require_update);
+    mIndexTable.AddIndexEntry(position, temporal_offset, key_frame_offset, flags, mContainerSize, frame_type == I_FRAME,
+                              require_update);
 
     mContainerDuration++;
     mContainerSize += size;
@@ -135,7 +127,7 @@ void AvidAVCTrack::PostSampleWriting(Partition *partition)
     mWriterHelper.CompleteProcess();
 
     // @TODO
-    //if (!mWriterHelper.CheckTemporalOffsetsComplete(0))
+    // if (!mWriterHelper.CheckTemporalOffsetsComplete(0))
     //    log_warn("Incomplete AVC temporal offset data in index table\n");
 
     int64_t position;
@@ -148,7 +140,6 @@ void AvidAVCTrack::PostSampleWriting(Partition *partition)
 
     // append final index entry providing the total size / end of last frame
     mIndexTable.AddIndexEntry(mWriterHelper.GetFramePosition() + 1, 0, 0, 0x80, mContainerSize, true, false);
-
 
     AvidPictureTrack::PostSampleWriting(partition);
 }

@@ -32,16 +32,13 @@
 #ifndef BMX_MXF_MCA_LABEL_INDEX_
 #define BMX_MXF_MCA_LABEL_INDEX_
 
-
 #include <map>
 #include <vector>
 
 #include <libMXF++/MXF.h>
 
-
 namespace bmx
 {
-
 
 class MXFMCALabelIndex
 {
@@ -57,15 +54,12 @@ public:
     void CheckReferences(mxfpp::MCALabelSubDescriptor *label);
 
 public:
-    mxfpp::MCALabelSubDescriptor* FindLabel(mxfUUID link_id) const;
+    mxfpp::MCALabelSubDescriptor *FindLabel(mxfUUID link_id) const;
 
 private:
-    std::map<mxfUUID, mxfpp::MCALabelSubDescriptor*> mLabels;
+    std::map<mxfUUID, mxfpp::MCALabelSubDescriptor *> mLabels;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif

@@ -32,19 +32,14 @@
 #ifndef BMX_ESSENCE_PARSER_H_
 #define BMX_ESSENCE_PARSER_H_
 
-
 #include <bmx/BMXTypes.h>
 #include <utility>
 
-
-#define ESSENCE_PARSER_NULL_OFFSET          0xffffffff
-#define ESSENCE_PARSER_NULL_FRAME_SIZE      0x00000000
-
-
+#define ESSENCE_PARSER_NULL_OFFSET 0xffffffff
+#define ESSENCE_PARSER_NULL_FRAME_SIZE 0x00000000
 
 namespace bmx
 {
-
 
 class ParsedFrameSize
 {
@@ -55,7 +50,7 @@ public:
     ParsedFrameSize(std::pair<uint32_t, uint32_t> field_sizes);
     ~ParsedFrameSize();
 
-    ParsedFrameSize& operator=(const ParsedFrameSize &other);
+    ParsedFrameSize &operator=(const ParsedFrameSize &other);
 
     std::pair<uint32_t, uint32_t> GetFieldSizes() const;
     uint32_t GetFirstFieldSize() const;
@@ -88,7 +83,6 @@ private:
     std::pair<uint32_t, uint32_t> mFieldSizes;
 };
 
-
 class EssenceParser
 {
 public:
@@ -104,10 +98,6 @@ public:
     virtual ParsedFrameSize ParseFrameInfo2(const unsigned char *data, ParsedFrameSize frame_size);
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

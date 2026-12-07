@@ -32,18 +32,14 @@
 #ifndef BMX_D10_TRACK_H_
 #define BMX_D10_TRACK_H_
 
-
 #include <libMXF++/MXF.h>
 
 #include <bmx/mxf_helper/MXFDescriptorHelper.h>
 #include <bmx/d10_mxf/D10ContentPackage.h>
 #include <bmx/frame/DataBufferArray.h>
 
-
-
 namespace bmx
 {
-
 
 class D10File;
 
@@ -55,14 +51,14 @@ public:
 public:
     static bool IsSupported(EssenceType essence_type, mxfRational sample_rate);
 
-    static D10Track* Create(D10File *file, uint32_t track_index, mxfRational frame_rate, EssenceType essence_type);
+    static D10Track *Create(D10File *file, uint32_t track_index, mxfRational frame_rate, EssenceType essence_type);
 
 public:
     virtual ~D10Track();
 
     virtual void SetOutputTrackNumber(uint32_t track_number);
 
-    MXFDescriptorHelper* GetMXFDescriptorHelper() { return mDescriptorHelper; }
+    MXFDescriptorHelper *GetMXFDescriptorHelper() { return mDescriptorHelper; }
 
 public:
     virtual void WriteSamples(const unsigned char *data, uint32_t size, uint32_t num_samples);
@@ -75,7 +71,7 @@ public:
 
     uint32_t GetSampleSize();
 
-    bool IsOutputTrackNumberSet() const   { return mOutputTrackNumberSet; }
+    bool IsOutputTrackNumberSet() const { return mOutputTrackNumberSet; }
     uint32_t GetOutputTrackNumber() const { return mOutputTrackNumber; }
 
     int64_t GetDuration() const;
@@ -101,10 +97,6 @@ protected:
     MXFDescriptorHelper *mDescriptorHelper;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

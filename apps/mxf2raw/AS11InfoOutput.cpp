@@ -49,128 +49,39 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
+#define VERSION_TYPE_VAL(major, minor) ((((major) & 0xff) << 8) | ((minor) & 0xff))
 
-#define VERSION_TYPE_VAL(major, minor)  ((((major) & 0xff) << 8) | ((minor) & 0xff))
+static const EnumInfo CAPTIONS_TYPE_EINFO[] = {{0, "Hard_Of_Hearing"}, {1, "Translation"}, {0, 0}};
 
+static const EnumInfo AUDIO_TRACK_LAYOUT_EINFO[] = {
+    {0, "EBU_R_48_1a"},    {1, "EBU_R_48_1b"},    {2, "EBU_R_48_1c"},    {3, "EBU_R_48_2a"},    {4, "EBU_R_48_2b"},
+    {5, "EBU_R_48_2c"},    {6, "EBU_R_48_3a"},    {7, "EBU_R_48_3b"},    {8, "EBU_R_48_4a"},    {9, "EBU_R_48_4b"},
+    {10, "EBU_R_48_4c"},   {11, "EBU_R_48_5a"},   {12, "EBU_R_48_5b"},   {13, "EBU_R_48_6a"},   {14, "EBU_R_48_6b"},
+    {15, "EBU_R_48_7a"},   {16, "EBU_R_48_7b"},   {17, "EBU_R_48_8a"},   {18, "EBU_R_48_8b"},   {19, "EBU_R_48_8c"},
+    {20, "EBU_R_48_9a"},   {21, "EBU_R_48_9b"},   {22, "EBU_R_48_10a"},  {23, "EBU_R_48_11a"},  {24, "EBU_R_48_11b"},
+    {25, "EBU_R_48_11c"},  {26, "EBU_R_123_2a"},  {27, "EBU_R_123_4a"},  {28, "EBU_R_123_4b"},  {29, "EBU_R_123_4c"},
+    {30, "EBU_R_123_8a"},  {31, "EBU_R_123_8b"},  {32, "EBU_R_123_8c"},  {33, "EBU_R_123_8d"},  {34, "EBU_R_123_8e"},
+    {35, "EBU_R_123_8f"},  {36, "EBU_R_123_8g"},  {37, "EBU_R_123_8h"},  {38, "EBU_R_123_8i"},  {39, "EBU_R_123_12a"},
+    {40, "EBU_R_123_12b"}, {41, "EBU_R_123_12c"}, {42, "EBU_R_123_12d"}, {43, "EBU_R_123_12e"}, {44, "EBU_R_123_12f"},
+    {45, "EBU_R_123_12g"}, {46, "EBU_R_123_12h"}, {47, "EBU_R_123_16a"}, {48, "EBU_R_123_16b"}, {49, "EBU_R_123_16c"},
+    {50, "EBU_R_123_16d"}, {51, "EBU_R_123_16e"}, {52, "EBU_R_123_16f"}, {255, "Undefined"},    {0, 0}};
 
+static const EnumInfo PSE_PASS_EINFO[] = {{0, "Yes"}, {1, "No"}, {2, "Not_Tested"}, {0, 0}};
 
-static const EnumInfo CAPTIONS_TYPE_EINFO[] =
-{
-    {0,     "Hard_Of_Hearing"},
-    {1,     "Translation"},
-    {0, 0}
-};
+static const EnumInfo SIGNING_PRESENT_EINFO[] = {{0, "Yes"}, {1, "No"}, {2, "Signer_Only"}, {0, 0}};
 
-static const EnumInfo AUDIO_TRACK_LAYOUT_EINFO[] =
-{
-    {0,     "EBU_R_48_1a"},
-    {1,     "EBU_R_48_1b"},
-    {2,     "EBU_R_48_1c"},
-    {3,     "EBU_R_48_2a"},
-    {4,     "EBU_R_48_2b"},
-    {5,     "EBU_R_48_2c"},
-    {6,     "EBU_R_48_3a"},
-    {7,     "EBU_R_48_3b"},
-    {8,     "EBU_R_48_4a"},
-    {9,     "EBU_R_48_4b"},
-    {10,    "EBU_R_48_4c"},
-    {11,    "EBU_R_48_5a"},
-    {12,    "EBU_R_48_5b"},
-    {13,    "EBU_R_48_6a"},
-    {14,    "EBU_R_48_6b"},
-    {15,    "EBU_R_48_7a"},
-    {16,    "EBU_R_48_7b"},
-    {17,    "EBU_R_48_8a"},
-    {18,    "EBU_R_48_8b"},
-    {19,    "EBU_R_48_8c"},
-    {20,    "EBU_R_48_9a"},
-    {21,    "EBU_R_48_9b"},
-    {22,    "EBU_R_48_10a"},
-    {23,    "EBU_R_48_11a"},
-    {24,    "EBU_R_48_11b"},
-    {25,    "EBU_R_48_11c"},
-    {26,    "EBU_R_123_2a"},
-    {27,    "EBU_R_123_4a"},
-    {28,    "EBU_R_123_4b"},
-    {29,    "EBU_R_123_4c"},
-    {30,    "EBU_R_123_8a"},
-    {31,    "EBU_R_123_8b"},
-    {32,    "EBU_R_123_8c"},
-    {33,    "EBU_R_123_8d"},
-    {34,    "EBU_R_123_8e"},
-    {35,    "EBU_R_123_8f"},
-    {36,    "EBU_R_123_8g"},
-    {37,    "EBU_R_123_8h"},
-    {38,    "EBU_R_123_8i"},
-    {39,    "EBU_R_123_12a"},
-    {40,    "EBU_R_123_12b"},
-    {41,    "EBU_R_123_12c"},
-    {42,    "EBU_R_123_12d"},
-    {43,    "EBU_R_123_12e"},
-    {44,    "EBU_R_123_12f"},
-    {45,    "EBU_R_123_12g"},
-    {46,    "EBU_R_123_12h"},
-    {47,    "EBU_R_123_16a"},
-    {48,    "EBU_R_123_16b"},
-    {49,    "EBU_R_123_16c"},
-    {50,    "EBU_R_123_16d"},
-    {51,    "EBU_R_123_16e"},
-    {52,    "EBU_R_123_16f"},
-    {255,   "Undefined"},
-    {0, 0}
-};
+static const EnumInfo T3D_TYPE_EINFO[] = {
+    {0, "Side_By_Side"}, {1, "Dual"}, {2, "Left_Eye_Only"}, {3, "Right_Eye_Only"}, {0, 0}};
 
-static const EnumInfo PSE_PASS_EINFO[] =
-{
-    {0,     "Yes"},
-    {1,     "No"},
-    {2,     "Not_Tested"},
-    {0, 0}
-};
+static const EnumInfo AUDIO_LOUDNESS_STANDARD_EINFO[] = {{0, "None"}, {1, "EBU_R_128"}, {0, 0}};
 
-static const EnumInfo SIGNING_PRESENT_EINFO[] =
-{
-    {0,     "Yes"},
-    {1,     "No"},
-    {2,     "Signer_Only"},
-    {0, 0}
-};
+static const EnumInfo AUDIO_DESCRIPTION_TYPE_EINFO[] = {{0, "Control_Data_Narration"}, {1, "A_D_Mix"}, {0, 0}};
 
-static const EnumInfo T3D_TYPE_EINFO[] =
-{
-    {0,     "Side_By_Side"},
-    {1,     "Dual"},
-    {2,     "Left_Eye_Only"},
-    {3,     "Right_Eye_Only"},
-    {0, 0}
-};
-
-static const EnumInfo AUDIO_LOUDNESS_STANDARD_EINFO[] =
-{
-    {0,     "None"},
-    {1,     "EBU_R_128"},
-    {0, 0}
-};
-
-static const EnumInfo AUDIO_DESCRIPTION_TYPE_EINFO[] =
-{
-    {0,     "Control_Data_Narration"},
-    {1,     "A_D_Mix"},
-    {0, 0}
-};
-
-static const EnumInfo SIGN_LANGUAGE_EINFO[] =
-{
-    {0,     "British_Sign_Language"},
-    {1,     "Makaton"},
-    {0, 0}
-};
-
-
+static const EnumInfo SIGN_LANGUAGE_EINFO[] = {{0, "British_Sign_Language"}, {1, "Makaton"}, {0, 0}};
 
 static void write_core_framework(AppInfoWriter *info_writer, AS11CoreFramework *cf, mxfVersionType shim_version)
 {
-    AppTextInfoWriter *text_writer = dynamic_cast<AppTextInfoWriter*>(info_writer);
+    AppTextInfoWriter *text_writer = dynamic_cast<AppTextInfoWriter *>(info_writer);
     if (text_writer)
         text_writer->PushItemValueIndent(strlen("closed_captions_present "));
 
@@ -195,7 +106,7 @@ static void write_core_framework(AppInfoWriter *info_writer, AS11CoreFramework *
 static void write_uk_dpp_framework(AppInfoWriter *info_writer, UKDPPFramework *udf, Timecode start_timecode,
                                    Rational frame_rate, mxfVersionType shim_version)
 {
-    AppTextInfoWriter *text_writer = dynamic_cast<AppTextInfoWriter*>(info_writer);
+    AppTextInfoWriter *text_writer = dynamic_cast<AppTextInfoWriter *>(info_writer);
     if (text_writer)
         text_writer->PushItemValueIndent(strlen("audio_description_present "));
 
@@ -273,12 +184,12 @@ static void write_uk_dpp_framework(AppInfoWriter *info_writer, UKDPPFramework *u
 static void write_segmentation_framework(AppInfoWriter *info_writer, DMSegment *seg, Timecode start_timecode,
                                          int64_t offset, Rational edit_rate)
 {
-    AS11SegmentationFramework *framework = dynamic_cast<AS11SegmentationFramework*>(seg->getDMFramework());
+    AS11SegmentationFramework *framework = dynamic_cast<AS11SegmentationFramework *>(seg->getDMFramework());
 
     Timecode som = start_timecode;
     som.AddOffset(offset, edit_rate);
 
-    AppTextInfoWriter *text_writer = dynamic_cast<AppTextInfoWriter*>(info_writer);
+    AppTextInfoWriter *text_writer = dynamic_cast<AppTextInfoWriter *>(info_writer);
     if (text_writer)
         text_writer->PushItemValueIndent(strlen("part_number "));
 
@@ -291,8 +202,6 @@ static void write_segmentation_framework(AppInfoWriter *info_writer, DMSegment *
         text_writer->PopItemValueIndent();
 }
 
-
-
 void bmx::as11_register_extensions(MXFFileReader *file_reader)
 {
     AS11Info::RegisterExtensions(file_reader->GetHeaderMetadata());
@@ -300,8 +209,8 @@ void bmx::as11_register_extensions(MXFFileReader *file_reader)
 
 void bmx::as11_write_info(AppInfoWriter *info_writer, MXFFileReader *file_reader)
 {
-    info_writer->RegisterCCName("as11",     "AS11");
-    info_writer->RegisterCCName("uk_dpp",   "UKDPP");
+    info_writer->RegisterCCName("as11", "AS11");
+    info_writer->RegisterCCName("uk_dpp", "UKDPP");
 
     AS11Info info;
     if (!info.Read(file_reader->GetHeaderMetadata())) {
@@ -314,11 +223,9 @@ void bmx::as11_write_info(AppInfoWriter *info_writer, MXFFileReader *file_reader
     BMX_CHECK(file_reader->GetFixedLeadFillerOffset() == 0);
 
     if (!info.segmentation.empty() && info.segmentation_rate != frame_rate) {
-        log_warn("AS-11 segmentation track edit rate %d/%d != frame rate %d/%d\n",
-                 info.segmentation_rate.numerator, info.segmentation_rate.denominator,
-                 frame_rate.numerator, frame_rate.denominator);
+        log_warn("AS-11 segmentation track edit rate %d/%d != frame rate %d/%d\n", info.segmentation_rate.numerator,
+                 info.segmentation_rate.denominator, frame_rate.numerator, frame_rate.denominator);
     }
-
 
     info_writer->StartSection("as11");
 
@@ -347,7 +254,7 @@ void bmx::as11_write_info(AppInfoWriter *info_writer, MXFFileReader *file_reader
     size_t seg_count = 0;
     size_t i;
     for (i = 0; i < info.segmentation.size(); i++) {
-        if (dynamic_cast<DMSegment*>(info.segmentation[i]))
+        if (dynamic_cast<DMSegment *>(info.segmentation[i]))
             seg_count++;
     }
     if (seg_count > 0) {
@@ -355,7 +262,7 @@ void bmx::as11_write_info(AppInfoWriter *info_writer, MXFFileReader *file_reader
         int64_t offset = 0;
         size_t index = 0;
         for (i = 0; i < info.segmentation.size(); i++) {
-            DMSegment *seg = dynamic_cast<DMSegment*>(info.segmentation[i]);
+            DMSegment *seg = dynamic_cast<DMSegment *>(info.segmentation[i]);
             if (seg) {
                 info_writer->StartArrayElement("segment", index);
                 write_segmentation_framework(info_writer, seg, start_timecode, offset, info.segmentation_rate);
@@ -369,4 +276,3 @@ void bmx::as11_write_info(AppInfoWriter *info_writer, MXFFileReader *file_reader
 
     info_writer->EndSection();
 }
-

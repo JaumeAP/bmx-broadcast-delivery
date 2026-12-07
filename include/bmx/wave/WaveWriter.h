@@ -32,7 +32,6 @@
 #ifndef BMX_WAVE_WRITER_H_
 #define BMX_WAVE_WRITER_H_
 
-
 #include <vector>
 #include <deque>
 #include <map>
@@ -44,10 +43,8 @@
 #include <bmx/wave/WaveTrackWriter.h>
 #include <bmx/wave/WaveChunk.h>
 
-
 namespace bmx
 {
-
 
 class WaveWriter
 {
@@ -62,10 +59,10 @@ public:
     WaveWriter(WaveIO *output, bool take_ownership);
     ~WaveWriter();
 
-    void SetStartTimecode(Timecode start_timecode);     // sets time_reference in bext
-    void SetSampleCount(int64_t count);                 // metadata and sizes are calculated and set
+    void SetStartTimecode(Timecode start_timecode); // sets time_reference in bext
+    void SetSampleCount(int64_t count);             // metadata and sizes are calculated and set
 
-    WaveBEXT* GetBroadcastAudioExtension() { return mBEXT; }
+    WaveBEXT *GetBroadcastAudioExtension() { return mBEXT; }
 
     void AddCHNA(WaveCHNA *chna, bool take_ownership);
     void AddChunk(WaveChunk *chunk, bool take_ownership);
@@ -74,7 +71,7 @@ public:
     void AddADMAudioID(const WaveCHNA::AudioID &audio_id);
 
 public:
-    WaveTrackWriter* CreateTrack();
+    WaveTrackWriter *CreateTrack();
 
 public:
     void UpdateChannelCounts();
@@ -84,11 +81,11 @@ public:
     void CompleteWrite();
 
 public:
-    Rational GetSamplingRate() const    { return mSamplingRate; }
-    int64_t GetDuration() const         { return mSampleCount; }
+    Rational GetSamplingRate() const { return mSamplingRate; }
+    int64_t GetDuration() const { return mSampleCount; }
 
-    uint32_t GetNumTracks() const       { return (uint32_t)mTracks.size(); }
-    WaveTrackWriter* GetTrack(uint32_t track_index);
+    uint32_t GetNumTracks() const { return (uint32_t)mTracks.size(); }
+    WaveTrackWriter *GetTrack(uint32_t track_index);
 
 private:
     void SetSamplingRate(Rational sampling_rate);
@@ -105,8 +102,8 @@ private:
     WaveBEXT *mBEXT;
     WaveCHNA *mCHNA;
     bool mOwnCHNA;
-    std::map<WaveChunkId, WaveChunk*> mAdditionalChunks;
-    std::map<WaveChunkId, WaveChunk*> mOwnedAdditionalChunks;
+    std::map<WaveChunkId, WaveChunk *> mAdditionalChunks;
+    std::map<WaveChunkId, WaveChunk *> mOwnedAdditionalChunks;
 
     Rational mSamplingRate;
     bool mSamplingRateSet;
@@ -116,7 +113,7 @@ private:
     uint16_t mChannelBlockAlign;
     uint16_t mBlockAlign;
 
-    std::vector<WaveTrackWriter*> mTracks;
+    std::vector<WaveTrackWriter *> mTracks;
 
     typedef struct
     {
@@ -126,7 +123,7 @@ private:
         uint16_t channel_count;
     } BufferSegment;
 
-    std::deque<BufferSegment*> mBufferSegments;
+    std::deque<BufferSegment *> mBufferSegments;
     uint32_t mBufferSize;
     int64_t mSampleCount;
 
@@ -141,10 +138,6 @@ private:
     int64_t mSetDataSize;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

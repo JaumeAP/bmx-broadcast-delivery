@@ -39,11 +39,8 @@
 
 #include <bmx/mxf_helper/MXFDescriptorHelper.h>
 
-
-
 namespace bmx
 {
-
 
 class AvidClip;
 
@@ -52,7 +49,7 @@ class AvidTrack
 public:
     static bool IsSupported(EssenceType essence_type, mxfRational sample_rate);
 
-    static AvidTrack* OpenNew(AvidClip *clip, mxfpp::File *file, uint32_t track_index, EssenceType essence_type);
+    static AvidTrack *OpenNew(AvidClip *clip, mxfpp::File *file, uint32_t track_index, EssenceType essence_type);
 
 public:
     virtual ~AvidTrack();
@@ -65,7 +62,7 @@ public:
     virtual bool SupportOutputStartOffset() { return false; }
     void SetOutputStartOffset(int64_t offset);
 
-    MXFDescriptorHelper* GetMXFDescriptorHelper() { return mDescriptorHelper; }
+    MXFDescriptorHelper *GetMXFDescriptorHelper() { return mDescriptorHelper; }
 
 public:
     virtual void PrepareHeaderMetadata();
@@ -95,16 +92,16 @@ public:
     std::pair<mxfUMID, uint32_t> GetSourceReference() const;
     mxfUL GetEssenceContainerUL() const;
 
-    bool IsOutputTrackNumberSet() const   { return mOutputTrackNumberSet; }
+    bool IsOutputTrackNumberSet() const { return mOutputTrackNumberSet; }
     uint32_t GetOutputTrackNumber() const { return mOutputTrackNumber; }
 
     int64_t GetOutputStartOffset() const { return mOutputStartOffset; }
 
-    mxfpp::MaterialPackage* GetMaterialPackage() const { return mMaterialPackage; }
-    mxfpp::SourcePackage* GetFileSourcePackage() const { return mFileSourcePackage; }
-    mxfpp::SourcePackage* GetRefSourcePackage() const { return mRefSourcePackage; }
-    mxfpp::AvidHeaderMetadata* GetHeaderMetadata() const { return mHeaderMetadata; }
-    mxfpp::DataModel* GetDataModel() const { return mDataModel; }
+    mxfpp::MaterialPackage *GetMaterialPackage() const { return mMaterialPackage; }
+    mxfpp::SourcePackage *GetFileSourcePackage() const { return mFileSourcePackage; }
+    mxfpp::SourcePackage *GetRefSourcePackage() const { return mRefSourcePackage; }
+    mxfpp::AvidHeaderMetadata *GetHeaderMetadata() const { return mHeaderMetadata; }
+    mxfpp::DataModel *GetDataModel() const { return mDataModel; }
 
     void SetPhysicalSourceStartTimecode();
 
@@ -119,7 +116,8 @@ protected:
     virtual void PreSampleWriting() {};
     virtual void PostSampleWriting(mxfpp::Partition *partition) { (void)partition; };
 
-    void WriteCBEIndexTable(mxfpp::Partition *partition, uint32_t edit_unit_size, mxfpp::IndexTableSegment *&mIndexSegment);
+    void WriteCBEIndexTable(mxfpp::Partition *partition, uint32_t edit_unit_size,
+                            mxfpp::IndexTableSegment *&mIndexSegment);
 
 protected:
     AvidClip *mClip;
@@ -150,8 +148,8 @@ protected:
     mxfpp::IndexTableSegment *mCBEIndexSegment;
 
     mxfpp::MaterialPackage *mMaterialPackage;
-    mxfpp::SourcePackage* mFileSourcePackage;
-    mxfpp::SourcePackage* mRefSourcePackage;
+    mxfpp::SourcePackage *mFileSourcePackage;
+    mxfpp::SourcePackage *mRefSourcePackage;
 
     mxfpp::TaggedValue *mOMMMobCompleteTaggedValue;
     mxfpp::TaggedValue *mEWCFileMobTaggedValue;
@@ -164,12 +162,9 @@ private:
     void CreateHeaderMetadata();
     void CreateFile();
 
-    mxfpp::TimecodeComponent* GetTimecodeComponent(mxfpp::GenericPackage *package);
+    mxfpp::TimecodeComponent *GetTimecodeComponent(mxfpp::GenericPackage *package);
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif

@@ -43,12 +43,10 @@
 using namespace std;
 using namespace bmx;
 
-
-#define PICTURE_START_CODE      0x00000100
-#define SEQUENCE_HEADER_CODE    0x000001b3
-#define SEQUENCE_EXT_CODE       0x000001b5
-#define GROUP_HEADER_CODE       0x000001b8
-
+#define PICTURE_START_CODE 0x00000100
+#define SEQUENCE_HEADER_CODE 0x000001b3
+#define SEQUENCE_EXT_CODE 0x000001b5
+#define GROUP_HEADER_CODE 0x000001b8
 
 typedef struct
 {
@@ -56,13 +54,10 @@ typedef struct
     Rational aspect_ratio;
 } AspectRatioMap;
 
-static const AspectRatioMap ASPECT_RATIO_MAP[] =
-{
-    {0x02,  { 4, 3}},
-    {0x03,  {16, 9}},
+static const AspectRatioMap ASPECT_RATIO_MAP[] = {
+    {0x02, {4, 3}},
+    {0x03, {16, 9}},
 };
-
-
 
 MPEG2AspectRatioFilter::MPEG2AspectRatioFilter()
 {
@@ -74,9 +69,7 @@ MPEG2AspectRatioFilter::MPEG2AspectRatioFilter(Rational aspect_ratio)
     SetAspectRatio(aspect_ratio);
 }
 
-MPEG2AspectRatioFilter::~MPEG2AspectRatioFilter()
-{
-}
+MPEG2AspectRatioFilter::~MPEG2AspectRatioFilter() {}
 
 void MPEG2AspectRatioFilter::SetAspectRatio(Rational aspect_ratio)
 {
@@ -88,27 +81,24 @@ void MPEG2AspectRatioFilter::SetAspectRatio(Rational aspect_ratio)
         }
     }
     if (i >= BMX_ARRAY_SIZE(ASPECT_RATIO_MAP)) {
-        BMX_EXCEPTION(("Aspect ratio %u/%u not supported in MPEG-2 aspect ratio filter",
-                       aspect_ratio.numerator, aspect_ratio.denominator));
+        BMX_EXCEPTION(("Aspect ratio %u/%u not supported in MPEG-2 aspect ratio filter", aspect_ratio.numerator,
+                       aspect_ratio.denominator));
     }
 }
 
-void MPEG2AspectRatioFilter::Filter(const unsigned char *data_in, uint32_t size_in,
-                                    unsigned char **data_out, uint32_t *size_out)
+void MPEG2AspectRatioFilter::Filter(const unsigned char *data_in, uint32_t size_in, unsigned char **data_out,
+                                    uint32_t *size_out)
 {
     unsigned char *new_data = 0;
-    try
-    {
+    try {
         new_data = new unsigned char[size_in];
         memcpy(new_data, data_in, size_in);
         Filter(new_data, size_in);
 
         *data_out = new_data;
         *size_out = size_in;
-    }
-    catch (...)
-    {
-        delete [] new_data;
+    } catch (...) {
+        delete[] new_data;
         throw;
     }
 }

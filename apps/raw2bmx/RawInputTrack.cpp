@@ -38,14 +38,10 @@
 using namespace std;
 using namespace bmx;
 
-
-RawInputTrack::RawInputTrack(RawInput *raw_input, MXFDataDefEnum data_def)
-: InputTrack()
+RawInputTrack::RawInputTrack(RawInput *raw_input, MXFDataDefEnum data_def) : InputTrack()
 {
     mRawInput = raw_input;
     mDataDef = data_def;
 }
 
-RawInputTrack::~RawInputTrack()
-{
-}
+RawInputTrack::~RawInputTrack() {}

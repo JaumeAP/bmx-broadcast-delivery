@@ -45,7 +45,6 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
 TimedTextMXFResourceProvider::TimedTextMXFResourceProvider(mxfpp::File *file)
 {
     mFile = file;
@@ -59,13 +58,13 @@ TimedTextMXFResourceProvider::~TimedTextMXFResourceProvider()
     delete mFile;
 }
 
-void TimedTextMXFResourceProvider::AddTimedTextResource(const vector<std::pair<int64_t, int64_t> > &ranges)
+void TimedTextMXFResourceProvider::AddTimedTextResource(const vector<std::pair<int64_t, int64_t>> &ranges)
 {
     mTimedTextResource = ranges;
 }
 
 void TimedTextMXFResourceProvider::AddAncillaryResource(uint32_t stream_id,
-                                                        const vector<std::pair<int64_t, int64_t> > &ranges)
+                                                        const vector<std::pair<int64_t, int64_t>> &ranges)
 {
     mAncillaryResources[stream_id] = ranges;
 }
@@ -83,7 +82,7 @@ int64_t TimedTextMXFResourceProvider::GetTimedTextResourceSize()
 
 int64_t TimedTextMXFResourceProvider::GetAncillaryResourceSize(uint32_t stream_id)
 {
-    const vector<pair<int64_t, int64_t> > &ranges = mAncillaryResources.at(stream_id);
+    const vector<pair<int64_t, int64_t>> &ranges = mAncillaryResources.at(stream_id);
     int64_t size = 0;
     size_t i;
     for (i = 0; i < ranges.size(); i++) {

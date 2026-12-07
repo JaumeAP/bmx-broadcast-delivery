@@ -32,32 +32,25 @@
 #ifndef BMX_MXF_CHECKSUM_FILE_H_
 #define BMX_MXF_CHECKSUM_FILE_H_
 
-
 #include <string>
 
 #include <mxf/mxf_file.h>
 
 #include <bmx/Checksum.h>
 
-
-
 namespace bmx
 {
 
-
 typedef struct MXFChecksumFile MXFChecksumFile;
 
-MXFChecksumFile* mxf_checksum_file_open(MXFFile *target, ChecksumType type);
-MXFFile* mxf_checksum_file_get_file(MXFChecksumFile *checksum_file);
+MXFChecksumFile *mxf_checksum_file_open(MXFFile *target, ChecksumType type);
+MXFFile *mxf_checksum_file_get_file(MXFChecksumFile *checksum_file);
 void mxf_checksum_file_force_update(MXFChecksumFile *checksum_file);
 bool mxf_checksum_file_final(MXFChecksumFile *checksum_file);
 size_t mxf_checksum_file_digest_size(const MXFChecksumFile *checksum_file);
 void mxf_checksum_file_digest(const MXFChecksumFile *checksum_file, unsigned char *digest, size_t size);
 std::string mxf_checksum_file_digest_str(const MXFChecksumFile *checksum_file);
 
-
-};
-
-
+}; // namespace bmx
 
 #endif

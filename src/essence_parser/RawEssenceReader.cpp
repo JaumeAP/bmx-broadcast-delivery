@@ -55,11 +55,8 @@
 using namespace std;
 using namespace bmx;
 
-
-#define READ_BLOCK_SIZE         8192
-#define PARSE_FRAME_START_SIZE  8192
-
-
+#define READ_BLOCK_SIZE 8192
+#define PARSE_FRAME_START_SIZE 8192
 
 RawEssenceReader::RawEssenceReader(EssenceSource *essence_source)
 {
@@ -130,7 +127,6 @@ uint32_t RawEssenceReader::ReadSamples(uint32_t num_samples)
     mSampleDataSize = 0;
     mNumSamples = 0;
 
-
     if (mFixedSampleSize == 0) {
         uint32_t i;
         for (i = 0; i < num_samples; i++) {
@@ -181,7 +177,8 @@ bool RawEssenceReader::ReadAndParseSample()
         // find the start of the first sample
 
         sample_num_read += ReadBytes(mFrameStartSize);
-        uint32_t offset = mEssenceParser->ParseFrameStart(mSampleBuffer.GetBytes() + sample_start_offset, sample_num_read);
+        uint32_t offset =
+            mEssenceParser->ParseFrameStart(mSampleBuffer.GetBytes() + sample_start_offset, sample_num_read);
         if (offset == ESSENCE_PARSER_NULL_OFFSET) {
             log_warn("Failed to find start of raw essence sample\n");
             mLastSampleRead = true;
@@ -210,7 +207,7 @@ bool RawEssenceReader::ReadAndParseSample()
             break;
 
         BMX_CHECK_M(mMaxSampleSize == 0 || mSampleBuffer.GetSize() - sample_start_offset <= mMaxSampleSize,
-                   ("Max raw sample size (%u) exceeded", mMaxSampleSize));
+                    ("Max raw sample size (%u) exceeded", mMaxSampleSize));
 
         num_read = ReadBytes(mReadBlockSize);
         if (num_read == 0)

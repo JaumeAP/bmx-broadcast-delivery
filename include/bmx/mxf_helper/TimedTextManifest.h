@@ -35,10 +35,8 @@
 
 #include <bmx/BMXTypes.h>
 
-
 namespace bmx
 {
-
 
 typedef enum
 {
@@ -47,7 +45,6 @@ typedef enum
     IMSC_1_1_TEXT_PROFILE,
     IMSC_1_1_IMAGE_PROFILE,
 } TimedTextProfile;
-
 
 class TimedTextAncillaryResource
 {
@@ -59,7 +56,6 @@ public:
     std::string mime_type;
     uint32_t stream_id;
 };
-
 
 class TimedTextManifest
 {
@@ -75,10 +71,10 @@ public:
     UUID GetResourceId() const { return mResourceId; }
 
     bool HaveLanguages() const { return !mLanguages.empty(); }
-    const std::vector<std::string>& GetLanguages() const { return mLanguages; }
+    const std::vector<std::string> &GetLanguages() const { return mLanguages; }
     std::string GetLanguagesString() const;
 
-    std::vector<TimedTextAncillaryResource>& GetAncillaryResources() { return mAncillaryResources; }
+    std::vector<TimedTextAncillaryResource> &GetAncillaryResources() { return mAncillaryResources; }
 
     std::string GetTTFilename() const { return mTTFilename; }
 
@@ -99,7 +95,6 @@ public:
     int64_t mStart;
 };
 
-
-};
+}; // namespace bmx
 
 #endif

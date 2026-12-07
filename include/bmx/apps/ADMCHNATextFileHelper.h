@@ -34,16 +34,13 @@
 
 #include <bmx/wave/WaveCHNA.h>
 
-
 namespace bmx
 {
 
-
-WaveCHNA* parse_chna_text_file(const std::string &filename);
+WaveCHNA *parse_chna_text_file(const std::string &filename);
 
 void write_chna_text_file(const std::string &filename, WaveCHNA *chna);
 
-
-};
+}; // namespace bmx
 
 #endif

@@ -32,13 +32,8 @@
 #ifndef BMX_AVCI_RAW_ESSENCE_READER_H_
 #define BMX_AVCI_RAW_ESSENCE_READER_H_
 
-
 #include <bmx/essence_parser/RawEssenceReader.h>
 #include <bmx/essence_parser/AVCEssenceParser.h>
-
-
-
-
 
 namespace bmx
 {
@@ -58,10 +53,6 @@ private:
     uint32_t mLastSampleSize;
 };
 
-
-
-};
-
+}; // namespace bmx
 
 #endif
-

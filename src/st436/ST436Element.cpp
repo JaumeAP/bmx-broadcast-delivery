@@ -47,10 +47,7 @@
 using namespace std;
 using namespace bmx;
 
-
-#define LINE_HEADER_SIZE    14
-
-
+#define LINE_HEADER_SIZE 14
 
 ST436Line::ST436Line(bool is_vbi_in)
 {
@@ -64,9 +61,7 @@ ST436Line::ST436Line(bool is_vbi_in)
     payload_size = 0;
 }
 
-ST436Line::~ST436Line()
-{
-}
+ST436Line::~ST436Line() {}
 
 void ST436Line::Construct(ByteArray *data)
 {
@@ -75,10 +70,10 @@ void ST436Line::Construct(ByteArray *data)
     data->Grow(LINE_HEADER_SIZE + aligned_payload_size);
     unsigned char *header_data = data->GetBytesAvailable();
 
-    mxf_set_uint16(line_number,                   header_data);
-    mxf_set_uint8(wrapping_type,                  &header_data[2]);
-    mxf_set_uint8(payload_sample_coding,          &header_data[3]);
-    mxf_set_uint16(payload_sample_count,          &header_data[4]);
+    mxf_set_uint16(line_number, header_data);
+    mxf_set_uint8(wrapping_type, &header_data[2]);
+    mxf_set_uint8(payload_sample_coding, &header_data[3]);
+    mxf_set_uint16(payload_sample_count, &header_data[4]);
     mxf_set_array_header(aligned_payload_size, 1, &header_data[6]);
     data->IncrementSize(LINE_HEADER_SIZE);
 
@@ -86,9 +81,9 @@ void ST436Line::Construct(ByteArray *data)
         data->Append(payload_data, payload_size);
 
     if (aligned_payload_size > payload_size) {
-      uint32_t padding_size = aligned_payload_size - payload_size;
-      memset(data->GetBytesAvailable(), 0, padding_size);
-      data->IncrementSize(padding_size);
+        uint32_t padding_size = aligned_payload_size - payload_size;
+        memset(data->GetBytesAvailable(), 0, padding_size);
+        data->IncrementSize(padding_size);
     }
 }
 
@@ -97,21 +92,22 @@ void ST436Line::Parse(const unsigned char *data, uint64_t *size_inout)
     uint64_t size = *size_inout;
 
     if (size < LINE_HEADER_SIZE)
-        BMX_EXCEPTION(("ST 436 line size %" PRIu64 " is insufficient to contain the header %u", size, LINE_HEADER_SIZE));
+        BMX_EXCEPTION(
+            ("ST 436 line size %" PRIu64 " is insufficient to contain the header %u", size, LINE_HEADER_SIZE));
 
     uint32_t array_len, array_item_len;
-    mxf_get_uint16(data,           &line_number);
-    mxf_get_uint8(&data[2],        &wrapping_type);
-    mxf_get_uint8(&data[3],        &payload_sample_coding);
-    mxf_get_uint16(&data[4],       &payload_sample_count);
+    mxf_get_uint16(data, &line_number);
+    mxf_get_uint8(&data[2], &wrapping_type);
+    mxf_get_uint8(&data[3], &payload_sample_coding);
+    mxf_get_uint16(&data[4], &payload_sample_count);
     mxf_get_array_header(&data[6], &array_len, &array_item_len);
 
     if (array_len > 0) {
         if (array_item_len != 1)
             BMX_EXCEPTION(("Invalid ST 436 line payload byte array item length %u\n", array_item_len));
         if (array_len > size - LINE_HEADER_SIZE) {
-            BMX_EXCEPTION(("ST 436 line payload byte array size %u exceeds available size %" PRIu64 "\n",
-                           array_len, size - LINE_HEADER_SIZE));
+            BMX_EXCEPTION(("ST 436 line payload byte array size %u exceeds available size %" PRIu64 "\n", array_len,
+                           size - LINE_HEADER_SIZE));
         }
         payload_data = &data[LINE_HEADER_SIZE];
         payload_size = array_len;
@@ -123,16 +119,12 @@ void ST436Line::Parse(const unsigned char *data, uint64_t *size_inout)
     *size_inout = size - (LINE_HEADER_SIZE + payload_size);
 }
 
-
-
 ST436Element::ST436Element(bool is_vbi_in)
 {
     is_vbi = is_vbi_in;
 }
 
-ST436Element::~ST436Element()
-{
-}
+ST436Element::~ST436Element() {}
 
 void ST436Element::Construct(ByteArray *data)
 {
@@ -169,4 +161,3 @@ void ST436Element::Parse(const unsigned char *data, uint64_t size)
         lines.push_back(line);
     }
 }
-

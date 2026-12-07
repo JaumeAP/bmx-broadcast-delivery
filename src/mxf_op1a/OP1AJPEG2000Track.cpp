@@ -43,23 +43,19 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
 static const mxfKey VIDEO_ELEMENT_KEY = MXF_JPEG2000_EE_K(0x01, MXF_JPEG2000_NOT_CLIP_WRAPPED_EE_TYPE, 0x00);
-
 
 OP1AJPEG2000Track::OP1AJPEG2000Track(OP1AFile *file, uint32_t track_index, uint32_t track_id, uint8_t track_type_number,
                                      mxfRational frame_rate, EssenceType essence_type)
-: OP1APictureTrack(file, track_index, track_id, track_type_number, frame_rate, essence_type)
+    : OP1APictureTrack(file, track_index, track_id, track_type_number, frame_rate, essence_type)
 {
-    mWriterHelper.SetDescriptorHelper(dynamic_cast<JPEG2000MXFDescriptorHelper*>(mDescriptorHelper));
+    mWriterHelper.SetDescriptorHelper(dynamic_cast<JPEG2000MXFDescriptorHelper *>(mDescriptorHelper));
 
     mTrackNumber = MXF_JPEG2000_TRACK_NUM(0x01, MXF_JPEG2000_NOT_CLIP_WRAPPED_EE_TYPE, 0x00);
     mEssenceElementKey = VIDEO_ELEMENT_KEY;
 }
 
-OP1AJPEG2000Track::~OP1AJPEG2000Track()
-{
-}
+OP1AJPEG2000Track::~OP1AJPEG2000Track() {}
 
 void OP1AJPEG2000Track::PrepareWrite(uint8_t track_count)
 {

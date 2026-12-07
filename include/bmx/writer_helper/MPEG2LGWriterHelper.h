@@ -37,11 +37,8 @@
 #include <bmx/essence_parser/MPEG2EssenceParser.h>
 #include <bmx/mxf_helper/MPEG2LGMXFDescriptorHelper.h>
 
-
-
 namespace bmx
 {
-
 
 class MPEG2LGWriterHelper
 {
@@ -65,26 +62,26 @@ public:
     bool CheckTemporalOffsetsComplete(int64_t end_offset);
 
 public:
-    int64_t GetFramePosition() const        { return mPosition - 1; }
+    int64_t GetFramePosition() const { return mPosition - 1; }
 
-    uint32_t GetTemporalReference() const   { return mTemporalReference; }
+    uint32_t GetTemporalReference() const { return mTemporalReference; }
 
-    bool HaveTemporalOffset() const         { return mHaveTemporalOffset; }
-    int8_t GetTemporalOffset() const        { return mHaveTemporalOffset ? mTemporalOffset : 0; }
-    bool HavePrevTemporalOffset() const     { return mHavePrevTemporalOffset; }
-    int8_t GetPrevTemporalOffset() const    { return mHavePrevTemporalOffset ? mPrevTemporalOffset : 0; }
-    int8_t GetKeyFrameOffset() const        { return mKeyFrameOffset; }
-    uint8_t GetFlags() const                { return mFlags; }
+    bool HaveTemporalOffset() const { return mHaveTemporalOffset; }
+    int8_t GetTemporalOffset() const { return mHaveTemporalOffset ? mTemporalOffset : 0; }
+    bool HavePrevTemporalOffset() const { return mHavePrevTemporalOffset; }
+    int8_t GetPrevTemporalOffset() const { return mHavePrevTemporalOffset ? mPrevTemporalOffset : 0; }
+    int8_t GetKeyFrameOffset() const { return mKeyFrameOffset; }
+    uint8_t GetFlags() const { return mFlags; }
 
-    bool HaveGOPHeader() const              { return mHaveGOPHeader; }
-    bool GetSingleSequence() const          { return mSingleSequence; }
-    bool GetConstantBFrames() const         { return mConstantBFrames; }
-    bool GetLowDelay() const                { return mLowDelay; }
-    bool GetClosedGOP() const               { return mClosedGOP; }
-    bool GetIdenticalGOP() const            { return mIdenticalGOP; }
-    uint16_t GetMaxGOP() const              { return mMaxGOP; }
-    uint16_t GetMaxBPictureCount() const    { return mMaxBPictureCount; }
-    uint32_t GetBitRate() const             { return mBitRate; }
+    bool HaveGOPHeader() const { return mHaveGOPHeader; }
+    bool GetSingleSequence() const { return mSingleSequence; }
+    bool GetConstantBFrames() const { return mConstantBFrames; }
+    bool GetLowDelay() const { return mLowDelay; }
+    bool GetClosedGOP() const { return mClosedGOP; }
+    bool GetIdenticalGOP() const { return mIdenticalGOP; }
+    uint16_t GetMaxGOP() const { return mMaxGOP; }
+    uint16_t GetMaxBPictureCount() const { return mMaxBPictureCount; }
+    uint32_t GetBitRate() const { return mBitRate; }
 
 private:
     MPEG2LGMXFDescriptorHelper *mDescriptorHelper;
@@ -126,10 +123,6 @@ private:
     uint32_t mBitRate;
 };
 
-
-
-};
-
+}; // namespace bmx
 
 #endif
-

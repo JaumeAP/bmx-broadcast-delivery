@@ -42,9 +42,7 @@
 using namespace std;
 using namespace bmx;
 
-
-#define WORKSPACE_ALLOC_SIZE  4096
-
+#define WORKSPACE_ALLOC_SIZE 4096
 
 VC2WriterHelper::VC2WriterHelper()
 {
@@ -68,8 +66,8 @@ VC2WriterHelper::VC2WriterHelper()
 
 VC2WriterHelper::~VC2WriterHelper()
 {
-    delete [] mSeqHeaderData;
-    delete [] mWorkspace;
+    delete[] mSeqHeaderData;
+    delete[] mWorkspace;
 }
 
 void VC2WriterHelper::SetDescriptorHelper(VC2MXFDescriptorHelper *descriptor_helper)
@@ -95,7 +93,7 @@ void VC2WriterHelper::SetSequenceHeader(const unsigned char *data, uint32_t size
 
     if (actual_size > mSeqHeaderDataAllocSize) {
         unsigned char *new_header_data = new unsigned char[actual_size];
-        delete [] mSeqHeaderData;
+        delete[] mSeqHeaderData;
         mSeqHeaderData = new_header_data;
         mSeqHeaderDataAllocSize = actual_size;
     }
@@ -105,8 +103,8 @@ void VC2WriterHelper::SetSequenceHeader(const unsigned char *data, uint32_t size
     mEssenceParser.SetSequenceHeader(&mCurrentSequenceHeader);
 }
 
-uint32_t VC2WriterHelper::ProcessFrame(const unsigned char *data, uint32_t size,
-                                       const CDataBuffer **data_array, uint32_t *array_size)
+uint32_t VC2WriterHelper::ProcessFrame(const unsigned char *data, uint32_t size, const CDataBuffer **data_array,
+                                       uint32_t *array_size)
 {
     // extract information
 
@@ -129,22 +127,18 @@ uint32_t VC2WriterHelper::ProcessFrame(const unsigned char *data, uint32_t size,
                 seq_header_size = size - seq_header_offset;
         }
     }
-    if (seq_header_size == 0)
-    {
+    if (seq_header_size == 0) {
         if (!mSeqHeaderData)
             BMX_EXCEPTION(("VC-2 is missing a Sequence Header"));
-    }
-    else if (!mSeqHeaderData ||
-             seq_header_size != mSeqHeaderDataSize ||
-             memcmp(mSeqHeaderData, &data[seq_header_offset], seq_header_size) != 0)
-    {
+    } else if (!mSeqHeaderData || seq_header_size != mSeqHeaderDataSize ||
+               memcmp(mSeqHeaderData, &data[seq_header_offset], seq_header_size) != 0) {
         if (!mFirstFrame && mSeqHeaderData) {
             sequence_header_changed = true;
             mIdenticalSequence = false;
         }
         if (seq_header_size > mSeqHeaderDataAllocSize) {
             unsigned char *new_header_data = new unsigned char[seq_header_size];
-            delete [] mSeqHeaderData;
+            delete[] mSeqHeaderData;
             mSeqHeaderData = new_header_data;
             mSeqHeaderDataAllocSize = seq_header_size;
         }
@@ -153,8 +147,8 @@ uint32_t VC2WriterHelper::ProcessFrame(const unsigned char *data, uint32_t size,
         memcpy(mSeqHeaderData, &data[seq_header_offset], seq_header_size);
         mSeqHeaderDataSize = seq_header_size;
 
-        uint32_t actual_size = mEssenceParser.ParseSequenceHeader(mSeqHeaderData, mSeqHeaderDataSize,
-                                                                  &mCurrentSequenceHeader);
+        uint32_t actual_size =
+            mEssenceParser.ParseSequenceHeader(mSeqHeaderData, mSeqHeaderDataSize, &mCurrentSequenceHeader);
         if (actual_size == 0 || actual_size == ESSENCE_PARSER_NULL_OFFSET)
             BMX_EXCEPTION(("Failed to parse VC-2 Sequence Header data"));
         if (actual_size < seq_header_size)
@@ -165,14 +159,12 @@ uint32_t VC2WriterHelper::ProcessFrame(const unsigned char *data, uint32_t size,
         memcpy(&mFirstSequenceHeader, &mCurrentSequenceHeader, sizeof(mFirstSequenceHeader));
 
     if ((mCurrentSequenceHeader.picture_coding_mode == 0 && mEssenceParser.GetPictureCount() != 1) ||
-        (mCurrentSequenceHeader.picture_coding_mode == 1 && mEssenceParser.GetPictureCount() != 2))
-    {
+        (mCurrentSequenceHeader.picture_coding_mode == 1 && mEssenceParser.GetPictureCount() != 2)) {
         BMX_EXCEPTION(("VC-2 frame is missing Picture data unit(s)"));
     }
     mWaveletFilters.insert(mEssenceParser.GetPictureHeader1()->wavelet_index);
     if (mEssenceParser.GetPictureCount() == 2)
         mWaveletFilters.insert(mEssenceParser.GetPictureHeader2()->wavelet_index);
-
 
     // create output data array
 
@@ -196,10 +188,8 @@ uint32_t VC2WriterHelper::ProcessFrame(const unsigned char *data, uint32_t size,
     for (i = 0; i < input_parse_infos.size(); i++) {
         if (VC2EssenceParser::IsSequenceHeader(input_parse_infos[i].parse_code))
             continue;
-        if ((mModeFlags & VC2_PICTURE_ONLY) &&
-            !VC2EssenceParser::IsPicture(input_parse_infos[i].parse_code) &&
-            !VC2EssenceParser::IsEndOfSequence(input_parse_infos[i].parse_code))
-        {
+        if ((mModeFlags & VC2_PICTURE_ONLY) && !VC2EssenceParser::IsPicture(input_parse_infos[i].parse_code) &&
+            !VC2EssenceParser::IsEndOfSequence(input_parse_infos[i].parse_code)) {
             continue;
         }
 
@@ -219,9 +209,9 @@ uint32_t VC2WriterHelper::ProcessFrame(const unsigned char *data, uint32_t size,
 
         if (VC2EssenceParser::IsPicture(input_parse_infos[i].parse_code)) {
             VC2EssenceParser::PictureHeader picture_header;
-            uint32_t res = mEssenceParser.ParsePictureHeader(&data[input_parse_infos[i].frame_offset + VC2_PARSE_INFO_SIZE],
-                                                             next_parse_offset - VC2_PARSE_INFO_SIZE,
-                                                             &picture_header);
+            uint32_t res =
+                mEssenceParser.ParsePictureHeader(&data[input_parse_infos[i].frame_offset + VC2_PARSE_INFO_SIZE],
+                                                  next_parse_offset - VC2_PARSE_INFO_SIZE, &picture_header);
             if (res == 0 || res == ESSENCE_PARSER_NULL_OFFSET)
                 BMX_EXCEPTION(("Failed to parse VC-2 Picture header data"));
             if (picture_count == 0 && mEssenceParser.GetPictureCount() == 2 && (picture_header.picture_number & 1))
@@ -236,7 +226,7 @@ uint32_t VC2WriterHelper::ProcessFrame(const unsigned char *data, uint32_t size,
                 BMX_EXCEPTION(("VC-2 Picture number of second field does not equal first field number + 1"));
 
             if (picture_number == picture_header.picture_number) {
-                c_data_buf.data = (unsigned char*)&data[input_parse_infos[i].frame_offset + VC2_PARSE_INFO_SIZE];
+                c_data_buf.data = (unsigned char *)&data[input_parse_infos[i].frame_offset + VC2_PARSE_INFO_SIZE];
                 c_data_buf.size = next_parse_offset - VC2_PARSE_INFO_SIZE;
                 mDataArray.push_back(c_data_buf);
                 output_frame_size += c_data_buf.size;
@@ -244,7 +234,8 @@ uint32_t VC2WriterHelper::ProcessFrame(const unsigned char *data, uint32_t size,
                 uint32_t picture_header_size = WritePictureHeader(picture_number);
                 output_frame_size += picture_header_size;
 
-                c_data_buf.data = (unsigned char*)&data[input_parse_infos[i].frame_offset + VC2_PARSE_INFO_SIZE + picture_header_size];
+                c_data_buf.data = (unsigned char *)&data[input_parse_infos[i].frame_offset + VC2_PARSE_INFO_SIZE +
+                                                         picture_header_size];
                 c_data_buf.size = next_parse_offset - VC2_PARSE_INFO_SIZE - picture_header_size;
                 mDataArray.push_back(c_data_buf);
                 output_frame_size += c_data_buf.size;
@@ -262,7 +253,7 @@ uint32_t VC2WriterHelper::ProcessFrame(const unsigned char *data, uint32_t size,
                 BMX_EXCEPTION(("VC-2 frame data has Parse Info after an End Of Sequence"));
             frame_is_complete_sequence = true;
         } else if (next_parse_offset > VC2_PARSE_INFO_SIZE) {
-            c_data_buf.data = (unsigned char*)&data[input_parse_infos[i].frame_offset + VC2_PARSE_INFO_SIZE];
+            c_data_buf.data = (unsigned char *)&data[input_parse_infos[i].frame_offset + VC2_PARSE_INFO_SIZE];
             c_data_buf.size = next_parse_offset - VC2_PARSE_INFO_SIZE;
             mDataArray.push_back(c_data_buf);
             output_frame_size += c_data_buf.size;

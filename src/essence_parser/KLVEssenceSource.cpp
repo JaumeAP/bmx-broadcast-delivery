@@ -51,8 +51,6 @@
 using namespace bmx;
 using namespace std;
 
-
-
 KLVEssenceSource::KLVEssenceSource(EssenceSource *child_source)
 {
     mChildSource = child_source;
@@ -131,8 +129,7 @@ uint32_t KLVEssenceSource::Read(unsigned char *data, uint32_t size)
             }
             if (mTrackNum) {
                 if ((mxf_is_gc_essence_element(&key) || mxf_avid_is_essence_element(&key)) &&
-                    mxf_get_track_number(&key) == mTrackNum)
-                {
+                    mxf_get_track_number(&key) == mTrackNum) {
                     mState = READ_V_STATE;
                 }
             } else if (mKey == key) {

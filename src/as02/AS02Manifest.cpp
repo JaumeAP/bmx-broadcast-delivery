@@ -48,9 +48,7 @@
 using namespace std;
 using namespace bmx;
 
-
 static const char AS02_V10_NAMESPACE[] = "http://www.amwa.tv/as-02/1.0/manifest";
-
 
 typedef struct
 {
@@ -58,19 +56,13 @@ typedef struct
     const char *name;
 } FileRoleNameMap;
 
-static const FileRoleNameMap FILE_ROLE_NAME_MAP[] =
-{
-    {FILE_FILE_ROLE,                "file"},
-    {FOLDER_FILE_ROLE,              "folder"},
-    {VERSION_FILE_ROLE,             "version"},
-    {ESSENCE_COMPONENT_FILE_ROLE,   "essencecomponent"},
-    {SHIM_FILE_ROLE,                "shim"},
-    {MANIFEST_FILE_ROLE,            "manifest"},
-    {QC_FILE_ROLE,                  "qc"},
-    {GRAPHIC_FILE_ROLE,             "graphic"},
-    {CAPTION_FILE_ROLE,             "caption"},
+static const FileRoleNameMap FILE_ROLE_NAME_MAP[] = {
+    {FILE_FILE_ROLE, "file"},       {FOLDER_FILE_ROLE, "folder"},
+    {VERSION_FILE_ROLE, "version"}, {ESSENCE_COMPONENT_FILE_ROLE, "essencecomponent"},
+    {SHIM_FILE_ROLE, "shim"},       {MANIFEST_FILE_ROLE, "manifest"},
+    {QC_FILE_ROLE, "qc"},           {GRAPHIC_FILE_ROLE, "graphic"},
+    {CAPTION_FILE_ROLE, "caption"},
 };
-
 
 typedef struct
 {
@@ -78,14 +70,12 @@ typedef struct
     const char *name;
 } MICTypeNameMap;
 
-static const MICTypeNameMap MIC_TYPE_NAME_MAP[] =
-{
-    {CRC16_MIC_TYPE,        "crc16"},
-    {CRC32_MIC_TYPE,        "crc32"},
-    {MD5_MIC_TYPE,          "md5"},
-    {HMAC_SHA1_MIC_TYPE,    "hmac-sha1"},
+static const MICTypeNameMap MIC_TYPE_NAME_MAP[] = {
+    {CRC16_MIC_TYPE, "crc16"},
+    {CRC32_MIC_TYPE, "crc32"},
+    {MD5_MIC_TYPE, "md5"},
+    {HMAC_SHA1_MIC_TYPE, "hmac-sha1"},
 };
-
 
 typedef struct
 {
@@ -93,13 +83,10 @@ typedef struct
     const char *name;
 } MICScopeNameMap;
 
-static const MICScopeNameMap MIC_SCOPE_NAME_MAP[] =
-{
-    {ESSENCE_ONLY_MIC_SCOPE,   "essence_only"},
-    {ENTIRE_FILE_MIC_SCOPE,    "entire_file"},
+static const MICScopeNameMap MIC_SCOPE_NAME_MAP[] = {
+    {ESSENCE_ONLY_MIC_SCOPE, "essence_only"},
+    {ENTIRE_FILE_MIC_SCOPE, "entire_file"},
 };
-
-
 
 static string get_xml_file_role_name(FileRole role)
 {
@@ -137,8 +124,6 @@ static string get_xml_mic_scope_name(MICScope scope)
     return "";
 }
 
-
-
 AS02ManifestFile::AS02ManifestFile()
 {
     mIndex = 0;
@@ -162,24 +147,18 @@ AS02ManifestFile::AS02ManifestFile(size_t index, string path, FileRole role)
     mMICScopeSet = false;
 }
 
-AS02ManifestFile::~AS02ManifestFile()
-{
-}
+AS02ManifestFile::~AS02ManifestFile() {}
 
 void AS02ManifestFile::SetId(string id)
 {
-    static const unsigned char uuid_umid_prefix[16] =
-        {0x06, 0x0a, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x05, 0x01, 0x01, 0x0f, 0x20, 0x13, 0x00, 0x00, 0x00};
+    static const unsigned char uuid_umid_prefix[16] = {0x06, 0x0a, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x05,
+                                                       0x01, 0x01, 0x0f, 0x20, 0x13, 0x00, 0x00, 0x00};
 
-    BMX_CHECK(id.find("urn:uuid:") == 0 ||
-              id.find("urn:smpte:ul:") == 0 ||
-              id.find("urn:smpte:umid:") == 0);
+    BMX_CHECK(id.find("urn:uuid:") == 0 || id.find("urn:smpte:ul:") == 0 || id.find("urn:smpte:umid:") == 0);
 
     UMID umid;
-    if (id.find("urn:smpte:umid:") == 0 &&
-        parse_xml_umid_str(id, &umid) &&
-        memcmp(&umid.octet0, uuid_umid_prefix, 16) == 0)
-    {
+    if (id.find("urn:smpte:umid:") == 0 && parse_xml_umid_str(id, &umid) &&
+        memcmp(&umid.octet0, uuid_umid_prefix, 16) == 0) {
         // use the last 16 bytes as a UUID
         UUID uuid;
         memcpy(&uuid.octet0, &umid.octet16, 16);
@@ -258,7 +237,7 @@ void AS02ManifestFile::CompleteInfo(AS02Bundle *bundle, MICType default_mic_type
 
         // calculate checksum for entire files if not done so already
 
-        MICType mic_type   = (mMICTypeSet  ? mMICType  : default_mic_type);
+        MICType mic_type = (mMICTypeSet ? mMICType : default_mic_type);
         MICScope mic_scope = (mMICScopeSet ? mMICScope : default_mic_scope);
 
         if (mMIC.empty() && mic_scope == ENTIRE_FILE_MIC_SCOPE && mRole != FOLDER_FILE_ROLE) {
@@ -274,13 +253,13 @@ void AS02ManifestFile::CompleteInfo(AS02Bundle *bundle, MICType default_mic_type
 void AS02ManifestFile::Write(XMLWriter *xml_writer)
 {
     xml_writer->WriteElement(AS02_V10_NAMESPACE, "FileID", mId);
-    xml_writer->WriteElement(AS02_V10_NAMESPACE, "Role",   get_xml_file_role_name(mRole));
-    xml_writer->WriteElement(AS02_V10_NAMESPACE, "Size",   get_xml_uint64_str(mSize));
-    xml_writer->WriteElement(AS02_V10_NAMESPACE, "Path",   mPath);
+    xml_writer->WriteElement(AS02_V10_NAMESPACE, "Role", get_xml_file_role_name(mRole));
+    xml_writer->WriteElement(AS02_V10_NAMESPACE, "Size", get_xml_uint64_str(mSize));
+    xml_writer->WriteElement(AS02_V10_NAMESPACE, "Path", mPath);
 
     if (!mMIC.empty()) {
         xml_writer->WriteElementStart(AS02_V10_NAMESPACE, "MIC");
-        xml_writer->WriteAttribute(AS02_V10_NAMESPACE, "type",  get_xml_mic_type_name(mMICType));
+        xml_writer->WriteAttribute(AS02_V10_NAMESPACE, "type", get_xml_mic_type_name(mMICType));
         xml_writer->WriteAttribute(AS02_V10_NAMESPACE, "scope", get_xml_mic_scope_name(mMICScope));
         xml_writer->WriteElementContent(mMIC);
         xml_writer->WriteElementEnd();
@@ -291,8 +270,6 @@ void AS02ManifestFile::Write(XMLWriter *xml_writer)
         xml_writer->WriteElement(AS02_V10_NAMESPACE, "AnnotationText", mAnnotations[i]);
 }
 
-
-
 AS02Manifest::AS02Manifest()
 {
     mDefaultMICType = MD5_MIC_TYPE;
@@ -300,9 +277,7 @@ AS02Manifest::AS02Manifest()
     memset(&mCreationDate, 0, sizeof(mCreationDate));
 }
 
-AS02Manifest::~AS02Manifest()
-{
-}
+AS02Manifest::~AS02Manifest() {}
 
 void AS02Manifest::SetDefaultMICType(MICType type)
 {
@@ -341,11 +316,10 @@ void AS02Manifest::AppendAnnotation(string annotation)
     mAnnotations.push_back(annotation);
 }
 
-AS02ManifestFile* AS02Manifest::RegisterFile(string path, FileRole role)
+AS02ManifestFile *AS02Manifest::RegisterFile(string path, FileRole role)
 {
     if (mFiles.find(path) != mFiles.end())
         return &mFiles[path];
-
 
     AS02ManifestFile manifest_file(mFiles.size(), path, role);
     mFiles[path] = manifest_file;
@@ -363,8 +337,7 @@ void AS02Manifest::Write(AS02Bundle *bundle, string filename)
     XMLWriter *xml_writer = XMLWriter::Open(filename);
     BMX_CHECK(xml_writer);
 
-    try
-    {
+    try {
         vector<AS02ManifestFile> ordered_files;
         map<std::string, AS02ManifestFile>::const_iterator iter;
         for (iter = mFiles.begin(); iter != mFiles.end(); iter++)
@@ -377,14 +350,13 @@ void AS02Manifest::Write(AS02Bundle *bundle, string filename)
 
         mCreationDate = generate_timestamp_now();
 
-
         xml_writer->WriteDocumentStart();
         xml_writer->WriteElementStart(AS02_V10_NAMESPACE, "Manifest");
         xml_writer->DeclareNamespace(AS02_V10_NAMESPACE, "");
 
-        xml_writer->WriteElement(AS02_V10_NAMESPACE, "BundleName",   mBundleName);
-        xml_writer->WriteElement(AS02_V10_NAMESPACE, "BundleID",     mBundleId);
-        xml_writer->WriteElement(AS02_V10_NAMESPACE, "Creator",      mCreator);
+        xml_writer->WriteElement(AS02_V10_NAMESPACE, "BundleName", mBundleName);
+        xml_writer->WriteElement(AS02_V10_NAMESPACE, "BundleID", mBundleId);
+        xml_writer->WriteElement(AS02_V10_NAMESPACE, "Creator", mCreator);
         xml_writer->WriteElement(AS02_V10_NAMESPACE, "CreationDate", get_xml_timestamp_str(mCreationDate));
 
         for (i = 0; i < mAnnotations.size(); i++)
@@ -402,11 +374,8 @@ void AS02Manifest::Write(AS02Bundle *bundle, string filename)
         xml_writer->WriteDocumentEnd();
 
         delete xml_writer;
-    }
-    catch (...)
-    {
+    } catch (...) {
         delete xml_writer;
         throw;
     }
 }
-

@@ -32,23 +32,18 @@
 
 #include <inttypes.h>
 
-
 namespace bmx
 {
-
 
 class EssenceValidator
 {
 public:
-    virtual ~EssenceValidator() {};
+    virtual ~EssenceValidator(){};
 
     virtual void ProcessFrame(const unsigned char *data, uint32_t size) = 0;
     virtual void CompleteWrite() = 0;
 };
 
-
-
-};
-
+}; // namespace bmx
 
 #endif

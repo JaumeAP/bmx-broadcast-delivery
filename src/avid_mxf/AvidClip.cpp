@@ -53,14 +53,12 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
 // max locators limited by number of string references in a strong reference vector ((2^16 - 1) / 16)
-#define MAX_LOCATORS    4095
+#define MAX_LOCATORS 4095
 
 // defines the first track that avid will read as auxiliary timecode (Auxiliary TC1)
 // Avid auxiliary timecode tracks start from track number 3 (track 1 = normal TC, track 2 = AUX24)
-#define AUX_START_TRACK    3
-
+#define AUX_START_TRACK 3
 
 static bool compare_track(const AvidTrack *left, const AvidTrack *right)
 {
@@ -72,8 +70,6 @@ static bool compare_locator(const AvidLocator &left, const AvidLocator &right)
 {
     return left.position < right.position;
 }
-
-
 
 AvidClip::AvidClip(int flavour, mxfRational frame_rate, MXFFileFactory *file_factory, bool take_factory_ownership,
                    string filename_prefix)
@@ -202,7 +198,7 @@ void AvidClip::AddLocator(AvidLocator locator)
     }
 }
 
-SourcePackage* AvidClip::CreateDefaultTapeSource(string name, uint32_t num_video_tracks, uint32_t num_audio_tracks)
+SourcePackage *AvidClip::CreateDefaultTapeSource(string name, uint32_t num_video_tracks, uint32_t num_audio_tracks)
 {
     mxfUMID tape_package_uid;
     mxf_generate_aafsdk_umid(&tape_package_uid);
@@ -284,14 +280,13 @@ SourcePackage* AvidClip::CreateDefaultTapeSource(string name, uint32_t num_video
     track_id++;
 
     string aux_track_base_name = "AUXTC";
-    for (uint32_t aux_index = 0; aux_index < mAuxTimecodes.size(); aux_index++)
-    {
+    for (uint32_t aux_index = 0; aux_index < mAuxTimecodes.size(); aux_index++) {
         uint32_t currentAuxTrack = AUX_START_TRACK + aux_index;
         // Preface - ContentStorage - tape SourcePackage - timecode Timeline Track
         Track *aux_tc_track = new Track(mHeaderMetadata);
         tape_package->appendTracks(aux_tc_track);
         char aux_track_num[21];
-        bmx_snprintf(aux_track_num, sizeof(aux_track_num), "%u", aux_index+1);
+        bmx_snprintf(aux_track_num, sizeof(aux_track_num), "%u", aux_index + 1);
         aux_tc_track->setTrackName(aux_track_base_name + aux_track_num);
         aux_tc_track->setTrackID(track_id);
         // Avid auxiliary timecode tracks start from track number 3 (track 1 = normal TC, track 2 = AUX24)
@@ -306,8 +301,8 @@ SourcePackage* AvidClip::CreateDefaultTapeSource(string name, uint32_t num_video
         aux_sequence->setDuration(tape_duration);
 
         // Preface - ContentStorage - tape SourcePackage - Timecode Track - Filler
-        StructuralComponent *filler = dynamic_cast<StructuralComponent*>(
-            mHeaderMetadata->createAndWrap(&MXF_SET_K(Filler)));
+        StructuralComponent *filler =
+            dynamic_cast<StructuralComponent *>(mHeaderMetadata->createAndWrap(&MXF_SET_K(Filler)));
         aux_sequence->appendStructuralComponents(filler);
         filler->setDataDefinition(MXF_DDEF_L(Timecode));
         filler->setDuration(mStartTimecode.GetOffset());
@@ -325,19 +320,18 @@ SourcePackage* AvidClip::CreateDefaultTapeSource(string name, uint32_t num_video
     }
 
     // Preface - ContentStorage - tape SourcePackage - TapeDescriptor
-    GenericDescriptor *tape_descriptor = dynamic_cast<GenericDescriptor*>(
-        mHeaderMetadata->createAndWrap(&MXF_SET_K(TapeDescriptor)));
+    GenericDescriptor *tape_descriptor =
+        dynamic_cast<GenericDescriptor *>(mHeaderMetadata->createAndWrap(&MXF_SET_K(TapeDescriptor)));
     tape_package->setDescriptor(tape_descriptor);
     tape_descriptor->setInt32Item(&MXF_ITEM_K(TapeDescriptor, ColorFrame), 0);
-
 
     RegisterPhysicalSource(tape_package);
 
     return tape_package;
 }
 
-SourcePackage* AvidClip::CreateDefaultImportSource(string uri, string name,
-                                                   uint32_t num_video_tracks, uint32_t num_audio_tracks)
+SourcePackage *AvidClip::CreateDefaultImportSource(string uri, string name, uint32_t num_video_tracks,
+                                                   uint32_t num_audio_tracks)
 {
     mxfUMID import_package_uid;
     mxf_generate_aafsdk_umid(&import_package_uid);
@@ -419,14 +413,13 @@ SourcePackage* AvidClip::CreateDefaultImportSource(string uri, string name,
     track_id++;
 
     string aux_track_base_name = "AUXTC";
-    for (uint32_t aux_index = 0; aux_index < mAuxTimecodes.size(); aux_index++)
-    {
+    for (uint32_t aux_index = 0; aux_index < mAuxTimecodes.size(); aux_index++) {
         uint32_t currentAuxTrack = AUX_START_TRACK + aux_index;
         // Preface - ContentStorage - import SourcePackage - timecode Timeline Track
         Track *aux_tc_track = new Track(mHeaderMetadata);
         import_package->appendTracks(aux_tc_track);
         char aux_track_num[21];
-        bmx_snprintf(aux_track_num, sizeof(aux_track_num), "%u", aux_index+1);
+        bmx_snprintf(aux_track_num, sizeof(aux_track_num), "%u", aux_index + 1);
         aux_tc_track->setTrackName(aux_track_base_name + aux_track_num);
         aux_tc_track->setTrackID(track_id);
         // Avid auxiliary timecode tracks start from track number 3 (track 1 = normal TC, track 2 = AUX24)
@@ -441,8 +434,8 @@ SourcePackage* AvidClip::CreateDefaultImportSource(string uri, string name,
         aux_sequence->setDuration(import_duration);
 
         // Preface - ContentStorage - import SourcePackage - Timecode Track - Filler
-        StructuralComponent *filler = dynamic_cast<StructuralComponent*>(
-            mHeaderMetadata->createAndWrap(&MXF_SET_K(Filler)));
+        StructuralComponent *filler =
+            dynamic_cast<StructuralComponent *>(mHeaderMetadata->createAndWrap(&MXF_SET_K(Filler)));
         aux_sequence->appendStructuralComponents(filler);
         filler->setDataDefinition(MXF_DDEF_L(Timecode));
         filler->setDuration(mStartTimecode.GetOffset());
@@ -460,8 +453,8 @@ SourcePackage* AvidClip::CreateDefaultImportSource(string uri, string name,
     }
 
     // Preface - ContentStorage - import SourcePackage - ImportDescriptor
-    GenericDescriptor *import_descriptor = dynamic_cast<GenericDescriptor*>(
-        mHeaderMetadata->createAndWrap(&MXF_SET_K(ImportDescriptor)));
+    GenericDescriptor *import_descriptor =
+        dynamic_cast<GenericDescriptor *>(mHeaderMetadata->createAndWrap(&MXF_SET_K(ImportDescriptor)));
     import_package->setDescriptor(import_descriptor);
     if (!uri.empty()) {
         NetworkLocator *network_locator = new NetworkLocator(mHeaderMetadata);
@@ -469,20 +462,19 @@ SourcePackage* AvidClip::CreateDefaultImportSource(string uri, string name,
         network_locator->setURLString(uri);
     }
 
-
     RegisterPhysicalSource(import_package);
 
     return import_package;
 }
 
-vector<pair<mxfUMID, uint32_t> > AvidClip::GetSourceReferences(mxfpp::SourcePackage *source_package,
-                                                               MXFDataDefEnum data_def)
+vector<pair<mxfUMID, uint32_t>> AvidClip::GetSourceReferences(mxfpp::SourcePackage *source_package,
+                                                              MXFDataDefEnum data_def)
 {
-    vector<pair<mxfUMID, uint32_t> > references;
-    vector<GenericTrack*> tracks = source_package->getTracks();
+    vector<pair<mxfUMID, uint32_t>> references;
+    vector<GenericTrack *> tracks = source_package->getTracks();
     size_t i;
     for (i = 0; i < tracks.size(); i++) {
-        Track *track = dynamic_cast<Track*>(tracks[i]);
+        Track *track = dynamic_cast<Track *>(tracks[i]);
         if (!track || !track->haveTrackID())
             continue;
 
@@ -498,10 +490,10 @@ vector<pair<mxfUMID, uint32_t> > AvidClip::GetSourceReferences(mxfpp::SourcePack
 void AvidClip::RegisterPhysicalSource(SourcePackage *source_package)
 {
     mHavePhysSourceTimecodeTrack = false;
-    vector<GenericTrack*> tracks = source_package->getTracks();
+    vector<GenericTrack *> tracks = source_package->getTracks();
     size_t i;
     for (i = 0; i < tracks.size(); i++) {
-        Track *track = dynamic_cast<Track*>(tracks[i]);
+        Track *track = dynamic_cast<Track *>(tracks[i]);
         if (!track)
             continue;
 
@@ -516,7 +508,7 @@ void AvidClip::RegisterPhysicalSource(SourcePackage *source_package)
     mPhysicalSourcePackage = source_package;
 }
 
-AvidTrack* AvidClip::CreateTrack(EssenceType essence_type)
+AvidTrack *AvidClip::CreateTrack(EssenceType essence_type)
 {
     BMX_CHECK(!mFilenamePrefix.empty());
 
@@ -537,10 +529,10 @@ AvidTrack* AvidClip::CreateTrack(EssenceType essence_type)
     return CreateTrack(essence_type, filename);
 }
 
-AvidTrack* AvidClip::CreateTrack(EssenceType essence_type, string filename)
+AvidTrack *AvidClip::CreateTrack(EssenceType essence_type, string filename)
 {
-    mTracks.push_back(AvidTrack::OpenNew(this, mFileFactory->OpenNew(filename), (uint32_t)mTracks.size(),
-                                         essence_type));
+    mTracks.push_back(
+        AvidTrack::OpenNew(this, mFileFactory->OpenNew(filename), (uint32_t)mTracks.size(), essence_type));
     return mTracks.back();
 }
 
@@ -618,7 +610,7 @@ int64_t AvidClip::GetFilePosition(uint32_t track_index) const
     return GetTrack(track_index)->GetFilePosition();
 }
 
-AvidTrack* AvidClip::GetTrack(uint32_t track_index) const
+AvidTrack *AvidClip::GetTrack(uint32_t track_index) const
 {
     BMX_CHECK(track_index < mTracks.size());
     return mTracks[track_index];
@@ -661,8 +653,8 @@ void AvidClip::CreateMaterialPackage()
 
         // initial duration is -1 or mGrowingDuration if flavour is growing file
         if (mGrowingDuration >= 0) {
-            track_growing_duration = convert_duration(mClipFrameRate, mGrowingDuration,
-                                                      mTracks[i]->GetSampleRate(), ROUND_AUTO);
+            track_growing_duration =
+                convert_duration(mClipFrameRate, mGrowingDuration, mTracks[i]->GetSampleRate(), ROUND_AUTO);
         }
 
         // get picture track id or first audio track id for locators
@@ -702,11 +694,8 @@ void AvidClip::CreateMaterialPackage()
         source_clip->setSourceTrackID(source_ref.second);
     }
 
-
     // add a timecode track to the material package if needed
-    if (mStartTimecodeSet &&
-        (!mPhysicalSourcePackage || !mHavePhysSourceTimecodeTrack))
-    {
+    if (mStartTimecodeSet && (!mPhysicalSourcePackage || !mHavePhysSourceTimecodeTrack)) {
         // Preface - ContentStorage - MaterialPackage - timecode Timeline Track
         Track *tc_track = new Track(mHeaderMetadata);
         mMaterialPackage->appendTracks(tc_track);
@@ -737,9 +726,10 @@ void AvidClip::CreateMaterialPackage()
         if (mGrowingDuration >= 0)
             bundle_tv->appendAvidAttribute("_EWC_EXPECTED_DUR", (int32_t)mGrowingDuration);
         else
-            bundle_tv->appendAvidAttribute("_EWC_EXPECTED_DUR", 12 * 60 * 60 * (int32_t)get_rounded_tc_base(mClipFrameRate));
+            bundle_tv->appendAvidAttribute("_EWC_EXPECTED_DUR",
+                                           12 * 60 * 60 * (int32_t)get_rounded_tc_base(mClipFrameRate));
         bundle_tv->appendAvidAttribute("_EWC_KNOWN_MEDIA_DUR", 0);
-        bundle_tv->appendAvidAttribute("_EWC_MOD_TIME",        0);
+        bundle_tv->appendAvidAttribute("_EWC_MOD_TIME", 0);
     }
 }
 
@@ -798,14 +788,15 @@ void AvidClip::UpdateHeaderMetadata()
 
     // update track durations through the reference chain
     for (i = 0; i < mTracks.size(); i++) {
-        int64_t track_duration = mTracks[i]->GetOutputDuration(false); // material package edit rate == file package edit rate
+        int64_t track_duration =
+            mTracks[i]->GetOutputDuration(false); // material package edit rate == file package edit rate
         // each track has a copy of the material package and so we loop through the tracks (ie. material packages)
         // and update the track durations corresponding to mTracks[i]
         size_t j;
         for (j = 0; j < mTracks.size(); j++) {
             GenericTrack *gen_track = mTracks[j]->GetMaterialPackage()->findTrack(mTracks[i]->GetMaterialTrackId());
             BMX_ASSERT(gen_track);
-            Track *track = dynamic_cast<Track*>(gen_track);
+            Track *track = dynamic_cast<Track *>(gen_track);
             BMX_ASSERT(track);
 
             BMX_ASSERT(track->getEditRate() == mTracks[i]->GetSampleRate());
@@ -818,7 +809,8 @@ void AvidClip::UpdateHeaderMetadata()
         UpdateTimecodeTrackDuration(mTracks[i], true, mTracks[i]->GetMaterialPackage(), mClipFrameRate);
 
         if (mTracks[i]->GetRefSourcePackage())
-            UpdateTimecodeTrackDuration(mTracks[i], false, mTracks[i]->GetRefSourcePackage(), mTracks[i]->GetSampleRate());
+            UpdateTimecodeTrackDuration(mTracks[i], false, mTracks[i]->GetRefSourcePackage(),
+                                        mTracks[i]->GetSampleRate());
     }
 
     // update start timecode
@@ -838,7 +830,7 @@ void AvidClip::UpdateTrackDurations(AvidTrack *avid_track, bool is_file_source, 
 {
     int64_t track_duration = convert_duration(edit_rate, duration, track->getEditRate(), ROUND_AUTO);
 
-    Sequence *sequence = dynamic_cast<Sequence*>(track->getSequence());
+    Sequence *sequence = dynamic_cast<Sequence *>(track->getSequence());
     BMX_ASSERT(sequence);
     // don't update legacy source durations unless they are set to -1
     if (!is_file_source && sequence->getDuration() >= 0) {
@@ -849,12 +841,12 @@ void AvidClip::UpdateTrackDurations(AvidTrack *avid_track, bool is_file_source, 
     sequence->setDuration(track_duration);
 
     Preface *preface = avid_track->GetHeaderMetadata()->getPreface();
-    vector<StructuralComponent*> components = sequence->getStructuralComponents();
+    vector<StructuralComponent *> components = sequence->getStructuralComponents();
     BMX_CHECK(components.size() == 1);
     components[0]->setDuration(track_duration);
 
     // update duration further down the reference chain
-    SourceClip *source_clip = dynamic_cast<SourceClip*>(components[0]);
+    SourceClip *source_clip = dynamic_cast<SourceClip *>(components[0]);
     if (source_clip) {
         mxfUMID source_package_id = source_clip->getSourcePackageID();
         if (source_package_id != g_Null_UMID) {
@@ -862,7 +854,7 @@ void AvidClip::UpdateTrackDurations(AvidTrack *avid_track, bool is_file_source, 
             if (ref_package) {
                 GenericTrack *ref_gen_track = ref_package->findTrack(source_clip->getSourceTrackID());
                 if (ref_gen_track) {
-                    Track *ref_track = dynamic_cast<Track*>(ref_gen_track);
+                    Track *ref_track = dynamic_cast<Track *>(ref_gen_track);
                     BMX_CHECK(ref_track);
                     UpdateTrackDurations(avid_track, false, ref_track, track->getEditRate(),
                                          source_clip->getStartPosition() + track_duration);
@@ -876,12 +868,12 @@ void AvidClip::UpdateTimecodeTrackDuration(AvidTrack *avid_track, bool is_file_s
                                            mxfRational package_edit_rate)
 {
     int64_t max_duration = 0;
-    vector<GenericTrack*> tracks = package->getTracks();
+    vector<GenericTrack *> tracks = package->getTracks();
 
     // calculate max duration of picture and sound tracks
     size_t j;
     for (j = 0; j < tracks.size(); j++) {
-        Track *track = dynamic_cast<Track*>(tracks[j]);
+        Track *track = dynamic_cast<Track *>(tracks[j]);
         if (!track)
             continue;
 
@@ -890,14 +882,15 @@ void AvidClip::UpdateTimecodeTrackDuration(AvidTrack *avid_track, bool is_file_s
         if (!mxf_is_picture(&data_def) && !mxf_is_sound(&data_def))
             continue;
 
-        int64_t duration = convert_duration(track->getEditRate(), track_sequence->getDuration(), package_edit_rate, ROUND_AUTO);
+        int64_t duration =
+            convert_duration(track->getEditRate(), track_sequence->getDuration(), package_edit_rate, ROUND_AUTO);
         if (duration > max_duration)
             max_duration = duration;
     }
 
     // set timecode track duration to max duration if currently set to -1 or this is the file source package
     for (j = 0; j < tracks.size(); j++) {
-        Track *track = dynamic_cast<Track*>(tracks[j]);
+        Track *track = dynamic_cast<Track *>(tracks[j]);
         if (!track)
             continue;
 
@@ -909,4 +902,3 @@ void AvidClip::UpdateTimecodeTrackDuration(AvidTrack *avid_track, bool is_file_s
         UpdateTrackDurations(avid_track, is_file_source, track, package_edit_rate, max_duration);
     }
 }
-

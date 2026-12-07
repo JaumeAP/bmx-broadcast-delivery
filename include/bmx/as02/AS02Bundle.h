@@ -32,7 +32,6 @@
 #ifndef BMX_AS02_BUNDLE_H_
 #define BMX_AS02_BUNDLE_H_
 
-
 #include <string>
 #include <vector>
 
@@ -40,17 +39,14 @@
 #include <bmx/as02/AS02Manifest.h>
 #include <bmx/mxf_helper/MXFFileFactory.h>
 
-
-
 namespace bmx
 {
-
 
 class AS02Bundle
 {
 public:
-    static AS02Bundle* OpenNew(std::string root_directory, bool create_root,
-                               MXFFileFactory *file_factory, bool take_factory_ownership);
+    static AS02Bundle *OpenNew(std::string root_directory, bool create_root, MXFFileFactory *file_factory,
+                               bool take_factory_ownership);
 
 public:
     ~AS02Bundle();
@@ -64,10 +60,10 @@ public:
     std::string CompleteFilepath(std::string rel_uri);
 
 public:
-    MXFFileFactory* GetFileFactory() const { return mFileFactory; }
+    MXFFileFactory *GetFileFactory() const { return mFileFactory; }
 
-    AS02Shim* GetShim() { return &mShim; }
-    AS02Manifest* GetManifest() { return &mManifest; }
+    AS02Shim *GetShim() { return &mShim; }
+    AS02Manifest *GetManifest() { return &mManifest; }
 
     void FinalizeBundle();
 
@@ -84,10 +80,6 @@ private:
     AS02Manifest mManifest;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

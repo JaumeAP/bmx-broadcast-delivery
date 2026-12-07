@@ -43,7 +43,6 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
 typedef struct
 {
     // known values
@@ -55,46 +54,74 @@ typedef struct
     mxfUL matrix_coefficients[2];
 
     // guesses
-    uint8_t signal_standard;  // Can be changed to "none" if the colorimetry values don't match
+    uint8_t signal_standard; // Can be changed to "none" if the colorimetry values don't match
     Rational aspect_ratio;
     mxfVideoLineMap video_line_map;
     uint8_t color_siting;
 } DefaultParameterMatch;
 
 // TODO: add more guesses
-static const DefaultParameterMatch DEFAULT_PARAM_MATCHES[] =
-{
-    {720, 480, false,
-        {SMPTE170M_COLOR_PRIM, g_Null_UL},
-        {ITUR_BT709_TRANSFER_CH, g_Null_UL, g_Null_UL, g_Null_UL},
-        {ITUR_BT601_CODING_EQ, g_Null_UL},
-            MXF_SIGNAL_STANDARD_ITU601, {16, 9}, {20, 283}, MXF_COLOR_SITING_COSITING},
-    {720, 576, false,
-        {ITU470_PAL_COLOR_PRIM, g_Null_UL},
-        {ITUR_BT709_TRANSFER_CH, g_Null_UL, g_Null_UL, g_Null_UL},
-        {ITUR_BT601_CODING_EQ, g_Null_UL},
-            MXF_SIGNAL_STANDARD_ITU601, {16, 9}, {23, 336}, MXF_COLOR_SITING_COSITING},
-    {1280, 720, true,
-        {ITU709_COLOR_PRIM, ITU2020_COLOR_PRIM},
-        {ITUR_BT709_TRANSFER_CH, ITU2020_TRANSFER_CH, SMPTE_ST2084_TRANSFER_CH, HLG_OETF_TRANSFER_CH},
-        {ITUR_BT709_CODING_EQ, ITU2020_NCL_CODING_EQ},
-            MXF_SIGNAL_STANDARD_SMPTE296M /* or None */, {16, 9}, {26, 0}, MXF_COLOR_SITING_COSITING},
-    {1920, 1080, false,
-        {ITU709_COLOR_PRIM, ITU2020_COLOR_PRIM},
-        {ITUR_BT709_TRANSFER_CH,ITU2020_TRANSFER_CH, SMPTE_ST2084_TRANSFER_CH, HLG_OETF_TRANSFER_CH},
-        {ITUR_BT709_CODING_EQ, ITU2020_NCL_CODING_EQ},
-            MXF_SIGNAL_STANDARD_SMPTE274M /* or None */, {16, 9}, {21, 584}, MXF_COLOR_SITING_COSITING},
-    {1920, 1080, true,
-        {ITU709_COLOR_PRIM, ITU2020_COLOR_PRIM},
-        {ITUR_BT709_TRANSFER_CH, ITU2020_TRANSFER_CH, SMPTE_ST2084_TRANSFER_CH, HLG_OETF_TRANSFER_CH},
-        {ITUR_BT709_CODING_EQ, ITU2020_NCL_CODING_EQ},
-            MXF_SIGNAL_STANDARD_SMPTE274M /* or None */, {16, 9}, {42, 0}, MXF_COLOR_SITING_COSITING},
-    {3840, 2160, false,
-        {ITU2020_COLOR_PRIM, g_Null_UL},
-        {ITU2020_TRANSFER_CH, SMPTE_ST2084_TRANSFER_CH, HLG_OETF_TRANSFER_CH, g_Null_UL},
-        {ITU2020_NCL_CODING_EQ, g_Null_UL},
-            MXF_SIGNAL_STANDARD_NONE, {16, 9}, {1, 0}, MXF_COLOR_SITING_COSITING}
-};
+static const DefaultParameterMatch DEFAULT_PARAM_MATCHES[] = {
+    {720,
+     480,
+     false,
+     {SMPTE170M_COLOR_PRIM, g_Null_UL},
+     {ITUR_BT709_TRANSFER_CH, g_Null_UL, g_Null_UL, g_Null_UL},
+     {ITUR_BT601_CODING_EQ, g_Null_UL},
+     MXF_SIGNAL_STANDARD_ITU601,
+     {16, 9},
+     {20, 283},
+     MXF_COLOR_SITING_COSITING},
+    {720,
+     576,
+     false,
+     {ITU470_PAL_COLOR_PRIM, g_Null_UL},
+     {ITUR_BT709_TRANSFER_CH, g_Null_UL, g_Null_UL, g_Null_UL},
+     {ITUR_BT601_CODING_EQ, g_Null_UL},
+     MXF_SIGNAL_STANDARD_ITU601,
+     {16, 9},
+     {23, 336},
+     MXF_COLOR_SITING_COSITING},
+    {1280,
+     720,
+     true,
+     {ITU709_COLOR_PRIM, ITU2020_COLOR_PRIM},
+     {ITUR_BT709_TRANSFER_CH, ITU2020_TRANSFER_CH, SMPTE_ST2084_TRANSFER_CH, HLG_OETF_TRANSFER_CH},
+     {ITUR_BT709_CODING_EQ, ITU2020_NCL_CODING_EQ},
+     MXF_SIGNAL_STANDARD_SMPTE296M /* or None */,
+     {16, 9},
+     {26, 0},
+     MXF_COLOR_SITING_COSITING},
+    {1920,
+     1080,
+     false,
+     {ITU709_COLOR_PRIM, ITU2020_COLOR_PRIM},
+     {ITUR_BT709_TRANSFER_CH, ITU2020_TRANSFER_CH, SMPTE_ST2084_TRANSFER_CH, HLG_OETF_TRANSFER_CH},
+     {ITUR_BT709_CODING_EQ, ITU2020_NCL_CODING_EQ},
+     MXF_SIGNAL_STANDARD_SMPTE274M /* or None */,
+     {16, 9},
+     {21, 584},
+     MXF_COLOR_SITING_COSITING},
+    {1920,
+     1080,
+     true,
+     {ITU709_COLOR_PRIM, ITU2020_COLOR_PRIM},
+     {ITUR_BT709_TRANSFER_CH, ITU2020_TRANSFER_CH, SMPTE_ST2084_TRANSFER_CH, HLG_OETF_TRANSFER_CH},
+     {ITUR_BT709_CODING_EQ, ITU2020_NCL_CODING_EQ},
+     MXF_SIGNAL_STANDARD_SMPTE274M /* or None */,
+     {16, 9},
+     {42, 0},
+     MXF_COLOR_SITING_COSITING},
+    {3840,
+     2160,
+     false,
+     {ITU2020_COLOR_PRIM, g_Null_UL},
+     {ITU2020_TRANSFER_CH, SMPTE_ST2084_TRANSFER_CH, HLG_OETF_TRANSFER_CH, g_Null_UL},
+     {ITU2020_NCL_CODING_EQ, g_Null_UL},
+     MXF_SIGNAL_STANDARD_NONE,
+     {16, 9},
+     {1, 0},
+     MXF_COLOR_SITING_COSITING}};
 
 typedef struct
 {
@@ -102,27 +129,24 @@ typedef struct
     EssenceType essence_type;
 } SupportedEssence;
 
-static const SupportedEssence SUPPORTED_ESSENCE[] =
-{
-    {MXF_CMDEF_L(RDD36_422_PROXY),   RDD36_422_PROXY},
-    {MXF_CMDEF_L(RDD36_422_LT),      RDD36_422_LT},
-    {MXF_CMDEF_L(RDD36_422),         RDD36_422},
-    {MXF_CMDEF_L(RDD36_422_HQ),      RDD36_422_HQ},
-    {MXF_CMDEF_L(RDD36_4444),        RDD36_4444},
-    {MXF_CMDEF_L(RDD36_4444_XQ),     RDD36_4444_XQ},
+static const SupportedEssence SUPPORTED_ESSENCE[] = {
+    {MXF_CMDEF_L(RDD36_422_PROXY), RDD36_422_PROXY},
+    {MXF_CMDEF_L(RDD36_422_LT), RDD36_422_LT},
+    {MXF_CMDEF_L(RDD36_422), RDD36_422},
+    {MXF_CMDEF_L(RDD36_422_HQ), RDD36_422_HQ},
+    {MXF_CMDEF_L(RDD36_4444), RDD36_4444},
+    {MXF_CMDEF_L(RDD36_4444_XQ), RDD36_4444_XQ},
 };
-
 
 EssenceType RDD36MXFDescriptorHelper::IsSupported(FileDescriptor *file_descriptor, mxfUL alternative_ec_label)
 {
     mxfUL ec_label = file_descriptor->getEssenceContainer();
     if (!mxf_equals_ul_mod_regver(&ec_label, &MXF_EC_L(RDD36FrameWrapped)) &&
-        !mxf_equals_ul_mod_regver(&alternative_ec_label, &MXF_EC_L(RDD36FrameWrapped)))
-    {
+        !mxf_equals_ul_mod_regver(&alternative_ec_label, &MXF_EC_L(RDD36FrameWrapped))) {
         return UNKNOWN_ESSENCE_TYPE;
     }
 
-    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor*>(file_descriptor);
+    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor *>(file_descriptor);
     if (!cdci_descriptor || !cdci_descriptor->havePictureEssenceCoding())
         return UNKNOWN_ESSENCE_TYPE;
 
@@ -146,8 +170,7 @@ bool RDD36MXFDescriptorHelper::IsSupported(EssenceType essence_type)
     return false;
 }
 
-RDD36MXFDescriptorHelper::RDD36MXFDescriptorHelper()
-: PictureMXFDescriptorHelper()
+RDD36MXFDescriptorHelper::RDD36MXFDescriptorHelper() : PictureMXFDescriptorHelper()
 {
     mEssenceType = RDD36_422;
     mGuessProps = true;
@@ -155,9 +178,7 @@ RDD36MXFDescriptorHelper::RDD36MXFDescriptorHelper()
     BMX_OPT_PROP_DEFAULT(mComponentDepth, 10);
 }
 
-RDD36MXFDescriptorHelper::~RDD36MXFDescriptorHelper()
-{
-}
+RDD36MXFDescriptorHelper::~RDD36MXFDescriptorHelper() {}
 
 void RDD36MXFDescriptorHelper::SetGuessProps(bool enable)
 {
@@ -181,7 +202,7 @@ void RDD36MXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint1
 
     PictureMXFDescriptorHelper::Initialize(file_descriptor, mxf_version, alternative_ec_label);
 
-    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor*>(file_descriptor);
+    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor *>(file_descriptor);
     BMX_ASSERT(cdci_descriptor);
 
     if (!BMX_OPT_PROP_IS_SET(mIsOpaque) && cdci_descriptor->haveAlphaSampleDepth())
@@ -204,7 +225,7 @@ void RDD36MXFDescriptorHelper::SetEssenceType(EssenceType essence_type)
     PictureMXFDescriptorHelper::SetEssenceType(essence_type);
 }
 
-FileDescriptor* RDD36MXFDescriptorHelper::CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata)
+FileDescriptor *RDD36MXFDescriptorHelper::CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata)
 {
     mFileDescriptor = new CDCIEssenceDescriptor(header_metadata);
 
@@ -217,7 +238,7 @@ void RDD36MXFDescriptorHelper::UpdateFileDescriptor()
 {
     PictureMXFDescriptorHelper::UpdateFileDescriptor();
 
-    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor*>(mFileDescriptor);
+    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor *>(mFileDescriptor);
     BMX_ASSERT(cdci_descriptor);
 
     size_t i;
@@ -235,17 +256,17 @@ void RDD36MXFDescriptorHelper::UpdateFileDescriptor()
 
 void RDD36MXFDescriptorHelper::UpdateFileDescriptor(FileDescriptor *file_desc_in)
 {
-    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor*>(mFileDescriptor);
+    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor *>(mFileDescriptor);
     BMX_ASSERT(cdci_descriptor);
 
-    CDCIEssenceDescriptor *cdci_desc_in = dynamic_cast<CDCIEssenceDescriptor*>(file_desc_in);
+    CDCIEssenceDescriptor *cdci_desc_in = dynamic_cast<CDCIEssenceDescriptor *>(file_desc_in);
     BMX_CHECK(cdci_desc_in);
 
     if (!BMX_OPT_PROP_IS_SET(mIsOpaque))
         BMX_OPT_PROP_SET(mIsOpaque, !cdci_descriptor->haveAlphaSampleDepth());
 
-#define SET_PROPERTY(name)                                                \
-    if (cdci_desc_in->have##name() && !cdci_descriptor->have##name())     \
+#define SET_PROPERTY(name)                                                                                             \
+    if (cdci_desc_in->have##name() && !cdci_descriptor->have##name())                                                  \
         cdci_descriptor->set##name(cdci_desc_in->get##name());
 
     // these properties would otherwise have to be guessed from the RDD36 stream information
@@ -276,22 +297,20 @@ void RDD36MXFDescriptorHelper::UpdateFileDescriptor(FileDescriptor *file_desc_in
 
 void RDD36MXFDescriptorHelper::UpdateFileDescriptor(RDD36EssenceParser *essence_parser)
 {
-    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor*>(mFileDescriptor);
+    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor *>(mFileDescriptor);
     BMX_ASSERT(cdci_descriptor);
 
     mxfUL pc_label = cdci_descriptor->getPictureEssenceCoding();
     if ((essence_parser->GetChromaFormat() == RDD36_CHROMA_422 &&
-            !mxf_equals_ul_mod_regver(&pc_label, &MXF_CMDEF_L(RDD36_422_PROXY)) &&
-            !mxf_equals_ul_mod_regver(&pc_label, &MXF_CMDEF_L(RDD36_422_LT)) &&
-            !mxf_equals_ul_mod_regver(&pc_label, &MXF_CMDEF_L(RDD36_422)) &&
-            !mxf_equals_ul_mod_regver(&pc_label, &MXF_CMDEF_L(RDD36_422_HQ))) ||
+         !mxf_equals_ul_mod_regver(&pc_label, &MXF_CMDEF_L(RDD36_422_PROXY)) &&
+         !mxf_equals_ul_mod_regver(&pc_label, &MXF_CMDEF_L(RDD36_422_LT)) &&
+         !mxf_equals_ul_mod_regver(&pc_label, &MXF_CMDEF_L(RDD36_422)) &&
+         !mxf_equals_ul_mod_regver(&pc_label, &MXF_CMDEF_L(RDD36_422_HQ))) ||
         (essence_parser->GetChromaFormat() == RDD36_CHROMA_444 &&
-            !mxf_equals_ul_mod_regver(&pc_label, &MXF_CMDEF_L(RDD36_4444)) &&
-            !mxf_equals_ul_mod_regver(&pc_label, &MXF_CMDEF_L(RDD36_4444_XQ))))
-    {
+         !mxf_equals_ul_mod_regver(&pc_label, &MXF_CMDEF_L(RDD36_4444)) &&
+         !mxf_equals_ul_mod_regver(&pc_label, &MXF_CMDEF_L(RDD36_4444_XQ)))) {
         BMX_EXCEPTION(("RDD-36 chroma format does not match picture coding label"));
     }
-
 
     if (essence_parser->GetInterlaceMode() == RDD36_PROGRESSIVE_FRAME)
         cdci_descriptor->setFrameLayout(MXF_FULL_FRAME);
@@ -310,7 +329,7 @@ void RDD36MXFDescriptorHelper::UpdateFileDescriptor(RDD36EssenceParser *essence_
             cdci_descriptor->setFieldDominance(1);
             cdci_descriptor->setDisplayF2Offset(0);
         }
-    } else if  ((mFlavour & MXFDESC_IMF_FLAVOUR)) {
+    } else if ((mFlavour & MXFDESC_IMF_FLAVOUR)) {
         cdci_descriptor->setDisplayF2Offset(0);
     }
 
@@ -334,11 +353,8 @@ void RDD36MXFDescriptorHelper::UpdateFileDescriptor(RDD36EssenceParser *essence_
     if (!cdci_descriptor->haveComponentDepth())
         cdci_descriptor->setComponentDepth(mComponentDepth);
     uint8_t component_depth = (uint8_t)cdci_descriptor->getComponentDepth();
-    if (component_depth >= 8 &&
-        !cdci_descriptor->haveBlackRefLevel() &&
-        !cdci_descriptor->haveWhiteReflevel() &&
-        !cdci_descriptor->haveColorRange())
-    {
+    if (component_depth >= 8 && !cdci_descriptor->haveBlackRefLevel() && !cdci_descriptor->haveWhiteReflevel() &&
+        !cdci_descriptor->haveColorRange()) {
         cdci_descriptor->setBlackRefLevel((uint32_t)(16 << (component_depth - 8)));
         cdci_descriptor->setWhiteReflevel((uint32_t)(235 << (component_depth - 8)));
         cdci_descriptor->setColorRange((uint32_t)((240 << (component_depth - 8)) - (16 << (component_depth - 8)) + 1));
@@ -373,10 +389,8 @@ void RDD36MXFDescriptorHelper::UpdateFileDescriptor(RDD36EssenceParser *essence_
         size_t i;
         for (i = 0; i < BMX_ARRAY_SIZE(DEFAULT_PARAM_MATCHES); i++) {
             bool match = false;
-            if (DEFAULT_PARAM_MATCHES[i].width == width &&
-                DEFAULT_PARAM_MATCHES[i].height == height &&
-                DEFAULT_PARAM_MATCHES[i].is_full_frame == is_full_frame)
-            {
+            if (DEFAULT_PARAM_MATCHES[i].width == width && DEFAULT_PARAM_MATCHES[i].height == height &&
+                DEFAULT_PARAM_MATCHES[i].is_full_frame == is_full_frame) {
                 match = true;
             }
             if (match && color_primaries != g_Null_UL) {
@@ -419,21 +433,16 @@ void RDD36MXFDescriptorHelper::UpdateFileDescriptor(RDD36EssenceParser *essence_
                 if (!cdci_descriptor->haveSignalStandard()) {
                     // Only set a 296M or 274M signal standard if the colorimetry matches BT709
                     if (DEFAULT_PARAM_MATCHES[i].signal_standard == MXF_SIGNAL_STANDARD_SMPTE296M ||
-                        DEFAULT_PARAM_MATCHES[i].signal_standard == MXF_SIGNAL_STANDARD_SMPTE274M)
-                    {
-                        if ((color_primaries == ITU709_COLOR_PRIM              || color_primaries == g_Null_UL) &&
-                            (transfer_characteristic == ITUR_BT709_TRANSFER_CH || transfer_characteristic == g_Null_UL) &&
-                            (matrix_coefficients == ITUR_BT709_CODING_EQ       || matrix_coefficients == g_Null_UL))
-                        {
+                        DEFAULT_PARAM_MATCHES[i].signal_standard == MXF_SIGNAL_STANDARD_SMPTE274M) {
+                        if ((color_primaries == ITU709_COLOR_PRIM || color_primaries == g_Null_UL) &&
+                            (transfer_characteristic == ITUR_BT709_TRANSFER_CH ||
+                             transfer_characteristic == g_Null_UL) &&
+                            (matrix_coefficients == ITUR_BT709_CODING_EQ || matrix_coefficients == g_Null_UL)) {
                             cdci_descriptor->setSignalStandard(DEFAULT_PARAM_MATCHES[i].signal_standard);
-                        }
-                        else
-                        {
+                        } else {
                             cdci_descriptor->setSignalStandard(MXF_SIGNAL_STANDARD_NONE);
                         }
-                    }
-                    else
-                    {
+                    } else {
                         cdci_descriptor->setSignalStandard(DEFAULT_PARAM_MATCHES[i].signal_standard);
                     }
                 }
@@ -453,7 +462,7 @@ void RDD36MXFDescriptorHelper::UpdateFileDescriptor(RDD36EssenceParser *essence_
         cdci_descriptor->setSignalStandard(MXF_SIGNAL_STANDARD_NONE);
     if (!cdci_descriptor->haveAspectRatio()) {
         Rational calc_aspect_ratio;
-        calc_aspect_ratio.numerator   = essence_parser->GetWidth();
+        calc_aspect_ratio.numerator = essence_parser->GetWidth();
         calc_aspect_ratio.denominator = essence_parser->GetHeight();
         cdci_descriptor->setAspectRatio(reduce_rational(calc_aspect_ratio));
     }

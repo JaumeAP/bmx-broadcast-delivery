@@ -29,7 +29,6 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
-
 #ifndef BMX_INPUT_TRACK_H_
 #define BMX_INPUT_TRACK_H_
 
@@ -37,10 +36,8 @@
 
 #include <bmx/BMXTypes.h>
 
-
 namespace bmx
 {
-
 
 class OutputTrack;
 
@@ -57,7 +54,7 @@ public:
 
 public:
     size_t GetOutputTrackCount();
-    OutputTrack* GetOutputTrack(size_t track_index);
+    OutputTrack *GetOutputTrack(size_t track_index);
     uint32_t GetOutputChannelIndex(size_t track_index);
     uint32_t GetInputChannelIndex(size_t track_index);
 
@@ -73,8 +70,6 @@ protected:
     std::vector<OutputMap> mOutputMaps;
 };
 
-
-};
-
+}; // namespace bmx
 
 #endif

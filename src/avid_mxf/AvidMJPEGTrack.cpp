@@ -45,17 +45,14 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-#define INDEX_ENTRY_SIZE            11
-#define INDEX_ENTRIES_INCREMENT     250
-#define NULL_TEMPORAL_OFFSET        127
-
-
+#define INDEX_ENTRY_SIZE 11
+#define INDEX_ENTRIES_INCREMENT 250
+#define NULL_TEMPORAL_OFFSET 127
 
 AvidMJPEGTrack::AvidMJPEGTrack(AvidClip *clip, uint32_t track_index, EssenceType essence_type, File *file)
-: AvidPictureTrack(clip, track_index, essence_type, file)
+    : AvidPictureTrack(clip, track_index, essence_type, file)
 {
-    mMJPEGDescriptorHelper = dynamic_cast<MJPEGMXFDescriptorHelper*>(mDescriptorHelper);
+    mMJPEGDescriptorHelper = dynamic_cast<MJPEGMXFDescriptorHelper *>(mDescriptorHelper);
     BMX_ASSERT(mMJPEGDescriptorHelper);
 
     mTrackNumber = MXF_AVID_MJPEG_PICT_TRACK_NUM;
@@ -64,9 +61,7 @@ AvidMJPEGTrack::AvidMJPEGTrack(AvidClip *clip, uint32_t track_index, EssenceType
     mIndexSegment.SetAllocBlockSize(INDEX_ENTRIES_INCREMENT * INDEX_ENTRY_SIZE);
 }
 
-AvidMJPEGTrack::~AvidMJPEGTrack()
-{
-}
+AvidMJPEGTrack::~AvidMJPEGTrack() {}
 
 bool AvidMJPEGTrack::IsSingleField() const
 {
@@ -133,4 +128,3 @@ void AvidMJPEGTrack::PostSampleWriting(mxfpp::Partition *partition)
 
     AvidPictureTrack::PostSampleWriting(partition);
 }
-

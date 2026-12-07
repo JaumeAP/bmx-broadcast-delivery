@@ -32,11 +32,8 @@
 
 #include <string>
 
-
 namespace bmx
 {
-
-
 
 typedef enum
 {
@@ -48,13 +45,10 @@ typedef enum
     AS10_JVC_HD_25_CBR_2012,
 } AS10Shim;
 
-
-const char* get_as10_shim_name(AS10Shim shim);
+const char *get_as10_shim_name(AS10Shim shim);
 AS10Shim get_as10_shim(const std::string &name);
 std::string get_as10_shim_names();
 
-
-};
-
+}; // namespace bmx
 
 #endif

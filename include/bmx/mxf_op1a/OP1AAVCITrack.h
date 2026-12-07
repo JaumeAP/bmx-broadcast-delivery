@@ -36,11 +36,8 @@
 #include <bmx/writer_helper/AVCIWriterHelper.h>
 #include <bmx/mxf_op1a/OP1APictureTrack.h>
 
-
-
 namespace bmx
 {
-
 
 typedef enum
 {
@@ -51,7 +48,6 @@ typedef enum
     OP1A_AVCI_NO_FRAME_HEADER_MODE
 } OP1AAVCIMode;
 
-
 class OP1AAVCITrack : public OP1APictureTrack
 {
 public:
@@ -59,9 +55,9 @@ public:
                   mxfRational frame_rate, EssenceType essence_type);
     virtual ~OP1AAVCITrack();
 
-    void SetMode(OP1AAVCIMode mode);                            // default OP1A_AVCI_ALL_FRAME_HEADER_MODE
+    void SetMode(OP1AAVCIMode mode); // default OP1A_AVCI_ALL_FRAME_HEADER_MODE
     void SetHeader(const unsigned char *data, uint32_t size);
-    void SetReplaceHeader(bool enable);                         // default false; requires SetHeader if true
+    void SetReplaceHeader(bool enable); // default false; requires SetHeader if true
     void SetUseAVCSubDescriptor(bool enable);
 
 public:
@@ -77,11 +73,6 @@ private:
     AVCIWriterHelper mWriterHelper;
 };
 
-
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

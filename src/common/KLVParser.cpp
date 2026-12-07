@@ -42,8 +42,6 @@
 using namespace std;
 using namespace bmx;
 
-
-
 KLVParser::KLVParser(KLVParserListener *listener)
 {
     mListener = listener;
@@ -55,9 +53,7 @@ KLVParser::KLVParser(KLVParserListener *listener)
     mVRemainder = 0;
 }
 
-KLVParser::~KLVParser()
-{
-}
+KLVParser::~KLVParser() {}
 
 bool KLVParser::Parse(const unsigned char *bytes_in, uint32_t size_in, uint32_t *parsed_size)
 {
@@ -139,4 +135,3 @@ bool KLVParser::Parse(const unsigned char *bytes_in, uint32_t size_in, uint32_t 
     *parsed_size = size_in - size;
     return true;
 }
-

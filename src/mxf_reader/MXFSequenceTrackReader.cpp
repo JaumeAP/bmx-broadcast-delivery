@@ -47,10 +47,7 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-#define DISABLED_SEG_READ_LIMIT     (-9999)
-
-
+#define DISABLED_SEG_READ_LIMIT (-9999)
 
 MXFSequenceTrackReader::MXFSequenceTrackReader(MXFSequenceReader *sequence_reader, size_t track_index)
 {
@@ -99,16 +96,14 @@ bool MXFSequenceTrackReader::IsCompatible(MXFTrackReader *segment) const
         return true;
 
     if (!mTrackSegments[0]->GetTrackInfo()->IsCompatible(segment->GetTrackInfo()) ||
-        mTrackSegments[0]->GetTrackInfo()->material_track_number != segment->GetTrackInfo()->material_track_number)
-    {
+        mTrackSegments[0]->GetTrackInfo()->material_track_number != segment->GetTrackInfo()->material_track_number) {
         return false;
     }
 
     if (mTrackSegments[0]->HaveAVCIHeader() != mTrackSegments[0]->HaveAVCIHeader())
         return false;
     if (mTrackSegments[0]->HaveAVCIHeader() &&
-        memcmp(mTrackSegments[0]->GetAVCIHeader(), segment->GetAVCIHeader(), AVCI_HEADER_SIZE) != 0)
-    {
+        memcmp(mTrackSegments[0]->GetAVCIHeader(), segment->GetAVCIHeader(), AVCI_HEADER_SIZE) != 0) {
         // TODO: not sure whether they need to be identical
         log_warn("Sequence segment's AVC-Intra header data are not identical\n");
     }
@@ -164,7 +159,7 @@ void MXFSequenceTrackReader::AppendSegment(MXFTrackReader *segment)
     mTrackSegments.push_back(segment);
 }
 
-MXFTrackReader* MXFSequenceTrackReader::GetSegment(size_t index)
+MXFTrackReader *MXFSequenceTrackReader::GetSegment(size_t index)
 {
     BMX_CHECK(index < mTrackSegments.size());
     return mTrackSegments[index];
@@ -177,7 +172,6 @@ void MXFSequenceTrackReader::UpdateReadLimits()
 
     if (mTrackSegments.empty())
         return;
-
 
     // get read start position from first enabled segment
     size_t i;
@@ -234,7 +228,7 @@ void MXFSequenceTrackReader::GetReadLimits(bool limit_to_available, int64_t *sta
     int16_t precharge = GetPrecharge(0, limit_to_available);
     int16_t rollout = GetRollout(mDuration - 1, limit_to_available);
     *start_position = 0 + precharge;
-    *duration = - precharge + mDuration + rollout;
+    *duration = -precharge + mDuration + rollout;
 }
 
 void MXFSequenceTrackReader::SetReadLimits()
@@ -257,8 +251,7 @@ void MXFSequenceTrackReader::SetReadLimits(int64_t start_position, int64_t durat
         start_segment->SetReadLimits(start_segment_position, end_segment_duration, false);
     } else {
         // note that start segment has 0 rollout
-        start_segment->SetReadLimits(start_segment_position,
-                                     start_segment->GetDuration() - start_segment_position,
+        start_segment->SetReadLimits(start_segment_position, start_segment->GetDuration() - start_segment_position,
                                      false);
         // note that end segment has 0 pre-charge
         end_segment->SetReadLimits(0, end_segment_duration, false);
@@ -279,10 +272,8 @@ void MXFSequenceTrackReader::SetReadLimits(int64_t start_position, int64_t durat
     for (i = i + 1; i < mTrackSegments.size(); i++)
         mTrackSegments[i]->SetReadLimits(DISABLED_SEG_READ_LIMIT, 0, false);
 
-
     UpdateReadLimits();
     mSequenceReader->UpdateReadLimits();
-
 
     if (seek_to_start)
         Seek(start_position);
@@ -315,9 +306,7 @@ uint32_t MXFSequenceTrackReader::Read(uint32_t num_samples, bool is_top)
 
         prev_segment = segment;
         GetSegmentPosition(mPosition + total_num_read, &segment, &segment_position);
-    }
-    while (total_num_read < num_samples && segment != prev_segment);
-
+    } while (total_num_read < num_samples && segment != prev_segment);
 
     // always be positioned num_samples after previous position
     mPosition += num_samples;
@@ -417,7 +406,7 @@ void MXFSequenceTrackReader::SetNextFramePosition(Rational edit_rate, int64_t po
     mSequenceReader->SetNextFramePosition(edit_rate, position);
 }
 
-SourcePackage* MXFSequenceTrackReader::GetFileSourcePackage() const
+SourcePackage *MXFSequenceTrackReader::GetFileSourcePackage() const
 {
     BMX_CHECK(mFileSourcePackage);
     return mFileSourcePackage;
@@ -430,7 +419,7 @@ bool MXFSequenceTrackReader::HaveAVCIHeader() const
     return mTrackSegments.front()->HaveAVCIHeader();
 }
 
-const unsigned char* MXFSequenceTrackReader::GetAVCIHeader() const
+const unsigned char *MXFSequenceTrackReader::GetAVCIHeader() const
 {
     BMX_CHECK(!mTrackSegments.empty());
 
@@ -464,4 +453,3 @@ void MXFSequenceTrackReader::UpdatePosition(size_t segment_index)
 
     mPosition = mSegmentOffsets[segment_index] + mTrackSegments[segment_index]->GetPosition();
 }
-

@@ -35,11 +35,8 @@
 #include <bmx/avid_mxf/AvidPictureTrack.h>
 #include <bmx/mxf_helper/UncRGBAMXFDescriptorHelper.h>
 
-
-
 namespace bmx
 {
-
 
 class AvidAlphaTrack : public AvidPictureTrack
 {
@@ -47,7 +44,7 @@ public:
     AvidAlphaTrack(AvidClip *clip, uint32_t track_index, EssenceType essence_type, mxfpp::File *file);
     virtual ~AvidAlphaTrack();
 
-    void SetInputHeight(uint32_t height);   // default stored height
+    void SetInputHeight(uint32_t height); // default stored height
 
 public:
     uint32_t GetInputSampleSize();
@@ -70,10 +67,6 @@ private:
     uint32_t mSkipSize;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

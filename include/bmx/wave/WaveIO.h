@@ -32,18 +32,14 @@
 #ifndef BMX_WAVE_IO_H_
 #define BMX_WAVE_IO_H_
 
-
 #include <cstdio>
 
 #include <bmx/BMXTypes.h>
 #include <bmx/BMXIO.h>
 #include <bmx/wave/WaveChunk.h>
 
-
-
 namespace bmx
 {
-
 
 class WaveIO : public virtual BMXIO
 {
@@ -85,10 +81,6 @@ public:
     int64_t ReadInt64();
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

@@ -40,7 +40,6 @@
 using namespace std;
 using namespace bmx;
 
-
 vector<WaveCHNA::AudioID> MXFTrackReader::GetCHNAAudioIDs(uint32_t channel_index) const
 {
     // Not yet implemented in all sub-classes
@@ -54,21 +53,21 @@ size_t MXFTrackReader::GetNumWaveChunks() const
     return 0;
 }
 
-MXFWaveChunk* MXFTrackReader::GetWaveChunk(size_t index) const
+MXFWaveChunk *MXFTrackReader::GetWaveChunk(size_t index) const
 {
     // Not yet implemented in all sub-classes
     (void)index;
     return 0;
 }
 
-MXFWaveChunk* MXFTrackReader::GetWaveChunk(WaveChunkId id) const
+MXFWaveChunk *MXFTrackReader::GetWaveChunk(WaveChunkId id) const
 {
     // Not yet implemented in all sub-classes
     (void)id;
     return 0;
 }
 
-WaveCHNA* MXFTrackReader::GetWaveCHNA() const
+WaveCHNA *MXFTrackReader::GetWaveCHNA() const
 {
     // Not yet implemented in all sub-classes
     return 0;

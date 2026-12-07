@@ -36,11 +36,8 @@
 #include <bmx/writer_helper/AVCIWriterHelper.h>
 #include <bmx/avid_mxf/AvidPictureTrack.h>
 
-
-
 namespace bmx
 {
-
 
 typedef enum
 {
@@ -49,14 +46,13 @@ typedef enum
     AVID_AVCI_ALL_FRAME_HEADER_MODE,
 } AvidAVCIMode;
 
-
 class AvidAVCITrack : public AvidPictureTrack
 {
 public:
     AvidAVCITrack(AvidClip *clip, uint32_t track_index, EssenceType essence_type, mxfpp::File *file);
     virtual ~AvidAVCITrack();
 
-    void SetMode(AvidAVCIMode mode);                            // default AVID_AVCI_NO_OR_ALL_FRAME_HEADER_MODE
+    void SetMode(AvidAVCIMode mode); // default AVID_AVCI_NO_OR_ALL_FRAME_HEADER_MODE
     void SetHeader(const unsigned char *data, uint32_t size);
 
 public:
@@ -73,10 +69,6 @@ private:
     AVCIWriterHelper mWriterHelper;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

@@ -41,31 +41,27 @@
 #include <bmx/ByteArray.h>
 #include <bmx/rdd9_mxf/RDD9IndexTable.h>
 
-
-
 namespace bmx
 {
 
-
 class RDD9File;
-
 
 class RDD9ContentPackageElement
 {
 public:
-  typedef enum
-  {
-    PICTURE_ELEMENT,
-    SOUND_ELEMENT,
-    DATA_ELEMENT,
-  } ElementType;
+    typedef enum
+    {
+        PICTURE_ELEMENT,
+        SOUND_ELEMENT,
+        DATA_ELEMENT,
+    } ElementType;
 
 public:
     RDD9ContentPackageElement(uint32_t track_index, mxfKey element_key);
-    RDD9ContentPackageElement(uint32_t track_index, mxfKey element_key,
-                              std::vector<uint32_t> sample_sequence, uint32_t sample_size);
-    RDD9ContentPackageElement(uint32_t track_index, mxfKey element_key,
-                              uint32_t constant_essence_len, uint32_t max_essence_len);
+    RDD9ContentPackageElement(uint32_t track_index, mxfKey element_key, std::vector<uint32_t> sample_sequence,
+                              uint32_t sample_size);
+    RDD9ContentPackageElement(uint32_t track_index, mxfKey element_key, uint32_t constant_essence_len,
+                              uint32_t max_essence_len);
 
     void SetSoundSequenceOffset(uint8_t offset);
 
@@ -77,10 +73,10 @@ public:
 
     void Write(mxfpp::File *mxf_file, unsigned char *data, uint32_t size);
 
-    uint32_t GetTrackIndex() const                         { return mTrackIndex; }
-    ElementType GetElementType() const                     { return mElementType; }
-    const std::vector<uint32_t>& GetSampleSequence() const { return mSampleSequence; }
-    uint32_t GetSampleSize() const                         { return mSampleSize; }
+    uint32_t GetTrackIndex() const { return mTrackIndex; }
+    ElementType GetElementType() const { return mElementType; }
+    const std::vector<uint32_t> &GetSampleSequence() const { return mSampleSequence; }
+    uint32_t GetSampleSize() const { return mSampleSize; }
 
 private:
     uint32_t GetKAGAlignedSize(uint32_t klv_size) const;
@@ -98,7 +94,6 @@ private:
     bool mSoundSequenceOffsetSet;
     uint8_t mSoundSequenceOffset;
 };
-
 
 class RDD9ContentPackageElementData
 {
@@ -127,13 +122,12 @@ private:
     uint32_t mNumSamplesWritten;
 };
 
-
 class RDD9ContentPackage
 {
 public:
-    RDD9ContentPackage(mxfpp::File *mxf_file, RDD9IndexTable *index_table, bool have_user_timecode,
-                       Rational frame_rate, uint8_t sys_meta_item_flags,
-                       std::vector<RDD9ContentPackageElement*> elements, int64_t position, Timecode start_timecode);
+    RDD9ContentPackage(mxfpp::File *mxf_file, RDD9IndexTable *index_table, bool have_user_timecode, Rational frame_rate,
+                       uint8_t sys_meta_item_flags, std::vector<RDD9ContentPackageElement *> elements, int64_t position,
+                       Timecode start_timecode);
     ~RDD9ContentPackage();
 
     void Reset(int64_t new_position);
@@ -159,14 +153,13 @@ private:
     bool mHaveInputUserTimecode;
     Timecode mStartTimecode;
     Rational mFrameRate;
-    std::vector<RDD9ContentPackageElementData*> mElementData;
-    std::map<uint32_t, RDD9ContentPackageElementData*> mElementTrackIndexMap;
+    std::vector<RDD9ContentPackageElementData *> mElementData;
+    std::map<uint32_t, RDD9ContentPackageElementData *> mElementTrackIndexMap;
     int64_t mPosition;
     bool mHaveUpdatedIndexTable;
     Timecode mUserTimecode;
     bool mUserTimecodeSet;
 };
-
 
 class RDD9ContentPackageManager
 {
@@ -179,10 +172,10 @@ public:
     void SetSoundSequenceOffset(uint8_t offset);
 
     void RegisterPictureTrackElement(uint32_t track_index, mxfKey element_key);
-    void RegisterSoundTrackElement(uint32_t track_index, mxfKey element_key,
-                                   std::vector<uint32_t> sample_sequence, uint32_t sample_size);
-    void RegisterDataTrackElement(uint32_t track_index, mxfKey element_key,
-                                  uint32_t constant_essence_len, uint32_t max_essence_len);
+    void RegisterSoundTrackElement(uint32_t track_index, mxfKey element_key, std::vector<uint32_t> sample_sequence,
+                                   uint32_t sample_size);
+    void RegisterDataTrackElement(uint32_t track_index, mxfKey element_key, uint32_t constant_essence_len,
+                                  uint32_t max_essence_len);
 
     void PrepareWrite();
 
@@ -191,8 +184,8 @@ public:
     void WriteSamples(uint32_t track_index, const unsigned char *data, uint32_t size, uint32_t num_samples);
 
 public:
-    int64_t GetPosition() const             { return mPosition; }
-    uint8_t GetSoundSequenceOffset() const  { return mSoundSequenceOffset; }
+    int64_t GetPosition() const { return mPosition; }
+    uint8_t GetSoundSequenceOffset() const { return mSoundSequenceOffset; }
 
     bool HaveContentPackage(bool final_write);
     void WriteNextContentPackage();
@@ -215,18 +208,14 @@ private:
     bool mSoundSequenceOffsetSet;
     uint8_t mSoundSequenceOffset;
 
-    std::vector<RDD9ContentPackageElement*> mElements;
-    std::map<uint32_t, RDD9ContentPackageElement*> mElementTrackIndexMap;
+    std::vector<RDD9ContentPackageElement *> mElements;
+    std::map<uint32_t, RDD9ContentPackageElement *> mElementTrackIndexMap;
 
-    std::deque<RDD9ContentPackage*> mContentPackages;
-    std::vector<RDD9ContentPackage*> mFreeContentPackages;
+    std::deque<RDD9ContentPackage *> mContentPackages;
+    std::vector<RDD9ContentPackage *> mFreeContentPackages;
     int64_t mPosition;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

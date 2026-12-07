@@ -32,7 +32,6 @@
 #ifndef BMX_CLIP_WRITER_TRACK_H_
 #define BMX_CLIP_WRITER_TRACK_H_
 
-
 #include <bmx/as02/AS02Track.h>
 #include <bmx/mxf_op1a/OP1ATrack.h>
 #include <bmx/avid_mxf/AvidTrack.h>
@@ -49,11 +48,8 @@
 #include <bmx/apps/AppUtils.h>
 #include <bmx/wave/WaveCHNA.h>
 
-
-
 namespace bmx
 {
-
 
 class ClipWriterTrack
 {
@@ -75,40 +71,39 @@ public:
 public:
     // General properties
     void SetOutputTrackNumber(uint32_t track_number);
-    MXFDescriptorHelper* GetMXFDescriptorHelper();
+    MXFDescriptorHelper *GetMXFDescriptorHelper();
 
     // Picture properties
-    void SetAspectRatio(Rational aspect_ratio);                     // default 16/9
-    void SetComponentDepth(uint32_t depth);                         // default 8; alternative is 10
-    void SetAVCIMode(AVCIMode mode);                                // default depends on track type
+    void SetAspectRatio(Rational aspect_ratio); // default 16/9
+    void SetComponentDepth(uint32_t depth);     // default 8; alternative is 10
+    void SetAVCIMode(AVCIMode mode);            // default depends on track type
     void SetAVCIHeader(const unsigned char *data, uint32_t size);
-    void SetReplaceAVCIHeader(bool enable);                         // default false; requires SetAVCIHeader if true
-    void SetUseAVCSubDescriptor(bool enable);                       // default false
-    void SetAVCCBGFrameSize(uint32_t size);                         // default 0 (variable); OP-1A AVC only
-    void SetAFD(uint8_t afd);                                       // default not set
-    void SetInputHeight(uint32_t height);                           // uncompressed; default 0
-    void SetVC2ModeFlags(int flags);                                // default VC2_PICTURE_ONLY | VC2_COMPLETE_SEQUENCES
+    void SetReplaceAVCIHeader(bool enable);   // default false; requires SetAVCIHeader if true
+    void SetUseAVCSubDescriptor(bool enable); // default false
+    void SetAVCCBGFrameSize(uint32_t size);   // default 0 (variable); OP-1A AVC only
+    void SetAFD(uint8_t afd);                 // default not set
+    void SetInputHeight(uint32_t height);     // uncompressed; default 0
+    void SetVC2ModeFlags(int flags);          // default VC2_PICTURE_ONLY | VC2_COMPLETE_SEQUENCES
 
     // Sound properties
-    void SetAES3Mapping(bool enable);               // default BWF mapping
-    void SetSamplingRate(Rational sampling_rate);   // default 48000/1
-    void SetQuantizationBits(uint32_t bits);        // default 16
-    void SetChannelCount(uint32_t count);           // default 1
-    void SetLocked(bool locked);                    // default not set
-    void SetAES3NonAudio(uint32_t word_length);     // default not set; OP-1A and RDD 9 only
-    void SetSoundEssenceCoding(mxfUL label);        // default not set; OP-1A only (RDD 9 ignores it)
-    void SetAudioRefLevel(int8_t level);            // default not set
-    void SetDialNorm(int8_t dial_norm);             // default not set
-    void SetSequenceOffset(uint8_t offset);         // default D10 determined from input or not set
-    void SetChannelAssignment(UL label);            // default not set
-    mxfpp::AudioChannelLabelSubDescriptor* AddAudioChannelLabel(
-        mxfpp::AudioChannelLabelSubDescriptor *copy_from = 0);
-    mxfpp::SoundfieldGroupLabelSubDescriptor* AddSoundfieldGroupLabel(
-        mxfpp::SoundfieldGroupLabelSubDescriptor *copy_from = 0);
-    mxfpp::GroupOfSoundfieldGroupsLabelSubDescriptor* AddGroupOfSoundfieldGroupLabel(
-        mxfpp::GroupOfSoundfieldGroupsLabelSubDescriptor *copy_from = 0);
-    mxfpp::ADMSoundfieldGroupLabelSubDescriptor* AddADMSoundfieldGroupLabel(
-        mxfpp::ADMSoundfieldGroupLabelSubDescriptor *copy_from = 0);
+    void SetAES3Mapping(bool enable);             // default BWF mapping
+    void SetSamplingRate(Rational sampling_rate); // default 48000/1
+    void SetQuantizationBits(uint32_t bits);      // default 16
+    void SetChannelCount(uint32_t count);         // default 1
+    void SetLocked(bool locked);                  // default not set
+    void SetAES3NonAudio(uint32_t word_length);   // default not set; OP-1A and RDD 9 only
+    void SetSoundEssenceCoding(mxfUL label);      // default not set; OP-1A only (RDD 9 ignores it)
+    void SetAudioRefLevel(int8_t level);          // default not set
+    void SetDialNorm(int8_t dial_norm);           // default not set
+    void SetSequenceOffset(uint8_t offset);       // default D10 determined from input or not set
+    void SetChannelAssignment(UL label);          // default not set
+    mxfpp::AudioChannelLabelSubDescriptor *AddAudioChannelLabel(mxfpp::AudioChannelLabelSubDescriptor *copy_from = 0);
+    mxfpp::SoundfieldGroupLabelSubDescriptor *
+    AddSoundfieldGroupLabel(mxfpp::SoundfieldGroupLabelSubDescriptor *copy_from = 0);
+    mxfpp::GroupOfSoundfieldGroupsLabelSubDescriptor *
+    AddGroupOfSoundfieldGroupLabel(mxfpp::GroupOfSoundfieldGroupsLabelSubDescriptor *copy_from = 0);
+    mxfpp::ADMSoundfieldGroupLabelSubDescriptor *
+    AddADMSoundfieldGroupLabel(mxfpp::ADMSoundfieldGroupLabelSubDescriptor *copy_from = 0);
 
     void AddWaveChunkReference(uint32_t stream_id);
     void AddADMAudioID(const WaveCHNA::AudioID &audio_id);
@@ -147,15 +142,15 @@ public:
     ClipWriterType GetClipType() const { return mClipType; }
     EssenceType GetEssenceType() const { return mEssenceType; }
 
-    AS02Track* GetAS02Track()       const { return mAS02Track; }
-    OP1ATrack* GetOP1ATrack()       const { return mOP1ATrack; }
-    AvidTrack* GetAvidTrack()       const { return mAvidTrack; }
-    D10Track* GetD10Track()         const { return mD10Track; }
-    RDD9Track* GetRDD9Track()       const { return mRDD9Track; }
-    WaveTrackWriter* GetWaveTrack() const { return mWaveTrack; }
-    OP1AXMLTrack* GetOP1AXMLTrack() const { return mOP1AXMLTrack; }
-    D10XMLTrack* GetD10XMLTrack()   const { return mD10XMLTrack; }
-    RDD9XMLTrack* GetRDD9XMLTrack() const { return mRDD9XMLTrack; }
+    AS02Track *GetAS02Track() const { return mAS02Track; }
+    OP1ATrack *GetOP1ATrack() const { return mOP1ATrack; }
+    AvidTrack *GetAvidTrack() const { return mAvidTrack; }
+    D10Track *GetD10Track() const { return mD10Track; }
+    RDD9Track *GetRDD9Track() const { return mRDD9Track; }
+    WaveTrackWriter *GetWaveTrack() const { return mWaveTrack; }
+    OP1AXMLTrack *GetOP1AXMLTrack() const { return mOP1AXMLTrack; }
+    D10XMLTrack *GetD10XMLTrack() const { return mD10XMLTrack; }
+    RDD9XMLTrack *GetRDD9XMLTrack() const { return mRDD9XMLTrack; }
 
 private:
     ClipWriterType mClipType;
@@ -171,10 +166,6 @@ private:
     RDD9XMLTrack *mRDD9XMLTrack;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

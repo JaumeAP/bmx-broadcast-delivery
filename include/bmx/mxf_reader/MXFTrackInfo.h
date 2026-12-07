@@ -32,23 +32,19 @@
 #ifndef BMX_MXF_TRACK_INFO_
 #define BMX_MXF_TRACK_INFO_
 
-
 #include <vector>
 
 #include <bmx/BMXTypes.h>
 #include <bmx/EssenceType.h>
 #include <bmx/mxf_helper/TimedTextManifest.h>
 
-
 namespace mxfpp
 {
-    class MCALabelSubDescriptor;
+class MCALabelSubDescriptor;
 };
-
 
 namespace bmx
 {
-
 
 class MXFTrackInfo
 {
@@ -58,7 +54,7 @@ public:
 
     virtual bool IsCompatible(const MXFTrackInfo *right) const;
 
-    virtual MXFTrackInfo* Clone() const = 0;
+    virtual MXFTrackInfo *Clone() const = 0;
 
 public:
     MXFDataDefEnum data_def;
@@ -79,7 +75,6 @@ protected:
     void Clone(MXFTrackInfo *clone) const;
 };
 
-
 class MXFPictureTrackInfo : public MXFTrackInfo
 {
 public:
@@ -88,7 +83,7 @@ public:
 
     virtual bool IsCompatible(const MXFTrackInfo *right) const;
 
-    virtual MXFTrackInfo* Clone() const;
+    virtual MXFTrackInfo *Clone() const;
 
 public:
     bool is_cdci;
@@ -113,7 +108,6 @@ public:
     bool have_avci_header;
 };
 
-
 class MXFSoundTrackInfo : public MXFTrackInfo
 {
 public:
@@ -122,7 +116,7 @@ public:
 
     virtual bool IsCompatible(const MXFTrackInfo *right) const;
 
-    virtual MXFTrackInfo* Clone() const;
+    virtual MXFTrackInfo *Clone() const;
 
 public:
     mxfRational sampling_rate;
@@ -140,9 +134,8 @@ public:
     // The descriptor's Sound Essence Coding (SMPTE ST 382 7.2.1), when present.
     BMX_OPT_PROP_DECL(UL, sound_coding);
     UL channel_assignment;
-    std::vector<mxfpp::MCALabelSubDescriptor*> mca_labels;
+    std::vector<mxfpp::MCALabelSubDescriptor *> mca_labels;
 };
-
 
 class ST436Line;
 
@@ -186,7 +179,7 @@ public:
 
     virtual bool IsCompatible(const MXFTrackInfo *right) const;
 
-    virtual MXFTrackInfo* Clone() const;
+    virtual MXFTrackInfo *Clone() const;
 
     void AppendUniqueVBIElement(const VBIManifestElement &element);
     void AppendUniqueANCElement(const ANCManifestElement &element);
@@ -197,10 +190,6 @@ public:
     TimedTextManifest *timed_text_manifest;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

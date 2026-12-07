@@ -37,10 +37,9 @@
 
 #include <bmx/BMXTypes.h>
 
-
 namespace mxfpp
 {
-    class TextBasedObject;
+class TextBasedObject;
 };
 
 namespace bmx
@@ -51,15 +50,15 @@ class MXFFileReader;
 class MXFTextObject
 {
 public:
-    MXFTextObject(MXFFileReader *file_reader, mxfpp::TextBasedObject *text_object,
-                  mxfUMID package_uid, uint32_t track_id, uint16_t component_index);
+    MXFTextObject(MXFFileReader *file_reader, mxfpp::TextBasedObject *text_object, mxfUMID package_uid,
+                  uint32_t track_id, uint16_t component_index);
     ~MXFTextObject();
 
     void Read(unsigned char **data, size_t *size);
     void Read(FILE *file);
 
-    mxfUMID GetPackageUID() const      { return mPackageUID; }
-    uint32_t GetTrackId() const        { return mTrackId; }
+    mxfUMID GetPackageUID() const { return mPackageUID; }
+    uint32_t GetTrackId() const { return mTrackId; }
     uint16_t GetComponentIndex() const { return mComponentIndex; }
 
     mxfUL GetSchemeId() const;
@@ -91,8 +90,6 @@ private:
     std::vector<mxfKey> mExpectedStreamKeys;
 };
 
-
-};
-
+}; // namespace bmx
 
 #endif

@@ -49,71 +49,57 @@
 using namespace std;
 using namespace bmx;
 
-
-static const EnumInfo VTR_STATUS_EINFO[] =
-{
-    {0,      "Good"},
-    {1,      "Almost_Good"},
-    {2,      "State_Cannot_Be_Determined"},
-    {3,      "State_Unclear"},
-    {4,      "No_Good"},
-    {5,      "Good"},
-    {6,      "Good"},
-    {7,      "Good"},
-    {0, 0}
-};
-
-
+static const EnumInfo VTR_STATUS_EINFO[] = {{0, "Good"},          {1, "Almost_Good"}, {2, "State_Cannot_Be_Determined"},
+                                            {3, "State_Unclear"}, {4, "No_Good"},     {5, "Good"},
+                                            {6, "Good"},          {7, "Good"},        {0, 0}};
 
 static string get_archive_tc_string(const ArchiveTimecode &timecode)
 {
     BMX_ASSERT(timecode.hour != INVALID_TIMECODE_HOUR);
 
     char buf[64];
-    bmx_snprintf(buf, sizeof(buf), "%02u:%02u:%02u%c%02u",
-                 timecode.hour, timecode.min, timecode.sec, (timecode.dropFrame ? ';' : ':'), timecode.frame);
+    bmx_snprintf(buf, sizeof(buf), "%02u:%02u:%02u%c%02u", timecode.hour, timecode.min, timecode.sec,
+                 (timecode.dropFrame ? ';' : ':'), timecode.frame);
     return buf;
 }
 
 static void write_infax_data(AppInfoWriter *info_writer, const InfaxData *data)
 {
-    AppTextInfoWriter *text_writer = dynamic_cast<AppTextInfoWriter*>(info_writer);
+    AppTextInfoWriter *text_writer = dynamic_cast<AppTextInfoWriter *>(info_writer);
     const Rational second_rate = {1, 1};
 
-#define WRITE_STRING_ITEM(var, name)                            \
-    if (data->var && data->var[0])                              \
+#define WRITE_STRING_ITEM(var, name)                                                                                   \
+    if (data->var && data->var[0])                                                                                     \
         info_writer->WriteStringItem(name, data->var);
 
-#define WRITE_TIMESTAMP_ITEM(var, name)                         \
-    if (data->var.year || data->var.month || data->var.day)     \
+#define WRITE_TIMESTAMP_ITEM(var, name)                                                                                \
+    if (data->var.year || data->var.month || data->var.day)                                                            \
         info_writer->WriteDateOnlyItem(name, data->var);
 
     if (text_writer)
         text_writer->PushItemValueIndent(strlen("transmission_date "));
 
-    WRITE_STRING_ITEM(format,               "format")
-    WRITE_STRING_ITEM(progTitle,            "programme_title")
-    WRITE_STRING_ITEM(epTitle,              "episode_title")
-    WRITE_TIMESTAMP_ITEM(txDate,            "transmission_date")
-    WRITE_STRING_ITEM(magPrefix,            "magazine_prefix")
-    WRITE_STRING_ITEM(progNo,               "programme_number")
-    WRITE_STRING_ITEM(prodCode,             "production_code")
-    WRITE_STRING_ITEM(spoolStatus,          "spool_status")
-    WRITE_TIMESTAMP_ITEM(stockDate,         "stock_date")
-    WRITE_STRING_ITEM(spoolDesc,            "spool_descriptor")
-    WRITE_STRING_ITEM(memo,                 "memo")
+    WRITE_STRING_ITEM(format, "format")
+    WRITE_STRING_ITEM(progTitle, "programme_title")
+    WRITE_STRING_ITEM(epTitle, "episode_title")
+    WRITE_TIMESTAMP_ITEM(txDate, "transmission_date")
+    WRITE_STRING_ITEM(magPrefix, "magazine_prefix")
+    WRITE_STRING_ITEM(progNo, "programme_number")
+    WRITE_STRING_ITEM(prodCode, "production_code")
+    WRITE_STRING_ITEM(spoolStatus, "spool_status")
+    WRITE_TIMESTAMP_ITEM(stockDate, "stock_date")
+    WRITE_STRING_ITEM(spoolDesc, "spool_descriptor")
+    WRITE_STRING_ITEM(memo, "memo")
     if (data->duration != 0)
-        info_writer->WriteDurationItem(     "duration", data->duration, second_rate); // Infax duration is in seconds
-    WRITE_STRING_ITEM(spoolNo,              "spoolNumber")
-    WRITE_STRING_ITEM(accNo,                "accession_number")
-    WRITE_STRING_ITEM(catDetail,            "catalogue_detail")
-    info_writer->WriteIntegerItem(          "item_number", data->itemNo);
+        info_writer->WriteDurationItem("duration", data->duration, second_rate); // Infax duration is in seconds
+    WRITE_STRING_ITEM(spoolNo, "spoolNumber")
+    WRITE_STRING_ITEM(accNo, "accession_number")
+    WRITE_STRING_ITEM(catDetail, "catalogue_detail")
+    info_writer->WriteIntegerItem("item_number", data->itemNo);
 
     if (text_writer)
         text_writer->PopItemValueIndent();
 }
-
-
 
 APPInfoOutput::APPInfoOutput()
 {
@@ -125,9 +111,7 @@ APPInfoOutput::APPInfoOutput()
     mTimecodeBreakTCIndex = 0;
 }
 
-APPInfoOutput::~APPInfoOutput()
-{
-}
+APPInfoOutput::~APPInfoOutput() {}
 
 void APPInfoOutput::RegisterExtensions(MXFFileReader *file_reader)
 {
@@ -161,11 +145,10 @@ void APPInfoOutput::ExtractInfo(int event_mask)
     if ((event_mask & VTR_ERROR_MASK) && !mInfo.ReadVTRErrors(mFileReader->GetHeaderMetadata()))
         log_warn("Failed to read APP VTR error events\n");
 
-
     APPTimecodeInfo tc_info;
     memset(&tc_info, 0, sizeof(tc_info));
     tc_info.vitc.hour = INVALID_TIMECODE_HOUR;
-    tc_info.ltc.hour  = INVALID_TIMECODE_HOUR;
+    tc_info.ltc.hour = INVALID_TIMECODE_HOUR;
 
     mPSEFailureTimecodes.assign(mInfo.num_pse_failures, tc_info);
     mVTRErrorTimecodes.assign(mInfo.num_vtr_errors, tc_info);
@@ -175,28 +158,26 @@ void APPInfoOutput::ExtractInfo(int event_mask)
 
 void APPInfoOutput::AddEventTimecodes(int64_t position, Timecode vitc, Timecode ltc)
 {
-#define COPY_EVENT_TC(tt)                                   \
-    tc_info->tt.hour       = (uint8_t)tt.GetHour();         \
-    tc_info->tt.min        = (uint8_t)tt.GetMin();          \
-    tc_info->tt.sec        = (uint8_t)tt.GetSec();          \
-    tc_info->tt.frame      = (uint8_t)tt.GetFrame();        \
-    tc_info->tt.dropFrame  = tt.IsDropFrame();
+#define COPY_EVENT_TC(tt)                                                                                              \
+    tc_info->tt.hour = (uint8_t)tt.GetHour();                                                                          \
+    tc_info->tt.min = (uint8_t)tt.GetMin();                                                                            \
+    tc_info->tt.sec = (uint8_t)tt.GetSec();                                                                            \
+    tc_info->tt.frame = (uint8_t)tt.GetFrame();                                                                        \
+    tc_info->tt.dropFrame = tt.IsDropFrame();
 
-#define ADD_EVENT_TC(index, array, info)            \
-    while (index < array.size() &&                  \
-           info[index].position == position)        \
-    {                                               \
-        tc_info = &array[index];                    \
-        COPY_EVENT_TC(vitc)                         \
-        COPY_EVENT_TC(ltc)                          \
-        index++;                                    \
+#define ADD_EVENT_TC(index, array, info)                                                                               \
+    while (index < array.size() && info[index].position == position) {                                                 \
+        tc_info = &array[index];                                                                                       \
+        COPY_EVENT_TC(vitc)                                                                                            \
+        COPY_EVENT_TC(ltc)                                                                                             \
+        index++;                                                                                                       \
     }
 
     APPTimecodeInfo *tc_info;
-    ADD_EVENT_TC(mPSEFailureTCIndex,       mPSEFailureTimecodes,       mInfo.pse_failures)
-    ADD_EVENT_TC(mVTRErrorTCIndex,         mVTRErrorTimecodes,         mInfo.vtr_errors)
-    ADD_EVENT_TC(mDigiBetaDropoutTCIndex,  mDigiBetaDropoutTimecodes,  mInfo.digibeta_dropouts)
-    ADD_EVENT_TC(mTimecodeBreakTCIndex,    mTimecodeBreakTimecodes,    mInfo.timecode_breaks)
+    ADD_EVENT_TC(mPSEFailureTCIndex, mPSEFailureTimecodes, mInfo.pse_failures)
+    ADD_EVENT_TC(mVTRErrorTCIndex, mVTRErrorTimecodes, mInfo.vtr_errors)
+    ADD_EVENT_TC(mDigiBetaDropoutTCIndex, mDigiBetaDropoutTimecodes, mInfo.digibeta_dropouts)
+    ADD_EVENT_TC(mTimecodeBreakTCIndex, mTimecodeBreakTimecodes, mInfo.timecode_breaks)
 }
 
 void APPInfoOutput::CompleteEventTimecodes()
@@ -214,16 +195,14 @@ void APPInfoOutput::CompleteEventTimecodes()
         return;
     }
 
-#define UPDATE_TC_INDEX(index, array)                               \
-    while (index < array.size() &&                                  \
-           array[index].vitc.hour != INVALID_TIMECODE_HOUR)         \
-    {                                                               \
-        index++;                                                    \
+#define UPDATE_TC_INDEX(index, array)                                                                                  \
+    while (index < array.size() && array[index].vitc.hour != INVALID_TIMECODE_HOUR) {                                  \
+        index++;                                                                                                       \
     }
 
-#define MIN_READ_POS(index, array, info)                            \
-    if (index < array.size() && info[index].position < position)    \
-        position = info[index].position;                            \
+#define MIN_READ_POS(index, array, info)                                                                               \
+    if (index < array.size() && info[index].position < position)                                                       \
+        position = info[index].position;
 
     mPSEFailureTCIndex = 0;
     mVTRErrorTCIndex = 0;
@@ -233,16 +212,16 @@ void APPInfoOutput::CompleteEventTimecodes()
     int64_t position = 0;
     Frame *frame = 0;
     while (true) {
-        UPDATE_TC_INDEX(mPSEFailureTCIndex,       mPSEFailureTimecodes)
-        UPDATE_TC_INDEX(mVTRErrorTCIndex,         mVTRErrorTimecodes)
-        UPDATE_TC_INDEX(mDigiBetaDropoutTCIndex,  mDigiBetaDropoutTimecodes)
-        UPDATE_TC_INDEX(mTimecodeBreakTCIndex,    mTimecodeBreakTimecodes)
+        UPDATE_TC_INDEX(mPSEFailureTCIndex, mPSEFailureTimecodes)
+        UPDATE_TC_INDEX(mVTRErrorTCIndex, mVTRErrorTimecodes)
+        UPDATE_TC_INDEX(mDigiBetaDropoutTCIndex, mDigiBetaDropoutTimecodes)
+        UPDATE_TC_INDEX(mTimecodeBreakTCIndex, mTimecodeBreakTimecodes)
 
         position = INT64_MAX;
-        MIN_READ_POS(mPSEFailureTCIndex,       mPSEFailureTimecodes,       mInfo.pse_failures)
-        MIN_READ_POS(mVTRErrorTCIndex,         mVTRErrorTimecodes,         mInfo.vtr_errors)
-        MIN_READ_POS(mDigiBetaDropoutTCIndex,  mDigiBetaDropoutTimecodes,  mInfo.digibeta_dropouts)
-        MIN_READ_POS(mTimecodeBreakTCIndex,    mTimecodeBreakTimecodes,    mInfo.timecode_breaks)
+        MIN_READ_POS(mPSEFailureTCIndex, mPSEFailureTimecodes, mInfo.pse_failures)
+        MIN_READ_POS(mVTRErrorTCIndex, mVTRErrorTimecodes, mInfo.vtr_errors)
+        MIN_READ_POS(mDigiBetaDropoutTCIndex, mDigiBetaDropoutTimecodes, mInfo.digibeta_dropouts)
+        MIN_READ_POS(mTimecodeBreakTCIndex, mTimecodeBreakTimecodes, mInfo.timecode_breaks)
         if (position == INT64_MAX)
             break;
 
@@ -257,24 +236,23 @@ void APPInfoOutput::CompleteEventTimecodes()
             mFileReader->GetTrackReader(i)->GetFrameBuffer()->Clear(true);
 
         if (!frame || frame->IsEmpty()) {
-            log_warn("Failed to read frame from track %" PRIszt " at position %" PRId64 "\n",
-                     enabled_track_index, position);
+            log_warn("Failed to read frame from track %" PRIszt " at position %" PRId64 "\n", enabled_track_index,
+                     position);
             break;
         }
 
-        const vector<FrameMetadata*> *metadata = frame->GetMetadata(SYSTEM_SCHEME_1_FMETA_ID);
+        const vector<FrameMetadata *> *metadata = frame->GetMetadata(SYSTEM_SCHEME_1_FMETA_ID);
         if (!metadata) {
             log_warn("System Scheme 1 metadata not present in frame\n");
             break;
         }
 
         for (i = 0; i < metadata->size(); i++) {
-            const SystemScheme1Metadata *ss1_meta =
-                dynamic_cast<const SystemScheme1Metadata*>((*metadata)[i]);
+            const SystemScheme1Metadata *ss1_meta = dynamic_cast<const SystemScheme1Metadata *>((*metadata)[i]);
             BMX_ASSERT(ss1_meta);
 
             if (ss1_meta->GetType() == SystemScheme1Metadata::TIMECODE_ARRAY) {
-                const SS1TimecodeArray *tc_array = dynamic_cast<const SS1TimecodeArray*>(ss1_meta);
+                const SS1TimecodeArray *tc_array = dynamic_cast<const SS1TimecodeArray *>(ss1_meta);
                 BMX_ASSERT(tc_array);
                 AddEventTimecodes(position, tc_array->GetVITC(), tc_array->GetLTC());
                 break;
@@ -297,14 +275,14 @@ void APPInfoOutput::WriteInfo(AppInfoWriter *info_writer, bool include_events)
     if (!mHaveInfo)
         return;
 
-    AppTextInfoWriter *text_writer = dynamic_cast<AppTextInfoWriter*>(info_writer);
+    AppTextInfoWriter *text_writer = dynamic_cast<AppTextInfoWriter *>(info_writer);
 
-    info_writer->RegisterCCName("bbc_archive",      "BBCArchive");
-    info_writer->RegisterCCName("lto_infax",        "LTOInfax");
-    info_writer->RegisterCCName("pse_failures",     "PSEFailures");
-    info_writer->RegisterCCName("pse_failure",      "PSEFailure");
-    info_writer->RegisterCCName("vtr_error",        "VTRError");
-    info_writer->RegisterCCName("vtr_errors",       "VTRErrors");
+    info_writer->RegisterCCName("bbc_archive", "BBCArchive");
+    info_writer->RegisterCCName("lto_infax", "LTOInfax");
+    info_writer->RegisterCCName("pse_failures", "PSEFailures");
+    info_writer->RegisterCCName("pse_failure", "PSEFailure");
+    info_writer->RegisterCCName("vtr_error", "VTRError");
+    info_writer->RegisterCCName("vtr_errors", "VTRErrors");
 
     info_writer->StartSection("bbc_archive");
 
@@ -346,13 +324,13 @@ void APPInfoOutput::PrintEvents(AppInfoWriter *info_writer)
     Rational frame_rate = mFileReader->GetEditRate();
     size_t i;
 
-    AppTextInfoWriter *text_writer = dynamic_cast<AppTextInfoWriter*>(info_writer);
+    AppTextInfoWriter *text_writer = dynamic_cast<AppTextInfoWriter *>(info_writer);
 
-#define WRITE_POSITION_INFO(event, timecodes)                                               \
-    info_writer->WritePositionItem("position", event.position, frame_rate);                 \
-    if (timecodes.vitc.hour != INVALID_TIMECODE_HOUR)                                       \
-        info_writer->WriteStringItem("vitc", get_archive_tc_string(timecodes.vitc));        \
-    if (timecodes.ltc.hour != INVALID_TIMECODE_HOUR)                                        \
+#define WRITE_POSITION_INFO(event, timecodes)                                                                          \
+    info_writer->WritePositionItem("position", event.position, frame_rate);                                            \
+    if (timecodes.vitc.hour != INVALID_TIMECODE_HOUR)                                                                  \
+        info_writer->WriteStringItem("vitc", get_archive_tc_string(timecodes.vitc));                                   \
+    if (timecodes.ltc.hour != INVALID_TIMECODE_HOUR)                                                                   \
         info_writer->WriteStringItem("ltc", get_archive_tc_string(timecodes.ltc));
 
     if (mInfo.num_digibeta_dropouts > 0) {
@@ -441,7 +419,7 @@ void APPInfoOutput::PrintEvents(AppInfoWriter *info_writer)
             info_writer->StartArrayElement("vtr_error", i);
             WRITE_POSITION_INFO(mInfo.vtr_errors[i], mVTRErrorTimecodes[i])
             info_writer->WriteIntegerItem("error_code", mInfo.vtr_errors[i].errorCode, true);
-            info_writer->WriteEnumItem("video_status", VTR_STATUS_EINFO, ( mInfo.vtr_errors[i].errorCode       & 0x07));
+            info_writer->WriteEnumItem("video_status", VTR_STATUS_EINFO, (mInfo.vtr_errors[i].errorCode & 0x07));
             info_writer->WriteEnumItem("audio_status", VTR_STATUS_EINFO, ((mInfo.vtr_errors[i].errorCode >> 4) & 0x07));
             info_writer->EndArrayElement();
         }
@@ -451,4 +429,3 @@ void APPInfoOutput::PrintEvents(AppInfoWriter *info_writer)
             text_writer->PopItemValueIndent();
     }
 }
-

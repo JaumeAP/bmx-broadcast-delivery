@@ -36,10 +36,8 @@
 
 #include <bmx/BMXTypes.h>
 
-
 namespace bmx
 {
-
 
 class XMLWriterHelper
 {
@@ -51,11 +49,11 @@ public:
     void ExtractInfo(const unsigned char *data, uint32_t size);
 
 public:
-    TextEncoding GetTextEncoding() const    { return mTextEncoding; }
-    ByteOrder GetByteOrder() const          { return mByteOrder; }
-    std::string GetLanguageCode() const     { return mLanguageCode; }
-    std::string GetNamespace() const        { return mNamespace; }
-    int64_t GetSize() const                 { return mSize; }
+    TextEncoding GetTextEncoding() const { return mTextEncoding; }
+    ByteOrder GetByteOrder() const { return mByteOrder; }
+    std::string GetLanguageCode() const { return mLanguageCode; }
+    std::string GetNamespace() const { return mNamespace; }
+    int64_t GetSize() const { return mSize; }
 
 public:
     void StartElement(const std::string &ns, const std::string &name, const char **atts);
@@ -69,8 +67,6 @@ private:
     void *mXMLParser;
 };
 
-
-};
-
+}; // namespace bmx
 
 #endif

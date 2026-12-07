@@ -40,9 +40,8 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
-EssenceType TimedTextMXFDescriptorHelper::IsSupported(mxfpp::FileDescriptor *file_descriptor, mxfUL alternative_ec_label)
+EssenceType TimedTextMXFDescriptorHelper::IsSupported(mxfpp::FileDescriptor *file_descriptor,
+                                                      mxfUL alternative_ec_label)
 {
     (void)alternative_ec_label;
 
@@ -50,7 +49,7 @@ EssenceType TimedTextMXFDescriptorHelper::IsSupported(mxfpp::FileDescriptor *fil
     if (!mxf_equals_ul_mod_regver(&ec_label, &MXF_EC_L(TimedText)))
         return UNKNOWN_ESSENCE_TYPE;
 
-    DCTimedTextDescriptor *tt_descriptor = dynamic_cast<DCTimedTextDescriptor*>(file_descriptor);
+    DCTimedTextDescriptor *tt_descriptor = dynamic_cast<DCTimedTextDescriptor *>(file_descriptor);
     if (!tt_descriptor)
         return UNKNOWN_ESSENCE_TYPE;
 
@@ -62,14 +61,13 @@ bool TimedTextMXFDescriptorHelper::IsSupported(EssenceType essence_type)
     return essence_type == TIMED_TEXT;
 }
 
-TimedTextManifest* TimedTextMXFDescriptorHelper::CreateManifest(FileDescriptor *file_descriptor)
+TimedTextManifest *TimedTextMXFDescriptorHelper::CreateManifest(FileDescriptor *file_descriptor)
 {
-    DCTimedTextDescriptor *tt_descriptor = dynamic_cast<DCTimedTextDescriptor*>(file_descriptor);
+    DCTimedTextDescriptor *tt_descriptor = dynamic_cast<DCTimedTextDescriptor *>(file_descriptor);
     BMX_ASSERT(tt_descriptor);
 
     TimedTextManifest *manifest = new TimedTextManifest();
-    try
-    {
+    try {
         if (tt_descriptor->haveResourceID()) {
             manifest->mResourceId = tt_descriptor->getResourceID();
         }
@@ -80,32 +78,29 @@ TimedTextManifest* TimedTextMXFDescriptorHelper::CreateManifest(FileDescriptor *
         }
 
         if (tt_descriptor->haveSubDescriptors()) {
-            vector<SubDescriptor*> sub_descriptors = tt_descriptor->getSubDescriptors();
+            vector<SubDescriptor *> sub_descriptors = tt_descriptor->getSubDescriptors();
             size_t i;
             for (i = 0; i < sub_descriptors.size(); i++) {
                 DCTimedTextResourceSubDescriptor *tt_subdescriptor =
-                    dynamic_cast<DCTimedTextResourceSubDescriptor*>(sub_descriptors[i]);
+                    dynamic_cast<DCTimedTextResourceSubDescriptor *>(sub_descriptors[i]);
                 if (tt_subdescriptor) {
                     TimedTextAncillaryResource anc_resource;
                     anc_resource.resource_id = tt_subdescriptor->getAncillaryResourceID();
-                    anc_resource.stream_id   = tt_subdescriptor->getEssenceStreamID();
-                    anc_resource.mime_type   = tt_subdescriptor->getMIMEType();
+                    anc_resource.stream_id = tt_subdescriptor->getEssenceStreamID();
+                    anc_resource.mime_type = tt_subdescriptor->getMIMEType();
                     manifest->mAncillaryResources.push_back(anc_resource);
                 }
             }
         }
 
         return manifest;
-    }
-    catch (...)
-    {
+    } catch (...) {
         delete manifest;
         throw;
     }
 }
 
-TimedTextMXFDescriptorHelper::TimedTextMXFDescriptorHelper()
-: DataMXFDescriptorHelper()
+TimedTextMXFDescriptorHelper::TimedTextMXFDescriptorHelper() : DataMXFDescriptorHelper()
 {
     mEssenceType = TIMED_TEXT;
 
@@ -113,11 +108,10 @@ TimedTextMXFDescriptorHelper::TimedTextMXFDescriptorHelper()
     BMX_OPT_PROP_DEFAULT(mLanguageList, "");
 }
 
-TimedTextMXFDescriptorHelper::~TimedTextMXFDescriptorHelper()
-{
-}
+TimedTextMXFDescriptorHelper::~TimedTextMXFDescriptorHelper() {}
 
-void TimedTextMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_t mxf_version, mxfUL alternative_ec_label)
+void TimedTextMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_t mxf_version,
+                                              mxfUL alternative_ec_label)
 {
     MXFDescriptorHelper::Initialize(file_descriptor, mxf_version, alternative_ec_label);
 
@@ -138,7 +132,7 @@ void TimedTextMXFDescriptorHelper::SetManifest(TimedTextManifest *manifest)
     mAncillaryResources = manifest->GetAncillaryResources();
 }
 
-FileDescriptor* TimedTextMXFDescriptorHelper::CreateFileDescriptor(HeaderMetadata *header_metadata)
+FileDescriptor *TimedTextMXFDescriptorHelper::CreateFileDescriptor(HeaderMetadata *header_metadata)
 {
     mFileDescriptor = new DCTimedTextDescriptor(header_metadata);
 
@@ -160,7 +154,7 @@ void TimedTextMXFDescriptorHelper::UpdateFileDescriptor()
 {
     DataMXFDescriptorHelper::UpdateFileDescriptor();
 
-    DCTimedTextDescriptor *tt_descriptor = dynamic_cast<DCTimedTextDescriptor*>(mFileDescriptor);
+    DCTimedTextDescriptor *tt_descriptor = dynamic_cast<DCTimedTextDescriptor *>(mFileDescriptor);
     BMX_ASSERT(tt_descriptor);
 
     if (BMX_OPT_PROP_IS_SET(mResourceId))

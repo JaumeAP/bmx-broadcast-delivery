@@ -29,7 +29,6 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
-
 #ifndef BMX_OUTPUT_TRACK_H_
 #define BMX_OUTPUT_TRACK_H_
 
@@ -40,13 +39,10 @@
 #include <bmx/mxf_reader/MXFTrackReader.h>
 #include <bmx/ByteArray.h>
 
-
 namespace bmx
 {
 
-
 class InputTrack;
-
 
 class OutputTrackSoundInfo
 {
@@ -67,7 +63,6 @@ public:
     BMX_OPT_PROP_DECL(mxfRational, ref_image_edit_rate);
     BMX_OPT_PROP_DECL(int8_t, ref_audio_align_level);
 };
-
 
 class OutputTrack
 {
@@ -98,16 +93,16 @@ public:
     } InputMap;
 
 public:
-    ClipWriterTrack* GetClipTrack() { return mClipWriterTrack; }
+    ClipWriterTrack *GetClipTrack() { return mClipWriterTrack; }
     uint32_t GetPhysSrcTrackIndex() { return mPhysSrcTrackIndex; }
-    bool HaveInputTrack()           { return !mInputMaps.empty(); }
-    uint32_t GetChannelCount()      { return mChannelCount; }
-    bool HaveSkipPrecharge()        { return mRemSkipPrecharge > 0; }
+    bool HaveInputTrack() { return !mInputMaps.empty(); }
+    uint32_t GetChannelCount() { return mChannelCount; }
+    bool HaveSkipPrecharge() { return mRemSkipPrecharge > 0; }
     bool IsSilenceTrack();
-    OutputTrackSoundInfo* GetSoundInfo();
-    InputTrack* GetFirstInputTrack();
+    OutputTrackSoundInfo *GetSoundInfo();
+    InputTrack *GetFirstInputTrack();
 
-    const std::map<uint32_t, InputMap>& GetInputMaps() const { return mInputMaps; }
+    const std::map<uint32_t, InputMap> &GetInputMaps() const { return mInputMaps; }
 
 private:
     ClipWriterTrack *mClipWriterTrack;
@@ -122,8 +117,6 @@ private:
     OutputTrackSoundInfo mSoundInfo;
 };
 
-
-};
-
+}; // namespace bmx
 
 #endif

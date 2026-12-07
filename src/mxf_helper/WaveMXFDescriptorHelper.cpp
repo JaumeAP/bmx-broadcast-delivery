@@ -46,8 +46,6 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 typedef struct
 {
     mxfUL ec_label;
@@ -55,15 +53,12 @@ typedef struct
     bool frame_wrapped;
 } SupportedEssence;
 
-static const SupportedEssence SUPPORTED_ESSENCE[] =
-{
-    {MXF_EC_L(BWFFrameWrapped),     WAVE_PCM,     true},
-    {MXF_EC_L(BWFClipWrapped),      WAVE_PCM,     false},
-    {MXF_EC_L(AES3FrameWrapped),    WAVE_PCM,     true},
-    {MXF_EC_L(AES3ClipWrapped),     WAVE_PCM,     false},
+static const SupportedEssence SUPPORTED_ESSENCE[] = {
+    {MXF_EC_L(BWFFrameWrapped), WAVE_PCM, true},
+    {MXF_EC_L(BWFClipWrapped), WAVE_PCM, false},
+    {MXF_EC_L(AES3FrameWrapped), WAVE_PCM, true},
+    {MXF_EC_L(AES3ClipWrapped), WAVE_PCM, false},
 };
-
-
 
 EssenceType WaveMXFDescriptorHelper::IsSupported(FileDescriptor *file_descriptor, mxfUL alternative_ec_label)
 {
@@ -88,8 +83,7 @@ bool WaveMXFDescriptorHelper::IsSupported(EssenceType essence_type)
     return false;
 }
 
-WaveMXFDescriptorHelper::WaveMXFDescriptorHelper()
-: SoundMXFDescriptorHelper()
+WaveMXFDescriptorHelper::WaveMXFDescriptorHelper() : SoundMXFDescriptorHelper()
 {
     mEssenceType = WAVE_PCM;
     mSequenceOffset = 0;
@@ -99,9 +93,7 @@ WaveMXFDescriptorHelper::WaveMXFDescriptorHelper()
     mSoundEssenceCoding = g_Null_UL;
 }
 
-WaveMXFDescriptorHelper::~WaveMXFDescriptorHelper()
-{
-}
+WaveMXFDescriptorHelper::~WaveMXFDescriptorHelper() {}
 
 void WaveMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_t mxf_version,
                                          mxfUL alternative_ec_label)
@@ -127,11 +119,10 @@ void WaveMXFDescriptorHelper::SetSequenceOffset(uint8_t offset)
     mSequenceOffset = offset;
 
     if (mFileDescriptor) {
-        WaveAudioDescriptor *wav_descriptor = dynamic_cast<WaveAudioDescriptor*>(mFileDescriptor);
+        WaveAudioDescriptor *wav_descriptor = dynamic_cast<WaveAudioDescriptor *>(mFileDescriptor);
         BMX_ASSERT(wav_descriptor);
         if ((!wav_descriptor->haveSequenceOffset() && mSequenceOffset != 0) ||
-            ( wav_descriptor->haveSequenceOffset() && mSequenceOffset != wav_descriptor->getSequenceOffset()))
-        {
+            (wav_descriptor->haveSequenceOffset() && mSequenceOffset != wav_descriptor->getSequenceOffset())) {
             wav_descriptor->setSequenceOffset(mSequenceOffset);
         }
     }
@@ -162,16 +153,12 @@ void WaveMXFDescriptorHelper::SetSoundEssenceCoding(mxfUL label)
     mSoundEssenceCoding = label;
 }
 
-FileDescriptor* WaveMXFDescriptorHelper::CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata)
+FileDescriptor *WaveMXFDescriptorHelper::CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata)
 {
-    if ((mFlavour & MXFDESC_RDD9_FLAVOUR) ||
-        (mFlavour & MXFDESC_ARD_ZDF_HDF_PROFILE_FLAVOUR) ||
-        mUseAES3AudioDescriptor)
-    {
+    if ((mFlavour & MXFDESC_RDD9_FLAVOUR) || (mFlavour & MXFDESC_ARD_ZDF_HDF_PROFILE_FLAVOUR) ||
+        mUseAES3AudioDescriptor) {
         mFileDescriptor = new AES3AudioDescriptor(header_metadata);
-    }
-    else
-    {
+    } else {
         mFileDescriptor = new WaveAudioDescriptor(header_metadata);
     }
     UpdateFileDescriptor();
@@ -182,7 +169,7 @@ void WaveMXFDescriptorHelper::UpdateFileDescriptor()
 {
     SoundMXFDescriptorHelper::UpdateFileDescriptor();
 
-    WaveAudioDescriptor *wav_descriptor = dynamic_cast<WaveAudioDescriptor*>(mFileDescriptor);
+    WaveAudioDescriptor *wav_descriptor = dynamic_cast<WaveAudioDescriptor *>(mFileDescriptor);
     BMX_ASSERT(wav_descriptor);
 
     uint32_t sample_size = GetSampleSize();
@@ -212,14 +199,15 @@ void WaveMXFDescriptorHelper::UpdateFileDescriptor()
         // first), as the examples of EBU Tech 3250 Appendix 1 give.
         mxfAES3FixedData fixed_channel_status_data;
         memset(&fixed_channel_status_data, 0, sizeof(fixed_channel_status_data));
-        // Bit 5 follows the descriptor's Locked property: 0 when locked (the default), 1 when unlocked (SMPTE ST 382 Table 5).
+        // Bit 5 follows the descriptor's Locked property: 0 when locked (the default), 1 when unlocked (SMPTE ST 382
+        // Table 5).
         bool locked = HaveSetLocked() ? GetLocked() : true;
         fixed_channel_status_data.bytes[0] = locked ? 0x83 : 0xa3;
         // ARD_ZDF_HDF01a v1.1 gives Dolby E one status for every word length (16-bit Dolby E is stuffed to 24 bits):
         // byte 2 0x04 (maximum word length 24 bits, length not indicated), CRCC 0x39, Channel Status Mode 2
         // STANDARD with one entry.
-        bool ard_zdf_hdf = (mFlavour & MXFDESC_ARD_ZDF_HDF_PROFILE_FLAVOUR) &&
-                           !(mFlavour & MXFDESC_ARD_ZDF_XDF_PROFILE_FLAVOUR);
+        bool ard_zdf_hdf =
+            (mFlavour & MXFDESC_ARD_ZDF_HDF_PROFILE_FLAVOUR) && !(mFlavour & MXFDESC_ARD_ZDF_XDF_PROFILE_FLAVOUR);
         if (ard_zdf_hdf)
             fixed_channel_status_data.bytes[2] = 0x04;
         else if (mAES3NonAudioWordLength == 16)
@@ -242,7 +230,7 @@ void WaveMXFDescriptorHelper::UpdateFileDescriptor()
         }
         fixed_channel_status_data.bytes[23] = crc;
 
-        AES3AudioDescriptor *aes3_descriptor = dynamic_cast<AES3AudioDescriptor*>(mFileDescriptor);
+        AES3AudioDescriptor *aes3_descriptor = dynamic_cast<AES3AudioDescriptor *>(mFileDescriptor);
         BMX_ASSERT(aes3_descriptor);
 
         if (ard_zdf_hdf) {
@@ -256,38 +244,27 @@ void WaveMXFDescriptorHelper::UpdateFileDescriptor()
             }
         }
     } else if ((mFlavour & MXFDESC_ARD_ZDF_HDF_PROFILE_FLAVOUR) &&
-        !(mFlavour & MXFDESC_ARD_ZDF_XDF_PROFILE_FLAVOUR)) { // Note: this trumps RDD9 flavour
+               !(mFlavour & MXFDESC_ARD_ZDF_XDF_PROFILE_FLAVOUR)) { // Note: this trumps RDD9 flavour
         // Professional use, linear PCM, no emphasis, 48KHz sampling, CRCC value 60
-        static const mxfAES3FixedData fixed_channel_status_data =
-        {
-            {
-                0x85, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00,
-                0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-                0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x60
-            }
-        };
+        static const mxfAES3FixedData fixed_channel_status_data = {{0x85, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00,
+                                                                    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                                                                    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x60}};
 
-        AES3AudioDescriptor *aes3_descriptor = dynamic_cast<AES3AudioDescriptor*>(mFileDescriptor);
+        AES3AudioDescriptor *aes3_descriptor = dynamic_cast<AES3AudioDescriptor *>(mFileDescriptor);
         BMX_ASSERT(aes3_descriptor);
 
         aes3_descriptor->appendChannelStatusMode(2); // STANDARD mode
         aes3_descriptor->appendFixedChannelStatusData(fixed_channel_status_data);
-    } else if ((mFlavour & MXFDESC_RDD9_FLAVOUR) ||
-        (mFlavour & MXFDESC_ARD_ZDF_XDF_PROFILE_FLAVOUR) ||
-        mUseAES3AudioDescriptor) {
+    } else if ((mFlavour & MXFDESC_RDD9_FLAVOUR) || (mFlavour & MXFDESC_ARD_ZDF_XDF_PROFILE_FLAVOUR) ||
+               mUseAES3AudioDescriptor) {
         // Professional use, linear PCM, no emphasis, 48KHz sampling.
         // An AES3 descriptor always gets the channel status: RDD 9 Table B.1 and RDD 32 Annex B require the
         // Channel Status Mode and Fixed Channel Status Data items.
-        static const mxfAES3FixedData fixed_channel_status_data =
-        {
-            {
-                0x85, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-                0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-                0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-            }
-        };
+        static const mxfAES3FixedData fixed_channel_status_data = {{0x85, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                                                                    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                                                                    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}};
 
-        AES3AudioDescriptor *aes3_descriptor = dynamic_cast<AES3AudioDescriptor*>(mFileDescriptor);
+        AES3AudioDescriptor *aes3_descriptor = dynamic_cast<AES3AudioDescriptor *>(mFileDescriptor);
         BMX_ASSERT(aes3_descriptor);
 
         aes3_descriptor->appendChannelStatusMode(1); // MINIMUM mode
@@ -302,21 +279,16 @@ uint32_t WaveMXFDescriptorHelper::GetSampleSize()
 
 mxfUL WaveMXFDescriptorHelper::ChooseEssenceContainerUL() const
 {
-    if ((mFlavour & MXFDESC_RDD9_FLAVOUR) ||
-        (mFlavour & MXFDESC_ARD_ZDF_HDF_PROFILE_FLAVOUR) ||
-        mUseAES3AudioDescriptor)
-    {
+    if ((mFlavour & MXFDESC_RDD9_FLAVOUR) || (mFlavour & MXFDESC_ARD_ZDF_HDF_PROFILE_FLAVOUR) ||
+        mUseAES3AudioDescriptor) {
         if (mFrameWrapped)
             return MXF_EC_L(AES3FrameWrapped);
         else
             return MXF_EC_L(AES3ClipWrapped);
-    }
-    else
-    {
+    } else {
         if (mFrameWrapped)
             return MXF_EC_L(BWFFrameWrapped);
         else
             return MXF_EC_L(BWFClipWrapped);
     }
 }
-

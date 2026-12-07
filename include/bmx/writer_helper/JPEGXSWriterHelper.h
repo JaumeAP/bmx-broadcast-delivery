@@ -38,22 +38,22 @@
 
 namespace bmx
 {
-    class JPEGXSWriterHelper
-    {
-    public:
-        JPEGXSWriterHelper();
-        ~JPEGXSWriterHelper();
+class JPEGXSWriterHelper
+{
+public:
+    JPEGXSWriterHelper();
+    ~JPEGXSWriterHelper();
 
-        void SetDescriptorHelper(JPEGXSMXFDescriptorHelper *descriptor_helper);
-        void ProcessFrame(const unsigned char *data, uint32_t size);
+    void SetDescriptorHelper(JPEGXSMXFDescriptorHelper *descriptor_helper);
+    void ProcessFrame(const unsigned char *data, uint32_t size);
 
-        int64_t GetFramePosition() const { return mPosition - 1; }
+    int64_t GetFramePosition() const { return mPosition - 1; }
 
-    private:
-        int64_t mPosition;
-        JPEGXSMXFDescriptorHelper *mDescriptorHelper;
-        JXSEssenceParser *mEssenceParser;
-    };
+private:
+    int64_t mPosition;
+    JPEGXSMXFDescriptorHelper *mDescriptorHelper;
+    JXSEssenceParser *mEssenceParser;
 };
+}; // namespace bmx
 
 #endif

@@ -43,7 +43,6 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
 JPEG2000WriterHelper::JPEG2000WriterHelper()
 {
     mPosition = 0;
@@ -72,7 +71,7 @@ void JPEG2000WriterHelper::ProcessFrame(const unsigned char *data, uint32_t size
 
     mEssenceParser.ParseFrameInfo(data, size);
 
-    if (mPosition == 1)  // the first frame. mPosition has already been incremented
+    if (mPosition == 1) // the first frame. mPosition has already been incremented
         mDescriptorHelper->UpdateFileDescriptor(&mEssenceParser);
 
     if (mCodingStyleDefault) {
@@ -110,7 +109,7 @@ void JPEG2000WriterHelper::ProcessFrame(const unsigned char *data, uint32_t size
             delete mCodingStyleDefault;
             mCodingStyleDefault = 0;
         }
-        delete [] coding_style;
+        delete[] coding_style;
     }
 
     if (mQuantizationDefault) {
@@ -139,13 +138,14 @@ void JPEG2000WriterHelper::ProcessFrame(const unsigned char *data, uint32_t size
             delete mQuantizationDefault;
             mQuantizationDefault = 0;
         }
-        delete [] quantization;
+        delete[] quantization;
     }
 }
 
 void JPEG2000WriterHelper::CompleteProcess()
 {
-    JPEG2000SubDescriptor *jpeg2000_sub_desc = dynamic_cast<JPEG2000MXFDescriptorHelper*>(mDescriptorHelper)->GetJPEG2000SubDescriptor();
+    JPEG2000SubDescriptor *jpeg2000_sub_desc =
+        dynamic_cast<JPEG2000MXFDescriptorHelper *>(mDescriptorHelper)->GetJPEG2000SubDescriptor();
 
     if (mCodingStyleDefault && mCodingStyleDefault->GetSize() > 0) {
         mxfpp::ByteArray mxf_byte_array;

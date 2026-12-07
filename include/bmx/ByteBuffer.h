@@ -37,10 +37,8 @@
 
 #include <bmx/BMXTypes.h>
 
-
 namespace bmx
 {
-
 
 class InsufficientBytes : public std::exception
 {
@@ -53,7 +51,6 @@ public:
 private:
     uint32_t mRequiredSize;
 };
-
 
 class ByteBuffer
 {
@@ -70,8 +67,8 @@ public:
     void Skip(uint32_t size);
     void SetPos(uint32_t pos);
 
-    uint32_t GetSize() const  { return mSize; }
-    uint32_t GetPos() const   { return mPos; }
+    uint32_t GetSize() const { return mSize; }
+    uint32_t GetPos() const { return mPos; }
 
 protected:
     const unsigned char *mData;
@@ -79,7 +76,6 @@ protected:
     uint32_t mPos;
     bool mBigEndian;
 };
-
 
 class ByteBufferLengthContext
 {
@@ -92,9 +88,6 @@ private:
     uint32_t mEndPos;
 };
 
-
-};
-
+}; // namespace bmx
 
 #endif
-

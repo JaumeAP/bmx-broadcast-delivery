@@ -47,8 +47,6 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 AppMXFFileFactory::AppMXFFileFactory()
 {
     mInputFlags = 0;
@@ -111,15 +109,14 @@ void AppMXFFileFactory::SetUseMMapFile(bool enable)
 }
 #endif
 
-File* AppMXFFileFactory::OpenNew(string filename)
+File *AppMXFFileFactory::OpenNew(string filename)
 {
     MXFFile *mxf_file = 0;
 
     if (mxf_http_is_url(filename))
         BMX_EXCEPTION(("HTTP file access is not supported for writing new files"));
 
-    try
-    {
+    try {
 #if defined(_WIN32)
 #if !defined(__MINGW32__)
         if (mUseMMapFile)
@@ -138,20 +135,17 @@ File* AppMXFFileFactory::OpenNew(string filename)
         }
 
         return new File(mxf_file);
-    }
-    catch (...)
-    {
+    } catch (...) {
         mxf_file_close(&mxf_file);
         throw;
     }
 }
 
-File* AppMXFFileFactory::OpenRead(string filename)
+File *AppMXFFileFactory::OpenRead(string filename)
 {
     MXFFile *mxf_file = 0;
 
-    try
-    {
+    try {
         string uri_str;
         if (filename.empty()) {
             BMX_CHECK(mxf_stdin_wrap_read(&mxf_file));
@@ -177,7 +171,7 @@ File* AppMXFFileFactory::OpenRead(string filename)
         if (!mInputChecksumTypes.empty()) {
             URI abs_uri;
             if (!uri_str.empty()) {
-              abs_uri = URI(uri_str);
+                abs_uri = URI(uri_str);
             } else {
                 BMX_CHECK(abs_uri.ParseFilename(filename));
                 if (abs_uri.IsRelative()) {
@@ -208,23 +202,20 @@ File* AppMXFFileFactory::OpenRead(string filename)
         }
 
         return new File(mxf_file);
-    }
-    catch (...)
-    {
+    } catch (...) {
         mxf_file_close(&mxf_file);
         throw;
     }
 }
 
-File* AppMXFFileFactory::OpenModify(string filename)
+File *AppMXFFileFactory::OpenModify(string filename)
 {
     MXFFile *mxf_file = 0;
 
     if (mxf_http_is_url(filename))
         BMX_EXCEPTION(("HTTP file access is not supported for updating files"));
 
-    try
-    {
+    try {
 #if defined(_WIN32)
 #if !defined(__MINGW32__)
         if (mUseMMapFile)
@@ -243,9 +234,7 @@ File* AppMXFFileFactory::OpenModify(string filename)
         }
 
         return new File(mxf_file);
-    }
-    catch (...)
-    {
+    } catch (...) {
         mxf_file_close(&mxf_file);
         throw;
     }
@@ -306,7 +295,7 @@ string AppMXFFileFactory::GetInputChecksumDigestString(size_t file_index, Checks
     return mxf_checksum_file_digest_str(GetChecksumFile(file_index, type));
 }
 
-MXFChecksumFile* AppMXFFileFactory::GetChecksumFile(size_t file_index, ChecksumType type) const
+MXFChecksumFile *AppMXFFileFactory::GetChecksumFile(size_t file_index, ChecksumType type) const
 {
     BMX_ASSERT(file_index < mInputChecksumFiles.size());
 
@@ -323,4 +312,3 @@ MXFChecksumFile* AppMXFFileFactory::GetChecksumFile(size_t file_index, ChecksumT
 
     return checksum_file;
 }
-

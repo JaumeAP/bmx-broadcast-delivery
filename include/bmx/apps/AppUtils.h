@@ -43,11 +43,8 @@
 #include <bmx/as02/AS02Manifest.h>
 #include <bmx/Checksum.h>
 
-
-
 namespace bmx
 {
-
 
 typedef enum
 {
@@ -104,16 +101,15 @@ typedef struct
     std::vector<UL> profile_and_level_uls;
 } WaveChunkRef;
 
-
 std::string get_app_version_info(const char *app_name);
 
-const char* clip_type_to_string(ClipWriterType clip_type, ClipSubType sub_clip_type);
+const char *clip_type_to_string(ClipWriterType clip_type, ClipSubType sub_clip_type);
 
 size_t get_num_avci_header_formats();
-const char* get_avci_header_format_string(size_t index);
+const char *get_avci_header_format_string(size_t index);
 
 size_t get_num_ps_avci_header_formats();
-const char* get_ps_avci_header_format_string(size_t index);
+const char *get_ps_avci_header_format_string(size_t index);
 
 bool parse_int(const char *int_str, int *value);
 bool parse_int(const char *int_str, unsigned int *value);
@@ -143,9 +139,9 @@ bool parse_timestamp(const char *timestamp_str, Timestamp *timestamp);
 bool parse_umid(const char *umid_str, UMID *umid);
 bool parse_uuid(const char *uuid_str, UUID *uuid);
 bool parse_product_version(const char *version_str, mxfProductVersion *uuid);
-bool parse_product_info(const char **info_strings, size_t num_info_strings,
-                        std::string *company_name, std::string *product_name, mxfProductVersion *product_version,
-                        std::string *version, UUID *product_uid);
+bool parse_product_info(const char **info_strings, size_t num_info_strings, std::string *company_name,
+                        std::string *product_name, mxfProductVersion *product_version, std::string *version,
+                        UUID *product_uid);
 bool parse_avid_import_name(const char *import_name, URI *uri);
 bool parse_clip_type(const char *clip_type_str, ClipWriterType *clip_type, ClipSubType *clip_sub_type);
 bool parse_mic_type(const char *mic_type_str, MICType *mic_type);
@@ -177,20 +173,18 @@ std::string create_mxf_track_filename(const char *prefix, uint32_t track_number,
 
 bool uses_filename_pattern_variables(const std::string &pattern);
 std::string create_filename_from_pattern(const std::string &pattern, EssenceType generic_essence_type,
-                                         const std::map<EssenceType, std::string> &essence_type_names,
-                                         UMID mp_uid, UMID fp_uid);
+                                         const std::map<EssenceType, std::string> &essence_type_names, UMID mp_uid,
+                                         UMID fp_uid);
 
 void set_avid_umid_type(AvidUMIDType type);
 
 bool have_avci_header_data(EssenceType essence_type, Rational sample_rate,
                            std::vector<AVCIHeaderInput> &avci_header_inputs);
 bool read_avci_header_data(EssenceType essence_type, Rational sample_rate,
-                           std::vector<AVCIHeaderInput> &avci_header_inputs,
-                           unsigned char *buffer, size_t buffer_size);
+                           std::vector<AVCIHeaderInput> &avci_header_inputs, unsigned char *buffer, size_t buffer_size);
 
 bool have_ps_avci_header_data(EssenceType essence_type, Rational sample_rate);
-bool get_ps_avci_header_data(EssenceType essence_type, Rational sample_rate,
-                             unsigned char *buffer, size_t buffer_size);
+bool get_ps_avci_header_data(EssenceType essence_type, Rational sample_rate, unsigned char *buffer, size_t buffer_size);
 void check_avid_avci_stop_bit(const unsigned char *input_data, const unsigned char *ps_data, size_t data_size,
                               bool *missing_stop_bit, bool *other_differences);
 
@@ -202,10 +196,6 @@ uint64_t get_tick_count();
 uint64_t delta_tick_count(uint64_t from, uint64_t to);
 void rt_sleep(float rt_factor, uint64_t start_tick, Rational sample_rate, int64_t num_samples);
 
-
-
-};
-
+}; // namespace bmx
 
 #endif
-

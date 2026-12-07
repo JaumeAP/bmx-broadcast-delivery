@@ -44,10 +44,7 @@
 using namespace std;
 using namespace bmx;
 
-
-#define NULL_TEMPORAL_OFFSET        127
-
-
+#define NULL_TEMPORAL_OFFSET 127
 
 MPEG2LGWriterHelper::MPEG2LGWriterHelper()
 {
@@ -81,9 +78,7 @@ MPEG2LGWriterHelper::MPEG2LGWriterHelper()
     mBitRate = 0;
 }
 
-MPEG2LGWriterHelper::~MPEG2LGWriterHelper()
-{
-}
+MPEG2LGWriterHelper::~MPEG2LGWriterHelper() {}
 
 void MPEG2LGWriterHelper::SetDescriptorHelper(MPEG2LGMXFDescriptorHelper *descriptor_helper)
 {
@@ -102,7 +97,6 @@ void MPEG2LGWriterHelper::ProcessFrame(const unsigned char *data, uint32_t size)
     MPEGFrameType frame_type = mEssenceParser.GetFrameType();
     BMX_CHECK(frame_type != UNKNOWN_FRAME_TYPE);
     BMX_CHECK(mPosition > 0 || frame_type == I_FRAME); // require first frame to be an I-frame
-
 
     mHaveGOPHeader = mEssenceParser.HaveGOPHeader();
 
@@ -170,7 +164,6 @@ void MPEG2LGWriterHelper::ProcessFrame(const unsigned char *data, uint32_t size)
         }
     }
 
-
     if (mHaveGOPHeader) {
         mGOPStartPosition = mPosition;
         memset(mGOPTemporalOffsets, NULL_TEMPORAL_OFFSET, sizeof(mGOPTemporalOffsets));
@@ -206,8 +199,7 @@ void MPEG2LGWriterHelper::ProcessFrame(const unsigned char *data, uint32_t size)
         // (which has a Closed GOP), but doesn't get the index table correct resulting in this error:
         //      Exception: MXF_DIDMapper::ReadRange - End Sample Index exceeds on-disk Index Entry Count.
         if (mEssenceParser.HaveSequenceHeader() &&
-            (mFlavour == AVID_FLAVOUR || (mHaveGOPHeader && mEssenceParser.IsClosedGOP())))
-        {
+            (mFlavour == AVID_FLAVOUR || (mHaveGOPHeader && mEssenceParser.IsClosedGOP()))) {
             mFlags |= 0x80; // reference frame bit
         }
     } else if (frame_type == P_FRAME) {
@@ -220,7 +212,6 @@ void MPEG2LGWriterHelper::ProcessFrame(const unsigned char *data, uint32_t size)
     }
     if (mKeyFrameOffset + mPosition < 0 || mTemporalOffset + mPosition < 0)
         mFlags |= 0x0b; // offsets out of range
-
 
     if (frame_type == I_FRAME) {
         mPrevKeyFramePosition = mKeyFramePosition;
@@ -245,4 +236,3 @@ bool MPEG2LGWriterHelper::CheckTemporalOffsetsComplete(int64_t end_offset)
 
     return true;
 }
-

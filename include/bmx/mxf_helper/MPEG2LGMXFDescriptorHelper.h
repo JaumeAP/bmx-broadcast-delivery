@@ -32,15 +32,11 @@
 #ifndef BMX_MPEG2LG_MXF_DESCRIPTOR_HELPER_H_
 #define BMX_MPEG2LG_MXF_DESCRIPTOR_HELPER_H_
 
-
 #include <bmx/mxf_helper/PictureMXFDescriptorHelper.h>
 #include <bmx/essence_parser/MPEG2EssenceParser.h>
 
-
-
 namespace bmx
 {
-
 
 class MPEG2LGMXFDescriptorHelper : public PictureMXFDescriptorHelper
 {
@@ -65,7 +61,7 @@ public:
     virtual void SetSampleRate(mxfRational sample_rate);
     virtual void SetFrameWrapped(bool frame_wrapped);
 
-    virtual mxfpp::FileDescriptor* CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata);
+    virtual mxfpp::FileDescriptor *CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata);
     virtual void UpdateFileDescriptor();
     void UpdateFileDescriptor(MPEG2EssenceParser *essence_parser);
 
@@ -82,10 +78,6 @@ private:
     size_t mEssenceIndex;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

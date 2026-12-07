@@ -44,7 +44,6 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
 typedef struct
 {
     mxfUL ec_label;
@@ -52,19 +51,17 @@ typedef struct
     bool frame_wrapped;
 } SupportedEssence;
 
-static const SupportedEssence SUPPORTED_ESSENCE[] =
-{
-    {MXF_EC_L(MGAFrameWrapped),  MGA,     true},
-    {MXF_EC_L(MGAClipWrapped),   MGA,     false},
+static const SupportedEssence SUPPORTED_ESSENCE[] = {
+    {MXF_EC_L(MGAFrameWrapped), MGA, true},
+    {MXF_EC_L(MGAClipWrapped), MGA, false},
 };
 
-static const UL SADM_METADATA_PAYLOAD_UL = {0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x0d, 0x04, 0x04, 0x02, 0x12, 0x00, 0x00, 0x00, 0x00};
-
-
+static const UL SADM_METADATA_PAYLOAD_UL = {0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x0d,
+                                            0x04, 0x04, 0x02, 0x12, 0x00, 0x00, 0x00, 0x00};
 
 EssenceType MGAMXFDescriptorHelper::IsSupported(FileDescriptor *file_descriptor, mxfUL alternative_ec_label)
 {
-    GenericSoundEssenceDescriptor *sound_descriptor = dynamic_cast<GenericSoundEssenceDescriptor*>(file_descriptor);
+    GenericSoundEssenceDescriptor *sound_descriptor = dynamic_cast<GenericSoundEssenceDescriptor *>(file_descriptor);
     if (!sound_descriptor || !sound_descriptor->haveSoundEssenceCompression())
         return UNKNOWN_ESSENCE_TYPE;
 
@@ -85,9 +82,10 @@ EssenceType MGAMXFDescriptorHelper::IsSupported(FileDescriptor *file_descriptor,
 
     // Identify it as S-ADM if there is an S-ADM payload
     if (file_descriptor->haveSubDescriptors()) {
-        vector<SubDescriptor*> sub_descriptors = file_descriptor->getSubDescriptors();
+        vector<SubDescriptor *> sub_descriptors = file_descriptor->getSubDescriptors();
         for (size_t i = 0; i < sub_descriptors.size(); i++) {
-            MGAAudioMetadataSubDescriptor *mga_sub_desc = dynamic_cast<MGAAudioMetadataSubDescriptor*>(sub_descriptors[i]);
+            MGAAudioMetadataSubDescriptor *mga_sub_desc =
+                dynamic_cast<MGAAudioMetadataSubDescriptor *>(sub_descriptors[i]);
             if (mga_sub_desc) {
                 vector<UL> payload_uls = mga_sub_desc->getMGAAudioMetadataPayloadULArray();
                 for (size_t k = 0; k < payload_uls.size(); k++) {
@@ -110,12 +108,9 @@ bool MGAMXFDescriptorHelper::IsSupported(EssenceType essence_type)
     return essence_type == MGA || essence_type == MGA_SADM;
 }
 
-MGAMXFDescriptorHelper::MGAMXFDescriptorHelper()
-: SoundMXFDescriptorHelper()
+MGAMXFDescriptorHelper::MGAMXFDescriptorHelper() : SoundMXFDescriptorHelper()
 {
     mEssenceType = MGA;
 }
 
-MGAMXFDescriptorHelper::~MGAMXFDescriptorHelper()
-{
-}
+MGAMXFDescriptorHelper::~MGAMXFDescriptorHelper() {}

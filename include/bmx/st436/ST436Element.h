@@ -32,64 +32,59 @@
 #ifndef BMX_ST_436_ELEMENT_H_
 #define BMX_ST_436_ELEMENT_H_
 
-
 #include <vector>
 
 #include <bmx/BMXTypes.h>
 #include <bmx/ByteArray.h>
 
-
-
 namespace bmx
 {
 
-
 typedef enum
 {
-    VBI_FRAME               = 0x01,
-    VBI_FIELD1              = 0x02,
-    VBI_FIELD2              = 0x03,
-    VBI_PROGRESSIVE_FRAME   = 0x04,
+    VBI_FRAME = 0x01,
+    VBI_FIELD1 = 0x02,
+    VBI_FIELD2 = 0x03,
+    VBI_PROGRESSIVE_FRAME = 0x04,
 } VBIWrappingType;
 
 typedef enum
 {
-    VBI_1_BIT_COMP_LUMA         = 1,
-    VBI_1_BIT_COMP_COLOR        = 2,
-    VBI_1_BIT_COMP_LUMA_COLOR   = 3,
-    VBI_8_BIT_COMP_LUMA         = 4,
-    VBI_8_BIT_COMP_COLOR        = 5,
-    VBI_8_BIT_COMP_LUMA_COLOR   = 6,
-    VBI_10_BIT_COMP_LUMA        = 7,
-    VBI_10_BIT_COMP_COLOR       = 8,
-    VBI_10_BIT_COMP_LUMA_COLOR  = 9,
+    VBI_1_BIT_COMP_LUMA = 1,
+    VBI_1_BIT_COMP_COLOR = 2,
+    VBI_1_BIT_COMP_LUMA_COLOR = 3,
+    VBI_8_BIT_COMP_LUMA = 4,
+    VBI_8_BIT_COMP_COLOR = 5,
+    VBI_8_BIT_COMP_LUMA_COLOR = 6,
+    VBI_10_BIT_COMP_LUMA = 7,
+    VBI_10_BIT_COMP_COLOR = 8,
+    VBI_10_BIT_COMP_LUMA_COLOR = 9,
 } VBISampleCoding;
 
 typedef enum
 {
-    VANC_FRAME              = 0x01,
-    VANC_FIELD1             = 0x02,
-    VANC_FIELD2             = 0x03,
-    VANC_PROGRESSIVE_FRAME  = 0x04,
-    HANC_FRAME              = 0x11,
-    HANC_FIELD1             = 0x12,
-    HANC_FIELD2             = 0x13,
-    HANC_PROGRESSIVE_FRAME  = 0x14,
+    VANC_FRAME = 0x01,
+    VANC_FIELD1 = 0x02,
+    VANC_FIELD2 = 0x03,
+    VANC_PROGRESSIVE_FRAME = 0x04,
+    HANC_FRAME = 0x11,
+    HANC_FIELD1 = 0x12,
+    HANC_FIELD2 = 0x13,
+    HANC_PROGRESSIVE_FRAME = 0x14,
 } ANCWrappingType;
 
 typedef enum
 {
-    ANC_8_BIT_COMP_LUMA             = 4,
-    ANC_8_BIT_COMP_COLOR            = 5,
-    ANC_8_BIT_COMP_LUMA_COLOR       = 6,
-    ANC_10_BIT_COMP_LUMA            = 7,
-    ANC_10_BIT_COMP_COLOR           = 8,
-    ANC_10_BIT_COMP_LUMA_COLOR      = 9,
-    ANC_8_BIT_COMP_LUMA_ERROR       = 10,
-    ANC_8_BIT_COMP_COLOR_ERROR      = 11,
+    ANC_8_BIT_COMP_LUMA = 4,
+    ANC_8_BIT_COMP_COLOR = 5,
+    ANC_8_BIT_COMP_LUMA_COLOR = 6,
+    ANC_10_BIT_COMP_LUMA = 7,
+    ANC_10_BIT_COMP_COLOR = 8,
+    ANC_10_BIT_COMP_LUMA_COLOR = 9,
+    ANC_8_BIT_COMP_LUMA_ERROR = 10,
+    ANC_8_BIT_COMP_COLOR_ERROR = 11,
     ANC_8_BIT_COMP_LUMA_COLOR_ERROR = 12,
 } ANCSampleCoding;
-
 
 class ST436Line
 {
@@ -108,9 +103,8 @@ public:
     const unsigned char *payload_data; // only valid for lifetime of referenced data
     uint32_t payload_size;
 
-    bool is_vbi;  // true -> VBI data, false -> ANC data
+    bool is_vbi; // true -> VBI data, false -> ANC data
 };
-
 
 class ST436Element
 {
@@ -124,13 +118,9 @@ public:
 public:
     std::vector<ST436Line> lines;
 
-    bool is_vbi;  // true -> VBI data, false -> ANC data
+    bool is_vbi; // true -> VBI data, false -> ANC data
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

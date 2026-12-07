@@ -45,17 +45,13 @@
 #include <bmx/BMXTypes.h>
 #include <bmx/MXFChecksumFile.h>
 
-
-#define D10_DEFAULT_FLAVOUR                 0x0000
-#define D10_SINGLE_PASS_WRITE_FLAVOUR       0x0001
-#define D10_SINGLE_PASS_MD5_WRITE_FLAVOUR   0x0003
-#define D10_AS11_FLAVOUR                    0x0004
-
-
+#define D10_DEFAULT_FLAVOUR 0x0000
+#define D10_SINGLE_PASS_WRITE_FLAVOUR 0x0001
+#define D10_SINGLE_PASS_MD5_WRITE_FLAVOUR 0x0003
+#define D10_AS11_FLAVOUR 0x0004
 
 namespace bmx
 {
-
 
 class D10File
 {
@@ -69,25 +65,25 @@ public:
     D10File(int flavour, mxfpp::File *mxf_file, mxfRational frame_rate);
     virtual ~D10File();
 
-    void SetClipName(std::string name);                                 // default ""
-    void SetStartTimecode(Timecode start_timecode);                     // default 00:00:00:00, non-drop frame
-    void SetHaveInputUserTimecode(bool enable);                         // default false (generated)
-    void SetSoundSequenceOffset(uint8_t offset);                        // default determined from input
-    void SetMuteSoundFlags(uint8_t flags);                              // default bit 0
-    void SetInvalidSoundFlags(uint8_t flags);                           // default bit 0 if channel present or muted, else 1
+    void SetClipName(std::string name);             // default ""
+    void SetStartTimecode(Timecode start_timecode); // default 00:00:00:00, non-drop frame
+    void SetHaveInputUserTimecode(bool enable);     // default false (generated)
+    void SetSoundSequenceOffset(uint8_t offset);    // default determined from input
+    void SetMuteSoundFlags(uint8_t flags);          // default bit 0
+    void SetInvalidSoundFlags(uint8_t flags);       // default bit 0 if channel present or muted, else 1
     void SetProductInfo(std::string company_name, std::string product_name, mxfProductVersion product_version,
                         std::string version, mxfUUID product_uid);
-    void SetCreationDate(mxfTimestamp creation_date);                   // default generated ('now')
-    void SetGenerationUID(mxfUUID generation_uid);                      // default generated
-    void SetMaterialPackageUID(mxfUMID package_uid);                    // default generated
-    void SetFileSourcePackageUID(mxfUMID package_uid);                  // default generated
-    void ReserveHeaderMetadataSpace(uint32_t min_bytes);                // default 8192
-    void SetInputDuration(int64_t duration);                            // required for single pass flavours only
-    void ForceWriteCBEDuration0(bool enable);                           // force duration=0 for CBE index table
+    void SetCreationDate(mxfTimestamp creation_date);    // default generated ('now')
+    void SetGenerationUID(mxfUUID generation_uid);       // default generated
+    void SetMaterialPackageUID(mxfUMID package_uid);     // default generated
+    void SetFileSourcePackageUID(mxfUMID package_uid);   // default generated
+    void ReserveHeaderMetadataSpace(uint32_t min_bytes); // default 8192
+    void SetInputDuration(int64_t duration);             // required for single pass flavours only
+    void ForceWriteCBEDuration0(bool enable);            // force duration=0 for CBE index table
 
 public:
-    D10Track* CreateTrack(EssenceType essence_type);
-    D10XMLTrack* CreateXMLTrack();
+    D10Track *CreateTrack(EssenceType essence_type);
+    D10XMLTrack *CreateXMLTrack();
 
 public:
     void PrepareHeaderMetadata();
@@ -97,8 +93,8 @@ public:
     void CompleteWrite();
 
 public:
-    mxfpp::HeaderMetadata* GetHeaderMetadata() const { return mHeaderMetadata; }
-    mxfpp::DataModel* GetDataModel() const { return mDataModel; }
+    mxfpp::HeaderMetadata *GetHeaderMetadata() const { return mHeaderMetadata; }
+    mxfpp::DataModel *GetDataModel() const { return mDataModel; }
 
     mxfRational GetFrameRate() const { return mFrameRate; }
 
@@ -109,15 +105,15 @@ public:
     int64_t GetInputDuration() const { return mInputDuration; }
 
     uint32_t GetNumTracks() const { return (uint32_t)mTracks.size(); }
-    D10Track* GetTrack(uint32_t track_index);
+    D10Track *GetTrack(uint32_t track_index);
 
     std::string GetMD5DigestStr() const { return mMD5DigestStr; }
 
-    UniqueIdHelper* GetTrackIdHelper()  { return &mTrackIdHelper; }
-    UniqueIdHelper* GetStreamIdHelper() { return &mStreamIdHelper; }
+    UniqueIdHelper *GetTrackIdHelper() { return &mTrackIdHelper; }
+    UniqueIdHelper *GetStreamIdHelper() { return &mStreamIdHelper; }
 
 private:
-    D10ContentPackageManager* GetContentPackageManager() const { return mCPManager; }
+    D10ContentPackageManager *GetContentPackageManager() const { return mCPManager; }
 
     void CreateHeaderMetadata();
     void CreateFile();
@@ -144,11 +140,11 @@ private:
     mxfUMID mMaterialPackageUID;
     mxfUMID mFileSourcePackageUID;
 
-    std::vector<D10Track*> mTracks;
-    std::map<uint32_t, D10Track*> mTrackMap;
+    std::vector<D10Track *> mTracks;
+    std::map<uint32_t, D10Track *> mTrackMap;
     D10MPEGTrack *mPictureTrack;
     D10PCMTrack *mFirstSoundTrack;
-    std::vector<D10XMLTrack*> mXMLTracks;
+    std::vector<D10XMLTrack *> mXMLTracks;
 
     mxfUL mEssenceContainerUL;
 
@@ -173,10 +169,6 @@ private:
     UniqueIdHelper mStreamIdHelper;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

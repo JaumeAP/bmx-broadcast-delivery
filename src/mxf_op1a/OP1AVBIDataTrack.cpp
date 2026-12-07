@@ -41,17 +41,12 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 OP1AVBIDataTrack::OP1AVBIDataTrack(OP1AFile *file, uint32_t track_index, uint32_t track_id, uint8_t track_type_number,
                                    mxfRational frame_rate, EssenceType essence_type)
-: OP1ADataTrack(file, track_index, track_id, track_type_number, frame_rate, essence_type)
+    : OP1ADataTrack(file, track_index, track_id, track_type_number, frame_rate, essence_type)
 {
     mTrackNumber = MXF_EE_TRACKNUM(VBIData);
     mEssenceElementKey = MXF_EE_K(VBIData);
 }
 
-OP1AVBIDataTrack::~OP1AVBIDataTrack()
-{
-}
-
+OP1AVBIDataTrack::~OP1AVBIDataTrack() {}

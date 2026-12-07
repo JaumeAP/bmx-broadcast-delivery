@@ -48,27 +48,22 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
+#define MAX_CONTENT_PACKAGES 250
+#define SYSTEM_ITEM_TRACK_INDEX (uint32_t)(-1)
 
-#define MAX_CONTENT_PACKAGES        250
-#define SYSTEM_ITEM_TRACK_INDEX     (uint32_t)(-1)
-
-#define SYS_META_PICTURE_ITEM_FLAG  0x08
-#define SYS_META_SOUND_ITEM_FLAG    0x04
-#define SYS_META_DATA_ITEM_FLAG     0x02
+#define SYS_META_PICTURE_ITEM_FLAG 0x08
+#define SYS_META_SOUND_ITEM_FLAG 0x04
+#define SYS_META_DATA_ITEM_FLAG 0x02
 
 static const mxfKey MXF_EE_K(EmptyPackageMetadataSet) = MXF_SDTI_CP_PACKAGE_METADATA_KEY(0x00);
 
 static const uint32_t KAG_SIZE = 0x200;
-static const uint8_t LLEN      = 4;
-
-
+static const uint8_t LLEN = 4;
 
 static bool compare_element(const RDD9ContentPackageElement *left, const RDD9ContentPackageElement *right)
 {
     return left->GetElementType() < right->GetElementType();
 }
-
-
 
 RDD9ContentPackageElement::RDD9ContentPackageElement(uint32_t track_index, mxfKey element_key)
 {
@@ -109,9 +104,8 @@ RDD9ContentPackageElement::RDD9ContentPackageElement(uint32_t track_index, mxfKe
 
     if (variable_sequence && mFixedElementSize == mxfKey_extlen + LLEN + max_num_samples * mSampleSize) {
         // allow space to include a KLV fill
-        mFixedElementSize = GetKAGAlignedSize(mxfKey_extlen + LLEN +
-                                              max_num_samples * sample_size +
-                                              mxfKey_extlen + LLEN);
+        mFixedElementSize =
+            GetKAGAlignedSize(mxfKey_extlen + LLEN + max_num_samples * sample_size + mxfKey_extlen + LLEN);
     }
 }
 
@@ -129,20 +123,18 @@ RDD9ContentPackageElement::RDD9ContentPackageElement(uint32_t track_index, mxfKe
 
     if (constant_essence_len) {
         mFixedElementSize = GetKAGAlignedSize(mxfKey_extlen + LLEN + constant_essence_len);
-    }
-    else if (max_essence_len) {
+    } else if (max_essence_len) {
         mFixedElementSize = GetKAGAlignedSize(mxfKey_extlen + LLEN + max_essence_len);
         if (mFixedElementSize == mxfKey_extlen + LLEN + max_essence_len) {
             // allow space to include a KLV fill
-            mFixedElementSize = GetKAGAlignedSize(mxfKey_extlen + LLEN + max_essence_len +
-                                                  mxfKey_extlen + LLEN);
+            mFixedElementSize = GetKAGAlignedSize(mxfKey_extlen + LLEN + max_essence_len + mxfKey_extlen + LLEN);
         }
     }
 }
 
 void RDD9ContentPackageElement::SetSoundSequenceOffset(uint8_t offset)
 {
-    mSoundSequenceOffset    = offset;
+    mSoundSequenceOffset = offset;
     mSoundSequenceOffsetSet = true;
 }
 
@@ -166,8 +158,7 @@ uint32_t RDD9ContentPackageElement::GetNumSamples(int64_t position) const
             return mSampleSequence[(size_t)((uint64_t)(position + mSoundSequenceOffset) % mSampleSequence.size())];
         else
             return 0; // unknown
-    }
-    else
+    } else
         return 0; // unknown
 }
 
@@ -199,11 +190,8 @@ uint32_t RDD9ContentPackageElement::GetKAGFillSize(int64_t klv_size) const
     return get_kag_fill_size(klv_size, KAG_SIZE, LLEN);
 }
 
-
-
 RDD9ContentPackageElementData::RDD9ContentPackageElementData(File *mxf_file, RDD9IndexTable *index_table,
-                                                             RDD9ContentPackageElement *element,
-                                                             int64_t position)
+                                                             RDD9ContentPackageElement *element, int64_t position)
 {
     mMXFFile = mxf_file;
     mIndexTable = index_table;
@@ -259,11 +247,10 @@ void RDD9ContentPackageElementData::Reset(int64_t new_position)
     mNumSamples = mElement->GetNumSamples(new_position);
 }
 
-
-
 RDD9ContentPackage::RDD9ContentPackage(File *mxf_file, RDD9IndexTable *index_table, bool have_user_timecode,
-                                       Rational frame_rate, uint8_t sys_meta_item_flags, vector<RDD9ContentPackageElement*> elements,
-                                       int64_t position, Timecode start_timecode)
+                                       Rational frame_rate, uint8_t sys_meta_item_flags,
+                                       vector<RDD9ContentPackageElement *> elements, int64_t position,
+                                       Timecode start_timecode)
 {
     mMXFFile = mxf_file;
     mIndexTable = index_table;
@@ -274,7 +261,6 @@ RDD9ContentPackage::RDD9ContentPackage(File *mxf_file, RDD9IndexTable *index_tab
     mHaveUpdatedIndexTable = false;
     mUserTimecodeSet = false;
     mSysMetaItemFlags = sys_meta_item_flags;
-
 
     size_t i;
     for (i = 0; i < elements.size(); i++) {
@@ -311,7 +297,7 @@ bool RDD9ContentPackage::IsComplete(uint32_t track_index)
 
 void RDD9ContentPackage::WriteUserTimecode(Timecode user_timecode)
 {
-    mUserTimecode    = user_timecode;
+    mUserTimecode = user_timecode;
     mUserTimecodeSet = true;
 }
 
@@ -329,8 +315,7 @@ uint32_t RDD9ContentPackage::GetSoundSampleCount() const
     size_t i;
     for (i = 0; i < mElementData.size(); i++) {
         if ((mElementData[i]->GetElementType() == RDD9ContentPackageElement::SOUND_ELEMENT) &&
-            (min_sample_count == 0 || mElementData[i]->GetNumSamplesWritten() < min_sample_count))
-        {
+            (min_sample_count == 0 || mElementData[i]->GetNumSamplesWritten() < min_sample_count)) {
             min_sample_count = mElementData[i]->GetNumSamplesWritten();
             if (min_sample_count == 0)
                 break;
@@ -405,11 +390,11 @@ void RDD9ContentPackage::WriteSystemItem()
     // b0 = 0 (control element)
 
     // core fields
-    mMXFFile->writeUInt8(0x50 | mSysMetaItemFlags);                     // system metadata bitmap
-    mMXFFile->writeUInt8(get_system_item_cp_rate(mFrameRate));          // content package rate
-    mMXFFile->writeUInt8(0x00);                                         // content package type (default)
-    mMXFFile->writeUInt16(0x0000);                                      // channel handle (default)
-    mMXFFile->writeUInt16((uint16_t)(mPosition & 0xffff));              // continuity count
+    mMXFFile->writeUInt8(0x50 | mSysMetaItemFlags);            // system metadata bitmap
+    mMXFFile->writeUInt8(get_system_item_cp_rate(mFrameRate)); // content package rate
+    mMXFFile->writeUInt8(0x00);                                // content package type (default)
+    mMXFFile->writeUInt16(0x0000);                             // channel handle (default)
+    mMXFFile->writeUInt16((uint16_t)(mPosition & 0xffff));     // continuity count
 
     // SMPTE Universal Label
     mMXFFile->writeUL(&MXF_EC_L(MultipleWrappings));
@@ -433,20 +418,14 @@ void RDD9ContentPackage::WriteSystemItem()
     encode_smpte_timecode(user_timecode, false, &ts_bytes[1], sizeof(ts_bytes) - 1);
     BMX_CHECK(mMXFFile->write(ts_bytes, sizeof(ts_bytes)) == sizeof(ts_bytes));
 
-
     // empty Package Metadata Set
     mMXFFile->writeFixedKL(&MXF_EE_K(EmptyPackageMetadataSet), LLEN, 0);
 
-
     // align to KAG
-    mMXFFile->writeFill(KAG_SIZE - (mxfKey_extlen + LLEN + SYSTEM_ITEM_METADATA_PACK_SIZE +
-                                    mxfKey_extlen + LLEN));
+    mMXFFile->writeFill(KAG_SIZE - (mxfKey_extlen + LLEN + SYSTEM_ITEM_METADATA_PACK_SIZE + mxfKey_extlen + LLEN));
 }
 
-
-
-RDD9ContentPackageManager::RDD9ContentPackageManager(File *mxf_file, RDD9IndexTable *index_table,
-                                                     Rational frame_rate)
+RDD9ContentPackageManager::RDD9ContentPackageManager(File *mxf_file, RDD9IndexTable *index_table, Rational frame_rate)
 {
     mMXFFile = mxf_file;
     mIndexTable = index_table;
@@ -487,7 +466,7 @@ void RDD9ContentPackageManager::SetSoundSequenceOffset(uint8_t offset)
 {
     BMX_CHECK(!mSoundSequenceOffsetSet || offset == mSoundSequenceOffset);
 
-    mSoundSequenceOffset    = offset;
+    mSoundSequenceOffset = offset;
     mSoundSequenceOffsetSet = true;
 }
 
@@ -554,10 +533,10 @@ void RDD9ContentPackageManager::PrepareWrite()
 
     // clean mSoundSequenceOffset
     if (mSoundSequence.size() == 1) {
-        mSoundSequenceOffset    = 0;
+        mSoundSequenceOffset = 0;
         mSoundSequenceOffsetSet = true;
     } else if (mSoundSequenceOffsetSet) {
-        mSoundSequenceOffset    = (uint8_t)(mSoundSequenceOffset % mSoundSequence.size());
+        mSoundSequenceOffset = (uint8_t)(mSoundSequenceOffset % mSoundSequence.size());
     }
 
     if (mSoundSequenceOffsetSet) {
@@ -593,7 +572,8 @@ void RDD9ContentPackageManager::WriteSamples(uint32_t track_index, const unsigne
         if (cp_index >= mContentPackages.size())
             cp_index = CreateContentPackage();
 
-        uint32_t num_written = mContentPackages[cp_index]->WriteSamples(track_index, data_ptr, rem_size, rem_num_samples);
+        uint32_t num_written =
+            mContentPackages[cp_index]->WriteSamples(track_index, data_ptr, rem_size, rem_num_samples);
         rem_num_samples -= num_written;
         rem_size -= num_written * sample_size;
         data_ptr += num_written * sample_size;
@@ -626,9 +606,7 @@ void RDD9ContentPackageManager::WriteNextContentPackage()
 size_t RDD9ContentPackageManager::GetCurrentContentPackage(uint32_t track_index)
 {
     size_t cp_index = 0;
-    while (cp_index < mContentPackages.size() &&
-           mContentPackages[cp_index]->IsComplete(track_index))
-    {
+    while (cp_index < mContentPackages.size() && mContentPackages[cp_index]->IsComplete(track_index)) {
         cp_index++;
     }
 
@@ -681,13 +659,12 @@ void RDD9ContentPackageManager::CalcSoundSequenceOffset(bool final_write)
     BMX_CHECK_M(offset < mSoundSequence.size(), ("Invalid sound sample sequence"));
 
     if (final_write || input_sequence.size() >= mSoundSequence.size()) {
-        mSoundSequenceOffset    = offset;
+        mSoundSequenceOffset = offset;
         mSoundSequenceOffsetSet = true;
         for (i = 0; i < mElements.size(); i++)
             mElements[i]->SetSoundSequenceOffset(mSoundSequenceOffset);
     } else {
-        mSoundSequenceOffset    = 0;
+        mSoundSequenceOffset = 0;
         mSoundSequenceOffsetSet = false;
     }
 }
-

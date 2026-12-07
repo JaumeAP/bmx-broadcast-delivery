@@ -30,11 +30,8 @@
 #ifndef BMX_AS10_WRITER_HELPER_H_
 #define BMX_AS10_WRITER_HELPER_H_
 
-
 #include <bmx/clip_writer/ClipWriter.h>
 #include <bmx/as10/AS10CoreFramework.h>
-
-
 
 namespace bmx
 {
@@ -49,7 +46,7 @@ public:
 
     void InsertAS10CoreFramework(AS10CoreFramework *framework);
 
-    ClipWriter* GetClip() const { return mClip; }
+    ClipWriter *GetClip() const { return mClip; }
 
 private:
     void AppendDMSLabel(mxfUL scheme_label);
@@ -59,10 +56,6 @@ private:
     ClipWriter *mClip;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

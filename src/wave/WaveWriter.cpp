@@ -46,18 +46,12 @@
 using namespace std;
 using namespace bmx;
 
-
 // prevent buffer size exceeding 50MB
-#define MAX_BUFFER_SIZE     (50 * 1000 * 1000)
+#define MAX_BUFFER_SIZE (50 * 1000 * 1000)
 
-
-
-static WaveChunkId BUILTIN_CHUNKS[] = {
-    WAVE_CHUNK_ID("JUNK"), WAVE_CHUNK_ID("ds64"), WAVE_CHUNK_ID("fmt "),
-    WAVE_CHUNK_ID("fact"), WAVE_CHUNK_ID("bext"), WAVE_CHUNK_ID("data"),
-    WAVE_CHUNK_ID("chna")
-};
-
+static WaveChunkId BUILTIN_CHUNKS[] = {WAVE_CHUNK_ID("JUNK"), WAVE_CHUNK_ID("ds64"), WAVE_CHUNK_ID("fmt "),
+                                       WAVE_CHUNK_ID("fact"), WAVE_CHUNK_ID("bext"), WAVE_CHUNK_ID("data"),
+                                       WAVE_CHUNK_ID("chna")};
 
 string WaveWriter::GetBuiltinChunkListString()
 {
@@ -122,7 +116,7 @@ WaveWriter::~WaveWriter()
     for (i = 0; i < mTracks.size(); i++)
         delete mTracks[i];
 
-    map<WaveChunkId, WaveChunk*>::const_iterator iter;
+    map<WaveChunkId, WaveChunk *>::const_iterator iter;
     for (iter = mOwnedAdditionalChunks.begin(); iter != mOwnedAdditionalChunks.end(); iter++)
         delete iter->second;
 }
@@ -170,7 +164,7 @@ void WaveWriter::AddADMAudioID(const WaveCHNA::AudioID &audio_id)
     mCHNA->AppendAudioID(audio_id);
 }
 
-WaveTrackWriter* WaveWriter::CreateTrack()
+WaveTrackWriter *WaveWriter::CreateTrack()
 {
     mTracks.push_back(new WaveTrackWriter(this, (uint32_t)mTracks.size()));
     return mTracks.back();
@@ -202,8 +196,8 @@ void WaveWriter::PrepareWrite()
     if (mCHNA)
         mWriteBW64 = true;
 
-    vector<WaveChunk*> write_chunks;
-    map<WaveChunkId, WaveChunk*>::const_iterator iter;
+    vector<WaveChunk *> write_chunks;
+    map<WaveChunkId, WaveChunk *>::const_iterator iter;
     for (iter = mAdditionalChunks.begin(); iter != mAdditionalChunks.end(); iter++) {
         WaveChunk *chunk = iter->second;
 
@@ -223,17 +217,15 @@ void WaveWriter::PrepareWrite()
     mBlockAlign = mChannelBlockAlign * mChannelCount;
 
     if (!mWriteBW64 && mStartTimecodeSet) {
-        mBEXT->SetTimeReference((uint64_t)convert_position(mStartTimecode.GetOffset(),
-                                                           mSamplingRate.numerator,
-                                                           mStartTimecode.GetRoundedTCBase(),
-                                                           ROUND_AUTO));
+        mBEXT->SetTimeReference((uint64_t)convert_position(mStartTimecode.GetOffset(), mSamplingRate.numerator,
+                                                           mStartTimecode.GetRoundedTCBase(), ROUND_AUTO));
     }
 
     if (mSetSampleCount >= 0) {
         mSetDataSize = mSetSampleCount * mBlockAlign;
         mSetSize = 4 + (8 + 28) + (8 + 16) + (8 + mSetDataSize);
         if (!mWriteBW64)
-            mSetSize += (8 + 4) + (8 + mBEXT->GetAlignedSize());  // fact and bext chunks
+            mSetSize += (8 + 4) + (8 + mBEXT->GetAlignedSize()); // fact and bext chunks
         size_t i;
         for (i = 0; i < write_chunks.size(); i++)
             mSetSize += 8 + write_chunks[i]->AlignedSize();
@@ -264,7 +256,7 @@ void WaveWriter::PrepareWrite()
         mOutput->WriteUInt64((uint64_t)mSetSize);
         mOutput->WriteUInt64((uint64_t)mSetDataSize);
         if (mWriteBW64)
-            mOutput->WriteUInt64(0);  // dummy / not used
+            mOutput->WriteUInt64(0); // dummy / not used
         else
             mOutput->WriteUInt64((uint64_t)mSetSampleCount);
         mOutput->WriteUInt32(0);
@@ -373,8 +365,8 @@ void WaveWriter::WriteSamples(uint32_t track_index, const unsigned char *data, u
         }
 
         // copy samples to segment
-        unsigned char *output_ptr = segment->data.GetBytes() + segment_offset * mBlockAlign +
-                                    track->mStartChannel * mChannelBlockAlign;
+        unsigned char *output_ptr =
+            segment->data.GetBytes() + segment_offset * mBlockAlign + track->mStartChannel * mChannelBlockAlign;
         const unsigned char *input_ptr = data;
         uint32_t i;
         for (i = 0; i < input_sample_count; i++) {
@@ -397,11 +389,9 @@ void WaveWriter::WriteSamples(uint32_t track_index, const unsigned char *data, u
     track->mSampleCount += input_sample_count;
     mSampleCount += output_sample_count;
 
-
     if (input_sample_count < num_samples) {
         WriteSamples(track_index, data + input_sample_count * track_block_align,
-                     (num_samples - input_sample_count) * track_block_align,
-                     num_samples - input_sample_count);
+                     (num_samples - input_sample_count) * track_block_align, num_samples - input_sample_count);
     }
 }
 
@@ -421,12 +411,9 @@ void WaveWriter::CompleteWrite()
     }
 
     if (!mWriteBW64 && mStartTimecodeSet) {
-        mBEXT->SetTimeReference((uint64_t)convert_position(mStartTimecode.GetOffset(),
-                                                           mSamplingRate.numerator,
-                                                           mStartTimecode.GetRoundedTCBase(),
-                                                           ROUND_AUTO));
+        mBEXT->SetTimeReference((uint64_t)convert_position(mStartTimecode.GetOffset(), mSamplingRate.numerator,
+                                                           mStartTimecode.GetRoundedTCBase(), ROUND_AUTO));
     }
-
 
     int64_t riff_size = mOutput->Size() - 8;
     int64_t data_size = riff_size - mDataChunkFilePosition;
@@ -494,7 +481,7 @@ void WaveWriter::CompleteWrite()
     }
 }
 
-WaveTrackWriter* WaveWriter::GetTrack(uint32_t track_index)
+WaveTrackWriter *WaveWriter::GetTrack(uint32_t track_index)
 {
     BMX_CHECK(track_index < mTracks.size());
     return mTracks[track_index];

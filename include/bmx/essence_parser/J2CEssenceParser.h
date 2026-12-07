@@ -38,10 +38,8 @@
 #include <bmx/essence_parser/EssenceParser.h>
 #include <bmx/ByteBuffer.h>
 
-
 namespace bmx
 {
-
 
 class J2CEssenceParser : public EssenceParser
 {
@@ -57,40 +55,40 @@ public:
     virtual void ParseFrameInfo(const unsigned char *data, uint32_t data_size);
 
 public:
-    uint16_t GetRsiz()      { return mRsiz; }
-    uint32_t GetXsiz()      { return mXsiz; }
-    uint32_t GetYsiz()      { return mYsiz; }
-    uint32_t GetXOsiz()     { return mXOsiz; }
-    uint32_t GetYOsiz()     { return mYOsiz; }
-    uint32_t GetXTsiz()     { return mXTsiz; }
-    uint32_t GetYTsiz()     { return mYTsiz; }
-    uint32_t GetXTOsiz()    { return mXTOsiz; }
-    uint32_t GetYTOsiz()    { return mYTOsiz; }
-    uint16_t GetCsiz()      { return mCsiz; }
+    uint16_t GetRsiz() { return mRsiz; }
+    uint32_t GetXsiz() { return mXsiz; }
+    uint32_t GetYsiz() { return mYsiz; }
+    uint32_t GetXOsiz() { return mXOsiz; }
+    uint32_t GetYOsiz() { return mYOsiz; }
+    uint32_t GetXTsiz() { return mXTsiz; }
+    uint32_t GetYTsiz() { return mYTsiz; }
+    uint32_t GetXTOsiz() { return mXTOsiz; }
+    uint32_t GetYTOsiz() { return mYTOsiz; }
+    uint16_t GetCsiz() { return mCsiz; }
 
     uint16_t GetProfile();
     uint8_t GetMainLevel();
     uint8_t GetSubLevel();
 
-    const std::vector<mxfJ2KComponentSizing>& GetComponentSizings()  { return mComponentSizings; }
+    const std::vector<mxfJ2KComponentSizing> &GetComponentSizings() { return mComponentSizings; }
     bool GetCompSigned(size_t index);
     uint8_t GetCompBitDepth(size_t index);
 
-    uint8_t GetScod()                   { return mScod; }
-    uint8_t GetSGcodProgOrder()         { return mSGcodProgOrder; }
-    uint16_t GetSGcodNumLayers()        { return mSGcodNumLayers; }
-    uint8_t GetSGcodTransformUsage()    { return mSGcodTransformUsage; }
-    uint8_t GetSPcodNumLevels()         { return mSPcodNumLevels; }
-    uint8_t GetSPcodWidth()             { return mSPcodWidth; }
-    uint8_t GetSPcodHeight()            { return mSPcodHeight; }
-    uint8_t GetSPcodStyle()             { return mSPcodStyle; }
-    uint8_t GetSPcodTransformType()     { return mSPcodTransformType; }
-    const std::vector<unsigned char>& GetSPcodPrecintSizes() { return mSPcodPrecintSizes; }
+    uint8_t GetScod() { return mScod; }
+    uint8_t GetSGcodProgOrder() { return mSGcodProgOrder; }
+    uint16_t GetSGcodNumLayers() { return mSGcodNumLayers; }
+    uint8_t GetSGcodTransformUsage() { return mSGcodTransformUsage; }
+    uint8_t GetSPcodNumLevels() { return mSPcodNumLevels; }
+    uint8_t GetSPcodWidth() { return mSPcodWidth; }
+    uint8_t GetSPcodHeight() { return mSPcodHeight; }
+    uint8_t GetSPcodStyle() { return mSPcodStyle; }
+    uint8_t GetSPcodTransformType() { return mSPcodTransformType; }
+    const std::vector<unsigned char> &GetSPcodPrecintSizes() { return mSPcodPrecintSizes; }
 
     bool GuessRGBALayout(bool is_yuv, bool is_rgb, bool include_fill, mxfRGBALayout *layout);
 
-    uint8_t GetSqcd()   { return mSqcd; }
-    const std::vector<unsigned char>& GetSPqcd() { return mSPqcd; }
+    uint8_t GetSqcd() { return mSqcd; }
+    const std::vector<unsigned char> &GetSPqcd() { return mSPqcd; }
 
 private:
     typedef struct
@@ -109,8 +107,8 @@ private:
     void ParseTLM(ByteBuffer &data_reader, uint16_t length, std::map<uint8_t, TilePartData> *tlm_index);
     void ParseQCD(ByteBuffer &data_reader, uint16_t length);
 
-    void SkipTilePartData(ByteBuffer &data_reader, uint16_t tile_part_index,
-                          std::map<uint8_t, TilePartData> &tlm_index, uint32_t sot_offset, uint32_t psot);
+    void SkipTilePartData(ByteBuffer &data_reader, uint16_t tile_part_index, std::map<uint8_t, TilePartData> &tlm_index,
+                          uint32_t sot_offset, uint32_t psot);
 
 private:
     uint32_t mFrameSize;
@@ -141,9 +139,6 @@ private:
     std::vector<unsigned char> mSPqcd;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif

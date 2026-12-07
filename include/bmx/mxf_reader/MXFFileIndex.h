@@ -37,11 +37,8 @@
 
 #include <bmx/URI.h>
 
-
-
 namespace bmx
 {
-
 
 class MXFFileIndex
 {
@@ -62,7 +59,7 @@ public:
     void RegisterFiles(const MXFFileIndex *replaced_index);
 
     size_t GetNumEntries() const { return mEntries.size(); }
-    const IndexEntry& GetEntry(size_t id) const;
+    const IndexEntry &GetEntry(size_t id) const;
 
     URI GetAbsoluteURI(size_t id) const;
     URI GetRelativeURI(size_t id) const;
@@ -72,10 +69,6 @@ private:
     std::vector<IndexEntry> mEntries;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

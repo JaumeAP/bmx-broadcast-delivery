@@ -36,25 +36,22 @@
 
 #include <bmx/BMXTypes.h>
 
-
 namespace bmx
 {
 
-
 typedef enum
 {
-    PICTURE_TRACK_TYPE  = MXF_PICTURE_DDEF,
-    SOUND_TRACK_TYPE    = MXF_SOUND_DDEF,
+    PICTURE_TRACK_TYPE = MXF_PICTURE_DDEF,
+    SOUND_TRACK_TYPE = MXF_SOUND_DDEF,
     TIMECODE_TRACK_TYPE = MXF_TIMECODE_DDEF,
-    DATA_TRACK_TYPE     = MXF_DATA_DDEF,
-    DM_TRACK_TYPE       = MXF_DM_DDEF,
-    XML_TRACK_TYPE      = 256,
-    INDEX_STREAM_TYPE   = 1024,
-    BODY_STREAM_TYPE    = 1025,
+    DATA_TRACK_TYPE = MXF_DATA_DDEF,
+    DM_TRACK_TYPE = MXF_DM_DDEF,
+    XML_TRACK_TYPE = 256,
+    INDEX_STREAM_TYPE = 1024,
+    BODY_STREAM_TYPE = 1025,
     GENERIC_STREAM_TYPE = 1026,
-    STREAM_TYPE         = 1027,
+    STREAM_TYPE = 1027,
 } UniqueIdType;
-
 
 class UniqueIdHelper
 {
@@ -80,9 +77,6 @@ private:
     std::set<uint32_t> mUsedIds;
 };
 
-
-
-};
-
+}; // namespace bmx
 
 #endif

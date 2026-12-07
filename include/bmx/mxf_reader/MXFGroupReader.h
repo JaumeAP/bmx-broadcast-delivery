@@ -36,11 +36,8 @@
 
 #include <bmx/mxf_reader/MXFReader.h>
 
-
-
 namespace bmx
 {
-
 
 class MXFGroupReader : public MXFReader
 {
@@ -55,7 +52,7 @@ public:
     bool Finalize();
 
 public:
-    virtual MXFFileReader* GetFileReader(size_t file_id);
+    virtual MXFFileReader *GetFileReader(size_t file_id);
     virtual std::vector<size_t> GetFileIds(bool internal_ess_only) const;
 
     virtual bool IsComplete() const;
@@ -65,7 +62,7 @@ public:
     virtual void SetReadLimits();
     virtual void SetReadLimits(int64_t start_position, int64_t duration, bool seek_start_position);
     virtual int64_t GetReadStartPosition() const { return mReadStartPosition; }
-    virtual int64_t GetReadDuration() const      { return mReadDuration; }
+    virtual int64_t GetReadDuration() const { return mReadDuration; }
 
     virtual uint32_t Read(uint32_t num_samples, bool is_top = true);
     virtual void Seek(int64_t position);
@@ -82,7 +79,7 @@ public:
 
 public:
     virtual size_t GetNumTrackReaders() const { return mTrackReaders.size(); }
-    virtual MXFTrackReader* GetTrackReader(size_t track_index) const;
+    virtual MXFTrackReader *GetTrackReader(size_t track_index) const;
 
     virtual bool IsEnabled() const;
 
@@ -91,7 +88,7 @@ public:
 
 public:
     virtual size_t GetNumTextObjects() const { return mTextObjects.size(); }
-    virtual MXFTextObject* GetTextObject(size_t index) const;
+    virtual MXFTextObject *GetTextObject(size_t index) const;
 
 public:
     virtual void SetNextFramePosition(Rational edit_rate, int64_t position);
@@ -120,24 +117,20 @@ private:
     bool mEmptyFrames;
     bool mEmptyFramesSet;
 
-    std::vector<bmx::MXFReader*> mReaders;
-    std::vector<bmx::MXFTrackReader*> mTrackReaders;
+    std::vector<bmx::MXFReader *> mReaders;
+    std::vector<bmx::MXFTrackReader *> mTrackReaders;
 
-    std::vector<MXFTextObject*> mTextObjects;
+    std::vector<MXFTextObject *> mTextObjects;
 
     int64_t mReadStartPosition;
     int64_t mReadDuration;
 
-    std::vector<std::vector<uint32_t> > mSampleSequences;
+    std::vector<std::vector<uint32_t>> mSampleSequences;
     std::vector<int64_t> mSampleSequenceSizes;
-    std::vector<uint32_t> mSplitFactors;  // 1, or the factor of a split sound member
-    int64_t mSplitPosition;               // group position when only split members are enabled
+    std::vector<uint32_t> mSplitFactors; // 1, or the factor of a split sound member
+    int64_t mSplitPosition;              // group position when only split members are enabled
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

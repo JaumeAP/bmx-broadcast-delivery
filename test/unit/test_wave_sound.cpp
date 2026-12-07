@@ -51,7 +51,6 @@ using namespace std;
 using namespace bmx;
 using namespace unit_test;
 
-
 static vector<unsigned char> create_wave_header(bool rf64, uint64_t ds64_data_size)
 {
     vector<unsigned char> data;
@@ -61,19 +60,19 @@ static vector<unsigned char> create_wave_header(bool rf64, uint64_t ds64_data_si
     if (rf64) {
         append_str(&data, "ds64", 4);
         append_u32_le(&data, 28);
-        append_u64_le(&data, 0);                // riff size
-        append_u64_le(&data, ds64_data_size);   // data size
-        append_u64_le(&data, 1);                // sample count
-        append_u32_le(&data, 0);                // table length
+        append_u64_le(&data, 0);              // riff size
+        append_u64_le(&data, ds64_data_size); // data size
+        append_u64_le(&data, 1);              // sample count
+        append_u32_le(&data, 0);              // table length
     }
     append_str(&data, "fmt ", 4);
     append_u32_le(&data, 16);
-    append_u16_le(&data, 1);        // PCM
-    append_u16_le(&data, 1);        // channels
+    append_u16_le(&data, 1); // PCM
+    append_u16_le(&data, 1); // channels
     append_u32_le(&data, 48000);
     append_u32_le(&data, 48000 * 2);
-    append_u16_le(&data, 2);        // block align
-    append_u16_le(&data, 16);       // bits per sample
+    append_u16_le(&data, 2);  // block align
+    append_u16_le(&data, 16); // bits per sample
     return data;
 }
 
@@ -96,8 +95,8 @@ static void test_wave_bext_date()
         append_str(&data, "reference", 32);
         append_str(&data, dates[i][0], 10);
         append_str(&data, dates[i][1], 8);
-        append_u64_le(&data, 0);    // time reference
-        append_u16_le(&data, 0);    // version
+        append_u64_le(&data, 0); // time reference
+        append_u16_le(&data, 0); // version
         append_str(&data, "", 254);
         append_str(&data, "data", 4);
         append_u32_le(&data, 4);
@@ -196,7 +195,7 @@ static void test_sound_aes3()
     unsigned char aes3[4 + 8 * 4];
     memset(aes3, 0, sizeof(aes3));
     aes3[0] = 0;
-    aes3[1] = 1;    // sample count lsb
+    aes3[1] = 1; // sample count lsb
     aes3[2] = 0;
     aes3[3] = 0xff; // channel valid flags
     int c;
@@ -242,7 +241,6 @@ static void test_sound_aes3()
     CHECK_THROWS(convert_aes3_to_mc_pcm(aes3, sizeof(aes3), false, 16, 65536 + 2, pcm, sizeof(pcm)));
     CHECK_THROWS(convert_aes3_to_mc_pcm(aes3, sizeof(aes3), false, 16, UINT32_MAX, pcm, sizeof(pcm)));
 }
-
 
 void unit_test::get_wave_sound_tests(vector<TestCase> *tests)
 {

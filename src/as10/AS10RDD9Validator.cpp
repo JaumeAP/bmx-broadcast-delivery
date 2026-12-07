@@ -40,16 +40,13 @@
 using namespace std;
 using namespace bmx;
 
-
 AS10RDD9Validator::AS10RDD9Validator(AS10Shim shim, bool loose_checks)
 {
     mShim = shim;
     mLooseChecks = loose_checks;
 }
 
-AS10RDD9Validator::~AS10RDD9Validator()
-{
-}
+AS10RDD9Validator::~AS10RDD9Validator() {}
 
 void AS10RDD9Validator::PrepareHeaderMetadata()
 {
@@ -57,7 +54,7 @@ void AS10RDD9Validator::PrepareHeaderMetadata()
     uint32_t channel_count = 0;
     uint32_t i;
     for (i = 0; i < mRDD9File->GetNumTracks(); i++) {
-        RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack*>(mRDD9File->GetTrack(i));
+        RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack *>(mRDD9File->GetTrack(i));
         if (!pcm_track)
             continue;
 
@@ -80,8 +77,8 @@ void AS10RDD9Validator::PrepareHeaderMetadata()
             required_channel_count = 4;
 
         if (channel_count != required_channel_count) {
-            log_error("%u PCM channels are required for AS-10 shim '%s', found %u channels\n",
-                      required_channel_count, get_as10_shim_name(mShim), channel_count);
+            log_error("%u PCM channels are required for AS-10 shim '%s', found %u channels\n", required_channel_count,
+                      get_as10_shim_name(mShim), channel_count);
             if (!mLooseChecks)
                 BMX_EXCEPTION(("shim spec violation(s), incorrect essence"));
         }

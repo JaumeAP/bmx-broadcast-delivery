@@ -50,7 +50,6 @@ using namespace bmx;
 
 static const char NAMESPACE_SEPARATOR = ' ';
 
-
 static void split_qname(const char *qname, string *ns, string *name)
 {
     const char *ptr = qname;
@@ -70,9 +69,8 @@ static void expat_StartElement(void *user_data, const char *qname, const char **
 {
     string ns, name;
     split_qname(qname, &ns, &name);
-    static_cast<XMLWriterHelper*>(user_data)->StartElement(ns, name, atts);
+    static_cast<XMLWriterHelper *>(user_data)->StartElement(ns, name, atts);
 }
-
 
 XMLWriterHelper::XMLWriterHelper()
 {
@@ -82,15 +80,12 @@ XMLWriterHelper::XMLWriterHelper()
     mXMLParser = 0;
 }
 
-XMLWriterHelper::~XMLWriterHelper()
-{
-}
+XMLWriterHelper::~XMLWriterHelper() {}
 
 void XMLWriterHelper::ExtractInfo(const string &filename)
 {
     FILE *file = 0;
-    try
-    {
+    try {
         unsigned char buffer[8192];
         file = fopen(filename.c_str(), "rb");
         if (!file)
@@ -101,9 +96,7 @@ void XMLWriterHelper::ExtractInfo(const string &filename)
         mSize = get_file_size(file);
 
         fclose(file);
-    }
-    catch (...)
-    {
+    } catch (...) {
         if (file)
             fclose(file);
         throw;
@@ -123,7 +116,7 @@ void XMLWriterHelper::ExtractInfo(const unsigned char *data, uint32_t size)
     XML_SetUserData(parser, this);
     mXMLParser = parser;
 
-    if (XML_Parse(parser, (const char*)data, (int)size, true) == XML_STATUS_ERROR) {
+    if (XML_Parse(parser, (const char *)data, (int)size, true) == XML_STATUS_ERROR) {
         log_warn("Failed to parse XML root element to extract information: %s\n",
                  XML_ErrorString(XML_GetErrorCode(parser)));
     }

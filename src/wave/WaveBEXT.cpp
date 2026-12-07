@@ -46,17 +46,13 @@
 using namespace std;
 using namespace bmx;
 
-
 // string size equals var size - extra null terminator
-#define STRING_SIZE(var)   (sizeof(var) - 1)
-
+#define STRING_SIZE(var) (sizeof(var) - 1)
 
 namespace bmx
 {
 extern bool BMX_REGRESSION_TEST;
 };
-
-
 
 WaveBEXT::WaveBEXT()
 {
@@ -82,9 +78,7 @@ WaveBEXT::WaveBEXT()
     mWrittenSize = 0;
 }
 
-WaveBEXT::~WaveBEXT()
-{
-}
+WaveBEXT::~WaveBEXT() {}
 
 void WaveBEXT::SetDescription(string description)
 {
@@ -121,13 +115,8 @@ void WaveBEXT::SetOriginatorReference(string reference)
 
 void WaveBEXT::SetOriginatorTimestamp(Timestamp timestamp)
 {
-    if ((timestamp.year  < 0  || timestamp.year  > 9999) ||
-        (timestamp.month < 1  || timestamp.month > 12) ||
-        (timestamp.day   < 1  || timestamp.day   > 31) ||
-        timestamp.hour   > 23 ||
-        timestamp.min    > 59 ||
-        timestamp.sec    > 59)
-    {
+    if ((timestamp.year < 0 || timestamp.year > 9999) || (timestamp.month < 1 || timestamp.month > 12) ||
+        (timestamp.day < 1 || timestamp.day > 31) || timestamp.hour > 23 || timestamp.min > 59 || timestamp.sec > 59) {
         log_warn("Ignoring invalid bext chunk origination date/time timestamp\n");
         return;
     }
@@ -212,7 +201,7 @@ void WaveBEXT::AppendCodingHistory(string line)
     mWasUpdated = true;
 }
 
-void WaveBEXT::AppendCodingHistory(vector<pair<string, string> > line)
+void WaveBEXT::AppendCodingHistory(vector<pair<string, string>> line)
 {
     // append line: <name>=<value>,...
     string line_str;
@@ -250,18 +239,18 @@ void WaveBEXT::Write(WaveIO *output)
     output->WriteId("bext");
     output->WriteSize(size);
 
-    output->Write((const unsigned char*)mDescription, STRING_SIZE(mDescription));
-    output->Write((const unsigned char*)mOriginator, STRING_SIZE(mOriginator));
-    output->Write((const unsigned char*)mOriginatorReference, STRING_SIZE(mOriginatorReference));
+    output->Write((const unsigned char *)mDescription, STRING_SIZE(mDescription));
+    output->Write((const unsigned char *)mOriginator, STRING_SIZE(mOriginator));
+    output->Write((const unsigned char *)mOriginatorReference, STRING_SIZE(mOriginatorReference));
 
     char buffer[32];
     bmx_snprintf(buffer, sizeof(buffer), "%04u-%02u-%02u", mOriginatorTimestamp.year, mOriginatorTimestamp.month,
                  mOriginatorTimestamp.day);
-    output->Write((const unsigned char*)buffer, 10);
+    output->Write((const unsigned char *)buffer, 10);
 
     bmx_snprintf(buffer, sizeof(buffer), "%02u:%02u:%02u", mOriginatorTimestamp.hour, mOriginatorTimestamp.min,
                  mOriginatorTimestamp.sec);
-    output->Write((const unsigned char*)buffer, 8);
+    output->Write((const unsigned char *)buffer, 8);
 
     output->WriteUInt64(mTimeReference);
 
@@ -282,7 +271,7 @@ void WaveBEXT::Write(WaveIO *output)
     output->WriteZeros((uint32_t)reserved_count);
 
     if (!mCodingHistory.empty())
-        output->Write((const unsigned char*)mCodingHistory.c_str(), coding_history_size);
+        output->Write((const unsigned char *)mCodingHistory.c_str(), coding_history_size);
 
     // WORD alignment byte
     if ((size & 1))
@@ -307,8 +296,7 @@ void WaveBEXT::Read(WaveIO *input, uint32_t size)
     input->ReadString(&buffer[11], 8);
     buffer[19] = '\0';
     if (sscanf(buffer, "%u%*c%u%*c%u%*c%u%*c%u%*c%u", &year, &month, &day, &hour, &min, &sec) != 6 ||
-        !init_timestamp(&mOriginatorTimestamp, year, month, day, hour, min, sec, 0))
-    {
+        !init_timestamp(&mOriginatorTimestamp, year, month, day, hour, min, sec, 0)) {
         log_warn("Failed to parse bext chunk's origination date + time value '%s'\n", buffer);
     }
 
@@ -320,9 +308,9 @@ void WaveBEXT::Read(WaveIO *input, uint32_t size)
         BMX_CHECK(input->Read(mUMID64, sizeof(mUMID64)) == sizeof(mUMID64));
         reserved_count -= 64;
         if (mVersion > 1) {
-            mLoudnessValue        = input->ReadInt16();
-            mLoudnessRange        = input->ReadInt16();
-            mMaxTruePeakLevel     = input->ReadInt16();
+            mLoudnessValue = input->ReadInt16();
+            mLoudnessRange = input->ReadInt16();
+            mMaxTruePeakLevel = input->ReadInt16();
             mMaxMomentaryLoudness = input->ReadInt16();
             mMaxShortTermLoudness = input->ReadInt16();
             reserved_count -= 10;
@@ -335,18 +323,15 @@ void WaveBEXT::Read(WaveIO *input, uint32_t size)
     if (bext_remainder > 0) {
         char *coding_history_buffer = 0;
         uint32_t coding_history_size = (uint32_t)bext_remainder;
-        try
-        {
+        try {
             coding_history_buffer = new char[coding_history_size + 1];
             input->ReadString(coding_history_buffer, coding_history_size);
             coding_history_buffer[coding_history_size] = '\0';
             mCodingHistory = coding_history_buffer;
 
-            delete [] coding_history_buffer;
-        }
-        catch (...)
-        {
-            delete [] coding_history_buffer;
+            delete[] coding_history_buffer;
+        } catch (...) {
+            delete[] coding_history_buffer;
             throw;
         }
     }
@@ -364,4 +349,3 @@ string WaveBEXT::ConvertToASCII(string input)
 
     return output;
 }
-

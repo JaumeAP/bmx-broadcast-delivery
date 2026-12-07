@@ -42,14 +42,12 @@
 using namespace std;
 using namespace bmx;
 
-
-#define PICTURE_START_CODE      0x00000100
-#define SEQUENCE_HEADER_CODE    0x000001b3
-#define EXTENSION_START_CODE    0x000001b5
-#define GROUP_HEADER_CODE       0x000001b8
-#define MIN_SLICE_START_CODE    0x00000101
-#define MAX_SLICE_START_CODE    0x000001af
-
+#define PICTURE_START_CODE 0x00000100
+#define SEQUENCE_HEADER_CODE 0x000001b3
+#define EXTENSION_START_CODE 0x000001b5
+#define GROUP_HEADER_CODE 0x000001b8
+#define MIN_SLICE_START_CODE 0x00000101
+#define MAX_SLICE_START_CODE 0x000001af
 
 typedef struct
 {
@@ -57,13 +55,11 @@ typedef struct
     Rational aspect_ratio;
 } AspectRatioMap;
 
-static const AspectRatioMap ASPECT_RATIO_MAP[] =
-{
-    {0x02,  {  4,   3}},
-    {0x03,  { 16,   9}},
-    {0x04,  {221, 100}},
+static const AspectRatioMap ASPECT_RATIO_MAP[] = {
+    {0x02, {4, 3}},
+    {0x03, {16, 9}},
+    {0x04, {221, 100}},
 };
-
 
 typedef struct
 {
@@ -71,19 +67,10 @@ typedef struct
     Rational frame_rate;
 } FrameRateMap;
 
-static const FrameRateMap FRAME_RATE_MAP[] =
-{
-    {0x01,  {24000, 1001}},
-    {0x02,  {24,    1}},
-    {0x03,  {25,    1}},
-    {0x04,  {30000, 1001}},
-    {0x05,  {30,    1}},
-    {0x06,  {50,    1}},
-    {0x07,  {60000, 1001}},
-    {0x08,  {60,    1}},
+static const FrameRateMap FRAME_RATE_MAP[] = {
+    {0x01, {24000, 1001}}, {0x02, {24, 1}}, {0x03, {25, 1}},       {0x04, {30000, 1001}},
+    {0x05, {30, 1}},       {0x06, {50, 1}}, {0x07, {60000, 1001}}, {0x08, {60, 1}},
 };
-
-
 
 MPEG2EssenceParser::MPEG2EssenceParser()
 {
@@ -112,9 +99,7 @@ MPEG2EssenceParser::MPEG2EssenceParser()
     mClosedGOP = false;
 }
 
-MPEG2EssenceParser::~MPEG2EssenceParser()
-{
-}
+MPEG2EssenceParser::~MPEG2EssenceParser() {}
 
 uint32_t MPEG2EssenceParser::ParseFrameStart(const unsigned char *data, uint32_t data_size)
 {
@@ -124,10 +109,7 @@ uint32_t MPEG2EssenceParser::ParseFrameStart(const unsigned char *data, uint32_t
     uint32_t offset = 0;
     while (offset < data_size) {
         state = (state << 8) | data[offset];
-        if (state == SEQUENCE_HEADER_CODE ||
-            state == GROUP_HEADER_CODE ||
-            state == PICTURE_START_CODE)
-        {
+        if (state == SEQUENCE_HEADER_CODE || state == GROUP_HEADER_CODE || state == PICTURE_START_CODE) {
             return offset - 3;
         }
 
@@ -156,14 +138,10 @@ uint32_t MPEG2EssenceParser::ParseFrameSize(const unsigned char *data, uint32_t 
 
     while (mOffset < data_size) {
         mState = (mState << 8) | data[mOffset];
-        if (mState == SEQUENCE_HEADER_CODE ||
-            mState == GROUP_HEADER_CODE ||
-            mState == PICTURE_START_CODE)
-        {
+        if (mState == SEQUENCE_HEADER_CODE || mState == GROUP_HEADER_CODE || mState == PICTURE_START_CODE) {
             if ((mState == SEQUENCE_HEADER_CODE && (mSequenceHeader || mGroupHeader || mPictureStart)) ||
                 (mState == GROUP_HEADER_CODE && (mGroupHeader || mPictureStart)) ||
-                (mState == PICTURE_START_CODE && mPictureStart))
-            {
+                (mState == PICTURE_START_CODE && mPictureStart)) {
                 uint32_t frame_size = mOffset - 3;
                 ResetParseFrameSize();
                 return frame_size;
@@ -172,9 +150,7 @@ uint32_t MPEG2EssenceParser::ParseFrameSize(const unsigned char *data, uint32_t 
             mSequenceHeader = mSequenceHeader || (mState == SEQUENCE_HEADER_CODE);
             mGroupHeader = mGroupHeader || (mState == GROUP_HEADER_CODE);
             mPictureStart = mPictureStart || (mState == PICTURE_START_CODE);
-        }
-        else if (mOffset == 3)
-        {
+        } else if (mOffset == 3) {
             // not a valid frame start
             ResetParseFrameSize();
             return ESSENCE_PARSER_NULL_FRAME_SIZE;
@@ -235,19 +211,26 @@ void MPEG2EssenceParser::ParseFrameInfo(const unsigned char *data, uint32_t data
                 mLowDelay = get_bits(data, data_size, (offset - 3) * 8 + 72, 1);
 
                 if (mFrameRate.numerator > 0) {
-                    mFrameRate.numerator   *= (int32_t)(get_bits(data, data_size, (offset - 3) * 8 + 73, 2) + 1);
+                    mFrameRate.numerator *= (int32_t)(get_bits(data, data_size, (offset - 3) * 8 + 73, 2) + 1);
                     mFrameRate.denominator *= (int32_t)(get_bits(data, data_size, (offset - 3) * 8 + 75, 5) + 1);
                 }
 
                 mProfileAndLevel = (uint8_t)get_bits(data, data_size, (offset - 3) * 8 + 36, 8);
                 mIsProgressive = (get_bits(data, data_size, (offset - 3) * 8 + 44, 1) == 1);
                 mChromaFormat = get_bits(data, data_size, (offset - 3) * 8 + 45, 2);
-                switch (mChromaFormat)
-                {
-                    case 2 : mChromaFormat = 422; break;
-                    case 1 : mChromaFormat = 420; break;
-                    case 3 : mChromaFormat = 444; break;
-                    default: mChromaFormat = 0;   break;
+                switch (mChromaFormat) {
+                    case 2:
+                        mChromaFormat = 422;
+                        break;
+                    case 1:
+                        mChromaFormat = 420;
+                        break;
+                    case 3:
+                        mChromaFormat = 444;
+                        break;
+                    default:
+                        mChromaFormat = 0;
+                        break;
                 }
             }
         } else if (state == GROUP_HEADER_CODE) {
@@ -255,8 +238,7 @@ void MPEG2EssenceParser::ParseFrameInfo(const unsigned char *data, uint32_t data
             mClosedGOP = get_bits(data, data_size, (offset - 3) * 8 + 57, 1);
         } else if (state == PICTURE_START_CODE) {
             mTemporalReference = get_bits(data, data_size, (offset - 3) * 8 + 32, 10);
-            switch (get_bits(data, data_size, (offset - 3) * 8 + 42, 3))
-            {
+            switch (get_bits(data, data_size, (offset - 3) * 8 + 42, 3)) {
                 case 0x01:
                     mFrameType = I_FRAME;
                     break;
@@ -321,8 +303,7 @@ void MPEG2EssenceParser::ParseFrameAllInfo(const unsigned char *data, uint32_t d
             }
 
             mBitRate = get_bits(data, data_size, (offset - 3) * 8 + 64, 18);
-        }
-        else if (state == EXTENSION_START_CODE) {
+        } else if (state == EXTENSION_START_CODE) {
             uint8_t ext_id = (uint8_t)get_bits(data, data_size, (offset - 3) * 8 + 32, 4);
             if (ext_id == 0x01) { // sequence extension id
                 mHaveSequenceExtension = true;
@@ -340,70 +321,70 @@ void MPEG2EssenceParser::ParseFrameAllInfo(const unsigned char *data, uint32_t d
                 mProfileAndLevel = (uint8_t)get_bits(data, data_size, (offset - 3) * 8 + 36, 8);
                 mIsProgressive = (get_bits(data, data_size, (offset - 3) * 8 + 44, 1) == 1);
                 mChromaFormat = get_bits(data, data_size, (offset - 3) * 8 + 45, 2);
-                switch (mChromaFormat)
-                {
-                    case 2 : mChromaFormat = 422; break;
-                    case 1 : mChromaFormat = 420; break;
-                    case 3 : mChromaFormat = 444; break;
-                    default: mChromaFormat = 0;   break;
+                switch (mChromaFormat) {
+                    case 2:
+                        mChromaFormat = 422;
+                        break;
+                    case 1:
+                        mChromaFormat = 420;
+                        break;
+                    case 3:
+                        mChromaFormat = 444;
+                        break;
+                    default:
+                        mChromaFormat = 0;
+                        break;
                 }
-            }
-            else if (ext_id == 0x02) // sequence display extension
+            } else if (ext_id == 0x02) // sequence display extension
             {
                 mHaveDisplayExtension = true;
 
                 // PAL 001 NTSC 010 SECAM 011 MAC 100
                 mVideoFormat = (uint8_t)get_bits(data, data_size, (offset - 3) * 8 + 36, 3);
 
-                if (get_bits(data, data_size, (offset - 3) * 8 + 39, 1) == 1)
-                {
+                if (get_bits(data, data_size, (offset - 3) * 8 + 39, 1) == 1) {
                     mHaveColorDescription = true;
                     // mColorPrimaries == mTransferCharacteristics == mMatrixCoeffs = 1 => BT.709, SMPTE 274M
                     // -- " -- = 0000 0101 => BT.470 system B, G, I
                     //         = 0000 0110 => SMPTE 170M
                     //         = 0000 0111 => SMPTE 240M
-                    mColorPrimaries          = (uint8_t)get_bits(data, data_size, (offset - 3) * 8 + 40, 8);
+                    mColorPrimaries = (uint8_t)get_bits(data, data_size, (offset - 3) * 8 + 40, 8);
                     mTransferCharacteristics = (uint8_t)get_bits(data, data_size, (offset - 3) * 8 + 48, 8);
-                    mMatrixCoeffs            = (uint8_t)get_bits(data, data_size, (offset - 3) * 8 + 56, 8);
+                    mMatrixCoeffs = (uint8_t)get_bits(data, data_size, (offset - 3) * 8 + 56, 8);
                 }
 
                 mDHorizontalSize = get_bits(data, data_size, (offset - 3) * 8 + 64, 14);
-                mDVerticalSize   = get_bits(data, data_size, (offset - 3) * 8 + 79, 14);
-            }
-            else if (ext_id == 0x08) // picture coding extension
+                mDVerticalSize = get_bits(data, data_size, (offset - 3) * 8 + 79, 14);
+            } else if (ext_id == 0x08) // picture coding extension
             {
                 mHavePicCodingExtension = true;
 
                 // if mIsProgressive == 0 => top or bottom
                 mIsTFF = get_bits(data, data_size, (offset - 3) * 8 + 56, 1);
             }
-        }
-        else if (state == GROUP_HEADER_CODE) {
+        } else if (state == GROUP_HEADER_CODE) {
             mHaveGOPHeader = true;
             mClosedGOP = get_bits(data, data_size, (offset - 3) * 8 + 57, 1);
-        }
-        else if (state == PICTURE_START_CODE) {
+        } else if (state == PICTURE_START_CODE) {
             mTemporalReference = get_bits(data, data_size, (offset - 3) * 8 + 32, 10);
-            switch (get_bits(data, data_size, (offset - 3) * 8 + 42, 3))
-            {
-            case 0x01:
-                mFrameType = I_FRAME;
-                break;
-            case 0x02:
-                mFrameType = P_FRAME;
-                break;
-            case 0x03:
-                mFrameType = B_FRAME;
-                break;
-            default:
-                mFrameType = UNKNOWN_FRAME_TYPE;
-                break;
+            switch (get_bits(data, data_size, (offset - 3) * 8 + 42, 3)) {
+                case 0x01:
+                    mFrameType = I_FRAME;
+                    break;
+                case 0x02:
+                    mFrameType = P_FRAME;
+                    break;
+                case 0x03:
+                    mFrameType = B_FRAME;
+                    break;
+                default:
+                    mFrameType = UNKNOWN_FRAME_TYPE;
+                    break;
             }
 
             //!= 0xffff => const
             mVBVDelay = get_bits(data, data_size, (offset - 3) * 8 + 45, 16);
-        }
-        else if (state >= MIN_SLICE_START_CODE && state <= MAX_SLICE_START_CODE) {
+        } else if (state >= MIN_SLICE_START_CODE && state <= MAX_SLICE_START_CODE) {
             break;
         }
 
@@ -425,4 +406,3 @@ void MPEG2EssenceParser::ResetFrameInfo()
     mVBVDelay = 0xffffffff;
     mIsTFF = false;
 }
-

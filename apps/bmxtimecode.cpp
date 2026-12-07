@@ -46,10 +46,10 @@
 using namespace std;
 using namespace bmx;
 
-
 static void usage(const char *cmd)
 {
-    fprintf(stderr, "%s [--output tc-drop|tc-non-drop|count] [--rate (<n>|<n>/<d>)] (all|<timecode>|<frame count>)\n", strip_path(cmd).c_str());
+    fprintf(stderr, "%s [--output tc-drop|tc-non-drop|count] [--rate (<n>|<n>/<d>)] (all|<timecode>|<frame count>)\n",
+            strip_path(cmd).c_str());
 }
 
 int main(int argc, const char **argv)
@@ -69,10 +69,10 @@ int main(int argc, const char **argv)
             }
             if (strcmp(argv[cmdln_index + 1], "tc-drop") == 0) {
                 output_timecode = true;
-                drop_frame      = true;
+                drop_frame = true;
             } else if (strcmp(argv[cmdln_index + 1], "tc-non-drop") == 0) {
                 output_timecode = true;
-                drop_frame      = false;
+                drop_frame = false;
             } else if (strcmp(argv[cmdln_index + 1], "count") == 0) {
                 output_timecode = false;
             } else {
@@ -103,14 +103,13 @@ int main(int argc, const char **argv)
     if (strcmp(argv[cmdln_index], "all") != 0)
         value_str = argv[cmdln_index];
 
-
     if (value_str) {
         Timecode timecode;
         if (parse_timecode(value_str, frame_rate, &timecode)) {
-          if (!output_set)
-              output_timecode = false;
-          if (output_timecode)
-              timecode.Init(frame_rate, drop_frame, timecode.GetOffset());
+            if (!output_set)
+                output_timecode = false;
+            if (output_timecode)
+                timecode.Init(frame_rate, drop_frame, timecode.GetOffset());
         } else {
             int64_t offset;
             if (!parse_int(value_str, &offset)) {

@@ -42,18 +42,13 @@
 using namespace std;
 using namespace bmx;
 
-
-
-AVCIRawEssenceReader::AVCIRawEssenceReader(EssenceSource *essence_source)
-: RawEssenceReader(essence_source)
+AVCIRawEssenceReader::AVCIRawEssenceReader(EssenceSource *essence_source) : RawEssenceReader(essence_source)
 {
     SetEssenceParser(new AVCEssenceParser());
     mLastSampleSize = 0;
 }
 
-AVCIRawEssenceReader::~AVCIRawEssenceReader()
-{
-}
+AVCIRawEssenceReader::~AVCIRawEssenceReader() {}
 
 uint32_t AVCIRawEssenceReader::ReadSamples(uint32_t num_samples)
 {
@@ -68,7 +63,6 @@ uint32_t AVCIRawEssenceReader::ReadSamples(uint32_t num_samples)
     mSampleDataSize = 0;
     mNumSamples = 0;
 
-
     // read same size as previous frame assuming the size remains constant after the second frame
     uint32_t read_size;
     if (mLastSampleSize > 0)
@@ -81,7 +75,6 @@ uint32_t AVCIRawEssenceReader::ReadSamples(uint32_t num_samples)
         mLastSampleRead = true;
         return 0;
     }
-
 
     if (mAVCParser->CheckFrameHasAVCIHeader(mSampleBuffer.GetBytes(), mSampleBuffer.GetSize())) {
         if (mSampleBuffer.GetSize() < mFixedSampleSize) {
@@ -103,7 +96,7 @@ uint32_t AVCIRawEssenceReader::ReadSamples(uint32_t num_samples)
 
 void AVCIRawEssenceReader::SetEssenceParser(EssenceParser *essence_parser)
 {
-    BMX_CHECK(dynamic_cast<AVCEssenceParser*>(essence_parser));
+    BMX_CHECK(dynamic_cast<AVCEssenceParser *>(essence_parser));
 
     if (mEssenceParser) {
         delete mEssenceParser;
@@ -111,6 +104,5 @@ void AVCIRawEssenceReader::SetEssenceParser(EssenceParser *essence_parser)
     }
 
     RawEssenceReader::SetEssenceParser(essence_parser);
-    mAVCParser = dynamic_cast<AVCEssenceParser*>(essence_parser);
+    mAVCParser = dynamic_cast<AVCEssenceParser *>(essence_parser);
 }
-

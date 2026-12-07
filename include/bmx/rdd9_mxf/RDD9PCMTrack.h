@@ -35,11 +35,8 @@
 #include <bmx/rdd9_mxf/RDD9Track.h>
 #include <bmx/mxf_helper/WaveMXFDescriptorHelper.h>
 
-
-
 namespace bmx
 {
-
 
 class RDD9PCMTrack : public RDD9Track
 {
@@ -48,35 +45,34 @@ public:
                  Rational frame_rate, EssenceType essence_type);
     virtual ~RDD9PCMTrack();
 
-    void SetSamplingRate(Rational sampling_rate);       // default 48000/1
-    void SetQuantizationBits(uint32_t bits);            // default 16
-    void SetChannelCount(uint32_t count);               // default and required 1
-    void SetLocked(bool locked);                        // default not set
-    void SetAES3NonAudio(uint32_t word_length);         // default not set
-    bool SetSoundEssenceCoding(UL label);               // ARD ZDF HDF profile only; returns false otherwise
-    void SetAudioRefLevel(int8_t level);                // default not set
-    void SetDialNorm(int8_t dial_norm);                 // default not set
-    void SetSequenceOffset(uint8_t offset);             // default not set
-    void SetChannelAssignment(UL label);                // default not set
+    void SetSamplingRate(Rational sampling_rate); // default 48000/1
+    void SetQuantizationBits(uint32_t bits);      // default 16
+    void SetChannelCount(uint32_t count);         // default and required 1
+    void SetLocked(bool locked);                  // default not set
+    void SetAES3NonAudio(uint32_t word_length);   // default not set
+    bool SetSoundEssenceCoding(UL label);         // ARD ZDF HDF profile only; returns false otherwise
+    void SetAudioRefLevel(int8_t level);          // default not set
+    void SetDialNorm(int8_t dial_norm);           // default not set
+    void SetSequenceOffset(uint8_t offset);       // default not set
+    void SetChannelAssignment(UL label);          // default not set
 
-    mxfpp::AudioChannelLabelSubDescriptor* AddAudioChannelLabel(
-        mxfpp::AudioChannelLabelSubDescriptor *copy_from = 0);
-    mxfpp::SoundfieldGroupLabelSubDescriptor* AddSoundfieldGroupLabel(
-        mxfpp::SoundfieldGroupLabelSubDescriptor *copy_from = 0);
-    mxfpp::GroupOfSoundfieldGroupsLabelSubDescriptor* AddGroupOfSoundfieldGroupLabel(
-        mxfpp::GroupOfSoundfieldGroupsLabelSubDescriptor *copy_from = 0);
-    mxfpp::ADMSoundfieldGroupLabelSubDescriptor* AddADMSoundfieldGroupLabel(
-        mxfpp::ADMSoundfieldGroupLabelSubDescriptor *copy_from = 0);
+    mxfpp::AudioChannelLabelSubDescriptor *AddAudioChannelLabel(mxfpp::AudioChannelLabelSubDescriptor *copy_from = 0);
+    mxfpp::SoundfieldGroupLabelSubDescriptor *
+    AddSoundfieldGroupLabel(mxfpp::SoundfieldGroupLabelSubDescriptor *copy_from = 0);
+    mxfpp::GroupOfSoundfieldGroupsLabelSubDescriptor *
+    AddGroupOfSoundfieldGroupLabel(mxfpp::GroupOfSoundfieldGroupsLabelSubDescriptor *copy_from = 0);
+    mxfpp::ADMSoundfieldGroupLabelSubDescriptor *
+    AddADMSoundfieldGroupLabel(mxfpp::ADMSoundfieldGroupLabelSubDescriptor *copy_from = 0);
 
 public:
-    const std::vector<uint32_t>& GetSampleSequence() const  { return mSampleSequence; }
-    uint8_t GetSequenceOffset() const                       { return mWaveDescriptorHelper->GetSequenceOffset(); }
+    const std::vector<uint32_t> &GetSampleSequence() const { return mSampleSequence; }
+    uint8_t GetSequenceOffset() const { return mWaveDescriptorHelper->GetSequenceOffset(); }
     std::vector<uint32_t> GetShiftedSampleSequence() const;
-    Rational GetSamplingRate() const                        { return mWaveDescriptorHelper->GetSamplingRate(); }
-    uint32_t GetQuantizationBits() const                    { return mWaveDescriptorHelper->GetQuantizationBits(); }
-    uint32_t GetChannelCount() const                        { return mWaveDescriptorHelper->GetChannelCount(); }
+    Rational GetSamplingRate() const { return mWaveDescriptorHelper->GetSamplingRate(); }
+    uint32_t GetQuantizationBits() const { return mWaveDescriptorHelper->GetQuantizationBits(); }
+    uint32_t GetChannelCount() const { return mWaveDescriptorHelper->GetChannelCount(); }
 
-    const std::vector<mxfpp::MCALabelSubDescriptor*>& GetMCALabels() const { return mMCALabels; }
+    const std::vector<mxfpp::MCALabelSubDescriptor *> &GetMCALabels() const { return mMCALabels; }
 
 protected:
     virtual void AddHeaderMetadata(mxfpp::HeaderMetadata *header_metadata, mxfpp::MaterialPackage *material_package,
@@ -91,13 +87,9 @@ private:
 private:
     WaveMXFDescriptorHelper *mWaveDescriptorHelper;
     std::vector<uint32_t> mSampleSequence;
-    std::vector<mxfpp::MCALabelSubDescriptor*> mMCALabels;
+    std::vector<mxfpp::MCALabelSubDescriptor *> mMCALabels;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

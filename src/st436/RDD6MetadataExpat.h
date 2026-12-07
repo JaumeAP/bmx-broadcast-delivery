@@ -38,12 +38,8 @@
 
 #include <bmx/st436/RDD6Metadata.h>
 
-
-
 namespace bmx
 {
-
-
 
 class ExpatHandler
 {
@@ -56,20 +52,19 @@ public:
     virtual void CharacterData(const char *s, int len) = 0;
 
     std::string GetNamespace() const { return mNamespace; }
-    std::string GetName() const      { return mName; }
+    std::string GetName() const { return mName; }
 
     bool ElementNSEquals(const std::string &ns, const std::string &left, const std::string &right) const;
 
     bool HaveAttribute(const std::string &name, const char **atts);
     std::string GetAttribute(const std::string &name, const char **atts);
 
-    virtual std::string GetCData()   { return ""; }
+    virtual std::string GetCData() { return ""; }
 
 protected:
     std::string mNamespace;
     std::string mName;
 };
-
 
 class IgnoreExpatHandler : public ExpatHandler
 {
@@ -84,7 +79,6 @@ public:
 private:
     int mLevel;
 };
-
 
 class SimpleTextExpatHandler : public ExpatHandler
 {
@@ -102,7 +96,6 @@ protected:
     std::string mCData;
 };
 
-
 class SimpleChildrenExpatHandler : public ExpatHandler
 {
 public:
@@ -114,14 +107,12 @@ public:
     virtual void CharacterData(const char *s, int len);
 
     bool HaveChild(const std::string &name) const;
-    const std::string& GetChildStr(const std::string &name) const;
+    const std::string &GetChildStr(const std::string &name) const;
 
 protected:
     ExpatHandler *mChildHandler;
     std::map<std::string, std::string> mChildren;
 };
-
-
 
 class DataSegmentHandler
 {
@@ -131,12 +122,11 @@ public:
 
     void CompletePayload(RDD6ParsedPayload *payload);
 
-    RDD6DataSegment* TakeDataSegment();
+    RDD6DataSegment *TakeDataSegment();
 
 protected:
     RDD6DataSegment *mDataSegment;
 };
-
 
 class DolbyECompleteExpatHandler;
 
@@ -172,7 +162,6 @@ private:
     ExpatHandler *mChildHandler;
 };
 
-
 class DolbyEEssentialExpatHandler : public DataSegmentHandler, public SimpleChildrenExpatHandler
 {
 public:
@@ -184,7 +173,6 @@ public:
 private:
     RDD6DolbyEEssential *mPayload;
 };
-
 
 class DolbyDigitalCompleteExtBSIExpatHandler : public DataSegmentHandler, public SimpleChildrenExpatHandler
 {
@@ -198,7 +186,6 @@ private:
     RDD6DolbyDigitalCompleteExtBSI *mPayload;
 };
 
-
 class DolbyDigitalEssentialExtBSIExpatHandler : public DataSegmentHandler, public SimpleChildrenExpatHandler
 {
 public:
@@ -210,7 +197,6 @@ public:
 private:
     RDD6DolbyDigitalEssentialExtBSI *mPayload;
 };
-
 
 class DolbyDigitalCompleteExpatHandler : public DataSegmentHandler, public SimpleChildrenExpatHandler
 {
@@ -224,7 +210,6 @@ private:
     RDD6DolbyDigitalComplete *mPayload;
 };
 
-
 class DolbyDigitalEssentialExpatHandler : public DataSegmentHandler, public SimpleChildrenExpatHandler
 {
 public:
@@ -237,7 +222,6 @@ private:
     RDD6DolbyDigitalEssential *mPayload;
 };
 
-
 class RawDataSegmentExpatHandler : public DataSegmentHandler, public SimpleTextExpatHandler
 {
 public:
@@ -247,7 +231,6 @@ public:
     virtual void StartElement(const std::string &ns, const std::string &name, const char **atts);
     virtual bool EndElement(const std::string &ns, const std::string &name);
 };
-
 
 class SyncExpatHandler : public SimpleChildrenExpatHandler
 {
@@ -261,7 +244,6 @@ private:
     RDD6SyncSegment *mSyncSegment;
 };
 
-
 class SubFrameExpatHandler : public ExpatHandler
 {
 public:
@@ -272,13 +254,12 @@ public:
     virtual bool EndElement(const std::string &ns, const std::string &name);
     virtual void CharacterData(const char *s, int len);
 
-    RDD6MetadataSubFrame* TakeSubFrame();
+    RDD6MetadataSubFrame *TakeSubFrame();
 
 private:
     RDD6MetadataSubFrame *mSubFrame;
     ExpatHandler *mChildHandler;
 };
-
 
 class RDD6MetadataExpat : public ExpatHandler
 {
@@ -298,10 +279,6 @@ private:
     ExpatHandler *mChildHandler;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

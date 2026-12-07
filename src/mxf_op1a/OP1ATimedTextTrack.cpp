@@ -52,18 +52,16 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
+static const char TIMECODE_TRACK_NAME[] = "TC1";
 
-static const char TIMECODE_TRACK_NAME[]         = "TC1";
-
-
-OP1ATimedTextTrack::OP1ATimedTextTrack(OP1AFile *file, uint32_t track_index, uint32_t track_id, uint8_t track_type_number,
-                                       mxfRational frame_rate, EssenceType essence_type)
-: OP1ATrack(file, track_index, track_id, track_type_number, frame_rate, essence_type)
+OP1ATimedTextTrack::OP1ATimedTextTrack(OP1AFile *file, uint32_t track_index, uint32_t track_id,
+                                       uint8_t track_type_number, mxfRational frame_rate, EssenceType essence_type)
+    : OP1ATrack(file, track_index, track_id, track_type_number, frame_rate, essence_type)
 {
     mTrackNumber = MXF_EE_TRACKNUM(TimedText);
     mEssenceElementKey = MXF_EE_K(TimedText);
 
-    mTimedTextDescriptorHelper = dynamic_cast<TimedTextMXFDescriptorHelper*>(mDescriptorHelper);
+    mTimedTextDescriptorHelper = dynamic_cast<TimedTextMXFDescriptorHelper *>(mDescriptorHelper);
     BMX_ASSERT(mTimedTextDescriptorHelper);
 
     mFileSourcePackage = 0;
@@ -117,7 +115,7 @@ void OP1ATimedTextTrack::WriteIndexTable(File *mxf_file, Partition *index_partit
     index_segment.setInstanceUID(uuid);
     index_segment.setIndexEditRate(mEditRate);
     index_segment.setIndexStartPosition(0);
-    index_segment.setIndexDuration(1);  // indexes first edit unit only and so != mDuration
+    index_segment.setIndexDuration(1); // indexes first edit unit only and so != mDuration
     index_segment.setIndexSID(mIndexSID);
     index_segment.setBodySID(mBodySID);
     index_segment.setEditUnitByteCount(0);
@@ -166,41 +164,39 @@ void OP1ATimedTextTrack::WriteAncillaryResource(File *mxf_file, Partition *strea
 void OP1ATimedTextTrack::UpdateTrackMetadata(int64_t duration)
 {
     if (duration < mTTStart) {
-        BMX_EXCEPTION(("Timed text start %" PRId64 " > MP track duration %" PRId64,
-                       mTTStart, duration));
+        BMX_EXCEPTION(("Timed text start %" PRId64 " > MP track duration %" PRId64, mTTStart, duration));
     }
     int64_t tt_duration = duration - mTTStart;
 
     // update Material Package Track metadata
 
-    Sequence *sequence = dynamic_cast<Sequence*>(mMPTrack->getSequence());
+    Sequence *sequence = dynamic_cast<Sequence *>(mMPTrack->getSequence());
     sequence->setDuration(duration);
 
-    vector<StructuralComponent*> components = sequence->getStructuralComponents();
+    vector<StructuralComponent *> components = sequence->getStructuralComponents();
     if (components.size() == 1) {
         components[0]->setDuration(duration);
     } else {
         BMX_ASSERT(components.size() == 2);
         StructuralComponent *start_filler = components[0];
         BMX_ASSERT(*start_filler->getKey() == MXF_SET_K(Filler));
-        SourceClip *source_clip = dynamic_cast<SourceClip*>(components[1]);
+        SourceClip *source_clip = dynamic_cast<SourceClip *>(components[1]);
         BMX_ASSERT(source_clip);
 
         source_clip->setDuration(tt_duration);
     }
 
-
     // update File Package durations
 
-    vector<GenericTrack*> tracks = mFileSourcePackage->getTracks();
+    vector<GenericTrack *> tracks = mFileSourcePackage->getTracks();
     size_t i;
     for (i = 0; i < tracks.size(); i++) {
-        Track *track = dynamic_cast<Track*>(tracks[i]);
+        Track *track = dynamic_cast<Track *>(tracks[i]);
 
-        Sequence *track_sequence = dynamic_cast<Sequence*>(track->getSequence());
+        Sequence *track_sequence = dynamic_cast<Sequence *>(track->getSequence());
         track_sequence->setDuration(tt_duration);
 
-        vector<StructuralComponent*> track_components = track_sequence->getStructuralComponents();
+        vector<StructuralComponent *> track_components = track_sequence->getStructuralComponents();
         track_components[0]->setDuration(tt_duration);
     }
 
@@ -214,8 +210,7 @@ void OP1ATimedTextTrack::AddHeaderMetadata(HeaderMetadata *header_metadata, Mate
     mFileSourcePackage = file_source_package;
 
     if (mDuration >= 0 && mDuration < mTTStart) {
-        BMX_EXCEPTION(("Timed text start %" PRId64 " > single pass MP track duration %" PRId64,
-                       mTTStart, mDuration));
+        BMX_EXCEPTION(("Timed text start %" PRId64 " > single pass MP track duration %" PRId64, mTTStart, mDuration));
     }
     int64_t tt_duration = -1;
     if (mDuration >= 0) {
@@ -252,8 +247,8 @@ void OP1ATimedTextTrack::AddHeaderMetadata(HeaderMetadata *header_metadata, Mate
 
     // Preface - ContentStorage - MaterialPackage - Timeline Track - Filler
     if (mTTStart > 0) {
-        StructuralComponent *filler = dynamic_cast<StructuralComponent*>(
-            header_metadata->createAndWrap(&MXF_SET_K(Filler)));
+        StructuralComponent *filler =
+            dynamic_cast<StructuralComponent *>(header_metadata->createAndWrap(&MXF_SET_K(Filler)));
         sequence->appendStructuralComponents(filler);
         filler->setDataDefinition(data_def_ul);
         filler->setDuration(mTTStart);
@@ -331,8 +326,7 @@ void OP1ATimedTextTrack::AddHeaderMetadata(HeaderMetadata *header_metadata, Mate
 void OP1ATimedTextTrack::WriteFileData(File *mxf_file, const mxfKey *key, const string &filename)
 {
     FILE *file = 0;
-    try
-    {
+    try {
         file = fopen(filename.c_str(), "rb");
         if (!file)
             BMX_EXCEPTION(("Failed to open file '%s': %s", filename.c_str(), bmx_strerror(errno).c_str()));
@@ -359,8 +353,8 @@ void OP1ATimedTextTrack::WriteFileData(File *mxf_file, const mxfKey *key, const 
             }
         }
         if (total_written < data_size) {
-            BMX_EXCEPTION(("Failed to read all %" PRId64 " bytes from file '%s': %s",
-                           data_size, filename.c_str(), bmx_strerror(read_errno).c_str()));
+            BMX_EXCEPTION(("Failed to read all %" PRId64 " bytes from file '%s': %s", data_size, filename.c_str(),
+                           bmx_strerror(read_errno).c_str()));
         }
         if (total_written > data_size) {
             BMX_EXCEPTION(("File size is less than read size for file '%s'", filename.c_str()));
@@ -368,9 +362,7 @@ void OP1ATimedTextTrack::WriteFileData(File *mxf_file, const mxfKey *key, const 
 
         fclose(file);
         file = 0;
-    }
-    catch (...)
-    {
+    } catch (...) {
         if (file) {
             fclose(file);
         }

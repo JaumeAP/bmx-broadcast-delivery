@@ -38,16 +38,13 @@
 #include <map>
 #include <string>
 
-
-
 namespace bmx
 {
-
 
 class XMLWriter
 {
 public:
-    static XMLWriter* Open(const std::string &filename);
+    static XMLWriter *Open(const std::string &filename);
 
 public:
     XMLWriter(FILE *xml_file);
@@ -81,18 +78,18 @@ private:
     class Element
     {
     public:
-        Element(Element* parentElement, const std::string &ns, const std::string &local_name);
+        Element(Element *parentElement, const std::string &ns, const std::string &local_name);
         ~Element();
 
         bool AddNamespaceDecl(const std::string &ns, const std::string &prefix);
-        std::map<std::string, std::string>& GetNamespaceDecls() { return mNSpaceDecls; }
+        std::map<std::string, std::string> &GetNamespaceDecls() { return mNSpaceDecls; }
 
-        const std::string& GetNamespace() const { return mNS; }
-        const std::string& GetLocalName() const { return mLocalName; }
+        const std::string &GetNamespace() const { return mNS; }
+        const std::string &GetLocalName() const { return mLocalName; }
         std::string GetPrefix(const std::string &ns) const;
         std::string GetNonDefaultNSPrefix(const std::string &ns) const;
-        const std::string& GetPrefix() const { return mPrefix; }
-        const std::string& GetDefaultNamespace() const { return mDefaultNS; }
+        const std::string &GetPrefix() const { return mPrefix; }
+        const std::string &GetDefaultNamespace() const { return mDefaultNS; }
 
     private:
         Element *mParentElement;
@@ -120,9 +117,8 @@ private:
     };
 
     WriteType mPrevWriteType;
-    std::vector<Element*> mElementStack;
+    std::vector<Element *> mElementStack;
     int mLevel;
-
 
 private:
     void WriteProlog();
@@ -140,10 +136,6 @@ private:
     bool mSkipCR;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

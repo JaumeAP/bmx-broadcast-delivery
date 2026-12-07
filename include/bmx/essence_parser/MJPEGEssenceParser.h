@@ -32,14 +32,10 @@
 #ifndef BMX_MJPEG_ESSENCE_PARSER_H_
 #define BMX_MJPEG_ESSENCE_PARSER_H_
 
-
 #include <bmx/essence_parser/EssenceParser.h>
-
-
 
 namespace bmx
 {
-
 
 class MJPEGEssenceParser : public EssenceParser
 {
@@ -67,10 +63,6 @@ private:
     int mFieldCount;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

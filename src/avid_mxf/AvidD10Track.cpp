@@ -42,15 +42,12 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 static const mxfKey VIDEO_ELEMENT_KEY = MXF_D10_PICTURE_EE_K(0x01);
 
-
 AvidD10Track::AvidD10Track(AvidClip *clip, uint32_t track_index, EssenceType essence_type, File *file)
-: AvidPictureTrack(clip, track_index, essence_type, file)
+    : AvidPictureTrack(clip, track_index, essence_type, file)
 {
-    mD10DescriptorHelper = dynamic_cast<D10MXFDescriptorHelper*>(mDescriptorHelper);
+    mD10DescriptorHelper = dynamic_cast<D10MXFDescriptorHelper *>(mDescriptorHelper);
     BMX_ASSERT(mD10DescriptorHelper);
 
     mWriterHelper.SetOutputMaxSampleSize(true);
@@ -59,9 +56,7 @@ AvidD10Track::AvidD10Track(AvidClip *clip, uint32_t track_index, EssenceType ess
     mEssenceElementKey = VIDEO_ELEMENT_KEY;
 }
 
-AvidD10Track::~AvidD10Track()
-{
-}
+AvidD10Track::~AvidD10Track() {}
 
 void AvidD10Track::PrepareHeaderMetadata()
 {
@@ -90,4 +85,3 @@ void AvidD10Track::WriteSamples(const unsigned char *data, uint32_t size, uint32
         mContainerDuration++;
     }
 }
-

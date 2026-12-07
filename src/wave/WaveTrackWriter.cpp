@@ -43,8 +43,6 @@
 using namespace std;
 using namespace bmx;
 
-
-
 WaveTrackWriter::WaveTrackWriter(WaveWriter *writer, uint32_t track_index)
 {
     mWriter = writer;
@@ -54,9 +52,7 @@ WaveTrackWriter::WaveTrackWriter(WaveWriter *writer, uint32_t track_index)
     mSampleCount = 0;
 }
 
-WaveTrackWriter::~WaveTrackWriter()
-{
-}
+WaveTrackWriter::~WaveTrackWriter() {}
 
 void WaveTrackWriter::SetSamplingRate(Rational sampling_rate)
 {

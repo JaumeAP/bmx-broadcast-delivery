@@ -50,8 +50,6 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 ResolvedPackage::ResolvedPackage()
 {
     package = 0;
@@ -61,8 +59,6 @@ ResolvedPackage::ResolvedPackage()
     is_file_source_package = false;
     external_essence = false;
 }
-
-
 
 DefaultMXFPackageResolver::DefaultMXFPackageResolver()
 {
@@ -95,19 +91,17 @@ void DefaultMXFPackageResolver::ExtractPackages(MXFFileReader *file_reader)
     if (!mFileReader)
         mFileReader = file_reader;
 
-
     ContentStorage *content_storage = file_reader->GetHeaderMetadata()->getPreface()->getContentStorage();
 
-    vector<GenericPackage*> packages = content_storage->getPackages();
-    vector<EssenceContainerData*> ess_data;
+    vector<GenericPackage *> packages = content_storage->getPackages();
+    vector<EssenceContainerData *> ess_data;
     if (content_storage->haveEssenceContainerData())
         ess_data = content_storage->getEssenceContainerData();
 
     size_t i;
     for (i = 0; i < packages.size(); i++) {
         if (mResolvedPackageTypeMap.count(packages[i]->getPackageUID()) &&
-            mResolvedPackageTypeMap[packages[i]->getPackageUID()] != *packages[i]->getKey())
-        {
+            mResolvedPackageTypeMap[packages[i]->getPackageUID()] != *packages[i]->getKey()) {
             BMX_EXCEPTION(("Different package types are using the same identifier '%s'",
                            get_umid_string(packages[i]->getPackageUID()).c_str()));
         }
@@ -116,11 +110,9 @@ void DefaultMXFPackageResolver::ExtractPackages(MXFFileReader *file_reader)
         resolved_package.package = packages[i];
         resolved_package.file_reader = file_reader;
 
-        SourcePackage *source_package = dynamic_cast<SourcePackage*>(packages[i]);
-        if (source_package &&
-            source_package->haveDescriptor() &&
-            dynamic_cast<FileDescriptor*>(source_package->getDescriptorLight()))
-        {
+        SourcePackage *source_package = dynamic_cast<SourcePackage *>(packages[i]);
+        if (source_package && source_package->haveDescriptor() &&
+            dynamic_cast<FileDescriptor *>(source_package->getDescriptorLight())) {
             resolved_package.is_file_source_package = true;
 
             // essence is internal if there exists an essence container linked with the file source package and
@@ -163,23 +155,21 @@ vector<ResolvedPackage> DefaultMXFPackageResolver::ResolveSourceClip(SourceClip 
 }
 
 vector<ResolvedPackage> DefaultMXFPackageResolver::ResolveSourceClip(SourceClip *source_clip,
-                                                                     vector<Locator*> &locators)
+                                                                     vector<Locator *> &locators)
 {
     // it is sufficient to return existing resolved packages if resolving a non-file source package or
     // the file has internal essence
     vector<ResolvedPackage> resolved_packages = ResolveSourceClip(source_clip);
     size_t i;
     for (i = 0; i < resolved_packages.size(); i++) {
-        if (!resolved_packages[i].is_file_source_package ||
-            !resolved_packages[i].external_essence)
-        {
+        if (!resolved_packages[i].is_file_source_package || !resolved_packages[i].external_essence) {
             return resolved_packages;
         }
     }
 
     // open referenced files if not already done so
     for (i = 0; i < locators.size(); i++) {
-        NetworkLocator *network_locator = dynamic_cast<NetworkLocator*>(locators[i]);
+        NetworkLocator *network_locator = dynamic_cast<NetworkLocator *>(locators[i]);
         if (!network_locator)
             continue;
 
@@ -241,4 +231,3 @@ vector<ResolvedPackage> DefaultMXFPackageResolver::ResolveSourceClip(SourceClip 
 
     return ResolveSourceClip(source_clip);
 }
-

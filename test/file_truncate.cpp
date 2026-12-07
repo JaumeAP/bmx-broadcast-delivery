@@ -49,12 +49,11 @@
 #endif
 
 #if defined(_WIN32)
-#define open        _open
-#define close       _close
-#define ftruncate   _chsize_s
-#define O_WRONLY    _O_WRONLY
+#define open _open
+#define close _close
+#define ftruncate _chsize_s
+#define O_WRONLY _O_WRONLY
 #endif
-
 
 static void print_usage(const char *cmd)
 {
@@ -95,4 +94,3 @@ int main(int argc, const char **argv)
 
     return res == 0 ? 0 : 1;
 }
-

@@ -41,17 +41,13 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 static const mxfKey VIDEO_ELEMENT_KEY = MXF_DV_EE_K(0x01, MXF_DV_FRAME_WRAPPED_EE_TYPE, 0x00);
-
-
 
 OP1ADVTrack::OP1ADVTrack(OP1AFile *file, uint32_t track_index, uint32_t track_id, uint8_t track_type_number,
                          mxfRational frame_rate, EssenceType essence_type)
-: OP1APictureTrack(file, track_index, track_id, track_type_number, frame_rate, essence_type)
+    : OP1APictureTrack(file, track_index, track_id, track_type_number, frame_rate, essence_type)
 {
-    mDVDescriptorHelper = dynamic_cast<DVMXFDescriptorHelper*>(mDescriptorHelper);
+    mDVDescriptorHelper = dynamic_cast<DVMXFDescriptorHelper *>(mDescriptorHelper);
     BMX_ASSERT(mDVDescriptorHelper);
 
     mDVDescriptorHelper->SetComponentDepth(8);
@@ -60,12 +56,9 @@ OP1ADVTrack::OP1ADVTrack(OP1AFile *file, uint32_t track_index, uint32_t track_id
     mEssenceElementKey = VIDEO_ELEMENT_KEY;
 }
 
-OP1ADVTrack::~OP1ADVTrack()
-{
-}
+OP1ADVTrack::~OP1ADVTrack() {}
 
 void OP1ADVTrack::SetComponentDepth(uint32_t depth)
 {
     mDVDescriptorHelper->SetComponentDepth(depth);
 }
-

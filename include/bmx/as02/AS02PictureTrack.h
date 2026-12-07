@@ -36,11 +36,8 @@
 #include <bmx/mxf_helper/PictureMXFDescriptorHelper.h>
 #include <bmx/frame/DataBufferArray.h>
 
-
-
 namespace bmx
 {
-
 
 class AS02PictureTrack : public AS02Track
 {
@@ -49,9 +46,9 @@ public:
                      std::string rel_uri);
     virtual ~AS02PictureTrack();
 
-    void SetAspectRatio(mxfRational aspect_ratio);      // default 16/9
-    void SetPartitionInterval(int64_t frame_count);     // default 0 (single partition)
-    void SetAFD(uint8_t afd);                           // default not set
+    void SetAspectRatio(mxfRational aspect_ratio);  // default 16/9
+    void SetPartitionInterval(int64_t frame_count); // default 0 (single partition)
+    void SetAFD(uint8_t afd);                       // default not set
 
 public:
     virtual void WriteSamples(const unsigned char *data, uint32_t size, uint32_t num_samples);
@@ -67,10 +64,6 @@ protected:
     int64_t mPartitionFrameCount;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

@@ -35,14 +35,13 @@
 #include <bmx/ByteBuffer.h>
 #include <bmx/BMXException.h>
 
-
 using namespace bmx;
 using namespace std;
 
 class InvalidData : public exception
 {};
 
-int32_t GetNextMarker(const uint8_t** buf, const uint8_t** end, Marker& Marker)
+int32_t GetNextMarker(const uint8_t **buf, const uint8_t **end, Marker &Marker)
 {
     assert((buf != 0) && (*buf != 0));
 
@@ -55,8 +54,7 @@ int32_t GetNextMarker(const uint8_t** buf, const uint8_t** end, Marker& Marker)
     Marker.m_Type = (Marker_t)(0xff00 | *(*buf)++);
     Marker.m_IsSegment = Marker.m_Type != MRK_SOC && Marker.m_Type != MRK_SLH && Marker.m_Type != MRK_EOC;
 
-    if (Marker.m_IsSegment)
-    {
+    if (Marker.m_IsSegment) {
         if ((*buf + 2) > *end)
             throw InsufficientBytes();
 
@@ -74,24 +72,48 @@ int32_t GetNextMarker(const uint8_t** buf, const uint8_t** end, Marker& Marker)
     return 1;
 }
 
-const char*
-GetMarkerString(Marker_t m)
+const char *GetMarkerString(Marker_t m)
 {
-    switch (m)
-    {
-    case MRK_NIL: return "NIL"; break;
-    case MRK_SOC: return "SOC: Start of codestream"; break;
-    case MRK_EOC: return "SOT: End of codestream"; break;
-    case MRK_PIH: return "PIH: Picture header"; break;
-    case MRK_CDT: return "CDT: Component table"; break;
-    case MRK_WGT: return "WGT: Weights table"; break;
-    case MRK_COM: return "COM: Extension marker"; break;
-    case MRK_NLT: return "NLT: Nonlinearity marker"; break;
-    case MRK_CWD: return "CWD: Component dependent wavelet decomposition marker"; break;
-    case MRK_CTS: return "CTS: Colour transformation specification marker"; break;
-    case MRK_CRG: return "CRG: Component registration marker"; break;
-    case MRK_SLH: return "SLH: Slice header"; break;
-    case MRK_CAP: return "CAP: Capabilities marker"; break;
+    switch (m) {
+        case MRK_NIL:
+            return "NIL";
+            break;
+        case MRK_SOC:
+            return "SOC: Start of codestream";
+            break;
+        case MRK_EOC:
+            return "SOT: End of codestream";
+            break;
+        case MRK_PIH:
+            return "PIH: Picture header";
+            break;
+        case MRK_CDT:
+            return "CDT: Component table";
+            break;
+        case MRK_WGT:
+            return "WGT: Weights table";
+            break;
+        case MRK_COM:
+            return "COM: Extension marker";
+            break;
+        case MRK_NLT:
+            return "NLT: Nonlinearity marker";
+            break;
+        case MRK_CWD:
+            return "CWD: Component dependent wavelet decomposition marker";
+            break;
+        case MRK_CTS:
+            return "CTS: Colour transformation specification marker";
+            break;
+        case MRK_CRG:
+            return "CRG: Component registration marker";
+            break;
+        case MRK_SLH:
+            return "SLH: Slice header";
+            break;
+        case MRK_CAP:
+            return "CAP: Capabilities marker";
+            break;
     }
 
     return "Unknown marker code";
@@ -102,42 +124,32 @@ uint32_t JXSEssenceParser::ParseFrameStart(const unsigned char *data, uint32_t d
     BMX_CHECK(data_size != ESSENCE_PARSER_NULL_OFFSET);
 
     ByteBuffer data_reader(data, data_size, true);
-    try
-    {
+    try {
         uint16_t marker = data_reader.GetUInt16();
         if (marker != MRK_SOC)
             return ESSENCE_PARSER_NULL_FRAME_SIZE;
-    }
-    catch (const InsufficientBytes&)
-    {
+    } catch (const InsufficientBytes &) {
         return ESSENCE_PARSER_NULL_OFFSET;
     }
 
     return 0;
 }
 
-void JXSEssenceParser::ResetParseFrameSize()
-{
-}
+void JXSEssenceParser::ResetParseFrameSize() {}
 
 uint32_t JXSEssenceParser::ParseFrameSize(const unsigned char *data, uint32_t data_size)
 {
     BMX_CHECK(data_size != ESSENCE_PARSER_NULL_OFFSET);
 
-    try
-    {
+    try {
         ParseFrameInfo(data, data_size);
         return mFrameSize;
-    }
-    catch (const InsufficientBytes &ex)
-    {
+    } catch (const InsufficientBytes &ex) {
         if (ex.GetRequiredSize() > 0)
             return ex.GetRequiredSize();
         else
             return ESSENCE_PARSER_NULL_OFFSET;
-    }
-    catch (const InvalidData&)
-    {
+    } catch (const InvalidData &) {
         return ESSENCE_PARSER_NULL_FRAME_SIZE;
     }
 }
@@ -146,146 +158,124 @@ void JXSEssenceParser::ParseFrameInfo(const unsigned char *data, uint32_t data_s
 {
     int32_t result = 0;
     Marker NextMarker;
-    const unsigned char* p = data; 
-    const unsigned char* end_p = p + data_size;
+    const unsigned char *p = data;
+    const unsigned char *end_p = p + data_size;
     mFrameSize = 0;
     // initialize optional items
-    bool  pih = false;
-    bool  cdt = false;
-    bool  soc = false;
+    bool pih = false;
+    bool cdt = false;
+    bool soc = false;
 
     ImageComponent_t image_components[MaxComponents];
 
-    while (p < end_p && SUCCESS(result))
-    {
+    while (p < end_p && SUCCESS(result)) {
         result = GetNextMarker(&p, &end_p, NextMarker);
 
-        if (FAILURE(result))
-        {
+        if (FAILURE(result)) {
             throw InvalidData();
         }
 
-        switch (NextMarker.m_Type)
-        {
-        case MRK_SOC:
-        {
-            // This is the SOC symbol.
-            if (soc)
-            {
+        switch (NextMarker.m_Type) {
+            case MRK_SOC: {
+                // This is the SOC symbol.
+                if (soc) {
+                    throw InvalidData();
+                }
+                soc = true;
+            } break;
+            case MRK_EOC: {
                 throw InvalidData();
-            }
-            soc = true;
-        }
-        break;
-        case MRK_EOC:
-        {
-            throw InvalidData();
-        }
-        break;
-        case MRK_PIH:
-        {
-            // This is the real picture header.
+            } break;
+            case MRK_PIH: {
+                // This is the real picture header.
 
-            if (!soc)
-            {
-                throw InvalidData();
-            }
-        
-            if (pih) 
-            {
-                throw InvalidData();
-            }
-            else 
-            {
-                uint32_t size;
-                Accessor::PIH PIH_(NextMarker);
-                pih = true;
-                size = PIH_.LpihSize();
+                if (!soc) {
+                    throw InvalidData();
+                }
 
-                if (size != 28 - 2)
-                {
+                if (pih) {
+                    throw InvalidData();
+                } else {
+                    uint32_t size;
+                    Accessor::PIH PIH_(NextMarker);
+                    pih = true;
+                    size = PIH_.LpihSize();
+
+                    if (size != 28 - 2) {
+                        throw InvalidData();
+                    }
+
+                    // size of the bitstream
+                    size = PIH_.LcodSize();
+                    if (size > data_size)
+                        throw InsufficientBytes(size);
+                    mFrameSize = size;
+                    // Profile and level
+                    m_subDesc.JPEGXSPpih = PIH_.Ppih(); // profile
+                    m_subDesc.JPEGXSPlev = PIH_.Plev(); // level
+                    // Width and Height
+                    m_picDesc.StoredWidth = PIH_.Wf();
+                    m_picDesc.StoredHeight = PIH_.Hf();
+                    m_subDesc.JPEGXSWf = PIH_.Wf();
+                    m_subDesc.JPEGXSHf = PIH_.Hf();
+                    m_subDesc.JPEGXSCw = PIH_.Cw();
+                    m_subDesc.JPEGXSHsl = PIH_.Hsl(); // height in slices
+                    if (PIH_.Hsl() < 1)               // This includes the EOF check
+                    {
+                        throw InvalidData();
+                    }
+                    // Number of compoennts.
+                    m_subDesc.JPEGXSNc = PIH_.Nc();
+                    if (m_subDesc.JPEGXSNc != 3) {
+                        throw InvalidData();
+                    }
+                    if (PIH_.Ng() != 4)
+                        throw InvalidData();
+                    if (PIH_.Ss() != 8)
+                        throw InvalidData();
+                    if (PIH_.Nlx() == 0)
+                        throw InvalidData();
+                    if (PIH_.Nly() > MaxVerticalLevels)
+                        throw InvalidData();
+                }
+            } break;
+            case MRK_CDT: {
+                if (pih) {
+                    Accessor::CDT CDT_(NextMarker);
+                    int i, count = (int)(NextMarker.m_DataSize >> 1);
+                    // the component table must describe every component, otherwise
+                    // image_components below would be read uninitialised
+                    if (count < m_subDesc.JPEGXSNc)
+                        throw InvalidData();
+                    for (i = 0; i < m_subDesc.JPEGXSNc; i++) {
+                        image_components[i].Bc = CDT_.Bc(i);
+                        image_components[i].Sx = CDT_.Sx(i); // subsampling in x
+                        image_components[i].Sy = CDT_.Sy(i); // y
+                    }
+                    cdt = true;
+                } else {
                     throw InvalidData();
                 }
-                    
-                // size of the bitstream
-                size = PIH_.LcodSize();
-                if (size > data_size)
-                    throw InsufficientBytes(size);
-                mFrameSize = size;
-                // Profile and level
-                m_subDesc.JPEGXSPpih = PIH_.Ppih(); // profile
-                m_subDesc.JPEGXSPlev = PIH_.Plev(); // level 
-                // Width and Height
-                m_picDesc.StoredWidth = PIH_.Wf();
-                m_picDesc.StoredHeight = PIH_.Hf();
-                m_subDesc.JPEGXSWf = PIH_.Wf();
-                m_subDesc.JPEGXSHf = PIH_.Hf();
-                m_subDesc.JPEGXSCw = PIH_.Cw();
-                m_subDesc.JPEGXSHsl = PIH_.Hsl(); // height in slices
-                if (PIH_.Hsl() < 1) // This includes the EOF check
-                {
-                    throw InvalidData();
-                }
-                // Number of compoennts.
-                m_subDesc.JPEGXSNc = PIH_.Nc();
-                if (m_subDesc.JPEGXSNc != 3)
-                {
-                    throw InvalidData();
-                }
-                if (PIH_.Ng() != 4)
-                    throw InvalidData();
-                if (PIH_.Ss() != 8)
-                    throw InvalidData();
-                if (PIH_.Nlx() == 0)
-                    throw InvalidData();
-                if (PIH_.Nly() > MaxVerticalLevels)
-                    throw InvalidData();
-            }
+            } break;
+            case MRK_SLH: // slice header: the entropy coded data starts here
+                p = end_p;
+                break;
+            case MRK_NIL:
+            case MRK_WGT:
+            case MRK_COM:
+            case MRK_NLT:
+            case MRK_CWD:
+            case MRK_CTS:
+            case MRK_CRG:
+            case MRK_CAP:
+                break;
         }
-        break;
-        case MRK_CDT:
-        {
-            if (pih) {
-                Accessor::CDT CDT_(NextMarker);
-                int i, count = (int)(NextMarker.m_DataSize >> 1);
-                // the component table must describe every component, otherwise
-                // image_components below would be read uninitialised
-                if (count < m_subDesc.JPEGXSNc)
-                    throw InvalidData();
-                for (i = 0; i < m_subDesc.JPEGXSNc; i++) {
-                    image_components[i].Bc = CDT_.Bc(i);
-                    image_components[i].Sx = CDT_.Sx(i); // subsampling in x
-                    image_components[i].Sy = CDT_.Sy(i); // y
-                }
-                cdt = true;
-            }
-            else {
-                throw InvalidData();
-            }
-        }
-        break;
-        case MRK_SLH: // slice header: the entropy coded data starts here
-            p = end_p;
-            break;
-        case MRK_NIL:
-        case MRK_WGT:
-        case MRK_COM:
-        case MRK_NLT:
-        case MRK_CWD:
-        case MRK_CTS:
-        case MRK_CRG:
-        case MRK_CAP:
-            break;
-        }
-        
     }
     // Check if pih, soc and cdt have been parsed
-    if (mFrameSize > 0)
-    {
+    if (mFrameSize > 0) {
         if (!soc || !pih || !cdt)
             throw InvalidData();
-    }
-    else
+    } else
         throw InsufficientBytes();
 
     int comps = (m_subDesc.JPEGXSNc > 8) ? 8 : m_subDesc.JPEGXSNc;

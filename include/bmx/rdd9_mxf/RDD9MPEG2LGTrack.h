@@ -38,11 +38,8 @@
 #include <bmx/mxf_helper/MPEG2Validator.h>
 #include <bmx/ByteArray.h>
 
-
-
 namespace bmx
 {
-
 
 class RDD9MPEG2LGTrack : public RDD9Track
 {
@@ -51,9 +48,9 @@ public:
                      Rational frame_rate, EssenceType essence_type);
     virtual ~RDD9MPEG2LGTrack();
 
-    void SetAspectRatio(Rational aspect_ratio);         // default 16/9
-    void SetPartitionInterval(int64_t frame_count);     // default 0 (single partition)
-    void SetAFD(uint8_t afd);                           // default not set
+    void SetAspectRatio(Rational aspect_ratio);     // default 16/9
+    void SetPartitionInterval(int64_t frame_count); // default 0 (single partition)
+    void SetAFD(uint8_t afd);                       // default not set
     void SetValidator(EssenceValidator *validator);
 
 protected:
@@ -67,10 +64,6 @@ private:
     MPEG2Validator *mValidator;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

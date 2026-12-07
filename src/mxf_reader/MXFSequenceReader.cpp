@@ -47,15 +47,12 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
+#define DISABLED_SEG_READ_LIMIT (-9999)
 
-#define DISABLED_SEG_READ_LIMIT      (-9999)
-
-#define CONVERT_SEQ_DUR(dur)    convert_duration_higher(dur, mSampleSequences[i], mSampleSequenceSizes[i])
-#define CONVERT_GROUP_DUR(dur)  convert_duration_lower(dur, mSampleSequences[i], mSampleSequenceSizes[i])
-#define CONVERT_SEQ_POS(pos)    convert_position_higher(pos, mSampleSequences[i], mSampleSequenceSizes[i])
-#define CONVERT_GROUP_POS(pos)  convert_position_lower(pos, mSampleSequences[i], mSampleSequenceSizes[i])
-
-
+#define CONVERT_SEQ_DUR(dur) convert_duration_higher(dur, mSampleSequences[i], mSampleSequenceSizes[i])
+#define CONVERT_GROUP_DUR(dur) convert_duration_lower(dur, mSampleSequences[i], mSampleSequenceSizes[i])
+#define CONVERT_SEQ_POS(pos) convert_position_higher(pos, mSampleSequences[i], mSampleSequenceSizes[i])
+#define CONVERT_GROUP_POS(pos) convert_position_lower(pos, mSampleSequences[i], mSampleSequenceSizes[i])
 
 static bool compare_group_reader(const MXFGroupReader *left, const MXFGroupReader *right)
 {
@@ -69,10 +66,7 @@ static bool compare_group_reader(const MXFGroupReader *left, const MXFGroupReade
     return left_tc < right_tc;
 }
 
-
-
-MXFSequenceReader::MXFSequenceReader()
-: MXFReader()
+MXFSequenceReader::MXFSequenceReader() : MXFReader()
 {
     mEmptyFrames = false;
     mEmptyFramesSet = false;
@@ -127,8 +121,7 @@ void MXFSequenceReader::AddReader(MXFReader *reader)
 
 bool MXFSequenceReader::Finalize(bool check_is_complete, bool keep_input_order)
 {
-    try
-    {
+    try {
         if (mReaders.empty()) {
             log_error("Sequence reader has no tracks\n");
             throw false;
@@ -138,8 +131,8 @@ bool MXFSequenceReader::Finalize(bool check_is_complete, bool keep_input_order)
         float lowest_edit_rate = 1000000.0;
         size_t i;
         for (i = 0; i < mReaders.size(); i++) {
-            float edit_rate = (float)mReaders[i]->GetEditRate().numerator /
-                                        (float)mReaders[i]->GetEditRate().denominator;
+            float edit_rate =
+                (float)mReaders[i]->GetEditRate().numerator / (float)mReaders[i]->GetEditRate().denominator;
             if (edit_rate < lowest_edit_rate) {
                 mEditRate = mReaders[i]->GetEditRate();
                 lowest_edit_rate = edit_rate;
@@ -147,22 +140,19 @@ bool MXFSequenceReader::Finalize(bool check_is_complete, bool keep_input_order)
         }
         BMX_CHECK(mEditRate.numerator != 0);
 
-
         // group inputs by material package uid and lead filler offset
         // need to consider the leading filler offset for spanned P2 files
-        map<pair<mxfUMID, int64_t>, MXFGroupReader*> group_ids;
+        map<pair<mxfUMID, int64_t>, MXFGroupReader *> group_ids;
         for (i = 0; i < mReaders.size(); i++) {
-            int64_t lead_offset = convert_position(mReaders[i]->GetEditRate(),
-                                                   mReaders[i]->GetFixedLeadFillerOffset(),
-                                                   mEditRate,
-                                                   ROUND_UP);
+            int64_t lead_offset = convert_position(mReaders[i]->GetEditRate(), mReaders[i]->GetFixedLeadFillerOffset(),
+                                                   mEditRate, ROUND_UP);
 
             MXFGroupReader *group_reader;
             if (mReaders[i]->GetMaterialPackageUID() == g_Null_UMID) {
                 mGroupSegments.push_back(new MXFGroupReader());
                 group_reader = mGroupSegments.back();
             } else {
-                map<pair<mxfUMID, int64_t>, MXFGroupReader*>::const_iterator group_id =
+                map<pair<mxfUMID, int64_t>, MXFGroupReader *>::const_iterator group_id =
                     group_ids.find(make_pair(mReaders[i]->GetMaterialPackageUID(), lead_offset));
                 if (group_id == group_ids.end()) {
                     mGroupSegments.push_back(new MXFGroupReader());
@@ -180,7 +170,6 @@ bool MXFSequenceReader::Finalize(bool check_is_complete, bool keep_input_order)
                 throw false;
         }
 
-
         // order groups by playout timecode
         if (!keep_input_order && mGroupSegments.size() > 1) {
             stable_sort(mGroupSegments.begin(), mGroupSegments.end(), compare_group_reader);
@@ -188,9 +177,9 @@ bool MXFSequenceReader::Finalize(bool check_is_complete, bool keep_input_order)
             // handle case where a sequence of groups passes through (max one) midnight
             size_t seq_start_index = 0;
             if (FindSequenceStart(mGroupSegments, &seq_start_index) && seq_start_index > 0)
-                rotate(mGroupSegments.begin(), mGroupSegments.begin() + (ptrdiff_t)seq_start_index, mGroupSegments.end());
+                rotate(mGroupSegments.begin(), mGroupSegments.begin() + (ptrdiff_t)seq_start_index,
+                       mGroupSegments.end());
         }
-
 
         // check only the first group has precharge and only the last group has rollout
         for (i = 0; i < mGroupSegments.size(); i++) {
@@ -199,25 +188,24 @@ bool MXFSequenceReader::Finalize(bool check_is_complete, bool keep_input_order)
                 throw false;
             }
             if (i < mGroupSegments.size() - 1 &&
-                mGroupSegments[i]->GetMaxRollout(mGroupSegments[i]->GetDuration() - 1, false) > 0)
-            {
+                mGroupSegments[i]->GetMaxRollout(mGroupSegments[i]->GetDuration() - 1, false) > 0) {
                 log_error("Appending to segment with rollout is not supported\n");
                 throw false;
             }
         }
-
 
         // check playout timecode is continuous
         // log warning and ignore timecode discontinuities if not reordering (keep_input_order is true)
         Timecode expected_start_tc;
         for (i = 0; i < mGroupSegments.size(); i++) {
             if (i == 0) {
-                expected_start_tc = mGroupSegments[i]->GetPlayoutTimecode(mGroupSegments[i]->GetFixedLeadFillerOffset());
+                expected_start_tc =
+                    mGroupSegments[i]->GetPlayoutTimecode(mGroupSegments[i]->GetFixedLeadFillerOffset());
             } else {
-                Timecode start_tc = mGroupSegments[i]->GetPlayoutTimecode(mGroupSegments[i]->GetFixedLeadFillerOffset());
+                Timecode start_tc =
+                    mGroupSegments[i]->GetPlayoutTimecode(mGroupSegments[i]->GetFixedLeadFillerOffset());
                 if (mGroupSegments[0]->HavePlayoutTimecode() &&
-                    (!mGroupSegments[i]->HavePlayoutTimecode() || start_tc != expected_start_tc))
-                {
+                    (!mGroupSegments[i]->HavePlayoutTimecode() || start_tc != expected_start_tc)) {
                     if (keep_input_order) {
                         log_warn("Ignoring timecode discontinuity between sequence track segments\n");
                         break;
@@ -231,7 +219,6 @@ bool MXFSequenceReader::Finalize(bool check_is_complete, bool keep_input_order)
             expected_start_tc.AddOffset(mGroupSegments[i]->GetDuration(), mGroupSegments[i]->GetEditRate());
         }
 
-
         // create tracks from the first group
         for (i = 0; i < mGroupSegments[0]->GetNumTrackReaders(); i++) {
             MXFTrackReader *group_track = mGroupSegments[0]->GetTrackReader(i);
@@ -243,7 +230,6 @@ bool MXFSequenceReader::Finalize(bool check_is_complete, bool keep_input_order)
 
             seq_track->AppendSegment(group_track);
         }
-
 
         // add compatible tracks from other groups
         for (i = 1; i < mGroupSegments.size(); i++) {
@@ -263,20 +249,14 @@ bool MXFSequenceReader::Finalize(bool check_is_complete, bool keep_input_order)
 
                     // skip tracks where sequence duration != first appended track's sequence duration
                     if (first_extended_seq_track) {
-                        int64_t seq_track_duration = convert_duration(seq_track->GetEditRate(),
-                                                                      seq_track->GetDuration(),
-                                                                      mEditRate,
-                                                                      ROUND_AUTO);
-                        int64_t group_track_duration = convert_duration(group_track->GetEditRate(),
-                                                                        group_track->GetDuration(),
-                                                                        mEditRate,
-                                                                        ROUND_AUTO);
-                        int64_t first_seq_track_duration = convert_duration(first_extended_seq_track->GetEditRate(),
-                                                                            first_extended_seq_track->GetDuration(),
-                                                                            mEditRate,
-                                                                            ROUND_AUTO);
-                        if (seq_track_duration + group_track_duration != first_seq_track_duration)
-                        {
+                        int64_t seq_track_duration =
+                            convert_duration(seq_track->GetEditRate(), seq_track->GetDuration(), mEditRate, ROUND_AUTO);
+                        int64_t group_track_duration = convert_duration(
+                            group_track->GetEditRate(), group_track->GetDuration(), mEditRate, ROUND_AUTO);
+                        int64_t first_seq_track_duration =
+                            convert_duration(first_extended_seq_track->GetEditRate(),
+                                             first_extended_seq_track->GetDuration(), mEditRate, ROUND_AUTO);
+                        if (seq_track_duration + group_track_duration != first_seq_track_duration) {
                             log_warn("Not appending track segment resulting in different sequence duration\n");
                             continue;
                         }
@@ -303,7 +283,6 @@ bool MXFSequenceReader::Finalize(bool check_is_complete, bool keep_input_order)
             }
         }
 
-
         // delete incomplete tracks
         for (i = 0; i < mTrackReaders.size(); i++) {
             MXFSequenceTrackReader *seq_track = mTrackReaders[i];
@@ -326,22 +305,19 @@ bool MXFSequenceReader::Finalize(bool check_is_complete, bool keep_input_order)
             throw false;
         }
 
-
         // extract the sample sequences for each group
         for (i = 0; i < mGroupSegments.size(); i++) {
             vector<uint32_t> sample_sequence;
             if (!get_sample_sequence(mEditRate, mGroupSegments[i]->GetEditRate(), &sample_sequence)) {
                 mxfRational group_edit_rate = mGroupSegments[i]->GetEditRate();
-                log_error("Incompatible sequence edit rate (%d/%d) and group edit rate (%d/%d)\n",
-                          mEditRate.numerator, mEditRate.denominator,
-                          group_edit_rate.numerator, group_edit_rate.denominator);
+                log_error("Incompatible sequence edit rate (%d/%d) and group edit rate (%d/%d)\n", mEditRate.numerator,
+                          mEditRate.denominator, group_edit_rate.numerator, group_edit_rate.denominator);
                 throw false;
             }
 
             mSampleSequences.push_back(sample_sequence);
             mSampleSequenceSizes.push_back(get_sequence_size(sample_sequence));
         }
-
 
         // get the segment offsets, offset adjustments and total duration
         int64_t offset = 0;
@@ -350,42 +326,38 @@ bool MXFSequenceReader::Finalize(bool check_is_complete, bool keep_input_order)
             mSegmentOffsets.push_back(offset);
             mSegmentOffsetAdjustments.push_back(offset_adjustment);
             offset += CONVERT_GROUP_DUR(mGroupSegments[i]->GetDuration());
-            offset_adjustment = mGroupSegments[i]->GetDuration() -
-                                    CONVERT_SEQ_DUR(CONVERT_GROUP_DUR(mGroupSegments[i]->GetDuration()));
+            offset_adjustment =
+                mGroupSegments[i]->GetDuration() - CONVERT_SEQ_DUR(CONVERT_GROUP_DUR(mGroupSegments[i]->GetDuration()));
         }
         mDuration = offset;
-
 
         // extract the sequence timecodes if present and continuous
         Timecode mat_expected_start_tc, fs_expected_start_tc, ps_expected_start_tc;
         bool mat_valid = false, fs_valid = false, ps_valid = false;
         for (i = 0; i < mGroupSegments.size(); i++) {
             if (i == 0) {
-                mat_expected_start_tc = mGroupSegments[i]->GetMaterialTimecode(
-                                            mGroupSegments[i]->GetFixedLeadFillerOffset());
+                mat_expected_start_tc =
+                    mGroupSegments[i]->GetMaterialTimecode(mGroupSegments[i]->GetFixedLeadFillerOffset());
                 mat_valid = mGroupSegments[i]->HaveMaterialTimecode();
                 fs_expected_start_tc = mGroupSegments[i]->GetFileSourceTimecode(0);
                 fs_valid = mGroupSegments[i]->HaveFileSourceTimecode();
                 ps_expected_start_tc = mGroupSegments[i]->GetPhysicalSourceTimecode(0);
                 ps_valid = mGroupSegments[i]->HavePhysicalSourceTimecode();
             } else {
-                Timecode mat_start_tc = mGroupSegments[i]->GetMaterialTimecode(
-                                            mGroupSegments[i]->GetFixedLeadFillerOffset());
+                Timecode mat_start_tc =
+                    mGroupSegments[i]->GetMaterialTimecode(mGroupSegments[i]->GetFixedLeadFillerOffset());
                 if (mGroupSegments[0]->HaveMaterialTimecode() &&
-                    (!mGroupSegments[i]->HaveMaterialTimecode() || mat_start_tc != mat_expected_start_tc))
-                {
+                    (!mGroupSegments[i]->HaveMaterialTimecode() || mat_start_tc != mat_expected_start_tc)) {
                     mat_valid = false;
                 }
                 Timecode fs_start_tc = mGroupSegments[i]->GetFileSourceTimecode(0);
                 if (mGroupSegments[0]->HaveFileSourceTimecode() &&
-                    (!mGroupSegments[i]->HaveFileSourceTimecode() || fs_start_tc != fs_expected_start_tc))
-                {
+                    (!mGroupSegments[i]->HaveFileSourceTimecode() || fs_start_tc != fs_expected_start_tc)) {
                     fs_valid = false;
                 }
                 Timecode ps_start_tc = mGroupSegments[i]->GetPhysicalSourceTimecode(0);
                 if (mGroupSegments[0]->HavePhysicalSourceTimecode() &&
-                    (!mGroupSegments[i]->HavePhysicalSourceTimecode() || ps_start_tc != ps_expected_start_tc))
-                {
+                    (!mGroupSegments[i]->HavePhysicalSourceTimecode() || ps_start_tc != ps_expected_start_tc)) {
                     ps_valid = false;
                 }
             }
@@ -395,23 +367,22 @@ bool MXFSequenceReader::Finalize(bool check_is_complete, bool keep_input_order)
             ps_expected_start_tc.AddOffset(mGroupSegments[i]->GetDuration(), mGroupSegments[i]->GetEditRate());
         }
         if (mat_valid) {
-            mMaterialStartTimecode = new Timecode(mGroupSegments[0]->GetMaterialTimecode(
-                                                            mGroupSegments[0]->GetFixedLeadFillerOffset()));
+            mMaterialStartTimecode =
+                new Timecode(mGroupSegments[0]->GetMaterialTimecode(mGroupSegments[0]->GetFixedLeadFillerOffset()));
         }
         if (fs_valid) {
             mFileSourceStartTimecode = new Timecode(mGroupSegments[0]->GetFileSourceTimecode(0));
         }
         if (ps_valid) {
-            mPhysicalSourceStartTimecode = new Timecode(mGroupSegments[0]->GetPhysicalSourceTimecode(0));;
+            mPhysicalSourceStartTimecode = new Timecode(mGroupSegments[0]->GetPhysicalSourceTimecode(0));
+            ;
         }
-
 
         // enable/disable empty frames
         if (mEmptyFramesSet) {
             for (i = 0; i < mTrackReaders.size(); i++)
                 mTrackReaders[i]->SetEmptyFrames(mEmptyFrames);
         }
-
 
         // collect together all text objects
         for (i = 0; i < mReaders.size(); i++) {
@@ -420,14 +391,11 @@ bool MXFSequenceReader::Finalize(bool check_is_complete, bool keep_input_order)
                 mTextObjects.push_back(mReaders[i]->GetTextObject(k));
         }
 
-
         // set default group sequence read limits
         SetReadLimits();
 
         return true;
-    }
-    catch (const bool &err)
-    {
+    } catch (const bool &err) {
         (void)err;
 
         size_t i;
@@ -479,7 +447,7 @@ void MXFSequenceReader::UpdateReadLimits()
     }
 }
 
-MXFFileReader* MXFSequenceReader::GetFileReader(size_t file_id)
+MXFFileReader *MXFSequenceReader::GetFileReader(size_t file_id)
 {
     MXFFileReader *reader = 0;
     size_t i;
@@ -529,7 +497,7 @@ void MXFSequenceReader::GetReadLimits(bool limit_to_available, int64_t *start_po
     int16_t precharge = GetMaxPrecharge(0, limit_to_available);
     int16_t rollout = GetMaxRollout(mDuration - 1, limit_to_available);
     *start_position = 0 + precharge;
-    *duration = - precharge + mDuration + rollout;
+    *duration = -precharge + mDuration + rollout;
 }
 
 void MXFSequenceReader::SetReadLimits()
@@ -553,8 +521,7 @@ void MXFSequenceReader::SetReadLimits(int64_t start_position, int64_t duration, 
         start_segment->SetReadLimits(start_segment_position, end_segment_duration - start_segment_position, false);
     } else {
         // note that start segment has 0 rollout
-        start_segment->SetReadLimits(start_segment_position,
-                                     start_segment->GetDuration() - start_segment_position,
+        start_segment->SetReadLimits(start_segment_position, start_segment->GetDuration() - start_segment_position,
                                      false);
         // note that end segment has 0 pre-charge
         end_segment->SetReadLimits(0, end_segment_duration, false);
@@ -575,11 +542,9 @@ void MXFSequenceReader::SetReadLimits(int64_t start_position, int64_t duration, 
     for (i = i + 1; i < mGroupSegments.size(); i++)
         mGroupSegments[i]->SetReadLimits(DISABLED_SEG_READ_LIMIT, 0, false);
 
-
     UpdateReadLimits();
     for (i = 0; i < mTrackReaders.size(); i++)
         mTrackReaders[i]->UpdateReadLimits();
-
 
     if (seek_start_position)
         Seek(start_position);
@@ -607,24 +572,20 @@ uint32_t MXFSequenceReader::Read(uint32_t num_samples, bool is_top)
         if (segment_position != segment->GetPosition())
             segment->Seek(segment_position);
 
-        uint32_t group_num_samples = (uint32_t)convert_duration_higher(num_samples - total_num_read,
-                                                                       mPosition + total_num_read,
-                                                                       mSampleSequences[segment_index],
-                                                                       mSampleSequenceSizes[segment_index]);
+        uint32_t group_num_samples =
+            (uint32_t)convert_duration_higher(num_samples - total_num_read, mPosition + total_num_read,
+                                              mSampleSequences[segment_index], mSampleSequenceSizes[segment_index]);
 
         uint32_t group_num_read = segment->Read(group_num_samples, false);
 
-        uint32_t seq_num_read = (uint32_t)convert_duration_lower(group_num_read,
-                                                                 segment_position,
-                                                                 mSampleSequences[segment_index],
-                                                                 mSampleSequenceSizes[segment_index]);
+        uint32_t seq_num_read = (uint32_t)convert_duration_lower(
+            group_num_read, segment_position, mSampleSequences[segment_index], mSampleSequenceSizes[segment_index]);
 
         total_num_read += seq_num_read;
 
         prev_segment = segment;
         GetSegmentPosition(mPosition + total_num_read, &segment, &segment_index, &segment_position);
-    }
-    while (total_num_read < num_samples && segment != prev_segment);
+    } while (total_num_read < num_samples && segment != prev_segment);
 
     // always be positioned num_samples after previous position
     mPosition += num_samples;
@@ -723,11 +684,11 @@ int64_t MXFSequenceReader::GetMaxAvailableRollout(int64_t position) const
 int64_t MXFSequenceReader::GetFixedLeadFillerOffset() const
 {
     BMX_CHECK(!mGroupSegments.empty());
-    return convert_duration_lower(mGroupSegments[0]->GetFixedLeadFillerOffset(),
-                                  mSampleSequences[0], mSampleSequenceSizes[0]);
+    return convert_duration_lower(mGroupSegments[0]->GetFixedLeadFillerOffset(), mSampleSequences[0],
+                                  mSampleSequenceSizes[0]);
 }
 
-MXFTrackReader* MXFSequenceReader::GetTrackReader(size_t track_index) const
+MXFTrackReader *MXFSequenceReader::GetTrackReader(size_t track_index) const
 {
     BMX_CHECK(track_index < mTrackReaders.size());
     return mTrackReaders[track_index];
@@ -769,7 +730,7 @@ int16_t MXFSequenceReader::GetTrackRollout(size_t track_index, int64_t clip_posi
     return segment->GetTrackRollout(track_index, segment_position, clip_rollout);
 }
 
-MXFTextObject* MXFSequenceReader::GetTextObject(size_t index) const
+MXFTextObject *MXFSequenceReader::GetTextObject(size_t index) const
 {
     BMX_CHECK(index < mTextObjects.size());
     return mTextObjects[index];
@@ -789,8 +750,8 @@ void MXFSequenceReader::SetNextFrameTrackPositions()
     size_t i;
     for (i = 0; i < mTrackReaders.size(); i++) {
         if (mTrackReaders[i]->IsEnabled()) {
-            mTrackReaders[i]->GetMXFFrameBuffer()->SetNextFrameTrackPosition(
-                mTrackReaders[i]->GetEditRate(), mTrackReaders[i]->GetPosition());
+            mTrackReaders[i]->GetMXFFrameBuffer()->SetNextFrameTrackPosition(mTrackReaders[i]->GetEditRate(),
+                                                                             mTrackReaders[i]->GetPosition());
         }
     }
 }
@@ -802,7 +763,8 @@ void MXFSequenceReader::SetTemporaryFrameBuffer(bool enable)
         mGroupSegments[i]->SetTemporaryFrameBuffer(enable);
 }
 
-bool MXFSequenceReader::FindSequenceStart(const vector<MXFGroupReader*> &group_readers, size_t *seq_start_index_out) const
+bool MXFSequenceReader::FindSequenceStart(const vector<MXFGroupReader *> &group_readers,
+                                          size_t *seq_start_index_out) const
 {
     Timecode expected_start_timecode;
     size_t seq_start_index = (size_t)(-1);
@@ -813,8 +775,8 @@ bool MXFSequenceReader::FindSequenceStart(const vector<MXFGroupReader*> &group_r
         if (!group_readers[index]->HavePlayoutTimecode())
             return false;
 
-        Timecode start_timecode = group_readers[index]->GetPlayoutTimecode(
-            group_readers[index]->GetFixedLeadFillerOffset());
+        Timecode start_timecode =
+            group_readers[index]->GetPlayoutTimecode(group_readers[index]->GetFixedLeadFillerOffset());
 
         if (i > 0 && start_timecode != expected_start_timecode) {
             if (seq_start_index == (size_t)(-1))
@@ -850,8 +812,7 @@ void MXFSequenceReader::GetSegmentPosition(int64_t position, MXFGroupReader **se
         i--;
         *segment = mGroupSegments[i];
         *segment_index = i;
-        *segment_position = CONVERT_SEQ_POS(position) - CONVERT_SEQ_POS(mSegmentOffsets[i]) -
-                                mSegmentOffsetAdjustments[i];
+        *segment_position =
+            CONVERT_SEQ_POS(position) - CONVERT_SEQ_POS(mSegmentOffsets[i]) - mSegmentOffsetAdjustments[i];
     }
 }
-

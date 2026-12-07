@@ -40,7 +40,6 @@
 using namespace std;
 using namespace bmx;
 
-
 ParsedFrameSize::ParsedFrameSize()
 {
     Reset();
@@ -52,9 +51,7 @@ ParsedFrameSize::ParsedFrameSize(const ParsedFrameSize &other)
     mFieldSizes = other.mFieldSizes;
 }
 
-ParsedFrameSize::~ParsedFrameSize()
-{
-}
+ParsedFrameSize::~ParsedFrameSize() {}
 
 ParsedFrameSize::ParsedFrameSize(uint32_t frame_size)
 {
@@ -69,7 +66,7 @@ ParsedFrameSize::ParsedFrameSize(std::pair<uint32_t, uint32_t> field_sizes)
     SetSecondFieldSize(field_sizes.second);
 }
 
-ParsedFrameSize& ParsedFrameSize::operator=(const ParsedFrameSize &other)
+ParsedFrameSize &ParsedFrameSize::operator=(const ParsedFrameSize &other)
 {
     mIsFields = other.mIsFields;
     mFieldSizes = other.mFieldSizes;
@@ -215,7 +212,6 @@ void ParsedFrameSize::Reset()
     mIsFields = true;
     mFieldSizes = make_pair(ESSENCE_PARSER_NULL_OFFSET, ESSENCE_PARSER_NULL_OFFSET);
 }
-
 
 uint32_t EssenceParser::ParseFrameSize(const unsigned char *data, uint32_t data_size)
 {

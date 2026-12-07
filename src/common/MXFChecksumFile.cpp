@@ -43,10 +43,8 @@
 #include <bmx/Logging.h>
 #include <bmx/BMXException.h>
 
-
 using namespace std;
 using namespace bmx;
-
 
 struct bmx::MXFChecksumFile
 {
@@ -64,7 +62,6 @@ struct MXFFileSysData
     bool checksum_final;
 };
 
-
 static bool update_checksum_to_position(MXFChecksumFile *checksum_file, int64_t position)
 {
     MXFFile *mxf_file = checksum_file->mxf_file;
@@ -79,8 +76,7 @@ static bool update_checksum_to_position(MXFChecksumFile *checksum_file, int64_t 
 
     bool result = false;
     unsigned char *buffer = 0;
-    try
-    {
+    try {
         if (!mxf_file_seek(mxf_file, sys_data->checksum_position, SEEK_SET))
             throw false;
 
@@ -94,14 +90,12 @@ static bool update_checksum_to_position(MXFChecksumFile *checksum_file, int64_t 
             if (mxf_file_read(mxf_file, buffer, num_read) != num_read)
                 throw false;
         }
-        delete [] buffer;
+        delete[] buffer;
         buffer = 0;
 
         result = true;
-    }
-    catch (...)
-    {
-        delete [] buffer;
+    } catch (...) {
+        delete[] buffer;
         result = false;
     }
 
@@ -124,14 +118,13 @@ static void update_checksum_to_nonseekable_end(MXFChecksumFile *checksum_file)
 
     const uint32_t buffer_size = 8192;
     unsigned char *buffer = new unsigned char[buffer_size];
-    while (mxf_file_read(mxf_file, buffer, buffer_size) == buffer_size)
-    {}
+    while (mxf_file_read(mxf_file, buffer, buffer_size) == buffer_size) {
+    }
     // TODO: ferror/errno needs to filter up to here so that error conditions aren't ignored
-    delete [] buffer;
+    delete[] buffer;
 
     sys_data->force_update = original_force_update;
 }
-
 
 static void checksum_file_close(MXFFileSysData *sys_data)
 {
@@ -141,19 +134,15 @@ static void checksum_file_close(MXFFileSysData *sys_data)
 
 static uint32_t checksum_file_read(MXFFileSysData *sys_data, uint8_t *data, uint32_t count)
 {
-    if (sys_data->force_update &&
-        !update_checksum_to_position(&sys_data->checksum_file, sys_data->position))
-    {
+    if (sys_data->force_update && !update_checksum_to_position(&sys_data->checksum_file, sys_data->position)) {
         return 0;
     }
 
     uint32_t result = mxf_file_read(sys_data->target, data, count);
 
     if (result > 0) {
-        if (!sys_data->checksum_final &&
-            sys_data->position          <= sys_data->checksum_position &&
-            sys_data->position + result >  sys_data->checksum_position)
-        {
+        if (!sys_data->checksum_final && sys_data->position <= sys_data->checksum_position &&
+            sys_data->position + result > sys_data->checksum_position) {
             uint32_t checksum_count = (uint32_t)(sys_data->position + result - sys_data->checksum_position);
             sys_data->checksum->Update(&data[(uint32_t)(sys_data->checksum_position - sys_data->position)],
                                        checksum_count);
@@ -186,9 +175,7 @@ static uint32_t checksum_file_write(MXFFileSysData *sys_data, const uint8_t *dat
 
 static int checksum_file_getc(MXFFileSysData *sys_data)
 {
-    if (sys_data->force_update &&
-        !update_checksum_to_position(&sys_data->checksum_file, sys_data->position))
-    {
+    if (sys_data->force_update && !update_checksum_to_position(&sys_data->checksum_file, sys_data->position)) {
         return EOF;
     }
 
@@ -244,8 +231,7 @@ static int checksum_file_seek(MXFFileSysData *sys_data, int64_t offset, int when
     int result = mxf_file_seek(sys_data->target, offset, whence);
 
     if (result) {
-        switch (whence)
-        {
+        switch (whence) {
             case SEEK_SET:
                 sys_data->position = offset;
                 break;
@@ -259,9 +245,7 @@ static int checksum_file_seek(MXFFileSysData *sys_data, int64_t offset, int when
                 break;
         }
 
-        if (sys_data->force_update &&
-            !update_checksum_to_position(&sys_data->checksum_file, sys_data->position))
-        {
+        if (sys_data->force_update && !update_checksum_to_position(&sys_data->checksum_file, sys_data->position)) {
             return 0;
         }
     }
@@ -290,7 +274,6 @@ static int64_t checksum_file_size(MXFFileSysData *sys_data)
     return mxf_file_size(sys_data->target);
 }
 
-
 static void free_checksum_file(MXFFileSysData *sys_data)
 {
     if (sys_data) {
@@ -299,46 +282,42 @@ static void free_checksum_file(MXFFileSysData *sys_data)
     }
 }
 
-
-MXFChecksumFile* bmx::mxf_checksum_file_open(MXFFile *target, ChecksumType type)
+MXFChecksumFile *bmx::mxf_checksum_file_open(MXFFile *target, ChecksumType type)
 {
     MXFFile *checksum_file = 0;
-    try
-    {
+    try {
         // using malloc() because mxf_file_close will call free()
-        BMX_CHECK((checksum_file = (MXFFile*)malloc(sizeof(MXFFile))) != 0);
+        BMX_CHECK((checksum_file = (MXFFile *)malloc(sizeof(MXFFile))) != 0);
         memset(checksum_file, 0, sizeof(MXFFile));
-        BMX_CHECK((checksum_file->sysData = (MXFFileSysData*)malloc(sizeof(MXFFileSysData))) != 0);
+        BMX_CHECK((checksum_file->sysData = (MXFFileSysData *)malloc(sizeof(MXFFileSysData))) != 0);
         memset(checksum_file->sysData, 0, sizeof(MXFFileSysData));
 
-        checksum_file->sysData->target            = target;
-        checksum_file->sysData->checksum          = new Checksum(type);
-        checksum_file->sysData->position          = mxf_file_tell(target);
+        checksum_file->sysData->target = target;
+        checksum_file->sysData->checksum = new Checksum(type);
+        checksum_file->sysData->position = mxf_file_tell(target);
         checksum_file->sysData->checksum_position = 0;
-        checksum_file->sysData->force_update      = false;
-        checksum_file->sysData->checksum_final    = false;
+        checksum_file->sysData->force_update = false;
+        checksum_file->sysData->checksum_final = false;
 
         checksum_file->sysData->checksum_file.mxf_file = checksum_file;
 
-        checksum_file->close         = checksum_file_close;
-        checksum_file->read          = checksum_file_read;
-        checksum_file->write         = checksum_file_write;
-        checksum_file->get_char      = checksum_file_getc;
-        checksum_file->put_char      = checksum_file_putc;
-        checksum_file->eof           = checksum_file_eof;
-        checksum_file->seek          = checksum_file_seek;
-        checksum_file->tell          = checksum_file_tell;
-        checksum_file->is_seekable   = checksum_file_is_seekable;
-        checksum_file->size          = checksum_file_size;
+        checksum_file->close = checksum_file_close;
+        checksum_file->read = checksum_file_read;
+        checksum_file->write = checksum_file_write;
+        checksum_file->get_char = checksum_file_getc;
+        checksum_file->put_char = checksum_file_putc;
+        checksum_file->eof = checksum_file_eof;
+        checksum_file->seek = checksum_file_seek;
+        checksum_file->tell = checksum_file_tell;
+        checksum_file->is_seekable = checksum_file_is_seekable;
+        checksum_file->size = checksum_file_size;
         checksum_file->free_sys_data = free_checksum_file;
 
-        checksum_file->minLLen       = target->minLLen;
-        checksum_file->runinLen      = target->runinLen;
+        checksum_file->minLLen = target->minLLen;
+        checksum_file->runinLen = target->runinLen;
 
         return &checksum_file->sysData->checksum_file;
-    }
-    catch (...)
-    {
+    } catch (...) {
         if (checksum_file) {
             if (checksum_file->sysData)
                 checksum_file->sysData->target = 0; // ownership returns to the caller
@@ -348,7 +327,7 @@ MXFChecksumFile* bmx::mxf_checksum_file_open(MXFFile *target, ChecksumType type)
     }
 }
 
-MXFFile* bmx::mxf_checksum_file_get_file(MXFChecksumFile *checksum_file)
+MXFFile *bmx::mxf_checksum_file_get_file(MXFChecksumFile *checksum_file)
 {
     return checksum_file->mxf_file;
 }

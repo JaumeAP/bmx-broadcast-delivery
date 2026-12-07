@@ -36,17 +36,13 @@
 using namespace std;
 using namespace bmx;
 
-
-MPEG2Validator::MPEG2Validator()
-: EssenceValidator()
+MPEG2Validator::MPEG2Validator() : EssenceValidator()
 {
     mDescHelper = 0;
     mWriterHelper = 0;
 }
 
-MPEG2Validator::~MPEG2Validator()
-{
-}
+MPEG2Validator::~MPEG2Validator() {}
 
 void MPEG2Validator::SetDescriptorHelper(MPEG2LGMXFDescriptorHelper *helper)
 {

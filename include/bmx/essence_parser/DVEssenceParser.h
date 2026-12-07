@@ -32,17 +32,12 @@
 #ifndef BMX_DV_ESSENCE_PARSER_H_
 #define BMX_DV_ESSENCE_PARSER_H_
 
-
 #include <bmx/essence_parser/EssenceParser.h>
 
-
-#define DV_PARSER_MIN_DATA_SIZE     12000
-
-
+#define DV_PARSER_MIN_DATA_SIZE 12000
 
 namespace bmx
 {
-
 
 class DVEssenceParser : public EssenceParser
 {
@@ -84,10 +79,6 @@ private:
     Rational mAspectRatio;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

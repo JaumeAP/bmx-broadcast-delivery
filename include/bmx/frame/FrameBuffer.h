@@ -36,16 +36,13 @@
 
 #include <bmx/frame/Frame.h>
 
-
-
 namespace bmx
 {
-
 
 class FrameBuffer
 {
 public:
-    virtual ~FrameBuffer() {};
+    virtual ~FrameBuffer(){};
 
     virtual void SetFrameFactory(FrameFactory *frame_factory, bool take_ownership) = 0;
 
@@ -53,17 +50,16 @@ public:
     virtual void CompleteRead() = 0;
     virtual void AbortRead() = 0;
 
-    virtual Frame* CreateFrame() = 0;
+    virtual Frame *CreateFrame() = 0;
 
     virtual void PushFrame(Frame *frame) = 0;
     virtual void PopFrame(bool del_frame) = 0;
 
-    virtual Frame* GetLastFrame(bool pop) = 0;
+    virtual Frame *GetLastFrame(bool pop) = 0;
     virtual size_t GetNumFrames() const = 0;
 
     virtual void Clear(bool del_frames) = 0;
 };
-
 
 class DefaultFrameBuffer : public FrameBuffer
 {
@@ -78,12 +74,12 @@ public:
     virtual void CompleteRead();
     virtual void AbortRead();
 
-    virtual Frame* CreateFrame();
+    virtual Frame *CreateFrame();
 
     virtual void PushFrame(Frame *frame);
     virtual void PopFrame(bool del_frame);
 
-    virtual Frame* GetLastFrame(bool pop);
+    virtual Frame *GetLastFrame(bool pop);
     virtual size_t GetNumFrames() const;
 
     virtual void Clear(bool del_frames);
@@ -91,14 +87,10 @@ public:
 private:
     FrameFactory *mFrameFactory;
     bool mOwnFrameFactory;
-    std::deque<Frame*> mFrames;
+    std::deque<Frame *> mFrames;
     size_t mStartReadIndex;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

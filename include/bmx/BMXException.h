@@ -37,49 +37,44 @@
 #include <string>
 #include <exception>
 
-
-#define BMX_EXCEPTION(err)                                           \
-    do {                                                             \
-        bmx::log_error_nl err;                                       \
-        bmx::log_error("    near %s:%d\n", __FILENAME__, __LINE__);  \
-        throw BMXException err;                                      \
+#define BMX_EXCEPTION(err)                                                                                             \
+    do {                                                                                                               \
+        bmx::log_error_nl err;                                                                                         \
+        bmx::log_error("    near %s:%d\n", __FILENAME__, __LINE__);                                                    \
+        throw BMXException err;                                                                                        \
     } while (0)
 
-#define BMX_CHECK(cond)                                     \
-    do {                                                    \
-        if (!(cond))                                        \
-            BMX_EXCEPTION(("'%s' check failed", #cond));    \
+#define BMX_CHECK(cond)                                                                                                \
+    do {                                                                                                               \
+        if (!(cond))                                                                                                   \
+            BMX_EXCEPTION(("'%s' check failed", #cond));                                                               \
     } while (0)
 
-#define BMX_CHECK_NOLOG(cond)                                                       \
-    do {                                                                            \
-        if (!(cond)) {                                                              \
-            throw BMXException(                                                     \
-                "'%s' check failed near %s:%d", #cond, __FILENAME__, __LINE__);     \
-        }                                                                           \
+#define BMX_CHECK_NOLOG(cond)                                                                                          \
+    do {                                                                                                               \
+        if (!(cond)) {                                                                                                 \
+            throw BMXException("'%s' check failed near %s:%d", #cond, __FILENAME__, __LINE__);                         \
+        }                                                                                                              \
     } while (0)
 
-#define BMX_CHECK_M(cond, err)      \
-    do {                            \
-        if (!(cond))                \
-            BMX_EXCEPTION(err);     \
+#define BMX_CHECK_M(cond, err)                                                                                         \
+    do {                                                                                                               \
+        if (!(cond))                                                                                                   \
+            BMX_EXCEPTION(err);                                                                                        \
     } while (0)
 
 #if defined(NDEBUG)
-#define BMX_ASSERT(cond)                                        \
-    do {                                                        \
-        if (!(cond))                                            \
-            BMX_EXCEPTION(("'%s' assertion failed", #cond));    \
+#define BMX_ASSERT(cond)                                                                                               \
+    do {                                                                                                               \
+        if (!(cond))                                                                                                   \
+            BMX_EXCEPTION(("'%s' assertion failed", #cond));                                                           \
     } while (0)
 #else
-#define BMX_ASSERT(cond)    assert(cond)
+#define BMX_ASSERT(cond) assert(cond)
 #endif
-
-
 
 namespace bmx
 {
-
 
 class BMXException : public std::exception
 {
@@ -89,12 +84,11 @@ public:
     BMXException(const std::string &message);
     virtual ~BMXException() throw();
 
-    const char* what() const throw();
+    const char *what() const throw();
 
 protected:
     std::string mMessage;
 };
-
 
 class BMXIOException : public BMXException
 {
@@ -111,10 +105,6 @@ protected:
     int mErrno;
 };
 
-
-
-};
-
+}; // namespace bmx
 
 #endif
-

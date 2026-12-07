@@ -34,11 +34,8 @@
 
 #include <bmx/mxf_op1a/OP1APictureTrack.h>
 
-
-
 namespace bmx
 {
-
 
 class OP1AVC3Track : public OP1APictureTrack
 {
@@ -48,10 +45,6 @@ public:
     virtual ~OP1AVC3Track();
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

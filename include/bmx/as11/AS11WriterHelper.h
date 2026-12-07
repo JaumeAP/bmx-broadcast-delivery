@@ -32,18 +32,14 @@
 #ifndef BMX_AS11_WRITER_HELPER_H_
 #define BMX_AS11_WRITER_HELPER_H_
 
-
 #include <bmx/clip_writer/ClipWriter.h>
 #include <bmx/as11/AS11Labels.h>
 #include <bmx/as11/AS11CoreFramework.h>
 #include <bmx/as11/UKDPPFramework.h>
 #include <bmx/apps/AppMCALabelHelper.h>
 
-
-
 namespace bmx
 {
-
 
 typedef struct
 {
@@ -60,7 +56,6 @@ typedef struct
     uint16_t part_number;
     uint16_t part_total;
 } AS11TCSegment;
-
 
 class AS11WriterHelper
 {
@@ -79,7 +74,7 @@ public:
     uint16_t GetTotalSegments();
     int64_t GetTotalSegmentDuration();
 
-    ClipWriter* GetClip() const { return mClip; }
+    ClipWriter *GetClip() const { return mClip; }
 
 private:
     void AppendDMSLabel(mxfUL scheme_label);
@@ -90,10 +85,6 @@ private:
     mxfpp::Sequence *mSegmentationSequence;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

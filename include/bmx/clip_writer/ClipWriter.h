@@ -41,23 +41,20 @@
 #include <bmx/mxf_helper/UniqueIdHelper.h>
 #include <bmx/clip_writer/ClipWriterTrack.h>
 
-
-
 namespace bmx
 {
-
 
 class ClipWriter
 {
 public:
-    static ClipWriter* OpenNewAS02Clip(std::string bundle_directory, bool create_bundle_dir, Rational frame_rate,
+    static ClipWriter *OpenNewAS02Clip(std::string bundle_directory, bool create_bundle_dir, Rational frame_rate,
                                        MXFFileFactory *file_factory, bool take_factory_ownership);
-    static ClipWriter* OpenNewOP1AClip(int flavour, mxfpp::File *file, Rational frame_rate);
-    static ClipWriter* OpenNewAvidClip(int flavour, Rational frame_rate, MXFFileFactory *file_factory,
+    static ClipWriter *OpenNewOP1AClip(int flavour, mxfpp::File *file, Rational frame_rate);
+    static ClipWriter *OpenNewAvidClip(int flavour, Rational frame_rate, MXFFileFactory *file_factory,
                                        bool take_factory_ownership, std::string filename_prefix = "");
-    static ClipWriter* OpenNewD10Clip(int flavour, mxfpp::File *file, Rational frame_rate);
-    static ClipWriter* OpenNewRDD9Clip(int flavour, mxfpp::File *file, Rational frame_rate);
-    static ClipWriter* OpenNewWaveClip(WaveIO *file);
+    static ClipWriter *OpenNewD10Clip(int flavour, mxfpp::File *file, Rational frame_rate);
+    static ClipWriter *OpenNewRDD9Clip(int flavour, mxfpp::File *file, Rational frame_rate);
+    static ClipWriter *OpenNewWaveClip(WaveIO *file);
 
 public:
     ClipWriter(AS02Bundle *bundle, AS02Clip *clip);
@@ -68,8 +65,8 @@ public:
     ClipWriter(WaveWriter *clip);
     ~ClipWriter();
 
-    void SetClipName(std::string name);                             // default ""
-    void SetStartTimecode(Timecode start_timecode);                 // default 00:00:00:00 non-drop
+    void SetClipName(std::string name);             // default ""
+    void SetStartTimecode(Timecode start_timecode); // default 00:00:00:00 non-drop
     void SetAuxiliaryTimecodes(const std::vector<Timecode> &aux_timecodes);
     void SetProductInfo(std::string company_name, std::string product_name, mxfProductVersion product_version,
                         std::string version, mxfUUID product_uid);
@@ -81,8 +78,8 @@ public:
     uint32_t AddADMWaveChunk(WaveChunk *chunk, bool take_ownership, const std::vector<UL> &profile_and_level_uls);
 
 public:
-    ClipWriterTrack* CreateTrack(EssenceType essence_type, std::string track_filename = "");
-    ClipWriterTrack* CreateXMLTrack();
+    ClipWriterTrack *CreateTrack(EssenceType essence_type, std::string track_filename = "");
+    ClipWriterTrack *CreateXMLTrack();
 
 public:
     void PrepareHeaderMetadata();
@@ -92,11 +89,11 @@ public:
     void CompleteWrite();
 
 public:
-    mxfpp::HeaderMetadata* GetHeaderMetadata() const;
-    mxfpp::DataModel* GetDataModel() const;
+    mxfpp::HeaderMetadata *GetHeaderMetadata() const;
+    mxfpp::DataModel *GetDataModel() const;
 
-    UniqueIdHelper* GetTrackIdHelper();
-    UniqueIdHelper* GetStreamIdHelper();
+    UniqueIdHelper *GetTrackIdHelper();
+    UniqueIdHelper *GetStreamIdHelper();
 
     Rational GetFrameRate() const;
     Timecode GetStartTimecode() const;
@@ -105,7 +102,7 @@ public:
     int64_t GetInputDuration() const;
 
     uint32_t GetNumTracks() const { return (uint32_t)mTracks.size(); }
-    ClipWriterTrack* GetTrack(uint32_t track_index);
+    ClipWriterTrack *GetTrack(uint32_t track_index);
 
     uint32_t GetWaveChunkStreamID(WaveChunkId chunk_id);
     uint32_t GetADMWaveChunkStreamID(WaveChunkId chunk_id);
@@ -113,12 +110,12 @@ public:
 public:
     ClipWriterType GetType() const { return mType; }
 
-    AS02Clip* GetAS02Clip()   const { return mAS02Clip; }
-    OP1AFile* GetOP1AClip()   const { return mOP1AClip; }
-    AvidClip* GetAvidClip()   const { return mAvidClip; }
-    D10File* GetD10Clip()     const { return mD10Clip; }
-    RDD9File* GetRDD9Clip()   const { return mRDD9Clip; }
-    WaveWriter* GetWaveClip() const { return mWaveClip; }
+    AS02Clip *GetAS02Clip() const { return mAS02Clip; }
+    OP1AFile *GetOP1AClip() const { return mOP1AClip; }
+    AvidClip *GetAvidClip() const { return mAvidClip; }
+    D10File *GetD10Clip() const { return mD10Clip; }
+    RDD9File *GetRDD9Clip() const { return mRDD9Clip; }
+    WaveWriter *GetWaveClip() const { return mWaveClip; }
 
 private:
     ClipWriterType mType;
@@ -130,13 +127,9 @@ private:
     RDD9File *mRDD9Clip;
     WaveWriter *mWaveClip;
 
-    std::vector<ClipWriterTrack*> mTracks;
+    std::vector<ClipWriterTrack *> mTracks;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

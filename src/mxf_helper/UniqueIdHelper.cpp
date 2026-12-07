@@ -42,15 +42,12 @@
 using namespace std;
 using namespace bmx;
 
-
 UniqueIdHelper::UniqueIdHelper()
 {
     mNextId = 1;
 }
 
-UniqueIdHelper::~UniqueIdHelper()
-{
-}
+UniqueIdHelper::~UniqueIdHelper() {}
 
 uint32_t UniqueIdHelper::GetNextId()
 {

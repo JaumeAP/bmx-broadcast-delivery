@@ -44,10 +44,7 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 const mxfKey AS11CoreFramework::set_key = MXF_SET_K(AS11CoreFramework);
-
 
 void AS11CoreFramework::RegisterObjectFactory(HeaderMetadata *header_metadata)
 {
@@ -55,17 +52,16 @@ void AS11CoreFramework::RegisterObjectFactory(HeaderMetadata *header_metadata)
 }
 
 AS11CoreFramework::AS11CoreFramework(HeaderMetadata *header_metadata)
-: DMFramework(header_metadata, header_metadata->createCSet(&set_key))
+    : DMFramework(header_metadata, header_metadata->createCSet(&set_key))
 {
     header_metadata->add(this);
 }
 
 AS11CoreFramework::AS11CoreFramework(HeaderMetadata *header_metadata, ::MXFMetadataSet *c_metadata_set)
-: DMFramework(header_metadata, c_metadata_set)
+    : DMFramework(header_metadata, c_metadata_set)
 {}
 
-AS11CoreFramework::~AS11CoreFramework()
-{}
+AS11CoreFramework::~AS11CoreFramework() {}
 
 string AS11CoreFramework::GetSeriesTitle()
 {
@@ -176,4 +172,3 @@ void AS11CoreFramework::SetClosedCaptionsLanguage(string value)
 {
     setStringItem(&MXF_ITEM_K(AS11CoreFramework, AS11ClosedCaptionsLanguage), value);
 }
-

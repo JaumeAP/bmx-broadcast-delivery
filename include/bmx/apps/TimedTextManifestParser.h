@@ -32,10 +32,8 @@
 
 #include <bmx/mxf_helper/TimedTextManifest.h>
 
-
 namespace bmx
 {
-
 
 class TimedTextManifestParser : public TimedTextManifest
 {
@@ -47,7 +45,6 @@ public:
     bool CheckCanReadTTFile();
 };
 
-
-};
+}; // namespace bmx
 
 #endif

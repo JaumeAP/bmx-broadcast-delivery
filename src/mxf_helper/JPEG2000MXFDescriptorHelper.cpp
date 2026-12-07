@@ -45,14 +45,13 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
 EssenceType JPEG2000MXFDescriptorHelper::IsSupported(FileDescriptor *file_descriptor, mxfUL alternative_ec_label)
 {
     mxfUL ec_label = file_descriptor->getEssenceContainer();
     if (mxf_is_jpeg2000_ec(&ec_label) || mxf_is_jpeg2000_ec(&alternative_ec_label)) {
-        if (dynamic_cast<CDCIEssenceDescriptor*>(file_descriptor))
+        if (dynamic_cast<CDCIEssenceDescriptor *>(file_descriptor))
             return JPEG2000_CDCI;
-        else if (dynamic_cast<RGBAEssenceDescriptor*>(file_descriptor))
+        else if (dynamic_cast<RGBAEssenceDescriptor *>(file_descriptor))
             return JPEG2000_RGBA;
     }
 
@@ -64,23 +63,20 @@ bool JPEG2000MXFDescriptorHelper::IsSupported(EssenceType essence_type)
     return essence_type == JPEG2000_CDCI || essence_type == JPEG2000_RGBA;
 }
 
-JPEG2000MXFDescriptorHelper::JPEG2000MXFDescriptorHelper()
-: PictureMXFDescriptorHelper()
+JPEG2000MXFDescriptorHelper::JPEG2000MXFDescriptorHelper() : PictureMXFDescriptorHelper()
 {
     mEssenceType = JPEG2000_CDCI;
     mJPEG2000SubDescriptor = 0;
 }
 
-JPEG2000MXFDescriptorHelper::~JPEG2000MXFDescriptorHelper()
-{
-}
+JPEG2000MXFDescriptorHelper::~JPEG2000MXFDescriptorHelper() {}
 
 void JPEG2000MXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_t mxf_version,
                                              mxfUL alternative_ec_label)
 {
     BMX_ASSERT(IsSupported(file_descriptor, alternative_ec_label));
 
-    if (dynamic_cast<CDCIEssenceDescriptor*>(file_descriptor))
+    if (dynamic_cast<CDCIEssenceDescriptor *>(file_descriptor))
         mEssenceType = JPEG2000_CDCI;
     else
         mEssenceType = JPEG2000_RGBA;
@@ -88,9 +84,9 @@ void JPEG2000MXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, ui
     PictureMXFDescriptorHelper::Initialize(file_descriptor, mxf_version, alternative_ec_label);
 
     if (file_descriptor->haveSubDescriptors()) {
-        vector<SubDescriptor*> sub_descriptors = file_descriptor->getSubDescriptors();
+        vector<SubDescriptor *> sub_descriptors = file_descriptor->getSubDescriptors();
         for (size_t i = 0; i < sub_descriptors.size(); i++) {
-            mJPEG2000SubDescriptor = dynamic_cast<JPEG2000SubDescriptor*>(sub_descriptors[i]);
+            mJPEG2000SubDescriptor = dynamic_cast<JPEG2000SubDescriptor *>(sub_descriptors[i]);
             if (mJPEG2000SubDescriptor)
                 break;
         }
@@ -105,7 +101,7 @@ void JPEG2000MXFDescriptorHelper::SetEssenceType(EssenceType essence_type)
     PictureMXFDescriptorHelper::SetEssenceType(essence_type);
 }
 
-FileDescriptor* JPEG2000MXFDescriptorHelper::CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata)
+FileDescriptor *JPEG2000MXFDescriptorHelper::CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata)
 {
     if (mEssenceType == JPEG2000_CDCI)
         mFileDescriptor = new CDCIEssenceDescriptor(header_metadata);
@@ -124,7 +120,7 @@ void JPEG2000MXFDescriptorHelper::UpdateFileDescriptor()
     PictureMXFDescriptorHelper::UpdateFileDescriptor();
 
     // Currently only support progressive video frame layout
-    GenericPictureEssenceDescriptor *pict_descriptor = dynamic_cast<GenericPictureEssenceDescriptor*>(mFileDescriptor);
+    GenericPictureEssenceDescriptor *pict_descriptor = dynamic_cast<GenericPictureEssenceDescriptor *>(mFileDescriptor);
     pict_descriptor->setFrameLayout(MXF_FULL_FRAME);
 
     if ((mFlavour & MXFDESC_IMF_FLAVOUR)) {
@@ -135,12 +131,12 @@ void JPEG2000MXFDescriptorHelper::UpdateFileDescriptor()
 
 void JPEG2000MXFDescriptorHelper::UpdateFileDescriptor(FileDescriptor *file_desc_in)
 {
-#define SET_PROPERTY(dst, src, name)                    \
-    if ((src)->have##name() && !(dst)->have##name())    \
+#define SET_PROPERTY(dst, src, name)                                                                                   \
+    if ((src)->have##name() && !(dst)->have##name())                                                                   \
         (dst)->set##name((src)->get##name());
 
-    GenericPictureEssenceDescriptor *comp_desc = dynamic_cast<GenericPictureEssenceDescriptor*>(mFileDescriptor);
-    GenericPictureEssenceDescriptor *comp_desc_in = dynamic_cast<GenericPictureEssenceDescriptor*>(file_desc_in);
+    GenericPictureEssenceDescriptor *comp_desc = dynamic_cast<GenericPictureEssenceDescriptor *>(mFileDescriptor);
+    GenericPictureEssenceDescriptor *comp_desc_in = dynamic_cast<GenericPictureEssenceDescriptor *>(file_desc_in);
 
     if (comp_desc_in->haveFrameLayout() && comp_desc_in->getFrameLayout() != MXF_FULL_FRAME)
         BMX_EXCEPTION(("Only progressive video frame layout is currently supported"));
@@ -173,9 +169,9 @@ void JPEG2000MXFDescriptorHelper::UpdateFileDescriptor(FileDescriptor *file_desc
 
     SET_PROPERTY(comp_desc, comp_desc_in, AlternativeCenterCuts);
 
-    if (dynamic_cast<CDCIEssenceDescriptor*>(mFileDescriptor)) {
-        CDCIEssenceDescriptor *cdci_desc = dynamic_cast<CDCIEssenceDescriptor*>(mFileDescriptor);
-        CDCIEssenceDescriptor *cdci_desc_in = dynamic_cast<CDCIEssenceDescriptor*>(file_desc_in);
+    if (dynamic_cast<CDCIEssenceDescriptor *>(mFileDescriptor)) {
+        CDCIEssenceDescriptor *cdci_desc = dynamic_cast<CDCIEssenceDescriptor *>(mFileDescriptor);
+        CDCIEssenceDescriptor *cdci_desc_in = dynamic_cast<CDCIEssenceDescriptor *>(file_desc_in);
 
         if (!cdci_desc->haveColorSiting() && cdci_desc_in->haveColorSiting())
             SetColorSitingMod(cdci_desc_in->getColorSiting());
@@ -184,9 +180,9 @@ void JPEG2000MXFDescriptorHelper::UpdateFileDescriptor(FileDescriptor *file_desc
         SET_PROPERTY(cdci_desc, cdci_desc_in, ColorRange)
     }
 
-    if (dynamic_cast<RGBAEssenceDescriptor*>(mFileDescriptor)) {
-        RGBAEssenceDescriptor *rgba_desc = dynamic_cast<RGBAEssenceDescriptor*>(mFileDescriptor);
-        RGBAEssenceDescriptor *rgba_desc_in = dynamic_cast<RGBAEssenceDescriptor*>(file_desc_in);
+    if (dynamic_cast<RGBAEssenceDescriptor *>(mFileDescriptor)) {
+        RGBAEssenceDescriptor *rgba_desc = dynamic_cast<RGBAEssenceDescriptor *>(mFileDescriptor);
+        RGBAEssenceDescriptor *rgba_desc_in = dynamic_cast<RGBAEssenceDescriptor *>(file_desc_in);
 
         SET_PROPERTY(rgba_desc, rgba_desc_in, ComponentMaxRef)
         SET_PROPERTY(rgba_desc, rgba_desc_in, ComponentMinRef)
@@ -200,7 +196,8 @@ void JPEG2000MXFDescriptorHelper::UpdateFileDescriptor(J2CEssenceParser *essence
 
     // Determine this first because it will validate assumptions further below for YUV components.
     mxfRGBALayout j2c_layout;
-    if (!essence_parser->GuessRGBALayout(mEssenceType == JPEG2000_CDCI, mEssenceType == JPEG2000_RGBA, false, &j2c_layout))
+    if (!essence_parser->GuessRGBALayout(mEssenceType == JPEG2000_CDCI, mEssenceType == JPEG2000_RGBA, false,
+                                         &j2c_layout))
         BMX_EXCEPTION(("Unsupported JPEG2000 component layout"));
 
     mJPEG2000SubDescriptor->setRsiz(essence_parser->GetRsiz());
@@ -216,10 +213,11 @@ void JPEG2000MXFDescriptorHelper::UpdateFileDescriptor(J2CEssenceParser *essence
     mJPEG2000SubDescriptor->setPictureComponentSizing(essence_parser->GetComponentSizings());
     mJPEG2000SubDescriptor->setJ2CLayout(j2c_layout);
 
-    GenericPictureEssenceDescriptor *pict_descriptor = dynamic_cast<GenericPictureEssenceDescriptor*>(mFileDescriptor);
+    GenericPictureEssenceDescriptor *pict_descriptor = dynamic_cast<GenericPictureEssenceDescriptor *>(mFileDescriptor);
 
     mxfUL pc_label;
-    mxf_get_jpeg2000_coding_label(essence_parser->GetProfile(), essence_parser->GetMainLevel(), essence_parser->GetSubLevel(), &pc_label);
+    mxf_get_jpeg2000_coding_label(essence_parser->GetProfile(), essence_parser->GetMainLevel(),
+                                  essence_parser->GetSubLevel(), &pc_label);
     pict_descriptor->setPictureEssenceCoding(pc_label);
 
     // The MXF stored grid are set to equal the JPEG 2000 tiled grid.
@@ -237,8 +235,8 @@ void JPEG2000MXFDescriptorHelper::UpdateFileDescriptor(J2CEssenceParser *essence
     int64_t tiled_grid_size_y = (int64_t)(essence_parser->GetYsiz() - essence_parser->GetYTOsiz());
     int64_t tile_size_x = (int64_t)essence_parser->GetXTsiz();
     int64_t tile_size_y = (int64_t)essence_parser->GetYTsiz();
-    int64_t tiles_num_x = (tiled_grid_size_x + tile_size_x - 1) / tile_size_x;  // rounded up
-    int64_t tiles_num_y = (tiled_grid_size_y + tile_size_y - 1) / tile_size_y;  // rounded up
+    int64_t tiles_num_x = (tiled_grid_size_x + tile_size_x - 1) / tile_size_x; // rounded up
+    int64_t tiles_num_y = (tiled_grid_size_y + tile_size_y - 1) / tile_size_y; // rounded up
     BMX_ASSERT(tile_size_x * tiles_num_x <= UINT32_MAX && tile_size_y * tiles_num_y <= UINT32_MAX);
     pict_descriptor->setStoredWidth((uint32_t)(tile_size_x * tiles_num_x));
     pict_descriptor->setStoredHeight((uint32_t)(tile_size_y * tiles_num_y));
@@ -272,7 +270,7 @@ void JPEG2000MXFDescriptorHelper::UpdateFileDescriptor(J2CEssenceParser *essence
         }
     }
 
-    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor*>(mFileDescriptor);
+    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor *>(mFileDescriptor);
     if (cdci_descriptor) {
         cdci_descriptor->setPaddingBits(0);
         cdci_descriptor->setComponentDepth(essence_parser->GetCompBitDepth(0));
@@ -280,11 +278,12 @@ void JPEG2000MXFDescriptorHelper::UpdateFileDescriptor(J2CEssenceParser *essence
         cdci_descriptor->setVerticalSubsampling(essence_parser->GetComponentSizings()[1].yr_siz);
     }
 
-    RGBAEssenceDescriptor *rgba_descriptor = dynamic_cast<RGBAEssenceDescriptor*>(mFileDescriptor);
+    RGBAEssenceDescriptor *rgba_descriptor = dynamic_cast<RGBAEssenceDescriptor *>(mFileDescriptor);
     if (rgba_descriptor) {
         // Include fill in the pixel layout
         mxfRGBALayout pixel_layout;
-        if (!essence_parser->GuessRGBALayout(mEssenceType == JPEG2000_CDCI, mEssenceType == JPEG2000_RGBA, true, &pixel_layout))
+        if (!essence_parser->GuessRGBALayout(mEssenceType == JPEG2000_CDCI, mEssenceType == JPEG2000_RGBA, true,
+                                             &pixel_layout))
             BMX_EXCEPTION(("Unsupported JPEG2000 component layout"));
         rgba_descriptor->setPixelLayout(pixel_layout);
     }

@@ -50,13 +50,9 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
-static const uint32_t KAG_SIZE                = 0x200;
-static const mxfRational AUDIO_SAMPLING_RATE  = SAMPLING_RATE_48K;
+static const uint32_t KAG_SIZE = 0x200;
+static const mxfRational AUDIO_SAMPLING_RATE = SAMPLING_RATE_48K;
 static const uint32_t MEMORY_WRITE_CHUNK_SIZE = 8192;
-
-
 
 typedef struct
 {
@@ -65,25 +61,21 @@ typedef struct
     mxfUL ec_label;
 } EssenceContainerULTable;
 
-static const EssenceContainerULTable ESS_CONTAINER_UL_TABLE[] =
-{
-    {D10_30,   {25, 1},        MXF_EC_L(D10_30_625_50_defined_template)},
-    {D10_30,   {30000, 1001},  MXF_EC_L(D10_30_525_60_defined_template)},
-    {D10_40,   {25, 1},        MXF_EC_L(D10_40_625_50_defined_template)},
-    {D10_40,   {30000, 1001},  MXF_EC_L(D10_40_525_60_defined_template)},
-    {D10_50,   {25, 1},        MXF_EC_L(D10_50_625_50_defined_template)},
-    {D10_50,   {30000, 1001},  MXF_EC_L(D10_50_525_60_defined_template)},
+static const EssenceContainerULTable ESS_CONTAINER_UL_TABLE[] = {
+    {D10_30, {25, 1}, MXF_EC_L(D10_30_625_50_defined_template)},
+    {D10_30, {30000, 1001}, MXF_EC_L(D10_30_525_60_defined_template)},
+    {D10_40, {25, 1}, MXF_EC_L(D10_40_625_50_defined_template)},
+    {D10_40, {30000, 1001}, MXF_EC_L(D10_40_525_60_defined_template)},
+    {D10_50, {25, 1}, MXF_EC_L(D10_50_625_50_defined_template)},
+    {D10_50, {30000, 1001}, MXF_EC_L(D10_50_525_60_defined_template)},
 };
-
-
 
 static mxfUL get_essence_container_ul(EssenceType essence_type, mxfRational frame_rate)
 {
     size_t i;
     for (i = 0; i < BMX_ARRAY_SIZE(ESS_CONTAINER_UL_TABLE); i++) {
         if (ESS_CONTAINER_UL_TABLE[i].essence_type == essence_type &&
-            ESS_CONTAINER_UL_TABLE[i].frame_rate == frame_rate)
-        {
+            ESS_CONTAINER_UL_TABLE[i].frame_rate == frame_rate) {
             return ESS_CONTAINER_UL_TABLE[i].ec_label;
         }
     }
@@ -91,8 +83,6 @@ static mxfUL get_essence_container_ul(EssenceType essence_type, mxfRational fram
     BMX_ASSERT(false);
     return ESS_CONTAINER_UL_TABLE[0].ec_label;
 }
-
-
 
 mxfUMID D10File::CreatePackageUID()
 {
@@ -136,12 +126,12 @@ D10File::D10File(int flavour, mxfpp::File *mxf_file, mxfRational frame_rate)
     mMXFChecksumFile = 0;
 
     mTrackIdHelper.SetId("TimecodeTrack", 1);
-    mTrackIdHelper.SetId("PictureTrack",  2);
-    mTrackIdHelper.SetId("SoundTrack",    3);
+    mTrackIdHelper.SetId("PictureTrack", 2);
+    mTrackIdHelper.SetId("SoundTrack", 3);
     mTrackIdHelper.SetStartId(XML_TRACK_TYPE, 9001);
 
     mStreamIdHelper.SetId("IndexStream", 1);
-    mStreamIdHelper.SetId("BodyStream",  2);
+    mStreamIdHelper.SetId("BodyStream", 2);
     mStreamIdHelper.SetStartId(GENERIC_STREAM_TYPE, 10);
 
     if ((flavour & D10_SINGLE_PASS_MD5_WRITE_FLAVOUR)) {
@@ -242,7 +232,7 @@ void D10File::SetInputDuration(int64_t duration)
         mInputDuration = duration;
 }
 
-D10Track* D10File::CreateTrack(EssenceType essence_type)
+D10Track *D10File::CreateTrack(EssenceType essence_type)
 {
     uint32_t track_index = (uint32_t)mTracks.size();
     mTracks.push_back(D10Track::Create(this, track_index, mFrameRate, essence_type));
@@ -250,19 +240,19 @@ D10Track* D10File::CreateTrack(EssenceType essence_type)
 
     if (mTracks.back()->IsPicture()) {
         BMX_CHECK(!mPictureTrack);
-        mPictureTrack = dynamic_cast<D10MPEGTrack*>(mTracks.back());
+        mPictureTrack = dynamic_cast<D10MPEGTrack *>(mTracks.back());
     } else if (!mFirstSoundTrack) {
-        mFirstSoundTrack = dynamic_cast<D10PCMTrack*>(mTracks.back());
+        mFirstSoundTrack = dynamic_cast<D10PCMTrack *>(mTracks.back());
     }
 
     return mTracks.back();
 }
 
-D10XMLTrack* D10File::CreateXMLTrack()
+D10XMLTrack *D10File::CreateXMLTrack()
 {
-    uint32_t track_id    = mTrackIdHelper.GetNextId(XML_TRACK_TYPE);
+    uint32_t track_id = mTrackIdHelper.GetNextId(XML_TRACK_TYPE);
     uint32_t track_index = (uint32_t)mTracks.size();
-    uint32_t stream_id   = mStreamIdHelper.GetNextId(GENERIC_STREAM_TYPE);
+    uint32_t stream_id = mStreamIdHelper.GetNextId(GENERIC_STREAM_TYPE);
 
     mXMLTracks.push_back(new D10XMLTrack(this, track_index, track_id, stream_id));
     return mXMLTracks.back();
@@ -327,7 +317,8 @@ void D10File::WriteSamples(uint32_t track_index, const unsigned char *data, uint
     while (mCPManager->HaveContentPackage()) {
         if (mFirstWrite && mRequireBodyPartition) {
             if (mInputDuration >= 0)
-                BMX_EXCEPTION(("XML track's Generic Stream partition is currently incompatible with single pass flavours"));
+                BMX_EXCEPTION(
+                    ("XML track's Generic Stream partition is currently incompatible with single pass flavours"));
 
             Partition &ess_partition = mMXFFile->createPartition();
             ess_partition.setKey(&MXF_PP_K(OpenComplete, Body));
@@ -361,7 +352,6 @@ void D10File::CompleteWrite()
                      mMXFFile->tell(), mMXFFile->getPartition(0).getFooterPartition()));
     }
 
-
     // write the footer partition pack
 
     Partition &footer_partition = mMXFFile->createPartition();
@@ -370,24 +360,20 @@ void D10File::CompleteWrite()
     footer_partition.setBodySID(0);
     footer_partition.write(mMXFFile);
 
-
     // write the RIP
 
     mMXFFile->writeRIP();
-
 
     if (mInputDuration < 0) {
         // update metadata sets with duration
 
         UpdatePackageMetadata();
 
-
         // re-write header to memory
 
         mMXFFile->seek(0, SEEK_SET);
         mMXFFile->openMemoryFile(MEMORY_WRITE_CHUNK_SIZE);
         mMXFFile->setMemoryPartitionIndexes(0, 0); // overwriting and updating header pp
-
 
         // update and re-write the header partition pack
 
@@ -396,36 +382,30 @@ void D10File::CompleteWrite()
         header_partition.setFooterPartition(footer_partition.getThisPartition());
         header_partition.write(mMXFFile);
 
-
         // re-write the header metadata
 
         PositionFillerWriter pos_filler_writer(mHeaderMetadataEndPos);
         mHeaderMetadata->write(mMXFFile, &header_partition, &pos_filler_writer);
-
 
         // update and re-write the index table segment
 
         mIndexSegment->setIndexDuration(mForceWriteCBEDuration0 ? 0 : GetDuration());
         mIndexSegment->write(mMXFFile, &header_partition, 0);
 
-
         // update partition pack and flush memory writes to file
 
         mMXFFile->updatePartitions();
         mMXFFile->closeMemoryFile();
 
-
         // re-write the generic stream partition packs
 
         mMXFFile->updateGenericStreamPartitions();
-
 
         // update body partition status and re-write the partition packs
 
         if (mRequireBodyPartition)
             mMXFFile->updateBodyPartitions(&MXF_PP_K(ClosedComplete, Body));
     }
-
 
     // finalize md5
 
@@ -434,13 +414,12 @@ void D10File::CompleteWrite()
         mMD5DigestStr = mxf_checksum_file_digest_str(mMXFChecksumFile);
     }
 
-
     // done with the file
     delete mMXFFile;
     mMXFFile = 0;
 }
 
-D10Track* D10File::GetTrack(uint32_t track_index)
+D10Track *D10File::GetTrack(uint32_t track_index)
 {
     BMX_ASSERT(track_index < mTracks.size());
     return mTrackMap[track_index];
@@ -450,11 +429,9 @@ void D10File::CreateHeaderMetadata()
 {
     BMX_ASSERT(!mHeaderMetadata);
 
-
     // create the header metadata
     mDataModel = new DataModel();
     mHeaderMetadata = new HeaderMetadata(mDataModel);
-
 
     // Preface
     Preface *preface = new Preface(mHeaderMetadata);
@@ -472,15 +449,14 @@ void D10File::CreateHeaderMetadata()
     preface->appendIdentifications(ident);
     ident->initialise(mCompanyName, mProductName, mVersionString, mProductUID);
     if (mProductVersion.major != 0 || mProductVersion.minor != 0 || mProductVersion.patch != 0 ||
-        mProductVersion.build != 0 || mProductVersion.release != 0)
-    {
+        mProductVersion.build != 0 || mProductVersion.release != 0) {
         ident->setProductVersion(mProductVersion);
     }
     ident->setModificationDate(mCreationDate);
     ident->setThisGenerationUID(mGenerationUID);
 
     // Preface - ContentStorage
-    ContentStorage* content_storage = new ContentStorage(mHeaderMetadata);
+    ContentStorage *content_storage = new ContentStorage(mHeaderMetadata);
     preface->setContentStorage(content_storage);
 
     // Preface - ContentStorage - EssenceContainerData
@@ -557,8 +533,7 @@ void D10File::CreateHeaderMetadata()
     // Preface - ContentStorage - MaterialPackage/SourcePackage - Timeline Tracks
     // picture track followed by sound track
     uint32_t i;
-    for (i = 0; i < 2; i++)
-    {
+    for (i = 0; i < 2; i++) {
         bool is_picture = (i == 0);
         mxfUL data_def = (is_picture ? MXF_DDEF_L(Picture) : MXF_DDEF_L(Sound));
         string track_name = get_track_name((is_picture ? MXF_PICTURE_DDEF : MXF_SOUND_DDEF), (is_picture ? 1 : i));
@@ -623,7 +598,7 @@ void D10File::CreateHeaderMetadata()
 
     // Preface - ContentStorage - SourcePackage - MultipleDescriptor - CDCIEssenceDescriptor
     CDCIEssenceDescriptor *cdci_descriptor =
-        dynamic_cast<CDCIEssenceDescriptor*>(mPictureTrack->CreateFileDescriptor(mHeaderMetadata));
+        dynamic_cast<CDCIEssenceDescriptor *>(mPictureTrack->CreateFileDescriptor(mHeaderMetadata));
     mult_descriptor->appendSubDescriptorUIDs(cdci_descriptor);
     cdci_descriptor->setLinkedTrackID(mTrackIdHelper.GetId("PictureTrack"));
     cdci_descriptor->setEssenceContainer(mEssenceContainerUL);
@@ -668,22 +643,20 @@ void D10File::CreateFile()
         D10XMLTrack *xml_track = mXMLTracks[i];
         if (xml_track->RequireStreamPartition()) {
             if (mInputDuration >= 0)
-                BMX_EXCEPTION(("XML track's Generic Stream partition is currently incompatible with single pass flavours"));
+                BMX_EXCEPTION(
+                    ("XML track's Generic Stream partition is currently incompatible with single pass flavours"));
             mRequireBodyPartition = true;
             break;
         }
     }
 
-
     // set minimum llen
 
     mMXFFile->setMinLLen(4);
 
-
     // write to memory
 
     mMXFFile->openMemoryFile(MEMORY_WRITE_CHUNK_SIZE);
-
 
     // write the header metadata
 
@@ -692,7 +665,7 @@ void D10File::CreateFile()
         header_partition.setKey(&MXF_PP_K(ClosedComplete, Header));
     else
         header_partition.setKey(&MXF_PP_K(OpenIncomplete, Header));
-    header_partition.setVersion(1, 2);  // v1.2 - smpte 377-2004
+    header_partition.setVersion(1, 2); // v1.2 - smpte 377-2004
     header_partition.setIndexSID(mStreamIdHelper.GetId("IndexStream"));
     if (mRequireBodyPartition)
         header_partition.setBodySID(0);
@@ -705,8 +678,7 @@ void D10File::CreateFile()
 
     KAGFillerWriter reserve_filler_writer(&header_partition, mReserveMinBytes);
     mHeaderMetadata->write(mMXFFile, &header_partition, &reserve_filler_writer);
-    mHeaderMetadataEndPos = mMXFFile->tell();  // need this position when we re-write the header metadata
-
+    mHeaderMetadataEndPos = mMXFFile->tell(); // need this position when we re-write the header metadata
 
     // write cbe index table
 
@@ -727,15 +699,14 @@ void D10File::CreateFile()
 
     mIndexSegment->write(mMXFFile, &mMXFFile->getPartition(0), 0);
 
-
     // update partition pack and flush memory writes to file
 
     if (mInputDuration >= 0)
-        header_partition.setFooterPartition((uint64_t)(mMXFFile->tell() + mInputDuration * mCPManager->GetContentPackageSize()));
+        header_partition.setFooterPartition(
+            (uint64_t)(mMXFFile->tell() + mInputDuration * mCPManager->GetContentPackageSize()));
 
     mMXFFile->updatePartitions();
     mMXFFile->closeMemoryFile();
-
 
     // write generic stream partitions
 
@@ -743,7 +714,8 @@ void D10File::CreateFile()
         D10XMLTrack *xml_track = mXMLTracks[i];
         if (xml_track->RequireStreamPartition()) {
             if (mInputDuration >= 0)
-                BMX_EXCEPTION(("XML track's Generic Stream partition is currently incompatible with single pass flavours"));
+                BMX_EXCEPTION(
+                    ("XML track's Generic Stream partition is currently incompatible with single pass flavours"));
 
             Partition &stream_partition = mMXFFile->createPartition();
             stream_partition.setKey(&MXF_GS_PP_K(GenericStream));
@@ -762,18 +734,17 @@ void D10File::UpdatePackageMetadata()
     UpdateTrackMetadata(mMaterialPackage, output_duration);
     UpdateTrackMetadata(mFileSourcePackage, output_duration);
 
-
     BMX_ASSERT(mFileSourcePackage->haveDescriptor());
-    FileDescriptor *file_descriptor = dynamic_cast<FileDescriptor*>(mFileSourcePackage->getDescriptor());
+    FileDescriptor *file_descriptor = dynamic_cast<FileDescriptor *>(mFileSourcePackage->getDescriptor());
     if (file_descriptor)
         file_descriptor->setContainerDuration(output_duration);
 
-    MultipleDescriptor *mult_descriptor = dynamic_cast<MultipleDescriptor*>(file_descriptor);
+    MultipleDescriptor *mult_descriptor = dynamic_cast<MultipleDescriptor *>(file_descriptor);
     if (mult_descriptor) {
-        vector<GenericDescriptor*> sub_descriptors = mult_descriptor->getSubDescriptorUIDs();
+        vector<GenericDescriptor *> sub_descriptors = mult_descriptor->getSubDescriptorUIDs();
         size_t i;
         for (i = 0; i < sub_descriptors.size(); i++) {
-            file_descriptor = dynamic_cast<FileDescriptor*>(sub_descriptors[i]);
+            file_descriptor = dynamic_cast<FileDescriptor *>(sub_descriptors[i]);
             if (file_descriptor)
                 file_descriptor->setContainerDuration(output_duration);
         }
@@ -782,22 +753,21 @@ void D10File::UpdatePackageMetadata()
 
 void D10File::UpdateTrackMetadata(GenericPackage *package, int64_t duration)
 {
-    vector<GenericTrack*> tracks = package->getTracks();
+    vector<GenericTrack *> tracks = package->getTracks();
     size_t i;
     for (i = 0; i < tracks.size(); i++) {
-        Track *track = dynamic_cast<Track*>(tracks[i]);
+        Track *track = dynamic_cast<Track *>(tracks[i]);
         if (!track)
             continue;
 
-        Sequence *sequence = dynamic_cast<Sequence*>(track->getSequence());
+        Sequence *sequence = dynamic_cast<Sequence *>(track->getSequence());
         BMX_ASSERT(sequence);
         if (sequence->getDuration() < 0) {
             sequence->setDuration(duration);
 
-            vector<StructuralComponent*> components = sequence->getStructuralComponents();
+            vector<StructuralComponent *> components = sequence->getStructuralComponents();
             BMX_CHECK(components.size() == 1);
             components[0]->setDuration(duration);
         }
     }
 }
-

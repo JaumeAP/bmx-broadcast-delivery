@@ -32,25 +32,21 @@
 #ifndef BMX_SOUND_MXF_DESCRIPTOR_HELPER_H_
 #define BMX_SOUND_MXF_DESCRIPTOR_HELPER_H_
 
-
 #include <bmx/mxf_helper/MXFDescriptorHelper.h>
 #include <bmx/BMXTypes.h>
 
-
-
 namespace bmx
 {
-
 
 class SoundMXFDescriptorHelper : public MXFDescriptorHelper
 {
 public:
     static EssenceType IsSupported(mxfpp::FileDescriptor *file_descriptor, mxfUL alternative_ec_label);
-    static SoundMXFDescriptorHelper* Create(mxfpp::FileDescriptor *file_descriptor, uint16_t mxf_version,
+    static SoundMXFDescriptorHelper *Create(mxfpp::FileDescriptor *file_descriptor, uint16_t mxf_version,
                                             mxfUL alternative_ec_label);
 
     static bool IsSupported(EssenceType essence_type);
-    static MXFDescriptorHelper* Create(EssenceType essence_type);
+    static MXFDescriptorHelper *Create(EssenceType essence_type);
 
 public:
     SoundMXFDescriptorHelper();
@@ -65,29 +61,29 @@ public:
 
 public:
     // configure and create new descriptor
-    void SetSamplingRate(mxfRational sampling_rate);    // default 48000/1
-    void SetQuantizationBits(uint32_t bits);            // default 16
-    void SetChannelCount(uint32_t count);               // default 1
-    void SetLocked(bool locked);                        // default not set
-    void SetAudioRefLevel(int8_t level);                // default not set
-    void SetDialNorm(int8_t dial_norm);                 // default not set
-    void SetReferenceImageEditRate(mxfRational edit_rate);  // default not set
-    void SetReferenceAudioAlignmentLevel(int8_t level);     // default not set
+    void SetSamplingRate(mxfRational sampling_rate);       // default 48000/1
+    void SetQuantizationBits(uint32_t bits);               // default 16
+    void SetChannelCount(uint32_t count);                  // default 1
+    void SetLocked(bool locked);                           // default not set
+    void SetAudioRefLevel(int8_t level);                   // default not set
+    void SetDialNorm(int8_t dial_norm);                    // default not set
+    void SetReferenceImageEditRate(mxfRational edit_rate); // default not set
+    void SetReferenceAudioAlignmentLevel(int8_t level);    // default not set
 
-    virtual mxfpp::FileDescriptor* CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata);
+    virtual mxfpp::FileDescriptor *CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata);
     virtual void UpdateFileDescriptor();
     virtual void UpdateFileDescriptor(mxfpp::FileDescriptor *file_desc_in);
 
 public:
-    mxfRational GetSamplingRate() const     { return mSamplingRate; }
-    uint32_t GetQuantizationBits() const    { return mQuantizationBits; }
-    uint32_t GetChannelCount() const        { return mChannelCount; }
-    bool HaveSetLocked() const              { return mLockedSet; }
-    bool GetLocked() const                  { return mLocked; }
-    bool HaveSetAudioRefLevel() const       { return mAudioRefLevelSet; }
-    int8_t GetAudioRefLevel() const         { return mAudioRefLevel; }
-    bool HaveSetDialNorm() const            { return mDialNormSet; }
-    int8_t GetDialNorm() const              { return mDialNorm; }
+    mxfRational GetSamplingRate() const { return mSamplingRate; }
+    uint32_t GetQuantizationBits() const { return mQuantizationBits; }
+    uint32_t GetChannelCount() const { return mChannelCount; }
+    bool HaveSetLocked() const { return mLockedSet; }
+    bool GetLocked() const { return mLocked; }
+    bool HaveSetAudioRefLevel() const { return mAudioRefLevelSet; }
+    int8_t GetAudioRefLevel() const { return mAudioRefLevel; }
+    bool HaveSetDialNorm() const { return mDialNormSet; }
+    int8_t GetDialNorm() const { return mDialNorm; }
 
     virtual uint32_t GetSampleSize();
 
@@ -108,10 +104,6 @@ protected:
     BMX_OPT_PROP_DECL(int8_t, mRefAudioAlignLevel);
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

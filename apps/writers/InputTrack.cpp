@@ -42,21 +42,16 @@
 using namespace std;
 using namespace bmx;
 
+InputTrack::InputTrack() {}
 
-InputTrack::InputTrack()
-{
-}
-
-InputTrack::~InputTrack()
-{
-}
+InputTrack::~InputTrack() {}
 
 void InputTrack::AddOutput(OutputTrack *output_track, uint32_t output_channel_index, uint32_t input_channel_index)
 {
     OutputMap output_map;
-    output_map.output_track         = output_track;
+    output_map.output_track = output_track;
     output_map.output_channel_index = output_channel_index;
-    output_map.input_channel_index  = input_channel_index;
+    output_map.input_channel_index = input_channel_index;
 
     mOutputMaps.push_back(output_map);
 }
@@ -66,7 +61,7 @@ size_t InputTrack::GetOutputTrackCount()
     return mOutputMaps.size();
 }
 
-OutputTrack* InputTrack::GetOutputTrack(size_t track_index)
+OutputTrack *InputTrack::GetOutputTrack(size_t track_index)
 {
     return mOutputMaps[track_index].output_track;
 }

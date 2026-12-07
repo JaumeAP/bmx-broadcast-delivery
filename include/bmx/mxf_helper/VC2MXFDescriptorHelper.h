@@ -37,11 +37,8 @@
 #include <bmx/mxf_helper/PictureMXFDescriptorHelper.h>
 #include <bmx/essence_parser/VC2EssenceParser.h>
 
-
-
 namespace bmx
 {
-
 
 class VC2MXFDescriptorHelper : public PictureMXFDescriptorHelper
 {
@@ -59,7 +56,7 @@ public:
     virtual void Initialize(mxfpp::FileDescriptor *file_descriptor, uint16_t mxf_version, mxfUL alternative_ec_label);
 
 public:
-    virtual mxfpp::FileDescriptor* CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata);
+    virtual mxfpp::FileDescriptor *CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata);
     virtual void UpdateFileDescriptor();
     virtual void UpdateFileDescriptor(mxfpp::FileDescriptor *file_desc_in);
 
@@ -77,9 +74,6 @@ private:
     bool mGuessProps;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif

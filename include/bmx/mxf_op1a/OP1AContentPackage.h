@@ -42,28 +42,24 @@
 #include <bmx/frame/DataBufferArray.h>
 #include <bmx/mxf_op1a/OP1AIndexTable.h>
 
-
-
 namespace bmx
 {
 
-
 class OP1AFile;
-
 
 class OP1AContentPackageElement
 {
 public:
-  typedef enum
-  {
-    DATA_ELEMENT,
-    PICTURE_ELEMENT,
-    SOUND_ELEMENT,
-  } ElementType;
+    typedef enum
+    {
+        DATA_ELEMENT,
+        PICTURE_ELEMENT,
+        SOUND_ELEMENT,
+    } ElementType;
 
 public:
-    OP1AContentPackageElement(uint32_t track_index_, ElementType element_type_,
-                              mxfKey element_key_, uint32_t kag_size_, uint8_t min_llen_);
+    OP1AContentPackageElement(uint32_t track_index_, ElementType element_type_, mxfKey element_key_, uint32_t kag_size_,
+                              uint8_t min_llen_);
 
     void SetSampleSequence(const std::vector<uint32_t> &sample_sequence_, uint32_t sample_size_);
     void SetConstantEssenceLen(uint32_t constant_essence_len);
@@ -97,7 +93,6 @@ public:
     uint32_t nonfirst_sample_size;
 };
 
-
 class OP1AContentPackageElementData
 {
 public:
@@ -127,14 +122,13 @@ private:
     int64_t mElementStartPos;
 };
 
-
 class OP1AContentPackage
 {
 public:
     OP1AContentPackage(mxfpp::File *mxf_file, OP1AIndexTable *index_table, uint32_t kag_size, uint8_t min_llen,
                        bool have_system_item, bool have_user_timecode, Rational frame_rate, uint8_t sys_meta_item_flags,
-                       std::vector<OP1AContentPackageElement*> elements, int64_t position, Timecode start_timecode, bool field_mark,
-                       const mxfUMID *body_umid);
+                       std::vector<OP1AContentPackageElement *> elements, int64_t position, Timecode start_timecode,
+                       bool field_mark, const mxfUMID *body_umid);
     ~OP1AContentPackage();
 
     void Reset(int64_t new_position);
@@ -164,8 +158,8 @@ private:
     Rational mFrameRate;
     Timecode mStartTimecode;
     uint8_t mContentPackageRate;
-    std::vector<OP1AContentPackageElementData*> mElementData;
-    std::map<uint32_t, OP1AContentPackageElementData*> mElementTrackIndexMap;
+    std::vector<OP1AContentPackageElementData *> mElementData;
+    std::map<uint32_t, OP1AContentPackageElementData *> mElementTrackIndexMap;
     int64_t mPosition;
     bool mHaveUpdatedIndexTable;
     Timecode mUserTimecode;
@@ -174,7 +168,6 @@ private:
     bool mHaveBodyUMID;
     mxfUMID mBodyUMID;
 };
-
 
 class OP1AContentPackageManager
 {
@@ -192,10 +185,10 @@ public:
     void RegisterSystemItem();
     void RegisterPictureTrackElement(uint32_t track_index, mxfKey element_key, bool is_cbe);
     void RegisterPictureTrackElement(uint32_t track_index, mxfKey element_key, bool is_cbe, uint8_t element_llen);
-    void RegisterAVCITrackElement(uint32_t track_index, mxfKey element_key,
-                                  uint32_t first_sample_size, uint32_t nonfirst_sample_size);
-    void RegisterSoundTrackElement(uint32_t track_index, mxfKey element_key,
-                                   std::vector<uint32_t> sample_sequence, uint32_t sample_size);
+    void RegisterAVCITrackElement(uint32_t track_index, mxfKey element_key, uint32_t first_sample_size,
+                                  uint32_t nonfirst_sample_size);
+    void RegisterSoundTrackElement(uint32_t track_index, mxfKey element_key, std::vector<uint32_t> sample_sequence,
+                                   uint32_t sample_size);
     void RegisterSoundTrackElement(uint32_t track_index, mxfKey element_key, uint8_t element_llen);
     void RegisterDataTrackElement(uint32_t track_index, mxfKey element_key, uint32_t constant_essence_len,
                                   uint32_t max_essence_len);
@@ -236,18 +229,14 @@ private:
     bool mHaveBodyUMID;
     mxfUMID mBodyUMID;
 
-    std::vector<OP1AContentPackageElement*> mElements;
-    std::map<uint32_t, OP1AContentPackageElement*> mElementTrackIndexMap;
+    std::vector<OP1AContentPackageElement *> mElements;
+    std::map<uint32_t, OP1AContentPackageElement *> mElementTrackIndexMap;
 
-    std::deque<OP1AContentPackage*> mContentPackages;
-    std::vector<OP1AContentPackage*> mFreeContentPackages;
+    std::deque<OP1AContentPackage *> mContentPackages;
+    std::vector<OP1AContentPackage *> mFreeContentPackages;
     int64_t mPosition;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

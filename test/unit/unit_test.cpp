@@ -34,10 +34,10 @@
 
 #if defined(_WIN32)
 #include <io.h>
-#define dup     _dup
-#define dup2    _dup2
-#define fileno  _fileno
-#define close   _close
+#define dup _dup
+#define dup2 _dup2
+#define fileno _fileno
+#define close _close
 #else
 #include <unistd.h>
 #endif
@@ -45,7 +45,6 @@
 #include "unit_test.h"
 
 using namespace std;
-
 
 namespace unit_test
 {
@@ -55,7 +54,6 @@ int g_num_failures = 0;
 
 static string g_data_dir;
 static string g_work_dir;
-
 
 void check_failed(const char *file, int line, const string &message)
 {
@@ -108,7 +106,6 @@ string value_text(const bmx::Rational &value)
 {
     return value_text(value.numerator) + "/" + value_text(value.denominator);
 }
-
 
 void set_directories(const string &data_dir, const string &work_dir)
 {
@@ -213,11 +210,9 @@ void append_str(vector<unsigned char> *data, const char *str, size_t size)
         data->push_back(i < len ? (unsigned char)str[i] : 0);
 }
 
-
-const JXSTestFile JXS_TEST_FILES[2] =
-{
+const JXSTestFile JXS_TEST_FILES[2] = {
     {"jpegxs/Blender_Sequence_FullHD_1920x1080_8b_422_00000.jxs", 2, 1},
-    {"jpegxs/Blender_Sequence_FullHD_1920x1080_8b_444_0000.jxs",  1, 1},
+    {"jpegxs/Blender_Sequence_FullHD_1920x1080_8b_444_0000.jxs", 1, 1},
 };
 
 size_t find_jxs_marker(const vector<unsigned char> &data, unsigned char marker)
@@ -229,7 +224,6 @@ size_t find_jxs_marker(const vector<unsigned char> &data, unsigned char marker)
     }
     return JXS_NO_MARKER;
 }
-
 
 StdoutCapture::StdoutCapture(const string &name)
 {
@@ -272,4 +266,4 @@ string StdoutCapture::Stop()
     return read_text_file(mFilename);
 }
 
-}
+} // namespace unit_test

@@ -32,14 +32,10 @@
 #ifndef BMX_AS11_SEGMENTATION_FRAMEWORK_H_
 #define BMX_AS11_SEGMENTATION_FRAMEWORK_H_
 
-
 #include <libMXF++/metadata/DMFramework.h>
-
-
 
 namespace bmx
 {
-
 
 class AS11SegmentationFramework : public mxfpp::DMFramework
 {
@@ -66,10 +62,6 @@ protected:
     AS11SegmentationFramework(mxfpp::HeaderMetadata *header_metadata, ::MXFMetadataSet *c_metadata_set);
 };
 
-
-
-};
-
+}; // namespace bmx
 
 #endif
-

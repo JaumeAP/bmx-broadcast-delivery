@@ -36,11 +36,8 @@
 #include <bmx/essence_parser/AVCEssenceParser.h>
 #include <bmx/mxf_helper/AVCIMXFDescriptorHelper.h>
 
-
-
 namespace bmx
 {
-
 
 typedef enum
 {
@@ -51,7 +48,6 @@ typedef enum
     AVCI_FIRST_OR_ALL_FRAME_HEADER_MODE,
     AVCI_ALL_FRAME_HEADER_MODE,
 } AVCIMode;
-
 
 class AVCIWriterHelper
 {
@@ -66,8 +62,8 @@ public:
     void SetReplaceHeader(bool enable);
 
 public:
-    uint32_t ProcessFrame(const unsigned char *data, uint32_t size,
-                          const CDataBuffer **data_array, uint32_t *array_size);
+    uint32_t ProcessFrame(const unsigned char *data, uint32_t size, const CDataBuffer **data_array,
+                          uint32_t *array_size);
     void CompleteProcess();
 
 private:
@@ -94,10 +90,6 @@ private:
     bool mPPSEveryAU;
 };
 
-
-
-};
-
+}; // namespace bmx
 
 #endif
-

@@ -36,11 +36,8 @@
 #include <bmx/mxf_helper/DataMXFDescriptorHelper.h>
 #include <bmx/mxf_helper/TimedTextManifest.h>
 
-
-
 namespace bmx
 {
-
 
 class TimedTextMXFDescriptorHelper : public DataMXFDescriptorHelper
 {
@@ -48,7 +45,7 @@ public:
     static EssenceType IsSupported(mxfpp::FileDescriptor *file_descriptor, mxfUL alternative_ec_label);
     static bool IsSupported(EssenceType essence_type);
 
-    static TimedTextManifest* CreateManifest(mxfpp::FileDescriptor *file_descriptor);
+    static TimedTextManifest *CreateManifest(mxfpp::FileDescriptor *file_descriptor);
 
 public:
     TimedTextMXFDescriptorHelper();
@@ -62,7 +59,7 @@ public:
     // configure and create new descriptor
     void SetManifest(TimedTextManifest *manifest);
 
-    virtual mxfpp::FileDescriptor* CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata);
+    virtual mxfpp::FileDescriptor *CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata);
     virtual void UpdateFileDescriptor();
 
 public:
@@ -79,9 +76,6 @@ private:
     std::vector<TimedTextAncillaryResource> mAncillaryResources;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif

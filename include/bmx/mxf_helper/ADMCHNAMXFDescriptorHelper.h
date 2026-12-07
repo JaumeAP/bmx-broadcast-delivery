@@ -33,16 +33,14 @@
 #include <libMXF++/MXF.h>
 #include <bmx/wave/WaveCHNA.h>
 
-
 namespace bmx
 {
 
-WaveCHNA* convert_adm_chna_descriptor_to_chunk(const mxfpp::ADM_CHNASubDescriptor *descriptor);
+WaveCHNA *convert_adm_chna_descriptor_to_chunk(const mxfpp::ADM_CHNASubDescriptor *descriptor);
 
-mxfpp::ADM_CHNASubDescriptor* convert_chunk_to_adm_chna_descriptor(mxfpp::HeaderMetadata *header_metadata, const WaveCHNA *chunk);
+mxfpp::ADM_CHNASubDescriptor *convert_chunk_to_adm_chna_descriptor(mxfpp::HeaderMetadata *header_metadata,
+                                                                   const WaveCHNA *chunk);
 
-
-};
-
+}; // namespace bmx
 
 #endif

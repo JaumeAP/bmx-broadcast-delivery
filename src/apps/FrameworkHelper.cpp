@@ -47,7 +47,6 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
 static bool parse_fw_bool(string value, bool *bool_value)
 {
     if (value == "true" || value == "1") {
@@ -102,14 +101,11 @@ static bool parse_duration(string value, Rational frame_rate, int64_t *int64_val
             return true;
     } else {
         int hour, min, sec, frame;
-        if (sscanf(value.c_str(), "%d:%d:%d:%d", &hour, &min, &sec, &frame) == 4 &&
-            hour >= 0 && min >= 0 && sec >= 0 && frame >= 0)
-        {
+        if (sscanf(value.c_str(), "%d:%d:%d:%d", &hour, &min, &sec, &frame) == 4 && hour >= 0 && min >= 0 && sec >= 0 &&
+            frame >= 0) {
             uint16_t rounded_rate = get_rounded_tc_base(frame_rate);
-            *int64_value = (int64_t)hour * 60 * 60 * rounded_rate +
-                           (int64_t)min * 60 * rounded_rate +
-                           (int64_t)sec * rounded_rate +
-                           (int64_t)frame;
+            *int64_value = (int64_t)hour * 60 * 60 * rounded_rate + (int64_t)min * 60 * rounded_rate +
+                           (int64_t)sec * rounded_rate + (int64_t)frame;
             return true;
         }
     }
@@ -128,8 +124,7 @@ static bool parse_position(string value, Timecode start_timecode, Rational frame
         char c;
         Timecode tc;
         if (sscanf(value.c_str(), "%d:%d:%d%c%d", &hour, &min, &sec, &c, &frame) == 5 &&
-            init_timecode(&tc, frame_rate, (c != ':'), hour, min, sec, frame))
-        {
+            init_timecode(&tc, frame_rate, (c != ':'), hour, min, sec, frame)) {
             *int64_value = tc.GetOffset() - start_timecode.GetOffset();
             return true;
         }
@@ -148,8 +143,7 @@ static bool parse_as1n_timestamp(string value, mxfTimestamp *timestamp_value)
         if (init_timestamp(timestamp_value, year, month, day, hour, min, sec, 0))
             return true;
     } else if (sscanf(value.c_str(), "%d-%u-%u ", &year, &month, &day) == 3 &&
-               init_timestamp(timestamp_value, year, month, day, 0, 0, 0, 0))
-    {
+               init_timestamp(timestamp_value, year, month, day, 0, 0, 0, 0)) {
         return true;
     }
 
@@ -161,7 +155,7 @@ static bool parse_rational(string value, mxfRational *rational_value)
 {
     int num, den;
     if (sscanf(value.c_str(), "%d/%d", &num, &den) == 2) {
-        rational_value->numerator   = num;
+        rational_value->numerator = num;
         rational_value->denominator = den;
         return true;
     }
@@ -189,26 +183,15 @@ static bool parse_version_type(string value, mxfVersionType *vt_value)
 
 static size_t get_utf8_code_len(const char *u8_code)
 {
-    if ((unsigned char)u8_code[0] < 0x80)
-    {
+    if ((unsigned char)u8_code[0] < 0x80) {
         return 1;
-    }
-    else if (((unsigned char)u8_code[0] & 0xe0) == 0xc0 &&
-             ((unsigned char)u8_code[1] & 0xc0) == 0x80)
-    {
+    } else if (((unsigned char)u8_code[0] & 0xe0) == 0xc0 && ((unsigned char)u8_code[1] & 0xc0) == 0x80) {
         return 2;
-    }
-    else if (((unsigned char)u8_code[0] & 0xf0) == 0xe0 &&
-             ((unsigned char)u8_code[1] & 0xc0) == 0x80 &&
-             ((unsigned char)u8_code[2] & 0xc0) == 0x80)
-    {
+    } else if (((unsigned char)u8_code[0] & 0xf0) == 0xe0 && ((unsigned char)u8_code[1] & 0xc0) == 0x80 &&
+               ((unsigned char)u8_code[2] & 0xc0) == 0x80) {
         return 3;
-    }
-    else if (((unsigned char)u8_code[0] & 0xf8) == 0xf0 &&
-             ((unsigned char)u8_code[1] & 0xc0) == 0x80 &&
-             ((unsigned char)u8_code[2] & 0xc0) == 0x80 &&
-             ((unsigned char)u8_code[3] & 0xc0) == 0x80)
-    {
+    } else if (((unsigned char)u8_code[0] & 0xf8) == 0xf0 && ((unsigned char)u8_code[1] & 0xc0) == 0x80 &&
+               ((unsigned char)u8_code[2] & 0xc0) == 0x80 && ((unsigned char)u8_code[3] & 0xc0) == 0x80) {
         return 4;
     }
 
@@ -234,10 +217,8 @@ static size_t get_utf8_clip_len(const char *u8_str, size_t max_unicode_len, bool
     return len;
 }
 
-
-
-FrameworkHelper::FrameworkHelper(DMFramework *framework, const FrameworkInfo *info_in,
-                                 Timecode start_tc, Rational frame_rate)
+FrameworkHelper::FrameworkHelper(DMFramework *framework, const FrameworkInfo *info_in, Timecode start_tc,
+                                 Rational frame_rate)
 {
     mFramework = framework;
     mStartTimecode = start_tc;
@@ -265,7 +246,7 @@ FrameworkHelper::~FrameworkHelper()
 void FrameworkHelper::NormaliseStrings()
 {
     // ensure UTF-16 string items have a null terminator by setting them again
-    vector<MXFMetadataItem*> items = mFramework->getItems();
+    vector<MXFMetadataItem *> items = mFramework->getItems();
     size_t i;
     for (i = 0; i < items.size(); i++) {
         ItemDef *item_def;
@@ -296,19 +277,19 @@ bool FrameworkHelper::SetProperty(const string &name, const string &value)
     delete item_def;
     item_def = 0;
 
-    switch (c_item_def->typeId)
-    {
-        case MXF_UTF16STRING_TYPE:
-        {
+    switch (c_item_def->typeId) {
+        case MXF_UTF16STRING_TYPE: {
             bool invalid = false;
             bool truncated = false;
             size_t clip_len = get_utf8_clip_len(value.c_str(), property_info->max_unicode_len, &invalid, &truncated);
             if (truncated) {
                 if (invalid) {
-                    log_warn("Truncating string property %s::%s to %" PRIszt " chars because it contains invalid UTF-8 data\n",
+                    log_warn("Truncating string property %s::%s to %" PRIszt
+                             " chars because it contains invalid UTF-8 data\n",
                              mFrameworkInfo->name, name.c_str(), clip_len);
                 } else {
-                    log_warn("Truncating string property %s::%s because it's length exceeds %" PRIszt " unicode chars\n",
+                    log_warn("Truncating string property %s::%s because it's length exceeds %" PRIszt
+                             " unicode chars\n",
                              mFrameworkInfo->name, name.c_str(), property_info->max_unicode_len);
                 }
             }
@@ -318,11 +299,10 @@ bool FrameworkHelper::SetProperty(const string &name, const string &value)
                 mFramework->setStringItem(&c_item_def->key, value.substr(0, clip_len));
             break;
         }
-        case MXF_UINT8_TYPE:
-        {
+        case MXF_UINT8_TYPE: {
             uint8_t uint8_value = 0;
             if (!parse_uint8(value, &uint8_value)) {
-                log_warn("Invalid framework property value %s::%s '%s'\n",  mFrameworkInfo->name, name.c_str(),
+                log_warn("Invalid framework property value %s::%s '%s'\n", mFrameworkInfo->name, name.c_str(),
                          value.c_str());
                 return false;
             }
@@ -330,11 +310,10 @@ bool FrameworkHelper::SetProperty(const string &name, const string &value)
             mFramework->setUInt8Item(&c_item_def->key, uint8_value);
             break;
         }
-        case MXF_UINT16_TYPE:
-        {
+        case MXF_UINT16_TYPE: {
             uint16_t uint16_value = 0;
             if (!parse_uint16(value, &uint16_value)) {
-                log_warn("Invalid framework property value %s::%s '%s'\n",  mFrameworkInfo->name, name.c_str(),
+                log_warn("Invalid framework property value %s::%s '%s'\n", mFrameworkInfo->name, name.c_str(),
                          value.c_str());
                 return false;
             }
@@ -342,11 +321,10 @@ bool FrameworkHelper::SetProperty(const string &name, const string &value)
             mFramework->setUInt16Item(&c_item_def->key, uint16_value);
             break;
         }
-        case MXF_POSITION_TYPE:
-        {
+        case MXF_POSITION_TYPE: {
             int64_t int64_value = 0;
             if (!parse_position(value, mStartTimecode, mFrameRate, &int64_value)) {
-                log_warn("Invalid framework property value %s::%s '%s'\n",  mFrameworkInfo->name, name.c_str(),
+                log_warn("Invalid framework property value %s::%s '%s'\n", mFrameworkInfo->name, name.c_str(),
                          value.c_str());
                 return false;
             }
@@ -354,11 +332,10 @@ bool FrameworkHelper::SetProperty(const string &name, const string &value)
             mFramework->setInt64Item(&c_item_def->key, int64_value);
             break;
         }
-        case MXF_LENGTH_TYPE:
-        {
+        case MXF_LENGTH_TYPE: {
             int64_t int64_value = 0;
             if (!parse_duration(value, mFrameRate, &int64_value)) {
-                log_warn("Invalid framework property value %s::%s '%s'\n",  mFrameworkInfo->name, name.c_str(),
+                log_warn("Invalid framework property value %s::%s '%s'\n", mFrameworkInfo->name, name.c_str(),
                          value.c_str());
                 return false;
             }
@@ -366,11 +343,10 @@ bool FrameworkHelper::SetProperty(const string &name, const string &value)
             mFramework->setInt64Item(&c_item_def->key, int64_value);
             break;
         }
-        case MXF_INT64_TYPE:
-        {
+        case MXF_INT64_TYPE: {
             int64_t int64_value = 0;
             if (!parse_int64(value, &int64_value)) {
-                log_warn("Invalid framework property value %s::%s '%s'\n",  mFrameworkInfo->name, name.c_str(),
+                log_warn("Invalid framework property value %s::%s '%s'\n", mFrameworkInfo->name, name.c_str(),
                          value.c_str());
                 return false;
             }
@@ -378,11 +354,10 @@ bool FrameworkHelper::SetProperty(const string &name, const string &value)
             mFramework->setInt64Item(&c_item_def->key, int64_value);
             break;
         }
-        case MXF_BOOLEAN_TYPE:
-        {
+        case MXF_BOOLEAN_TYPE: {
             bool bool_value = false;
             if (!parse_fw_bool(value, &bool_value)) {
-                log_warn("Invalid framework property value %s::%s '%s'\n",  mFrameworkInfo->name, name.c_str(),
+                log_warn("Invalid framework property value %s::%s '%s'\n", mFrameworkInfo->name, name.c_str(),
                          value.c_str());
                 return false;
             }
@@ -390,11 +365,10 @@ bool FrameworkHelper::SetProperty(const string &name, const string &value)
             mFramework->setBooleanItem(&c_item_def->key, bool_value);
             break;
         }
-        case MXF_TIMESTAMP_TYPE:
-        {
+        case MXF_TIMESTAMP_TYPE: {
             mxfTimestamp timestamp_value = {0, 0, 0, 0, 0, 0, 0};
             if (!parse_as1n_timestamp(value, &timestamp_value)) {
-                log_warn("Invalid framework property value %s::%s '%s'\n",  mFrameworkInfo->name, name.c_str(),
+                log_warn("Invalid framework property value %s::%s '%s'\n", mFrameworkInfo->name, name.c_str(),
                          value.c_str());
                 return false;
             }
@@ -402,11 +376,10 @@ bool FrameworkHelper::SetProperty(const string &name, const string &value)
             mFramework->setTimestampItem(&c_item_def->key, timestamp_value);
             break;
         }
-        case MXF_RATIONAL_TYPE:
-        {
+        case MXF_RATIONAL_TYPE: {
             mxfRational rational_value = {0, 0};
             if (!parse_rational(value, &rational_value)) {
-                log_warn("Invalid framework property value %s::%s '%s'\n",  mFrameworkInfo->name, name.c_str(),
+                log_warn("Invalid framework property value %s::%s '%s'\n", mFrameworkInfo->name, name.c_str(),
                          value.c_str());
                 return false;
             }
@@ -414,11 +387,10 @@ bool FrameworkHelper::SetProperty(const string &name, const string &value)
             mFramework->setRationalItem(&c_item_def->key, rational_value);
             break;
         }
-        case MXF_VERSIONTYPE_TYPE:
-        {
+        case MXF_VERSIONTYPE_TYPE: {
             mxfVersionType vt_value = 0;
             if (!parse_version_type(value, &vt_value)) {
-                log_warn("Invalid framework property value %s::%s '%s'\n",  mFrameworkInfo->name, name.c_str(),
+                log_warn("Invalid framework property value %s::%s '%s'\n", mFrameworkInfo->name, name.c_str(),
                          value.c_str());
                 return false;
             }
@@ -426,8 +398,7 @@ bool FrameworkHelper::SetProperty(const string &name, const string &value)
             mFramework->setVersionTypeItem(&c_item_def->key, vt_value);
             break;
         }
-        case MXF_UMID_TYPE:
-        {
+        case MXF_UMID_TYPE: {
             mxfUMID umid_value;
             if (!parse_umid(value.c_str(), &umid_value)) {
                 log_warn("Invalid framework property value %s::%s '%s'\n", mFrameworkInfo->name, name.c_str(),

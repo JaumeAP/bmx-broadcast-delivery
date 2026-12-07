@@ -45,8 +45,6 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 void AS10Info::RegisterExtensions(HeaderMetadata *header_metadata)
 {
     AS10DMS::RegisterExtensions(header_metadata);
@@ -57,9 +55,7 @@ AS10Info::AS10Info()
     Reset();
 }
 
-AS10Info::~AS10Info()
-{
-}
+AS10Info::~AS10Info() {}
 
 bool AS10Info::Read(HeaderMetadata *header_metadata)
 {
@@ -70,7 +66,7 @@ bool AS10Info::Read(HeaderMetadata *header_metadata)
         log_warn("No material package found\n");
         return false;
     }
-    vector<GenericTrack*> tracks = mp->getTracks();
+    vector<GenericTrack *> tracks = mp->getTracks();
 
     AS10CoreFramework::RegisterObjectFactory(header_metadata);
 
@@ -84,12 +80,12 @@ void AS10Info::Reset()
     core = 0;
 }
 
-void AS10Info::GetStaticFrameworks(vector<GenericTrack*> &tracks)
+void AS10Info::GetStaticFrameworks(vector<GenericTrack *> &tracks)
 {
     // expect to find Static DM Track -> Sequence -> DM Segment -> DM Framework
     size_t i;
     for (i = 0; i < tracks.size(); i++) {
-        StaticTrack *st = dynamic_cast<StaticTrack*>(tracks[i]);
+        StaticTrack *st = dynamic_cast<StaticTrack *>(tracks[i]);
         if (!st)
             continue;
 
@@ -97,17 +93,17 @@ void AS10Info::GetStaticFrameworks(vector<GenericTrack*> &tracks)
         if (!sc || sc->getDataDefinition() != MXF_DDEF_L(DescriptiveMetadata))
             continue;
 
-        Sequence *seq = dynamic_cast<Sequence*>(sc);
-        DMSegment *seg = dynamic_cast<DMSegment*>(sc);
+        Sequence *seq = dynamic_cast<Sequence *>(sc);
+        DMSegment *seg = dynamic_cast<DMSegment *>(sc);
         if (!seq && !seg)
             continue;
 
         if (seq) {
-            vector<StructuralComponent*> scs = seq->getStructuralComponents();
+            vector<StructuralComponent *> scs = seq->getStructuralComponents();
             if (scs.size() != 1)
                 continue;
 
-            seg = dynamic_cast<DMSegment*>(scs[0]);
+            seg = dynamic_cast<DMSegment *>(scs[0]);
             if (!seg)
                 continue;
         }
@@ -117,10 +113,9 @@ void AS10Info::GetStaticFrameworks(vector<GenericTrack*> &tracks)
 
         DMFramework *framework = seg->getDMFrameworkLight();
         if (framework) {
-            AS10CoreFramework *core_maybe = dynamic_cast<AS10CoreFramework*>(framework);
+            AS10CoreFramework *core_maybe = dynamic_cast<AS10CoreFramework *>(framework);
             if (core_maybe)
                 core = core_maybe;
         }
     }
 }
-

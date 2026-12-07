@@ -36,11 +36,8 @@
 #include <bmx/mxf_helper/MJPEGMXFDescriptorHelper.h>
 #include <bmx/ByteArray.h>
 
-
-
 namespace bmx
 {
-
 
 class AvidMJPEGTrack : public AvidPictureTrack
 {
@@ -64,10 +61,6 @@ private:
     ByteArray mIndexSegment;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

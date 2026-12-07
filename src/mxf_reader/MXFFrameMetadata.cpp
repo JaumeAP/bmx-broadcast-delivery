@@ -44,36 +44,25 @@
 using namespace std;
 using namespace bmx;
 
+const char *bmx::SYSTEM_SCHEME_1_FMETA_ID = "SYSTEM_SCHEME_1";
+const char *bmx::SDTI_CP_SYSTEM_METADATA_FMETA_ID = "SDTICP_SYS_META";
+const char *bmx::SDTI_CP_PACKAGE_METADATA_FMETA_ID = "SDTICP_PACK_META";
 
-
-const char *bmx::SYSTEM_SCHEME_1_FMETA_ID           = "SYSTEM_SCHEME_1";
-const char *bmx::SDTI_CP_SYSTEM_METADATA_FMETA_ID   = "SDTICP_SYS_META";
-const char *bmx::SDTI_CP_PACKAGE_METADATA_FMETA_ID  = "SDTICP_PACK_META";
-
-
-
-SystemScheme1Metadata::SystemScheme1Metadata(Type type)
-: FrameMetadata(SYSTEM_SCHEME_1_FMETA_ID)
+SystemScheme1Metadata::SystemScheme1Metadata(Type type) : FrameMetadata(SYSTEM_SCHEME_1_FMETA_ID)
 {
     mType = type;
 }
 
-SystemScheme1Metadata::~SystemScheme1Metadata()
-{
-}
-
-
+SystemScheme1Metadata::~SystemScheme1Metadata() {}
 
 SS1TimecodeArray::SS1TimecodeArray(Rational frame_rate, bool is_bbc_preservation_file)
-: SystemScheme1Metadata(SystemScheme1Metadata::TIMECODE_ARRAY)
+    : SystemScheme1Metadata(SystemScheme1Metadata::TIMECODE_ARRAY)
 {
     mFrameRate = frame_rate;
     mIsBBCPreservationFile = is_bbc_preservation_file;
 }
 
-SS1TimecodeArray::~SS1TimecodeArray()
-{
-}
+SS1TimecodeArray::~SS1TimecodeArray() {}
 
 bool SS1TimecodeArray::IsBBCAPPTimecodeArray() const
 {
@@ -92,32 +81,24 @@ Timecode SS1TimecodeArray::GetLTC() const
     return decode_smpte_timecode(mFrameRate, mS12MTimecodes[1].bytes, sizeof(mS12MTimecodes[1].bytes));
 }
 
-FrameMetadata* SS1TimecodeArray::Clone()
+FrameMetadata *SS1TimecodeArray::Clone()
 {
     return new SS1TimecodeArray(*this);
 }
 
-
-
-SS1APPChecksum::SS1APPChecksum(uint32_t crc32)
-: SystemScheme1Metadata(SystemScheme1Metadata::APP_CHECKSUM)
+SS1APPChecksum::SS1APPChecksum(uint32_t crc32) : SystemScheme1Metadata(SystemScheme1Metadata::APP_CHECKSUM)
 {
     mCRC32 = crc32;
 }
 
-SS1APPChecksum::~SS1APPChecksum()
-{
-}
+SS1APPChecksum::~SS1APPChecksum() {}
 
-FrameMetadata* SS1APPChecksum::Clone()
+FrameMetadata *SS1APPChecksum::Clone()
 {
     return new SS1APPChecksum(*this);
 }
 
-
-
-SDTICPSystemMetadata::SDTICPSystemMetadata()
-: FrameMetadata(SDTI_CP_SYSTEM_METADATA_FMETA_ID)
+SDTICPSystemMetadata::SDTICPSystemMetadata() : FrameMetadata(SDTI_CP_SYSTEM_METADATA_FMETA_ID)
 {
     mCPRate = ZERO_RATIONAL;
     mHaveCreationTimecode = false;
@@ -126,28 +107,22 @@ SDTICPSystemMetadata::SDTICPSystemMetadata()
     memset(&mUserTimecode, 0, sizeof(mUserTimecode));
 }
 
-SDTICPSystemMetadata::~SDTICPSystemMetadata()
-{
-}
+SDTICPSystemMetadata::~SDTICPSystemMetadata() {}
 
-FrameMetadata* SDTICPSystemMetadata::Clone()
+FrameMetadata *SDTICPSystemMetadata::Clone()
 {
     return new SDTICPSystemMetadata(*this);
 }
 
-
-SDTICPPackageMetadata::SDTICPPackageMetadata()
-: FrameMetadata(SDTI_CP_PACKAGE_METADATA_FMETA_ID)
+SDTICPPackageMetadata::SDTICPPackageMetadata() : FrameMetadata(SDTI_CP_PACKAGE_METADATA_FMETA_ID)
 {
     mHaveUMID = false;
     memset(mUMID.bytes, 0, sizeof(mUMID.bytes));
 }
 
-SDTICPPackageMetadata::~SDTICPPackageMetadata()
-{
-}
+SDTICPPackageMetadata::~SDTICPPackageMetadata() {}
 
-FrameMetadata* SDTICPPackageMetadata::Clone()
+FrameMetadata *SDTICPPackageMetadata::Clone()
 {
     return new SDTICPPackageMetadata(*this);
 }

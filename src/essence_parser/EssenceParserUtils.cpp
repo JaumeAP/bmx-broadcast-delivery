@@ -41,8 +41,6 @@
 
 using namespace bmx;
 
-
-
 uint32_t bmx::get_bits(const unsigned char *data, uint32_t data_size, uint32_t bit_offset, uint8_t num_bits)
 {
     BMX_ASSERT(num_bits <= 32);
@@ -58,8 +56,7 @@ uint32_t bmx::get_bits(const unsigned char *data, uint32_t data_size, uint32_t b
     }
 
     buffer >>= (7 - ((bit_offset + num_bits - 1) % 8));
-    buffer &=  UINT64_MAX >> (64 - num_bits);
+    buffer &= UINT64_MAX >> (64 - num_bits);
 
     return (uint32_t)buffer;
 }
-

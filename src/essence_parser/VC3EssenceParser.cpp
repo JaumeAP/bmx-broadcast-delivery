@@ -42,10 +42,8 @@
 using namespace std;
 using namespace bmx;
 
-
-#define HEADER_PREFIX_HVN0  0x000000028000LL
-#define HEADER_PREFIX_S     0x000002800000LL
-
+#define HEADER_PREFIX_HVN0 0x000000028000LL
+#define HEADER_PREFIX_S 0x000002800000LL
 
 typedef struct
 {
@@ -57,53 +55,30 @@ typedef struct
     uint32_t frame_size;
 } CompressionParameters;
 
-static const CompressionParameters COMPRESSION_PARAMETERS[] =
-{
-    {1235,  true,   1920,   1080,   10,  917504},
-    {1237,  true,   1920,   1080,   8,   606208},
-    {1238,  true,   1920,   1080,   8,   917504},
-    {1241,  false,  1920,   1080,   10,  917504},
-    {1242,  false,  1920,   1080,   8,   606208},
-    {1243,  false,  1920,   1080,   8,   917504},
-    {1244,  false,  1920,   1080,   8,   606208},
-    {1250,  true,   1280,   720,    10,  458752},
-    {1251,  true,   1280,   720,    8,   458752},
-    {1252,  true,   1280,   720,    8,   303104},
-    {1253,  true,   1920,   1080,   8,   188416},
-    {1258,  true,   1280,   720,    8,   212992},
-    {1259,  true,   1920,   1080,   8,   417792},
-    {1260,  false,  1920,   1080,   8,   417792},
+static const CompressionParameters COMPRESSION_PARAMETERS[] = {
+    {1235, true, 1920, 1080, 10, 917504},  {1237, true, 1920, 1080, 8, 606208},  {1238, true, 1920, 1080, 8, 917504},
+    {1241, false, 1920, 1080, 10, 917504}, {1242, false, 1920, 1080, 8, 606208}, {1243, false, 1920, 1080, 8, 917504},
+    {1244, false, 1920, 1080, 8, 606208},  {1250, true, 1280, 720, 10, 458752},  {1251, true, 1280, 720, 8, 458752},
+    {1252, true, 1280, 720, 8, 303104},    {1253, true, 1920, 1080, 8, 188416},  {1258, true, 1280, 720, 8, 212992},
+    {1259, true, 1920, 1080, 8, 417792},   {1260, false, 1920, 1080, 8, 417792},
 };
-
-
 
 static uint64_t get_uint64(const unsigned char *data)
 {
-    return (((uint64_t)data[0]) << 56) |
-           (((uint64_t)data[1]) << 48) |
-           (((uint64_t)data[2]) << 40) |
-           (((uint64_t)data[3]) << 32) |
-           (((uint64_t)data[4]) << 24) |
-           (((uint64_t)data[5]) << 16) |
-           (((uint64_t)data[6]) << 8) |
-             (uint64_t)data[7];
+    return (((uint64_t)data[0]) << 56) | (((uint64_t)data[1]) << 48) | (((uint64_t)data[2]) << 40) |
+           (((uint64_t)data[3]) << 32) | (((uint64_t)data[4]) << 24) | (((uint64_t)data[5]) << 16) |
+           (((uint64_t)data[6]) << 8) | (uint64_t)data[7];
 }
 
 static uint32_t get_uint32(const unsigned char *data)
 {
-    return (((uint32_t)data[0]) << 24) |
-           (((uint32_t)data[1]) << 16) |
-           (((uint32_t)data[2]) << 8) |
-             (uint32_t)data[3];
+    return (((uint32_t)data[0]) << 24) | (((uint32_t)data[1]) << 16) | (((uint32_t)data[2]) << 8) | (uint32_t)data[3];
 }
 
 static uint16_t get_uint16(const unsigned char *data)
 {
-    return (uint16_t)((((uint16_t)data[0]) << 8) |
-                        (uint16_t)data[1]);
+    return (uint16_t)((((uint16_t)data[0]) << 8) | (uint16_t)data[1]);
 }
-
-
 
 VC3EssenceParser::VC3EssenceParser()
 {
@@ -115,9 +90,7 @@ VC3EssenceParser::VC3EssenceParser()
     mFrameSize = 0;
 }
 
-VC3EssenceParser::~VC3EssenceParser()
-{
-}
+VC3EssenceParser::~VC3EssenceParser() {}
 
 uint32_t VC3EssenceParser::ParseFrameStart(const unsigned char *data, uint32_t data_size)
 {
@@ -128,7 +101,7 @@ uint32_t VC3EssenceParser::ParseFrameStart(const unsigned char *data, uint32_t d
     for (i = 0; i < data_size; i++) {
         state = (state << 8) | data[i];
         if ((state & 0xffffffff0000LL) == HEADER_PREFIX_S &&
-            (state & 0x000000000003LL) < 3)    // coding unit is progressive frame or field 1
+            (state & 0x000000000003LL) < 3) // coding unit is progressive frame or field 1
         {
             return i - 5;
         }
@@ -137,9 +110,7 @@ uint32_t VC3EssenceParser::ParseFrameStart(const unsigned char *data, uint32_t d
     return ESSENCE_PARSER_NULL_OFFSET;
 }
 
-void VC3EssenceParser::ResetParseFrameSize()
-{
-}
+void VC3EssenceParser::ResetParseFrameSize() {}
 
 uint32_t VC3EssenceParser::ParseFrameSize(const unsigned char *data, uint32_t data_size)
 {
@@ -150,14 +121,13 @@ uint32_t VC3EssenceParser::ParseFrameSize(const unsigned char *data, uint32_t da
 
     // check header prefix
     uint64_t prefix = get_uint64(data) >> 24;
-    BMX_CHECK( (prefix & 0xffffffff00LL) == HEADER_PREFIX_HVN0 &&
+    BMX_CHECK((prefix & 0xffffffff00LL) == HEADER_PREFIX_HVN0 &&
               ((prefix & 0x00000000ffLL) == 1 || (prefix & 0x00000000ffLL) == 2));
 
     uint32_t compression_id = get_uint32(data + 40);
 
     size_t i;
-    for (i = 0; i < BMX_ARRAY_SIZE(COMPRESSION_PARAMETERS); i++)
-    {
+    for (i = 0; i < BMX_ARRAY_SIZE(COMPRESSION_PARAMETERS); i++) {
         if (compression_id == COMPRESSION_PARAMETERS[i].compression_id)
             return COMPRESSION_PARAMETERS[i].frame_size;
     }
@@ -172,14 +142,13 @@ void VC3EssenceParser::ParseFrameInfo(const unsigned char *data, uint32_t data_s
 
     // check header prefix
     uint64_t prefix = get_uint64(data) >> 24;
-    BMX_CHECK( (prefix & 0xffffffff00LL) == HEADER_PREFIX_HVN0 &&
+    BMX_CHECK((prefix & 0xffffffff00LL) == HEADER_PREFIX_HVN0 &&
               ((prefix & 0x00000000ffLL) == 1 || (prefix & 0x00000000ffLL) == 2));
 
     // compression id
     mCompressionId = get_uint32(data + 40);
     size_t param_index;
-    for (param_index = 0; param_index < BMX_ARRAY_SIZE(COMPRESSION_PARAMETERS); param_index++)
-    {
+    for (param_index = 0; param_index < BMX_ARRAY_SIZE(COMPRESSION_PARAMETERS); param_index++) {
         if (mCompressionId == COMPRESSION_PARAMETERS[param_index].compression_id)
             break;
     }
@@ -206,4 +175,3 @@ void VC3EssenceParser::ParseFrameInfo(const unsigned char *data, uint32_t data_s
 
     mFrameSize = COMPRESSION_PARAMETERS[param_index].frame_size;
 }
-

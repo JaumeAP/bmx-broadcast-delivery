@@ -35,16 +35,13 @@
 #include <bmx/apps/AppInfoWriter.h>
 #include <bmx/XMLWriter.h>
 
-
-
 namespace bmx
 {
-
 
 class AppXMLInfoWriter : public AppInfoWriter
 {
 public:
-    static AppXMLInfoWriter* Open(const std::string &filename);
+    static AppXMLInfoWriter *Open(const std::string &filename);
 
 public:
     AppXMLInfoWriter(FILE *xml_file);
@@ -64,8 +61,8 @@ public:
     virtual void EndArrayItem();
     virtual void StartArrayElement(const std::string &name, size_t index);
     virtual void EndArrayElement();
-    virtual void StartComplexItem(const std::string &name)  { StartSection(name); }
-    virtual void EndComplexItem()                           { EndSection(); }
+    virtual void StartComplexItem(const std::string &name) { StartSection(name); }
+    virtual void EndComplexItem() { EndSection(); }
 
     virtual void WriteTimestampItem(const std::string &name, Timestamp value);
 
@@ -82,9 +79,6 @@ private:
     std::string mVersion;
 };
 
-
-};
-
+}; // namespace bmx
 
 #endif
-

@@ -47,7 +47,6 @@
  * will fill a supplied 16-byte array with the digest.
  */
 
-
 #ifdef HAVE_CONFIG_H
 #include "config.h"
 #endif
@@ -62,8 +61,6 @@
 #include <bmx/Logging.h>
 
 using namespace std;
-
-
 
 /*  The following tests optimise behaviour on little-endian
     machines, where there is no need to reverse the byte order
@@ -86,9 +83,8 @@ using namespace std;
 #undef HIGHFIRST
 #endif
 
-
 #ifndef HIGHFIRST
-#define byte_reverse(buf, len)   /* Nothing */
+#define byte_reverse(buf, len) /* Nothing */
 #else
 /*
  * Note: this code is harmless on little-endian machines.
@@ -97,14 +93,12 @@ static void byte_reverse(unsigned char *buf, unsigned longs)
 {
     uint32_t t;
     do {
-        t = (uint32_t) ((unsigned) buf[3] << 8 | buf[2]) << 16 |
-            ((unsigned) buf[1] << 8 | buf[0]);
-        *(uint32_t *) buf = t;
+        t = (uint32_t)((unsigned)buf[3] << 8 | buf[2]) << 16 | ((unsigned)buf[1] << 8 | buf[0]);
+        *(uint32_t *)buf = t;
         buf += 4;
     } while (--longs);
 }
 #endif
-
 
 /* The four core functions - F1 is optimized somewhat */
 
@@ -115,9 +109,7 @@ static void byte_reverse(unsigned char *buf, unsigned longs)
 #define F4(x, y, z) (y ^ (x | ~z))
 
 /* This is the central step in the MD5 algorithm. */
-#define MD5STEP(f, w, x, y, z, data, s) \
-        ( w += f(x, y, z) + data,  w = w<<s | w>>(32-s),  w += x )
-
+#define MD5STEP(f, w, x, y, z, data, s) (w += f(x, y, z) + data, w = w << s | w >> (32 - s), w += x)
 
 /*
  * The core of the MD5 algorithm, this alters an existing MD5 hash to
@@ -233,16 +225,16 @@ void bmx::md5_update(MD5Context *ctx, const unsigned char *buf, uint32_t len)
     /* Update bitcount */
 
     t = ctx->bits[0];
-    if ((ctx->bits[0] = t + ((uint32_t) len << 3)) < t)
-        ctx->bits[1]++;         /* Carry from low to high */
+    if ((ctx->bits[0] = t + ((uint32_t)len << 3)) < t)
+        ctx->bits[1]++; /* Carry from low to high */
     ctx->bits[1] += len >> 29;
 
-    t = (t >> 3) & 0x3f;        /* Bytes already in shsInfo->data */
+    t = (t >> 3) & 0x3f; /* Bytes already in shsInfo->data */
 
     /* Handle any leading odd-sized chunks */
 
     if (t) {
-        unsigned char *p = (unsigned char *) ctx->in + t;
+        unsigned char *p = (unsigned char *)ctx->in + t;
 
         t = 64 - t;
         if (len < t) {
@@ -251,7 +243,7 @@ void bmx::md5_update(MD5Context *ctx, const unsigned char *buf, uint32_t len)
         }
         memcpy(p, buf, t);
         byte_reverse(ctx->in, 16);
-        md5_transform(ctx->buf, (uint32_t *) ctx->in);
+        md5_transform(ctx->buf, (uint32_t *)ctx->in);
         buf += t;
         len -= t;
     }
@@ -260,7 +252,7 @@ void bmx::md5_update(MD5Context *ctx, const unsigned char *buf, uint32_t len)
     while (len >= 64) {
         memcpy(ctx->in, buf, 64);
         byte_reverse(ctx->in, 16);
-        md5_transform(ctx->buf, (uint32_t *) ctx->in);
+        md5_transform(ctx->buf, (uint32_t *)ctx->in);
         buf += 64;
         len -= 64;
     }
@@ -295,7 +287,7 @@ void bmx::md5_final(unsigned char digest[16], MD5Context *ctx)
         /* Two lots of padding:  Pad the first block to 64 bytes */
         memset(p, 0, count);
         byte_reverse(ctx->in, 16);
-        md5_transform(ctx->buf, (uint32_t *) ctx->in);
+        md5_transform(ctx->buf, (uint32_t *)ctx->in);
 
         /* Now fill the next block with 56 bytes */
         memset(ctx->in, 0, 56);
@@ -309,10 +301,10 @@ void bmx::md5_final(unsigned char digest[16], MD5Context *ctx)
     memcpy(&ctx->in[14 * sizeof(uint32_t)], &ctx->bits[0], sizeof(uint32_t));
     memcpy(&ctx->in[15 * sizeof(uint32_t)], &ctx->bits[1], sizeof(uint32_t));
 
-    md5_transform(ctx->buf, (uint32_t *) ctx->in);
-    byte_reverse((unsigned char *) ctx->buf, 4);
+    md5_transform(ctx->buf, (uint32_t *)ctx->in);
+    byte_reverse((unsigned char *)ctx->buf, 4);
     memcpy(digest, ctx->buf, 16);
-    memset(ctx, 0, sizeof(*ctx));        /* In case it's sensitive */
+    memset(ctx, 0, sizeof(*ctx)); /* In case it's sensitive */
 }
 
 string bmx::md5_digest_str(const unsigned char digest[16])
@@ -370,4 +362,3 @@ string bmx::md5_calc_file(FILE *file)
 
     return md5_digest_str(digest);
 }
-

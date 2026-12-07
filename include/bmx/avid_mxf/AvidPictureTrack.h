@@ -35,11 +35,8 @@
 #include <bmx/avid_mxf/AvidTrack.h>
 #include <bmx/mxf_helper/PictureMXFDescriptorHelper.h>
 
-
-
 namespace bmx
 {
-
 
 class AvidPictureTrack : public AvidTrack
 {
@@ -47,7 +44,7 @@ public:
     AvidPictureTrack(AvidClip *clip, uint32_t track_index, EssenceType essence_type, mxfpp::File *file);
     virtual ~AvidPictureTrack();
 
-    void SetAspectRatio(mxfRational aspect_ratio);     // default 16/9
+    void SetAspectRatio(mxfRational aspect_ratio); // default 16/9
 
 public:
     bool IsPicture() const { return true; }
@@ -59,10 +56,6 @@ protected:
     PictureMXFDescriptorHelper *mPictureDescriptorHelper;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

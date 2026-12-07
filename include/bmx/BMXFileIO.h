@@ -38,16 +38,14 @@
 
 #include <bmx/BMXIO.h>
 
-
 namespace bmx
 {
 
-
-class BMXFileIO: public virtual BMXIO
+class BMXFileIO : public virtual BMXIO
 {
 public:
-    static BMXFileIO* OpenRead(const std::string &filename);
-    static BMXFileIO* OpenNew(const std::string &filename);
+    static BMXFileIO *OpenRead(const std::string &filename);
+    static BMXFileIO *OpenNew(const std::string &filename);
 
 public:
     virtual ~BMXFileIO();
@@ -69,8 +67,6 @@ protected:
     bool mReadOnly;
 };
 
-
-};
-
+}; // namespace bmx
 
 #endif

@@ -32,14 +32,10 @@
 #ifndef BMX_KLV_ESSENCE_SOURCE_H_
 #define BMX_KLV_ESSENCE_SOURCE_H_
 
-
 #include <bmx/essence_parser/EssenceSource.h>
-
-
 
 namespace bmx
 {
-
 
 class KLVEssenceSource : public EssenceSource
 {
@@ -81,10 +77,6 @@ private:
     uint64_t mRemValueLen;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

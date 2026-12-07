@@ -44,7 +44,6 @@ using namespace std;
 using namespace bmx;
 using namespace unit_test;
 
-
 static void test_avc_bit_buffer()
 {
     // GetII with 0 and 64 bits: a shift by 64 was undefined
@@ -158,74 +157,74 @@ static void write_avc_sps_pps_idr(vector<unsigned char> *stream, uint32_t width_
     AVCNALWriter writer;
 
     writer.Start(0x67);
-    writer.PutBits(8, 66);              // profile_idc
-    writer.PutBits(8, 0);               // constraint flags
-    writer.PutBits(8, 40);              // level_idc
-    writer.PutUE(0);                    // seq_parameter_set_id
-    writer.PutUE(0);                    // log2_max_frame_num_minus4
-    writer.PutUE(poc_type);             // pic_order_cnt_type
+    writer.PutBits(8, 66);  // profile_idc
+    writer.PutBits(8, 0);   // constraint flags
+    writer.PutBits(8, 40);  // level_idc
+    writer.PutUE(0);        // seq_parameter_set_id
+    writer.PutUE(0);        // log2_max_frame_num_minus4
+    writer.PutUE(poc_type); // pic_order_cnt_type
     if (poc_type == 0) {
-        writer.PutUE(0);                // log2_max_pic_order_cnt_lsb_minus4
+        writer.PutUE(0); // log2_max_pic_order_cnt_lsb_minus4
     } else if (poc_type == 1) {
-        writer.PutBits(1, 0);           // delta_pic_order_always_zero_flag
-        writer.PutSE(0);                // offset_for_non_ref_pic
-        writer.PutSE(0);                // offset_for_top_to_bottom_field
-        writer.PutUE(1);                // num_ref_frames_in_pic_order_cnt_cycle
-        writer.PutSE(2);                // offset_for_ref_frame[0]
+        writer.PutBits(1, 0); // delta_pic_order_always_zero_flag
+        writer.PutSE(0);      // offset_for_non_ref_pic
+        writer.PutSE(0);      // offset_for_top_to_bottom_field
+        writer.PutUE(1);      // num_ref_frames_in_pic_order_cnt_cycle
+        writer.PutSE(2);      // offset_for_ref_frame[0]
     }
-    writer.PutUE(1);                    // max_num_ref_frames
-    writer.PutBits(1, 0);               // gaps_in_frame_num_value_allowed_flag
-    writer.PutUE(width_mbs - 1);        // pic_width_in_mbs_minus1
-    writer.PutUE(height_mbs - 1);       // pic_height_in_map_units_minus1
-    writer.PutBits(1, 1);               // frame_mbs_only_flag
-    writer.PutBits(1, 1);               // direct_8x8_inference_flag
-    writer.PutBits(1, 0);               // frame_cropping_flag
-    writer.PutBits(1, 1);               // vui_parameters_present_flag
-    writer.PutBits(1, 1);               // aspect_ratio_info_present_flag
-    writer.PutBits(8, 255);             // aspect_ratio_idc: Extended_SAR
+    writer.PutUE(1);              // max_num_ref_frames
+    writer.PutBits(1, 0);         // gaps_in_frame_num_value_allowed_flag
+    writer.PutUE(width_mbs - 1);  // pic_width_in_mbs_minus1
+    writer.PutUE(height_mbs - 1); // pic_height_in_map_units_minus1
+    writer.PutBits(1, 1);         // frame_mbs_only_flag
+    writer.PutBits(1, 1);         // direct_8x8_inference_flag
+    writer.PutBits(1, 0);         // frame_cropping_flag
+    writer.PutBits(1, 1);         // vui_parameters_present_flag
+    writer.PutBits(1, 1);         // aspect_ratio_info_present_flag
+    writer.PutBits(8, 255);       // aspect_ratio_idc: Extended_SAR
     writer.PutBits(16, sar_width);
     writer.PutBits(16, sar_height);
-    writer.PutBits(1, 0);               // overscan_info_present_flag
-    writer.PutBits(1, 0);               // video_signal_type_present_flag
-    writer.PutBits(1, 0);               // chroma_loc_info_present_flag
-    writer.PutBits(1, 0);               // timing_info_present_flag
-    writer.PutBits(1, 0);               // nal_hrd_parameters_present_flag
-    writer.PutBits(1, 0);               // vcl_hrd_parameters_present_flag
-    writer.PutBits(1, 0);               // pic_struct_present_flag
-    writer.PutBits(1, 0);               // bitstream_restriction_flag
+    writer.PutBits(1, 0); // overscan_info_present_flag
+    writer.PutBits(1, 0); // video_signal_type_present_flag
+    writer.PutBits(1, 0); // chroma_loc_info_present_flag
+    writer.PutBits(1, 0); // timing_info_present_flag
+    writer.PutBits(1, 0); // nal_hrd_parameters_present_flag
+    writer.PutBits(1, 0); // vcl_hrd_parameters_present_flag
+    writer.PutBits(1, 0); // pic_struct_present_flag
+    writer.PutBits(1, 0); // bitstream_restriction_flag
     writer.End(stream);
 
     writer.Start(0x68);
-    writer.PutUE(0);                    // pic_parameter_set_id
-    writer.PutUE(0);                    // seq_parameter_set_id
-    writer.PutBits(1, 0);               // entropy_coding_mode_flag
-    writer.PutBits(1, 0);               // bottom_field_pic_order_in_frame_present_flag
-    writer.PutUE(0);                    // num_slice_groups_minus1
-    writer.PutUE(0);                    // num_ref_idx_l0_default_active_minus1
-    writer.PutUE(0);                    // num_ref_idx_l1_default_active_minus1
-    writer.PutBits(1, 0);               // weighted_pred_flag
-    writer.PutBits(2, 0);               // weighted_bipred_idc
-    writer.PutSE(0);                    // pic_init_qp_minus26
-    writer.PutSE(0);                    // pic_init_qs_minus26
-    writer.PutSE(0);                    // chroma_qp_index_offset
-    writer.PutBits(1, 0);               // deblocking_filter_control_present_flag
-    writer.PutBits(1, 0);               // constrained_intra_pred_flag
-    writer.PutBits(1, 0);               // redundant_pic_cnt_present_flag
+    writer.PutUE(0);      // pic_parameter_set_id
+    writer.PutUE(0);      // seq_parameter_set_id
+    writer.PutBits(1, 0); // entropy_coding_mode_flag
+    writer.PutBits(1, 0); // bottom_field_pic_order_in_frame_present_flag
+    writer.PutUE(0);      // num_slice_groups_minus1
+    writer.PutUE(0);      // num_ref_idx_l0_default_active_minus1
+    writer.PutUE(0);      // num_ref_idx_l1_default_active_minus1
+    writer.PutBits(1, 0); // weighted_pred_flag
+    writer.PutBits(2, 0); // weighted_bipred_idc
+    writer.PutSE(0);      // pic_init_qp_minus26
+    writer.PutSE(0);      // pic_init_qs_minus26
+    writer.PutSE(0);      // chroma_qp_index_offset
+    writer.PutBits(1, 0); // deblocking_filter_control_present_flag
+    writer.PutBits(1, 0); // constrained_intra_pred_flag
+    writer.PutBits(1, 0); // redundant_pic_cnt_present_flag
     writer.End(stream);
 
     writer.Start(0x65);
-    writer.PutUE(0);                    // first_mb_in_slice
-    writer.PutUE(7);                    // slice_type: I
-    writer.PutUE(0);                    // pic_parameter_set_id
-    writer.PutBits(4, 0);               // frame_num
-    writer.PutUE(0);                    // idr_pic_id
+    writer.PutUE(0);      // first_mb_in_slice
+    writer.PutUE(7);      // slice_type: I
+    writer.PutUE(0);      // pic_parameter_set_id
+    writer.PutBits(4, 0); // frame_num
+    writer.PutUE(0);      // idr_pic_id
     if (poc_type == 0)
-        writer.PutBits(4, 0);           // pic_order_cnt_lsb
+        writer.PutBits(4, 0); // pic_order_cnt_lsb
     else if (poc_type == 1)
-        writer.PutSE(0);                // delta_pic_order_cnt[0]
-    writer.PutBits(1, 0);               // no_output_of_prior_pics_flag
-    writer.PutBits(1, 0);               // long_term_reference_flag
-    writer.PutSE(0);                    // slice_qp_delta
+        writer.PutSE(0);  // delta_pic_order_cnt[0]
+    writer.PutBits(1, 0); // no_output_of_prior_pics_flag
+    writer.PutBits(1, 0); // long_term_reference_flag
+    writer.PutSE(0);      // slice_qp_delta
     writer.End(stream);
 }
 
@@ -234,18 +233,18 @@ static void write_avc_p_slice(vector<unsigned char> *stream, uint8_t frame_num, 
 {
     AVCNALWriter writer;
     writer.Start(0x61);
-    writer.PutUE(0);                    // first_mb_in_slice
-    writer.PutUE(5);                    // slice_type: P
-    writer.PutUE(0);                    // pic_parameter_set_id
-    writer.PutBits(4, frame_num);       // frame_num
+    writer.PutUE(0);              // first_mb_in_slice
+    writer.PutUE(5);              // slice_type: P
+    writer.PutUE(0);              // pic_parameter_set_id
+    writer.PutBits(4, frame_num); // frame_num
     if (poc_type == 0)
         writer.PutBits(4, (uint64_t)frame_num * 2);
     else if (poc_type == 1)
-        writer.PutSE(0);                // delta_pic_order_cnt[0]
-    writer.PutBits(1, 0);               // num_ref_idx_active_override_flag
-    writer.PutBits(1, 0);               // ref_pic_list_modification_flag_l0
-    writer.PutBits(1, 0);               // adaptive_ref_pic_marking_mode_flag
-    writer.PutSE(0);                    // slice_qp_delta
+        writer.PutSE(0);  // delta_pic_order_cnt[0]
+    writer.PutBits(1, 0); // num_ref_idx_active_override_flag
+    writer.PutBits(1, 0); // ref_pic_list_modification_flag_l0
+    writer.PutBits(1, 0); // adaptive_ref_pic_marking_mode_flag
+    writer.PutSE(0);      // slice_qp_delta
     writer.End(stream);
 }
 
@@ -315,7 +314,7 @@ static vector<unsigned char> create_j2c_codestream(uint32_t xsiz, uint32_t ysiz,
     append_u16_be(&data, 0xff4f); // SOC
     append_u16_be(&data, 0xff51); // SIZ
     append_u16_be(&data, 38 + 3 * 3);
-    append_u16_be(&data, 0);      // Rsiz
+    append_u16_be(&data, 0); // Rsiz
     append_u32_be(&data, xsiz);
     append_u32_be(&data, ysiz);
     append_u32_be(&data, xosiz);
@@ -324,12 +323,12 @@ static vector<unsigned char> create_j2c_codestream(uint32_t xsiz, uint32_t ysiz,
     append_u32_be(&data, ytsiz);
     append_u32_be(&data, xtosiz);
     append_u32_be(&data, ytosiz);
-    append_u16_be(&data, 3);      // Csiz
+    append_u16_be(&data, 3); // Csiz
     int c;
     for (c = 0; c < 3; c++) {
-        data.push_back(7);        // Ssiz: 8-bit unsigned
-        data.push_back(1);        // XRsiz
-        data.push_back(1);        // YRsiz
+        data.push_back(7); // Ssiz: 8-bit unsigned
+        data.push_back(1); // XRsiz
+        data.push_back(1); // YRsiz
     }
     append_u16_be(&data, 0xffd9); // EOC
     return data;
@@ -342,24 +341,23 @@ static void test_j2c_parser()
         uint32_t xsiz, ysiz, xosiz, yosiz, xtsiz, ytsiz, xtosiz, ytosiz;
         bool valid;
     } siz_tests[] = {
-        {1920, 1080,   0,  0, 1920, 1080,   0,  0, true},
-        {1920, 1080,  10, 20,  100,  100,  10, 20, true},   // tile origin at the image origin
-        {1920, 1080,  10, 20,  100,  100,   0,  0, true},   // tile covers the image origin
-        {1920, 1080,  10,  0,  100,  100,  11,  0, false},  // XTOsiz > XOsiz
-        {1920, 1080,   0, 10,  100,  100,   0, 11, false},  // YTOsiz > YOsiz
-        {1920, 1080, 1920, 0,  100,  100,   0,  0, false},  // XOsiz >= Xsiz
-        {1920, 1080,   0, 1080, 100, 100,   0,  0, false},  // YOsiz >= Ysiz
-        {1920, 1080,   0,  0,    0,  100,   0,  0, false},  // XTsiz == 0
-        {1920, 1080,   0,  0,  100,    0,   0,  0, false},  // YTsiz == 0
-        {1920, 1080,  20,  0,   10,  100,  10,  0, false},  // first tile does not cover the image origin
-        {1920, 1080,   0, 20,  100,   10,   0, 10, false},
+        {1920, 1080, 0, 0, 1920, 1080, 0, 0, true},
+        {1920, 1080, 10, 20, 100, 100, 10, 20, true}, // tile origin at the image origin
+        {1920, 1080, 10, 20, 100, 100, 0, 0, true},   // tile covers the image origin
+        {1920, 1080, 10, 0, 100, 100, 11, 0, false},  // XTOsiz > XOsiz
+        {1920, 1080, 0, 10, 100, 100, 0, 11, false},  // YTOsiz > YOsiz
+        {1920, 1080, 1920, 0, 100, 100, 0, 0, false}, // XOsiz >= Xsiz
+        {1920, 1080, 0, 1080, 100, 100, 0, 0, false}, // YOsiz >= Ysiz
+        {1920, 1080, 0, 0, 0, 100, 0, 0, false},      // XTsiz == 0
+        {1920, 1080, 0, 0, 100, 0, 0, 0, false},      // YTsiz == 0
+        {1920, 1080, 20, 0, 10, 100, 10, 0, false},   // first tile does not cover the image origin
+        {1920, 1080, 0, 20, 100, 10, 0, 10, false},
     };
     size_t i;
     for (i = 0; i < BMX_ARRAY_SIZE(siz_tests); i++) {
-        vector<unsigned char> data = create_j2c_codestream(siz_tests[i].xsiz, siz_tests[i].ysiz,
-                                                           siz_tests[i].xosiz, siz_tests[i].yosiz,
-                                                           siz_tests[i].xtsiz, siz_tests[i].ytsiz,
-                                                           siz_tests[i].xtosiz, siz_tests[i].ytosiz);
+        vector<unsigned char> data =
+            create_j2c_codestream(siz_tests[i].xsiz, siz_tests[i].ysiz, siz_tests[i].xosiz, siz_tests[i].yosiz,
+                                  siz_tests[i].xtsiz, siz_tests[i].ytsiz, siz_tests[i].xtosiz, siz_tests[i].ytosiz);
         J2CEssenceParser parser;
         if (siz_tests[i].valid) {
             CHECK_NO_THROW(parser.ParseFrameInfo(&data[0], (uint32_t)data.size()));
@@ -393,16 +391,12 @@ static void test_jxs_component_table()
     }
 }
 
-
 void unit_test::get_essence_parser_tests(vector<TestCase> *tests)
 {
     const TestCase cases[] = {
-        UNIT_TEST_CASE(test_avc_bit_buffer),
-        UNIT_TEST_CASE(test_avc_sps_sample_aspect_ratio),
-        UNIT_TEST_CASE(test_avc_poc_type_1),
-        UNIT_TEST_CASE(test_vc2_bit_buffer),
-        UNIT_TEST_CASE(test_j2c_parser),
-        UNIT_TEST_CASE(test_jxs_component_table),
+        UNIT_TEST_CASE(test_avc_bit_buffer), UNIT_TEST_CASE(test_avc_sps_sample_aspect_ratio),
+        UNIT_TEST_CASE(test_avc_poc_type_1), UNIT_TEST_CASE(test_vc2_bit_buffer),
+        UNIT_TEST_CASE(test_j2c_parser),     UNIT_TEST_CASE(test_jxs_component_table),
     };
     tests->insert(tests->end(), cases, cases + BMX_ARRAY_SIZE(cases));
 }

@@ -35,11 +35,8 @@
 #include <bmx/ByteArray.h>
 #include <bmx/frame/DataBufferArray.h>
 
-
-
 namespace bmx
 {
-
 
 class D10WriterHelper
 {
@@ -51,8 +48,7 @@ public:
     void SetOutputMaxSampleSize(bool enable);
 
 public:
-    void ProcessFrame(const unsigned char *data, uint32_t size,
-                      const CDataBuffer **data_array, uint32_t *array_size);
+    void ProcessFrame(const unsigned char *data, uint32_t size, const CDataBuffer **data_array, uint32_t *array_size);
 
 private:
     uint32_t CheckForD10KL(const unsigned char *data, uint32_t size);
@@ -67,10 +63,6 @@ private:
     bool mHaveWarnKLPrefixRemoved;
 };
 
-
-
-};
-
+}; // namespace bmx
 
 #endif
-

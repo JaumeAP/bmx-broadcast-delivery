@@ -45,32 +45,30 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
 static void write_core_framework(AppInfoWriter *info_writer, AS10CoreFramework *cf, Rational frame_rate)
 {
-  info_writer->WriteStringItem("shim_name", cf->GetShimName());
-  if (cf->HaveType())
-      info_writer->WriteStringItem("type", cf->GetType());
-  if (cf->HaveMainTitle())
-      info_writer->WriteStringItem("main_title", cf->GetMainTitle());
-  if (cf->HaveSubTitle())
-      info_writer->WriteStringItem("sub_title", cf->GetSubTitle());
-  if (cf->HaveTitleDescription())
-      info_writer->WriteStringItem("title_description", cf->GetTitleDescription());
-  if (cf->HavePersonName())
-      info_writer->WriteStringItem("person_name", cf->GetPersonName());
-  if (cf->HaveOrganizationName())
-      info_writer->WriteStringItem("organization_name", cf->GetOrganizationName());
-  if (cf->HaveLocationDescription())
-      info_writer->WriteStringItem("location_description", cf->GetLocationDescription());
-  if (cf->HaveCommonSpanningID())
-      info_writer->WriteUMIDItem("common_spanning_id", cf->GetCommonSpanningID());
-  if (cf->HaveSpanningNumber())
-      info_writer->WriteIntegerItem("spanning_number", cf->GetSpanningNumber());
-  if (cf->HaveCumulativeDuration())
-      info_writer->WriteDurationItem("cumulative_duration", cf->GetCumulativeDuration(), frame_rate);
+    info_writer->WriteStringItem("shim_name", cf->GetShimName());
+    if (cf->HaveType())
+        info_writer->WriteStringItem("type", cf->GetType());
+    if (cf->HaveMainTitle())
+        info_writer->WriteStringItem("main_title", cf->GetMainTitle());
+    if (cf->HaveSubTitle())
+        info_writer->WriteStringItem("sub_title", cf->GetSubTitle());
+    if (cf->HaveTitleDescription())
+        info_writer->WriteStringItem("title_description", cf->GetTitleDescription());
+    if (cf->HavePersonName())
+        info_writer->WriteStringItem("person_name", cf->GetPersonName());
+    if (cf->HaveOrganizationName())
+        info_writer->WriteStringItem("organization_name", cf->GetOrganizationName());
+    if (cf->HaveLocationDescription())
+        info_writer->WriteStringItem("location_description", cf->GetLocationDescription());
+    if (cf->HaveCommonSpanningID())
+        info_writer->WriteUMIDItem("common_spanning_id", cf->GetCommonSpanningID());
+    if (cf->HaveSpanningNumber())
+        info_writer->WriteIntegerItem("spanning_number", cf->GetSpanningNumber());
+    if (cf->HaveCumulativeDuration())
+        info_writer->WriteDurationItem("cumulative_duration", cf->GetCumulativeDuration(), frame_rate);
 }
-
 
 void bmx::as10_register_extensions(MXFFileReader *file_reader)
 {
@@ -97,4 +95,3 @@ void bmx::as10_write_info(AppInfoWriter *info_writer, MXFFileReader *file_reader
 
     info_writer->EndSection();
 }
-

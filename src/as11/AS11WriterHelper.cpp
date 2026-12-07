@@ -49,18 +49,14 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-static const char *AS11_CORE_TRACK_NAME         = "AS_11_Core";
+static const char *AS11_CORE_TRACK_NAME = "AS_11_Core";
 static const char *AS11_SEGMENTATION_TRACK_NAME = "AS_11_Segmentation";
-static const char *AS11_UKDPP_TRACK_NAME        = "AS_11_UKDPP";
-
+static const char *AS11_UKDPP_TRACK_NAME = "AS_11_UKDPP";
 
 static int64_t get_offset(uint16_t to_tc_base, uint16_t from_tc_base, int64_t from_offset)
 {
     return convert_position(from_offset, to_tc_base, from_tc_base, ROUND_AUTO);
 }
-
-
 
 AS11WriterHelper::AS11WriterHelper(ClipWriter *clip)
 {
@@ -71,14 +67,12 @@ AS11WriterHelper::AS11WriterHelper(ClipWriter *clip)
 
     UniqueIdHelper *track_id_helper = clip->GetTrackIdHelper();
     BMX_ASSERT(track_id_helper);
-    track_id_helper->SetId(AS11_CORE_TRACK_NAME,         5001);
+    track_id_helper->SetId(AS11_CORE_TRACK_NAME, 5001);
     track_id_helper->SetId(AS11_SEGMENTATION_TRACK_NAME, 5002);
-    track_id_helper->SetId(AS11_UKDPP_TRACK_NAME,        5101);
+    track_id_helper->SetId(AS11_UKDPP_TRACK_NAME, 5101);
 }
 
-AS11WriterHelper::~AS11WriterHelper()
-{
-}
+AS11WriterHelper::~AS11WriterHelper() {}
 
 void AS11WriterHelper::SetSpecificationId(AS11SpecificationId spec_id)
 {
@@ -86,8 +80,7 @@ void AS11WriterHelper::SetSpecificationId(AS11SpecificationId spec_id)
     BMX_ASSERT(header_metadata);
 
     Preface *preface = header_metadata->getPreface();
-    switch (spec_id)
-    {
+    switch (spec_id) {
         case AS11_X1_SPEC:
             preface->appendULArrayItem(&MXF_ITEM_K(Preface, SpecificationIdentifiers), AS11_BLOCKS_FF_0);
             preface->appendULArrayItem(&MXF_ITEM_K(Preface, SpecificationIdentifiers), AS11_BLOCKS_FF_1);
@@ -169,13 +162,13 @@ void AS11WriterHelper::InsertPosSegmentation(vector<AS11PosSegment> segments)
     size_t i;
     for (i = 0; i < segments.size(); i++) {
         BMX_CHECK_M(segments[i].start >= next_start,
-                   ("AS11 segment starts (%" PRId64 ") before end of last segment (%" PRId64 ")",
-                    segments[i].start, next_start - 1));
+                    ("AS11 segment starts (%" PRId64 ") before end of last segment (%" PRId64 ")", segments[i].start,
+                     next_start - 1));
 
         if (segments[i].start > next_start) {
             // Preface - ContentStorage - Package - DM Track - Sequence - Filler
-            StructuralComponent *component = dynamic_cast<StructuralComponent*>(
-                header_metadata->createAndWrap(&MXF_SET_K(Filler)));
+            StructuralComponent *component =
+                dynamic_cast<StructuralComponent *>(header_metadata->createAndWrap(&MXF_SET_K(Filler)));
             mSegmentationSequence->appendStructuralComponents(component);
             component->setDataDefinition(MXF_DDEF_L(DescriptiveMetadata));
             component->setDuration(segments[i].start - next_start);
@@ -246,12 +239,12 @@ void AS11WriterHelper::CompleteSegmentation(bool with_filler)
     HeaderMetadata *header_metadata = mClip->GetHeaderMetadata();
     BMX_ASSERT(header_metadata);
 
-    vector<StructuralComponent*> components = mSegmentationSequence->getStructuralComponents();
+    vector<StructuralComponent *> components = mSegmentationSequence->getStructuralComponents();
 
     if (with_filler || components.empty()) {
         // Preface - ContentStorage - Package - DM Track - Sequence - Filler
-        StructuralComponent *component = dynamic_cast<StructuralComponent*>(
-            header_metadata->createAndWrap(&MXF_SET_K(Filler)));
+        StructuralComponent *component =
+            dynamic_cast<StructuralComponent *>(header_metadata->createAndWrap(&MXF_SET_K(Filler)));
         mSegmentationSequence->appendStructuralComponents(component);
         component->setDataDefinition(MXF_DDEF_L(DescriptiveMetadata));
         component->setDuration(clip_duration - mSegmentationSequence->getDuration());
@@ -268,7 +261,7 @@ uint16_t AS11WriterHelper::GetTotalSegments()
         return 0;
 
     uint16_t total_segments = 0;
-    vector<StructuralComponent*> components = mSegmentationSequence->getStructuralComponents();
+    vector<StructuralComponent *> components = mSegmentationSequence->getStructuralComponents();
     size_t i;
     for (i = 0; i < components.size(); i++) {
         if (*components[i]->getKey() != MXF_SET_K(Filler))
@@ -284,7 +277,7 @@ int64_t AS11WriterHelper::GetTotalSegmentDuration()
         return 0;
 
     int64_t total_duration = 0;
-    vector<StructuralComponent*> components = mSegmentationSequence->getStructuralComponents();
+    vector<StructuralComponent *> components = mSegmentationSequence->getStructuralComponents();
     size_t i;
     for (i = 0; i < components.size(); i++) {
         if (components[i]->haveDuration() && *components[i]->getKey() != MXF_SET_K(Filler))
@@ -341,4 +334,3 @@ void AS11WriterHelper::InsertFramework(uint32_t track_id, string track_name, DMF
     // Preface - ContentStorage - Package - DM Track - Sequence - DMSegment - DMFramework
     dm_segment->setDMFramework(framework);
 }
-

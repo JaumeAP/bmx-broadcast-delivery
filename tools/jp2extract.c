@@ -38,35 +38,31 @@
 #include <unistd.h>
 #endif
 
-
-#define CHK(cmd)                                                                    \
-    do {                                                                            \
-        if (!(cmd)) {                                                               \
-            fprintf(stderr, "'%s' check failed at line %d\n", #cmd, __LINE__);      \
-            return 0;                                                               \
-        }                                                                           \
+#define CHK(cmd)                                                                                                       \
+    do {                                                                                                               \
+        if (!(cmd)) {                                                                                                  \
+            fprintf(stderr, "'%s' check failed at line %d\n", #cmd, __LINE__);                                         \
+            return 0;                                                                                                  \
+        }                                                                                                              \
     } while (0)
-
 
 typedef struct
 {
     FILE *input_file;
-    int owns_input_file;   /* input_file was opened by fopen (not stdin) and must be closed */
+    int owns_input_file; /* input_file was opened by fopen (not stdin) and must be closed */
     int is_seekable;
     int eof;
 
     FILE *output_file;
-    int owns_output_file;  /* output_file was opened by fopen (not stdout) and must be closed */
+    int owns_output_file; /* output_file was opened by fopen (not stdout) and must be closed */
 
     uint32_t box_len;
     uint32_t box_type;
     uint64_t box_ext_len;
 } ParseContext;
 
-
-static const uint32_t SIGNATURE_BOX = 0x6a502020;  // "jP\040\040"
-static const uint32_t JP2C_BOX      = 0x6a703263;  // "jp2c"
-
+static const uint32_t SIGNATURE_BOX = 0x6a502020; // "jP\040\040"
+static const uint32_t JP2C_BOX = 0x6a703263;      // "jp2c"
 
 static int init_context(ParseContext *context, const char *input_filename, const char *output_filename)
 {
@@ -187,10 +183,7 @@ static int read_uint32(ParseContext *context, uint32_t *value)
     if (read_bytes(context, sizeof(bytes), bytes) != sizeof(bytes))
         return 0;
 
-    *value = ((uint32_t)bytes[0] << 24) |
-             ((uint32_t)bytes[1] << 16) |
-             ((uint32_t)bytes[2] << 8)  |
-             bytes[3];
+    *value = ((uint32_t)bytes[0] << 24) | ((uint32_t)bytes[1] << 16) | ((uint32_t)bytes[2] << 8) | bytes[3];
 
     return 1;
 }
@@ -201,14 +194,9 @@ static int read_uint64(ParseContext *context, uint64_t *value)
     if (read_bytes(context, sizeof(bytes), bytes) != sizeof(bytes))
         return 0;
 
-    *value = ((uint64_t)bytes[0] << 56) |
-             ((uint64_t)bytes[1] << 48) |
-             ((uint64_t)bytes[2] << 40) |
-             ((uint64_t)bytes[3] << 32) |
-             ((uint64_t)bytes[4] << 24) |
-             ((uint64_t)bytes[5] << 16) |
-             ((uint64_t)bytes[6] << 8)  |
-             bytes[7];
+    *value = ((uint64_t)bytes[0] << 56) | ((uint64_t)bytes[1] << 48) | ((uint64_t)bytes[2] << 40) |
+             ((uint64_t)bytes[3] << 32) | ((uint64_t)bytes[4] << 24) | ((uint64_t)bytes[5] << 16) |
+             ((uint64_t)bytes[6] << 8) | bytes[7];
 
     return 1;
 }
@@ -351,7 +339,7 @@ static int extract_box(ParseContext *context, int with_header)
 
 static void print_usage(const char *cmd, int error)
 {
-    FILE *output = error ? stderr: stdout;
+    FILE *output = error ? stderr : stdout;
 
     fprintf(output, "Extract J2C codestreams from 'jp2c' boxes from a JP2 file (ISO/IEC 15444-1 Annex I)\n");
     fprintf(output, "\n");
@@ -387,18 +375,12 @@ int main(int argc, const char **argv)
     }
 
     for (cmdln_index = 1; cmdln_index < argc; cmdln_index++) {
-        if (strcmp(argv[cmdln_index], "-h") == 0 ||
-            strcmp(argv[cmdln_index], "--help") == 0)
-        {
+        if (strcmp(argv[cmdln_index], "-h") == 0 || strcmp(argv[cmdln_index], "--help") == 0) {
             print_usage(argv[0], 0);
             return 0;
-        }
-        else if (strcmp(argv[cmdln_index], "--with-header") == 0)
-        {
+        } else if (strcmp(argv[cmdln_index], "--with-header") == 0) {
             with_header = 1;
-        }
-        else if (strcmp(argv[cmdln_index], "--start") == 0)
-        {
+        } else if (strcmp(argv[cmdln_index], "--start") == 0) {
             if (cmdln_index + 1 >= argc) {
                 print_usage(argv[0], 1);
                 fprintf(stderr, "Missing argument for option '%s'\n", argv[cmdln_index]);
@@ -410,9 +392,7 @@ int main(int argc, const char **argv)
                 return 1;
             }
             cmdln_index++;
-        }
-        else if (strcmp(argv[cmdln_index], "--count") == 0)
-        {
+        } else if (strcmp(argv[cmdln_index], "--count") == 0) {
             if (cmdln_index + 1 >= argc) {
                 print_usage(argv[0], 1);
                 fprintf(stderr, "Missing argument for option '%s'\n", argv[cmdln_index]);
@@ -424,9 +404,7 @@ int main(int argc, const char **argv)
                 return 1;
             }
             cmdln_index++;
-        }
-        else
-        {
+        } else {
             break;
         }
     }
@@ -451,7 +429,6 @@ int main(int argc, const char **argv)
     output_filename = argv[cmdln_index + 1];
     if (count >= 0)
         end = start + count;
-
 
     if (!init_context(&context, input_filename, output_filename))
         return 1;

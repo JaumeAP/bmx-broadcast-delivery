@@ -40,21 +40,17 @@
 using namespace std;
 using namespace bmx;
 
-
-
 static const string INTERNAL_DEFAULT_NAMESPACE_PREFIX = " ";
 
-static const string LT   = "&lt;";
-static const string GT   = "&gt;";
-static const string AMP  = "&amp;";
+static const string LT = "&lt;";
+static const string GT = "&gt;";
+static const string AMP = "&amp;";
 static const string QUOT = "&quot;";
 static const string APOS = "&apos;";
-static const string LF   = "&#x0A;";
-static const string CR   = "&#x0D;";
+static const string LF = "&#x0A;";
+static const string CR = "&#x0D;";
 
-
-
-XMLWriter* XMLWriter::Open(const string &filename)
+XMLWriter *XMLWriter::Open(const string &filename)
 {
     FILE *xml_file = fopen(filename.c_str(), "wb");
     if (!xml_file) {
@@ -64,7 +60,6 @@ XMLWriter* XMLWriter::Open(const string &filename)
 
     return new XMLWriter(xml_file);
 }
-
 
 XMLWriter::XMLWriter(FILE *xml_file)
 {
@@ -126,27 +121,17 @@ void XMLWriter::WriteDocumentEnd()
 
 void XMLWriter::WriteElementStart(const string &ns, const string &local_name)
 {
-    BMX_CHECK(mPrevWriteType == START ||
-              mPrevWriteType == ELEMENT_START ||
-              mPrevWriteType == ATTRIBUTE_START ||
-              mPrevWriteType == ATTRIBUTE_CONTENT ||
-              mPrevWriteType == ATTRIBUTE_END ||
-              mPrevWriteType == ELEMENT_CONTENT ||
-              mPrevWriteType == ELEMENT_END ||
-              mPrevWriteType == COMMENT ||
+    BMX_CHECK(mPrevWriteType == START || mPrevWriteType == ELEMENT_START || mPrevWriteType == ATTRIBUTE_START ||
+              mPrevWriteType == ATTRIBUTE_CONTENT || mPrevWriteType == ATTRIBUTE_END ||
+              mPrevWriteType == ELEMENT_CONTENT || mPrevWriteType == ELEMENT_END || mPrevWriteType == COMMENT ||
               mPrevWriteType == PROC_INSTRUCTION);
 
     if (mPrevWriteType == ATTRIBUTE_START || mPrevWriteType == ATTRIBUTE_CONTENT)
         WriteAttributeEnd();
 
-    if (mPrevWriteType == ELEMENT_START || mPrevWriteType == ATTRIBUTE_END)
-    {
+    if (mPrevWriteType == ELEMENT_START || mPrevWriteType == ATTRIBUTE_END) {
         Write(">\n", 2);
-    }
-    else if (mPrevWriteType == ELEMENT_CONTENT ||
-             mPrevWriteType == COMMENT ||
-             mPrevWriteType == PROC_INSTRUCTION)
-    {
+    } else if (mPrevWriteType == ELEMENT_CONTENT || mPrevWriteType == COMMENT || mPrevWriteType == PROC_INSTRUCTION) {
         WriteElementEnd();
     }
 
@@ -174,8 +159,7 @@ void XMLWriter::WriteElementStart(const string &ns, const string &local_name)
 
 void XMLWriter::DeclareNamespace(const string &ns, const string &prefix)
 {
-    BMX_CHECK(mPrevWriteType == DELAYED_ELEMENT_START ||
-              mPrevWriteType == ELEMENT_START);
+    BMX_CHECK(mPrevWriteType == DELAYED_ELEMENT_START || mPrevWriteType == ELEMENT_START);
     BMX_CHECK(!ns.empty());
 
     BMX_CHECK(!mElementStack.empty());
@@ -214,10 +198,8 @@ void XMLWriter::DeclareNamespace(const string &ns, const string &prefix)
 
 void XMLWriter::WriteAttribute(const string &ns, const string &local_name, const string &value)
 {
-    BMX_CHECK(mPrevWriteType == ELEMENT_START ||
-              mPrevWriteType == ATTRIBUTE_START ||
-              mPrevWriteType == ATTRIBUTE_CONTENT ||
-              mPrevWriteType == ATTRIBUTE_END);
+    BMX_CHECK(mPrevWriteType == ELEMENT_START || mPrevWriteType == ATTRIBUTE_START ||
+              mPrevWriteType == ATTRIBUTE_CONTENT || mPrevWriteType == ATTRIBUTE_END);
 
     if (mPrevWriteType == ATTRIBUTE_START || mPrevWriteType == ATTRIBUTE_CONTENT)
         WriteAttributeEnd();
@@ -242,10 +224,8 @@ void XMLWriter::WriteAttribute(const string &ns, const string &local_name, const
 
 void XMLWriter::WriteAttributeStart(const string &ns, const string &local_name)
 {
-    BMX_CHECK(mPrevWriteType == ELEMENT_START ||
-              mPrevWriteType == ATTRIBUTE_START ||
-              mPrevWriteType == ATTRIBUTE_CONTENT ||
-              mPrevWriteType == ATTRIBUTE_END);
+    BMX_CHECK(mPrevWriteType == ELEMENT_START || mPrevWriteType == ATTRIBUTE_START ||
+              mPrevWriteType == ATTRIBUTE_CONTENT || mPrevWriteType == ATTRIBUTE_END);
 
     if (mPrevWriteType == ATTRIBUTE_START || mPrevWriteType == ATTRIBUTE_CONTENT)
         WriteAttributeEnd();
@@ -268,8 +248,7 @@ void XMLWriter::WriteAttributeStart(const string &ns, const string &local_name)
 
 void XMLWriter::WriteAttributeContent(const string &value)
 {
-    BMX_CHECK(mPrevWriteType == ATTRIBUTE_START ||
-              mPrevWriteType == ATTRIBUTE_CONTENT);
+    BMX_CHECK(mPrevWriteType == ATTRIBUTE_START || mPrevWriteType == ATTRIBUTE_CONTENT);
 
     WriteAttributeData(value);
 
@@ -278,8 +257,7 @@ void XMLWriter::WriteAttributeContent(const string &value)
 
 void XMLWriter::WriteAttributeEnd()
 {
-    BMX_CHECK(mPrevWriteType == ATTRIBUTE_START ||
-              mPrevWriteType == ATTRIBUTE_CONTENT);
+    BMX_CHECK(mPrevWriteType == ATTRIBUTE_START || mPrevWriteType == ATTRIBUTE_CONTENT);
 
     Write("\"", 1);
 
@@ -288,10 +266,8 @@ void XMLWriter::WriteAttributeEnd()
 
 void XMLWriter::WriteElementContent(const string &content)
 {
-    BMX_CHECK(mPrevWriteType == ELEMENT_START ||
-              mPrevWriteType == ATTRIBUTE_START ||
-              mPrevWriteType == ATTRIBUTE_CONTENT ||
-              mPrevWriteType == ATTRIBUTE_END ||
+    BMX_CHECK(mPrevWriteType == ELEMENT_START || mPrevWriteType == ATTRIBUTE_START ||
+              mPrevWriteType == ATTRIBUTE_CONTENT || mPrevWriteType == ATTRIBUTE_END ||
               mPrevWriteType == ELEMENT_CONTENT);
 
     if (mPrevWriteType == ATTRIBUTE_START || mPrevWriteType == ATTRIBUTE_CONTENT)
@@ -307,13 +283,9 @@ void XMLWriter::WriteElementContent(const string &content)
 
 void XMLWriter::WriteElementEnd()
 {
-    BMX_CHECK(mPrevWriteType == ELEMENT_START ||
-              mPrevWriteType == ATTRIBUTE_START ||
-              mPrevWriteType == ATTRIBUTE_CONTENT ||
-              mPrevWriteType == ATTRIBUTE_END ||
-              mPrevWriteType == ELEMENT_CONTENT ||
-              mPrevWriteType == ELEMENT_END ||
-              mPrevWriteType == COMMENT ||
+    BMX_CHECK(mPrevWriteType == ELEMENT_START || mPrevWriteType == ATTRIBUTE_START ||
+              mPrevWriteType == ATTRIBUTE_CONTENT || mPrevWriteType == ATTRIBUTE_END ||
+              mPrevWriteType == ELEMENT_CONTENT || mPrevWriteType == ELEMENT_END || mPrevWriteType == COMMENT ||
               mPrevWriteType == PROC_INSTRUCTION);
 
     mLevel--;
@@ -330,10 +302,7 @@ void XMLWriter::WriteElementEnd()
         Write("/>\n", 3);
     } else {
         if (mPrevWriteType != ELEMENT_CONTENT) {
-            if (mPrevWriteType != ELEMENT_END &&
-                mPrevWriteType != COMMENT &&
-                mPrevWriteType != PROC_INSTRUCTION)
-            {
+            if (mPrevWriteType != ELEMENT_END && mPrevWriteType != COMMENT && mPrevWriteType != PROC_INSTRUCTION) {
                 Write("\n", 1);
             }
             WriteIndent(mLevel);
@@ -364,14 +333,9 @@ void XMLWriter::WriteElement(const string &ns, const string &local_name, const s
 
 void XMLWriter::WriteComment(const string &comment)
 {
-    BMX_CHECK(mPrevWriteType == START ||
-              mPrevWriteType == ELEMENT_START ||
-              mPrevWriteType == ATTRIBUTE_START ||
-              mPrevWriteType == ATTRIBUTE_CONTENT ||
-              mPrevWriteType == ATTRIBUTE_END ||
-              mPrevWriteType == ELEMENT_END ||
-              mPrevWriteType == COMMENT ||
-              mPrevWriteType == PROC_INSTRUCTION);
+    BMX_CHECK(mPrevWriteType == START || mPrevWriteType == ELEMENT_START || mPrevWriteType == ATTRIBUTE_START ||
+              mPrevWriteType == ATTRIBUTE_CONTENT || mPrevWriteType == ATTRIBUTE_END || mPrevWriteType == ELEMENT_END ||
+              mPrevWriteType == COMMENT || mPrevWriteType == PROC_INSTRUCTION);
 
     if (mPrevWriteType == ATTRIBUTE_START || mPrevWriteType == ATTRIBUTE_CONTENT)
         WriteAttributeEnd();
@@ -390,14 +354,9 @@ void XMLWriter::WriteComment(const string &comment)
 
 void XMLWriter::WriteProcInstruction(const string &target, const string &instruction)
 {
-    BMX_CHECK(mPrevWriteType == START ||
-              mPrevWriteType == ELEMENT_START ||
-              mPrevWriteType == ATTRIBUTE_START ||
-              mPrevWriteType == ATTRIBUTE_CONTENT ||
-              mPrevWriteType == ATTRIBUTE_END ||
-              mPrevWriteType == ELEMENT_END ||
-              mPrevWriteType == COMMENT ||
-              mPrevWriteType == PROC_INSTRUCTION);
+    BMX_CHECK(mPrevWriteType == START || mPrevWriteType == ELEMENT_START || mPrevWriteType == ATTRIBUTE_START ||
+              mPrevWriteType == ATTRIBUTE_CONTENT || mPrevWriteType == ATTRIBUTE_END || mPrevWriteType == ELEMENT_END ||
+              mPrevWriteType == COMMENT || mPrevWriteType == PROC_INSTRUCTION);
 
     if (mPrevWriteType == ATTRIBUTE_START || mPrevWriteType == ATTRIBUTE_CONTENT)
         WriteAttributeEnd();
@@ -442,7 +401,6 @@ string XMLWriter::GetNonDefaultNSPrefix(const string &ns)
     return mElementStack.back()->GetNonDefaultNSPrefix(ns);
 }
 
-
 XMLWriter::Element::Element(Element *parent_element, const string &ns, const string &local_name)
 {
     mParentElement = parent_element;
@@ -457,9 +415,7 @@ XMLWriter::Element::Element(Element *parent_element, const string &ns, const str
     mPrefix = GetPrefix(ns);
 }
 
-XMLWriter::Element::~Element()
-{
-}
+XMLWriter::Element::~Element() {}
 
 bool XMLWriter::Element::AddNamespaceDecl(const string &ns, const string &prefix)
 {
@@ -507,7 +463,6 @@ string XMLWriter::Element::GetNonDefaultNSPrefix(const string &ns) const
 
     return result->second;
 }
-
 
 void XMLWriter::WriteProlog()
 {
@@ -596,4 +551,3 @@ void XMLWriter::Write(const char *data, size_t len)
     if (fwrite(data, 1, len, mXMLFile) != len)
         log_error("XML fwrite failed: %s\n", bmx_strerror(errno).c_str());
 }
-

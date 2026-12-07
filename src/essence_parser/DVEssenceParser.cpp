@@ -40,19 +40,16 @@
 using namespace std;
 using namespace bmx;
 
+#define DV_DIF_BLOCK_SIZE 80
+#define DV_DIF_SEQUENCE_SIZE (150 * DV_DIF_BLOCK_SIZE)
 
-#define DV_DIF_BLOCK_SIZE           80
-#define DV_DIF_SEQUENCE_SIZE        (150 * DV_DIF_BLOCK_SIZE)
-
-#define HEADER_SECTION_OFFSET       0
-#define SUBCODE_SECTION_OFFSET      DV_DIF_BLOCK_SIZE
-#define VAUX_SECTION_OFFSET         (3 * DV_DIF_BLOCK_SIZE)
-#define VAUX_SECTION_VS0_OFFSET     (VAUX_SECTION_OFFSET + 2 * DV_DIF_BLOCK_SIZE + 3 + 9 * 5)
-#define VAUX_SECTION_VSC0_OFFSET    (VAUX_SECTION_OFFSET + 2 * DV_DIF_BLOCK_SIZE + 3 + 10 * 5)
-#define AUDIO_SECTION_OFFSET        (6 * DV_DIF_BLOCK_SIZE)
-#define VIDEO_SECTION_OFFSET        (15 * DV_DIF_BLOCK_SIZE)
-
-
+#define HEADER_SECTION_OFFSET 0
+#define SUBCODE_SECTION_OFFSET DV_DIF_BLOCK_SIZE
+#define VAUX_SECTION_OFFSET (3 * DV_DIF_BLOCK_SIZE)
+#define VAUX_SECTION_VS0_OFFSET (VAUX_SECTION_OFFSET + 2 * DV_DIF_BLOCK_SIZE + 3 + 9 * 5)
+#define VAUX_SECTION_VSC0_OFFSET (VAUX_SECTION_OFFSET + 2 * DV_DIF_BLOCK_SIZE + 3 + 10 * 5)
+#define AUDIO_SECTION_OFFSET (6 * DV_DIF_BLOCK_SIZE)
+#define VIDEO_SECTION_OFFSET (15 * DV_DIF_BLOCK_SIZE)
 
 DVEssenceParser::DVEssenceParser()
 {
@@ -62,9 +59,7 @@ DVEssenceParser::DVEssenceParser()
     mAspectRatio = ZERO_RATIONAL;
 }
 
-DVEssenceParser::~DVEssenceParser()
-{
-}
+DVEssenceParser::~DVEssenceParser() {}
 
 uint32_t DVEssenceParser::ParseFrameStart(const unsigned char *data, uint32_t data_size)
 {
@@ -74,9 +69,7 @@ uint32_t DVEssenceParser::ParseFrameStart(const unsigned char *data, uint32_t da
     return 0;
 }
 
-void DVEssenceParser::ResetParseFrameSize()
-{
-}
+void DVEssenceParser::ResetParseFrameSize() {}
 
 uint32_t DVEssenceParser::ParseFrameSize(const unsigned char *data, uint32_t data_size)
 {
@@ -85,12 +78,9 @@ uint32_t DVEssenceParser::ParseFrameSize(const unsigned char *data, uint32_t dat
         return ESSENCE_PARSER_NULL_OFFSET; // insufficient data
 
     // check section ids
-    if ((data[HEADER_SECTION_OFFSET]  & 0xe0) != 0x00 ||
-        (data[SUBCODE_SECTION_OFFSET] & 0xe0) != 0x20 ||
-        (data[VAUX_SECTION_OFFSET]    & 0xe0) != 0x40 ||
-        (data[AUDIO_SECTION_OFFSET]   & 0xe0) != 0x60 ||
-        (data[VIDEO_SECTION_OFFSET]   & 0xe0) != 0x80)
-    {
+    if ((data[HEADER_SECTION_OFFSET] & 0xe0) != 0x00 || (data[SUBCODE_SECTION_OFFSET] & 0xe0) != 0x20 ||
+        (data[VAUX_SECTION_OFFSET] & 0xe0) != 0x40 || (data[AUDIO_SECTION_OFFSET] & 0xe0) != 0x60 ||
+        (data[VIDEO_SECTION_OFFSET] & 0xe0) != 0x80) {
         return ESSENCE_PARSER_NULL_FRAME_SIZE;
     }
 
@@ -188,4 +178,3 @@ uint32_t DVEssenceParser::ParseFrameSizeInt(const unsigned char *data, uint32_t 
     // unknown DV type
     return ESSENCE_PARSER_NULL_FRAME_SIZE;
 }
-

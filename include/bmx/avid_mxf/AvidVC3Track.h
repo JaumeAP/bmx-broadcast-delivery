@@ -34,11 +34,8 @@
 
 #include <bmx/avid_mxf/AvidPictureTrack.h>
 
-
-
 namespace bmx
 {
-
 
 class AvidVC3Track : public AvidPictureTrack
 {
@@ -47,10 +44,6 @@ public:
     virtual ~AvidVC3Track();
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

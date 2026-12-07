@@ -51,7 +51,6 @@
 using namespace std;
 using namespace bmx;
 
-
 static string timestamp_text(const Timestamp &ts)
 {
     char buffer[64];
@@ -62,8 +61,8 @@ static string timestamp_text(const Timestamp &ts)
 
 static bool timestamp_equal(const Timestamp &left, const Timestamp &right)
 {
-    return left.year == right.year && left.month == right.month && left.day == right.day &&
-           left.hour == right.hour && left.min == right.min && left.sec == right.sec && left.qmsec == right.qmsec;
+    return left.year == right.year && left.month == right.month && left.day == right.day && left.hour == right.hour &&
+           left.min == right.min && left.sec == right.sec && left.qmsec == right.qmsec;
 }
 
 // Reference sample position for a frame position: the sum of the sample sequence entries for
@@ -132,22 +131,12 @@ static void test_utils_init_timestamp()
 
     // an invalid value leaves the timestamp unchanged
     const int64_t invalid[][7] = {
-        {-1, 1, 1, 0, 0, 0, 0},
-        {10000, 1, 1, 0, 0, 0, 0},
-        {INT64_MAX, 1, 1, 0, 0, 0, 0},
-        {INT64_MIN, 1, 1, 0, 0, 0, 0},
-        {2026, -1, 1, 0, 0, 0, 0},
-        {2026, 13, 1, 0, 0, 0, 0},
-        {2026, 256 + 1, 1, 0, 0, 0, 0},   // 1 if narrowed to uint8_t before the check
-        {2026, 1, -1, 0, 0, 0, 0},
-        {2026, 1, 32, 0, 0, 0, 0},
-        {2026, 1, 1, -1, 0, 0, 0},
-        {2026, 1, 1, 24, 0, 0, 0},
-        {2026, 1, 1, 0, -1, 0, 0},
-        {2026, 1, 1, 0, 60, 0, 0},
-        {2026, 1, 1, 0, 0, -1, 0},
-        {2026, 1, 1, 0, 0, 60, 0},
-        {2026, 1, 1, 0, 0, 0, -1},
+        {-1, 1, 1, 0, 0, 0, 0},         {10000, 1, 1, 0, 0, 0, 0}, {INT64_MAX, 1, 1, 0, 0, 0, 0},
+        {INT64_MIN, 1, 1, 0, 0, 0, 0},  {2026, -1, 1, 0, 0, 0, 0}, {2026, 13, 1, 0, 0, 0, 0},
+        {2026, 256 + 1, 1, 0, 0, 0, 0}, // 1 if narrowed to uint8_t before the check
+        {2026, 1, -1, 0, 0, 0, 0},      {2026, 1, 32, 0, 0, 0, 0}, {2026, 1, 1, -1, 0, 0, 0},
+        {2026, 1, 1, 24, 0, 0, 0},      {2026, 1, 1, 0, -1, 0, 0}, {2026, 1, 1, 0, 60, 0, 0},
+        {2026, 1, 1, 0, 0, -1, 0},      {2026, 1, 1, 0, 0, 60, 0}, {2026, 1, 1, 0, 0, 0, -1},
         {2026, 1, 1, 0, 0, 0, 250},
     };
     const Timestamp before = {1999, 2, 3, 4, 5, 6, 7};
@@ -156,8 +145,9 @@ static void test_utils_init_timestamp()
         ts = before;
         char where[32];
         snprintf(where, sizeof(where), "invalid timestamp %u", (unsigned int)i);
-        CHECK_MSG(!init_timestamp(&ts, invalid[i][0], invalid[i][1], invalid[i][2], invalid[i][3],
-                                  invalid[i][4], invalid[i][5], invalid[i][6]), where);
+        CHECK_MSG(!init_timestamp(&ts, invalid[i][0], invalid[i][1], invalid[i][2], invalid[i][3], invalid[i][4],
+                                  invalid[i][5], invalid[i][6]),
+                  where);
         CHECK_MSG(timestamp_equal(ts, before), string(where) + " changed it to " + timestamp_text(ts));
     }
 
@@ -204,10 +194,8 @@ static void test_utils_reduce_rational_u64()
 
     // a reduced value that doesn't fit int32_t leaves the result unchanged
     const uint64_t too_large[][2] = {
-        {(uint64_t)INT32_MAX + 1, 1},
-        {1, (uint64_t)INT32_MAX + 1},
-        {UINT64_C(1) << 40, UINT64_C(1) << 8},
-        {UINT64_MAX, 1},
+        {(uint64_t)INT32_MAX + 1, 1},          {1, (uint64_t)INT32_MAX + 1},
+        {UINT64_C(1) << 40, UINT64_C(1) << 8}, {UINT64_MAX, 1},
         {UINT64_MAX - 1, UINT64_MAX},
     };
     size_t i;
@@ -234,7 +222,7 @@ static void test_utils_sign_extend()
     // 1 bit
     CHECK_EQ(sign_extend(0, 1), 0);
     CHECK_EQ(sign_extend(1, 1), -1);
-    CHECK_EQ(sign_extend(2, 1), 0);     // bits above num_bits are ignored
+    CHECK_EQ(sign_extend(2, 1), 0); // bits above num_bits are ignored
     CHECK_EQ(sign_extend(0xff, 1), -1);
 
     CHECK_EQ(sign_extend(0x7f, 8), 127);
@@ -259,9 +247,12 @@ static void test_utils_sign_extend()
 static void test_utils_strings()
 {
     // bytes >= 0x80 must pass through unchanged (they were negative char values before)
-    string high_bytes = "\xC9" "Ab\xE9\x80\xFF";
-    CHECK_EQ(lowercase(high_bytes), "\xC9" "ab\xE9\x80\xFF");
-    CHECK_EQ(uppercase(high_bytes), "\xC9" "AB\xE9\x80\xFF");
+    string high_bytes = "\xC9"
+                        "Ab\xE9\x80\xFF";
+    CHECK_EQ(lowercase(high_bytes), "\xC9"
+                                    "ab\xE9\x80\xFF");
+    CHECK_EQ(uppercase(high_bytes), "\xC9"
+                                    "AB\xE9\x80\xFF");
     CHECK_EQ(lowercase("MiXeD_09"), "mixed_09");
     CHECK_EQ(uppercase("MiXeD_09"), "MIXED_09");
 
@@ -440,11 +431,7 @@ static void test_rdd6()
 
     // enum values outside 0..255 are rejected
     const XMLEnumInfo enum_info[] = {
-        {"zero",     0},
-        {"max",      255},
-        {"too_big",  256},
-        {"negative", -1},
-        {0,          0},
+        {"zero", 0}, {"max", 255}, {"too_big", 256}, {"negative", -1}, {0, 0},
     };
     CHECK_EQ(parse_xml_enum("test", enum_info, "zero"), 0);
     CHECK_EQ(parse_xml_enum("test", enum_info, "max"), 255);
@@ -481,7 +468,6 @@ static void test_uri_segments()
     CHECK_EQ(uri.GetLastSegment(), "last.mxf");
     CHECK_EQ(uri.GetSegment(3), "");
 }
-
 
 void unit_test::get_common_tests(vector<TestCase> *tests)
 {

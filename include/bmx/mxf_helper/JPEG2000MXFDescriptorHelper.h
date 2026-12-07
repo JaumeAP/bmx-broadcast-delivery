@@ -32,15 +32,11 @@
 #ifndef BMX_JPEG2000_MXF_DESCRIPTOR_HELPER_H_
 #define BMX_JPEG2000_MXF_DESCRIPTOR_HELPER_H_
 
-
 #include <bmx/mxf_helper/PictureMXFDescriptorHelper.h>
 #include <bmx/essence_parser/J2CEssenceParser.h>
 
-
-
 namespace bmx
 {
-
 
 class JPEG2000MXFDescriptorHelper : public PictureMXFDescriptorHelper
 {
@@ -60,13 +56,13 @@ public:
     // configure and create new descriptor
     virtual void SetEssenceType(EssenceType essence_type);
 
-    virtual mxfpp::FileDescriptor* CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata);
+    virtual mxfpp::FileDescriptor *CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata);
     virtual void UpdateFileDescriptor();
     virtual void UpdateFileDescriptor(mxfpp::FileDescriptor *file_desc_in);
 
     void UpdateFileDescriptor(J2CEssenceParser *essence_parser);
 
-    mxfpp::JPEG2000SubDescriptor* GetJPEG2000SubDescriptor() const { return mJPEG2000SubDescriptor; }
+    mxfpp::JPEG2000SubDescriptor *GetJPEG2000SubDescriptor() const { return mJPEG2000SubDescriptor; }
 
 protected:
     virtual mxfUL ChooseEssenceContainerUL() const;
@@ -75,9 +71,6 @@ private:
     mxfpp::JPEG2000SubDescriptor *mJPEG2000SubDescriptor;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif

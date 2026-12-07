@@ -38,18 +38,14 @@
 
 #include <bmx/BMXTypes.h>
 
-
-
 namespace bmx
 {
-
 
 typedef struct
 {
     int value;
     const char *name;
 } EnumInfo;
-
 
 class AppInfoWriter
 {
@@ -118,12 +114,9 @@ protected:
     Rational mClipEditRate;
     std::map<std::string, std::string> mCCNames;
     bool mIsAnnotation;
-    std::vector<std::pair<std::string, std::string> > mAnnotations;
+    std::vector<std::pair<std::string, std::string>> mAnnotations;
 };
 
-
-};
-
+}; // namespace bmx
 
 #endif
-

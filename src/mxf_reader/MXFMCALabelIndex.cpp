@@ -43,41 +43,39 @@ using namespace std;
 using namespace mxfpp;
 using namespace bmx;
 
+MXFMCALabelIndex::MXFMCALabelIndex() {}
 
-MXFMCALabelIndex::MXFMCALabelIndex()
-{
-}
-
-MXFMCALabelIndex::~MXFMCALabelIndex()
-{
-}
+MXFMCALabelIndex::~MXFMCALabelIndex() {}
 
 void MXFMCALabelIndex::RegisterLabel(MCALabelSubDescriptor *label)
 {
-    SoundfieldGroupLabelSubDescriptor *sg_label = dynamic_cast<SoundfieldGroupLabelSubDescriptor*>(label);
-    GroupOfSoundfieldGroupsLabelSubDescriptor *gosg_label = dynamic_cast<GroupOfSoundfieldGroupsLabelSubDescriptor*>(label);
+    SoundfieldGroupLabelSubDescriptor *sg_label = dynamic_cast<SoundfieldGroupLabelSubDescriptor *>(label);
+    GroupOfSoundfieldGroupsLabelSubDescriptor *gosg_label =
+        dynamic_cast<GroupOfSoundfieldGroupsLabelSubDescriptor *>(label);
     if (sg_label || gosg_label)
         mLabels[label->getMCALinkID()] = label;
 }
 
 void MXFMCALabelIndex::RegisterLabels(const MXFMCALabelIndex *from_index)
 {
-    map<mxfUUID, MCALabelSubDescriptor*>::const_iterator iter;
+    map<mxfUUID, MCALabelSubDescriptor *>::const_iterator iter;
     for (iter = from_index->mLabels.begin(); iter != from_index->mLabels.end(); iter++)
         mLabels[iter->first] = iter->second;
 }
 
 void MXFMCALabelIndex::CheckReferences(MCALabelSubDescriptor *label)
 {
-    AudioChannelLabelSubDescriptor *c_label     = dynamic_cast<AudioChannelLabelSubDescriptor*>(label);
-    SoundfieldGroupLabelSubDescriptor *sg_label = dynamic_cast<SoundfieldGroupLabelSubDescriptor*>(label);
+    AudioChannelLabelSubDescriptor *c_label = dynamic_cast<AudioChannelLabelSubDescriptor *>(label);
+    SoundfieldGroupLabelSubDescriptor *sg_label = dynamic_cast<SoundfieldGroupLabelSubDescriptor *>(label);
 
     if (c_label) {
         if (c_label->haveSoundfieldGroupLinkID()) {
             MCALabelSubDescriptor *ref_label = FindLabel(c_label->getSoundfieldGroupLinkID());
-            SoundfieldGroupLabelSubDescriptor *ref_sg_label = dynamic_cast<SoundfieldGroupLabelSubDescriptor*>(ref_label);
+            SoundfieldGroupLabelSubDescriptor *ref_sg_label =
+                dynamic_cast<SoundfieldGroupLabelSubDescriptor *>(ref_label);
             if (!ref_sg_label)
-                BMX_EXCEPTION(("Missing MCA soundfield group label '%s'", get_uuid_string(c_label->getSoundfieldGroupLinkID()).c_str()));
+                BMX_EXCEPTION(("Missing MCA soundfield group label '%s'",
+                               get_uuid_string(c_label->getSoundfieldGroupLinkID()).c_str()));
             CheckReferences(ref_sg_label);
         }
     } else if (sg_label) {
@@ -86,9 +84,11 @@ void MXFMCALabelIndex::CheckReferences(MCALabelSubDescriptor *label)
             size_t i;
             for (i = 0; i < link_ids.size(); i++) {
                 MCALabelSubDescriptor *ref_label = FindLabel(link_ids[i]);
-                GroupOfSoundfieldGroupsLabelSubDescriptor *ref_gosg_label = dynamic_cast<GroupOfSoundfieldGroupsLabelSubDescriptor*>(ref_label);
+                GroupOfSoundfieldGroupsLabelSubDescriptor *ref_gosg_label =
+                    dynamic_cast<GroupOfSoundfieldGroupsLabelSubDescriptor *>(ref_label);
                 if (!ref_gosg_label)
-                    BMX_EXCEPTION(("Missing MCA group of soundfield groups label '%s'", get_uuid_string(link_ids[i]).c_str()));
+                    BMX_EXCEPTION(
+                        ("Missing MCA group of soundfield groups label '%s'", get_uuid_string(link_ids[i]).c_str()));
             }
         }
     }
@@ -96,13 +96,11 @@ void MXFMCALabelIndex::CheckReferences(MCALabelSubDescriptor *label)
 
 bool MXFMCALabelIndex::IsReferenced(SoundfieldGroupLabelSubDescriptor *sg_label)
 {
-    map<mxfUUID, MCALabelSubDescriptor*>::const_iterator iter;
+    map<mxfUUID, MCALabelSubDescriptor *>::const_iterator iter;
     for (iter = mLabels.begin(); iter != mLabels.end(); iter++) {
-        AudioChannelLabelSubDescriptor *ch_label = dynamic_cast<AudioChannelLabelSubDescriptor*>(iter->second);
-        if (ch_label &&
-            ch_label->haveSoundfieldGroupLinkID() &&
-            ch_label->getSoundfieldGroupLinkID() == sg_label->getMCALinkID())
-        {
+        AudioChannelLabelSubDescriptor *ch_label = dynamic_cast<AudioChannelLabelSubDescriptor *>(iter->second);
+        if (ch_label && ch_label->haveSoundfieldGroupLinkID() &&
+            ch_label->getSoundfieldGroupLinkID() == sg_label->getMCALinkID()) {
             return true;
         }
     }
@@ -110,7 +108,7 @@ bool MXFMCALabelIndex::IsReferenced(SoundfieldGroupLabelSubDescriptor *sg_label)
     return false;
 }
 
-MCALabelSubDescriptor* MXFMCALabelIndex::FindLabel(mxfUUID link_id) const
+MCALabelSubDescriptor *MXFMCALabelIndex::FindLabel(mxfUUID link_id) const
 {
     if (mLabels.count(link_id))
         return mLabels.at(link_id);

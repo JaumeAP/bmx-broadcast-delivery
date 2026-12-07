@@ -48,26 +48,20 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 // MAX_INDEX_SEGMENT_SIZE <
 //      (65535 [2-byte max len]
 //        - (80 [segment header] + 12 [delta entry array header] + 6 [delta entry] + 22 [index entry array header]))
-#define MAX_INDEX_SEGMENT_SIZE      65000
-#define INDEX_ENTRIES_INCREMENT     250
+#define MAX_INDEX_SEGMENT_SIZE 65000
+#define INDEX_ENTRIES_INCREMENT 250
 
-#define MAX_GOP_SIZE                15
+#define MAX_GOP_SIZE 15
 
-#define MAX_CACHE_ENTRIES           250
-
-
+#define MAX_CACHE_ENTRIES 250
 
 static bool compare_element(const RDD9IndexTableElement *left, const RDD9IndexTableElement *right)
 {
     return left->element_type < right->element_type;
 }
-
-
 
 RDD9IndexEntry::RDD9IndexEntry()
 {
@@ -94,12 +88,9 @@ bool RDD9IndexEntry::IsDefault()
 bool RDD9IndexEntry::IsCompatible(const RDD9IndexEntry &entry)
 {
     // compatible if current entry is the default entry or the new entry equals the current entry
-    return IsDefault() ||
-           (temporal_offset == entry.temporal_offset && key_frame_offset == entry.key_frame_offset &&
-               flags == entry.flags);
+    return IsDefault() || (temporal_offset == entry.temporal_offset && key_frame_offset == entry.key_frame_offset &&
+                           flags == entry.flags);
 }
-
-
 
 RDD9DeltaEntry::RDD9DeltaEntry()
 {
@@ -107,8 +98,6 @@ RDD9DeltaEntry::RDD9DeltaEntry()
     slice = 0;
     element_delta = 0;
 }
-
-
 
 RDD9IndexTableElement::RDD9IndexTableElement(uint32_t track_index_, ElementType element_type_, bool is_cbe_,
                                              bool apply_temporal_reordering_)
@@ -157,8 +146,6 @@ bool RDD9IndexTableElement::CanStartPartition(int64_t position)
     return (mIndexEntryCache[position].can_start_partition);
 }
 
-
-
 RDD9IndexTableSegment::RDD9IndexTableSegment(uint32_t index_sid, uint32_t body_sid, Rational frame_rate,
                                              int64_t start_position, uint32_t index_entry_size, uint32_t slice_count,
                                              mxfOptBool single_index_location, mxfOptBool single_essence_location,
@@ -184,14 +171,12 @@ RDD9IndexTableSegment::RDD9IndexTableSegment(uint32_t index_sid, uint32_t body_s
     mSegment.setForwardIndexDirection(forward_index_direction);
 }
 
-RDD9IndexTableSegment::~RDD9IndexTableSegment()
-{
-}
+RDD9IndexTableSegment::~RDD9IndexTableSegment() {}
 
 bool RDD9IndexTableSegment::RequireNewSegment(uint8_t can_start_partition)
 {
     return mEntries.GetSize() >= MAX_INDEX_SEGMENT_SIZE ||
-          (mEntries.GetSize() >= (MAX_INDEX_SEGMENT_SIZE - MAX_GOP_SIZE * mIndexEntrySize) && can_start_partition);
+           (mEntries.GetSize() >= (MAX_INDEX_SEGMENT_SIZE - MAX_GOP_SIZE * mIndexEntrySize) && can_start_partition);
 }
 
 void RDD9IndexTableSegment::AddIndexEntry(const RDD9IndexEntry *entry, int64_t stream_offset,
@@ -201,10 +186,10 @@ void RDD9IndexTableSegment::AddIndexEntry(const RDD9IndexEntry *entry, int64_t s
     mEntries.Grow(mIndexEntrySize);
 
     unsigned char *entry_bytes = mEntries.GetBytesAvailable();
-    mxf_set_int8(entry->temporal_offset,  &entry_bytes[0]);
+    mxf_set_int8(entry->temporal_offset, &entry_bytes[0]);
     mxf_set_int8(entry->key_frame_offset, &entry_bytes[1]);
-    mxf_set_uint8(entry->flags,           &entry_bytes[2]);
-    mxf_set_int64(stream_offset,          &entry_bytes[3]);
+    mxf_set_uint8(entry->flags, &entry_bytes[2]);
+    mxf_set_int64(stream_offset, &entry_bytes[3]);
     size_t i;
     for (i = 0; i < slice_cp_offsets.size(); i++)
         mxf_set_uint32(slice_cp_offsets[i], &entry_bytes[11 + i * 4]);
@@ -225,8 +210,6 @@ uint32_t RDD9IndexTableSegment::GetDuration() const
 {
     return (uint32_t)mSegment.getIndexDuration();
 }
-
-
 
 RDD9IndexTable::RDD9IndexTable(uint32_t index_sid, uint32_t body_sid, Rational edit_rate, bool repeat_in_footer)
 {
@@ -259,7 +242,7 @@ RDD9IndexTable::~RDD9IndexTable()
 void RDD9IndexTable::SetExtensions(mxfOptBool single_index_location, mxfOptBool single_essence_location,
                                    mxfOptBool forward_index_direction)
 {
-    mSingleIndexLocation   = single_index_location;
+    mSingleIndexLocation = single_index_location;
     mSingleEssenceLocation = single_essence_location;
     mForwardIndexDirection = forward_index_direction;
 }
@@ -276,7 +259,8 @@ void RDD9IndexTable::RegisterSystemItem()
 
 void RDD9IndexTable::RegisterPictureTrackElement(uint32_t track_index)
 {
-    mIndexElements.push_back(new RDD9IndexTableElement(track_index, RDD9IndexTableElement::PICTURE_ELEMENT, false, true));
+    mIndexElements.push_back(
+        new RDD9IndexTableElement(track_index, RDD9IndexTableElement::PICTURE_ELEMENT, false, true));
     mIndexElementsMap[track_index] = mIndexElements.back();
 }
 
@@ -288,7 +272,8 @@ void RDD9IndexTable::RegisterSoundTrackElement(uint32_t track_index)
 
 void RDD9IndexTable::RegisterDataTrackElement(uint32_t track_index, bool is_cbe)
 {
-    mIndexElements.push_back(new RDD9IndexTableElement(track_index, RDD9IndexTableElement::DATA_ELEMENT, is_cbe, false));
+    mIndexElements.push_back(
+        new RDD9IndexTableElement(track_index, RDD9IndexTableElement::DATA_ELEMENT, is_cbe, false));
     mIndexElementsMap[track_index] = mIndexElements.back();
 }
 
@@ -308,8 +293,8 @@ void RDD9IndexTable::PrepareWrite()
         mIndexElements[i]->slice_offset = mSliceCount;
     }
 
-    mIndexSegments.push_back(new RDD9IndexTableSegment(mIndexSID, mBodySID, mEditRate, 0, mIndexEntrySize,
-                                                       mSliceCount, mSingleIndexLocation, mSingleEssenceLocation,
+    mIndexSegments.push_back(new RDD9IndexTableSegment(mIndexSID, mBodySID, mEditRate, 0, mIndexEntrySize, mSliceCount,
+                                                       mSingleIndexLocation, mSingleEssenceLocation,
                                                        mForwardIndexDirection));
 }
 
@@ -390,7 +375,6 @@ void RDD9IndexTable::WriteSegments(File *mxf_file, Partition *partition)
 
     partition->markIndexEnd(mxf_file);
 
-
     if (!partition->isFooter() && mRepeatInFooter) {
         size_t i;
         for (i = 0; i < mIndexSegments.size(); i++)
@@ -421,8 +405,8 @@ void RDD9IndexTable::CreateDeltaEntries(const vector<uint32_t> &element_sizes)
 
         RDD9DeltaEntry entry;
         entry.pos_table_index = (mIndexElements[i]->apply_temporal_reordering ? -1 : 0);
-        entry.slice           = mIndexElements[i]->slice_offset;
-        entry.element_delta   = element_delta;
+        entry.slice = mIndexElements[i]->slice_offset;
+        entry.element_delta = element_delta;
         mDeltaEntries.push_back(entry);
 
         prev_slice_offset = mIndexElements[i]->slice_offset;
@@ -431,11 +415,8 @@ void RDD9IndexTable::CreateDeltaEntries(const vector<uint32_t> &element_sizes)
         if (mIndexElements[i]->is_cbe)
             mIndexElements[i]->element_size = element_sizes[i];
     }
-    if (mDeltaEntries.size() == 1 &&
-        mDeltaEntries[0].pos_table_index == 0 &&
-        mDeltaEntries[0].slice == 0 &&
-        mDeltaEntries[0].element_delta == 0)
-    {
+    if (mDeltaEntries.size() == 1 && mDeltaEntries[0].pos_table_index == 0 && mDeltaEntries[0].slice == 0 &&
+        mDeltaEntries[0].element_delta == 0) {
         // no need for delta entry array
         mDeltaEntries.clear();
     }
@@ -447,7 +428,7 @@ void RDD9IndexTable::CheckDeltaEntries(const vector<uint32_t> &element_sizes)
     for (i = 0; i < mIndexElements.size(); i++) {
         if (mIndexElements[i]->is_cbe) {
             BMX_CHECK_M(mIndexElements[i]->element_size == element_sizes[i],
-                       ("The size of a fixed size element data in content package changed"));
+                        ("The size of a fixed size element data in content package changed"));
         }
     }
 }
@@ -477,15 +458,15 @@ void RDD9IndexTable::UpdateVBEIndex(const vector<uint32_t> &element_sizes)
     }
 
     if (mIndexSegments.empty() || mIndexSegments.back()->RequireNewSegment(can_start_partition)) {
-        mIndexSegments.push_back(new RDD9IndexTableSegment(mIndexSID, mBodySID, mEditRate, mDuration,
-                                                           mIndexEntrySize, mSliceCount, mSingleIndexLocation,
-                                                           mSingleEssenceLocation, mForwardIndexDirection));
+        mIndexSegments.push_back(new RDD9IndexTableSegment(mIndexSID, mBodySID, mEditRate, mDuration, mIndexEntrySize,
+                                                           mSliceCount, mSingleIndexLocation, mSingleEssenceLocation,
+                                                           mForwardIndexDirection));
     }
 
     mIndexSegments.back()->AddIndexEntry(&entry, mStreamOffset, slice_cp_offsets);
 }
 
-void RDD9IndexTable::WriteVBESegments(File *mxf_file, Partition *partition, vector<RDD9IndexTableSegment*> &segments)
+void RDD9IndexTable::WriteVBESegments(File *mxf_file, Partition *partition, vector<RDD9IndexTableSegment *> &segments)
 {
     size_t i;
     for (i = 0; i < segments.size(); i++) {
@@ -526,4 +507,3 @@ void RDD9IndexTable::WriteVBESegments(File *mxf_file, Partition *partition, vect
         }
     }
 }
-

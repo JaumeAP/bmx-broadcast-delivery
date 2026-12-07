@@ -35,11 +35,8 @@
 #include <bmx/as02/AS02PictureTrack.h>
 #include <bmx/mxf_helper/UncCDCIMXFDescriptorHelper.h>
 
-
-
 namespace bmx
 {
-
 
 class AS02UncTrack : public AS02PictureTrack
 {
@@ -48,8 +45,8 @@ public:
                  std::string rel_uri);
     virtual ~AS02UncTrack();
 
-    void SetComponentDepth(uint32_t depth);             // default 8; alternative is 10
-    void SetInputHeight(uint32_t height);               // default stored height
+    void SetComponentDepth(uint32_t depth); // default 8; alternative is 10
+    void SetInputHeight(uint32_t height);   // default stored height
 
 protected:
     virtual void PrepareWrite();
@@ -62,10 +59,6 @@ private:
     uint32_t mSkipSize;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

@@ -32,16 +32,12 @@
 #ifndef BMX_RAW_ESSENCE_READER_H_
 #define BMX_RAW_ESSENCE_READER_H_
 
-
 #include <bmx/essence_parser/EssenceParser.h>
 #include <bmx/essence_parser/EssenceSource.h>
 #include <bmx/ByteArray.h>
 
-
-
 namespace bmx
 {
-
 
 class RawEssenceReader
 {
@@ -51,24 +47,24 @@ public:
 
     void SetMaxReadLength(int64_t len);
 
-    void SetFrameStartSize(int64_t len);  // len <= uint32 max
-    void SetReadBlockSize(int64_t len);   // len <= uint32 max
+    void SetFrameStartSize(int64_t len); // len <= uint32 max
+    void SetReadBlockSize(int64_t len);  // len <= uint32 max
 
     void SetFixedSampleSize(uint32_t size);
 
     virtual void SetEssenceParser(EssenceParser *essence_parser);
     void SetCheckMaxSampleSize(uint32_t size);
 
-    uint32_t GetFixedSampleSize() const     { return mFixedSampleSize; }
-    EssenceParser* GetEssenceParser() const { return mEssenceParser; }
-    EssenceSource* GetEssenceSource() const { return mEssenceSource; }
+    uint32_t GetFixedSampleSize() const { return mFixedSampleSize; }
+    EssenceParser *GetEssenceParser() const { return mEssenceParser; }
+    EssenceSource *GetEssenceSource() const { return mEssenceSource; }
 
 public:
     virtual uint32_t ReadSamples(uint32_t num_samples);
 
-    virtual unsigned char* GetSampleData() const        { return mSampleBuffer.GetBytes(); }
-    uint32_t GetSampleDataSize() const                  { return mSampleDataSize; }
-    uint32_t GetNumSamples() const                      { return mNumSamples; }
+    virtual unsigned char *GetSampleData() const { return mSampleBuffer.GetBytes(); }
+    uint32_t GetSampleDataSize() const { return mSampleDataSize; }
+    uint32_t GetNumSamples() const { return mNumSamples; }
     uint32_t GetSampleSize() const;
 
     virtual void Reset();
@@ -99,10 +95,6 @@ protected:
     bool mLastSampleRead;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

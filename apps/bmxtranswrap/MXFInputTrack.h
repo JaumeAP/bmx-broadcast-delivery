@@ -29,7 +29,6 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
-
 #ifndef BMX_MXF_INPUT_TRACK_H_
 #define BMX_MXF_INPUT_TRACK_H_
 
@@ -37,10 +36,8 @@
 
 #include "../writers/InputTrack.h"
 
-
 namespace bmx
 {
-
 
 class MXFInputTrack : public InputTrack
 {
@@ -51,16 +48,14 @@ public:
 public:
     virtual MXFDataDefEnum GetDataDef();
 
-    MXFTrackReader* GetTrackReader() { return mTrackReader; }
-    const MXFTrackInfo* GetTrackInfo();
-    FrameBuffer* GetFrameBuffer();
+    MXFTrackReader *GetTrackReader() { return mTrackReader; }
+    const MXFTrackInfo *GetTrackInfo();
+    FrameBuffer *GetFrameBuffer();
 
 private:
     MXFTrackReader *mTrackReader;
 };
 
-
-};
-
+}; // namespace bmx
 
 #endif

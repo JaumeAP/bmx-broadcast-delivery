@@ -41,13 +41,11 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 RDD9DataTrack::RDD9DataTrack(RDD9File *file, uint32_t track_index, uint32_t track_id, uint8_t track_type_number,
                              mxfRational frame_rate, EssenceType essence_type)
-: RDD9Track(file, track_index, track_id, track_type_number, frame_rate, essence_type)
+    : RDD9Track(file, track_index, track_id, track_type_number, frame_rate, essence_type)
 {
-    mDataDescriptorHelper = dynamic_cast<DataMXFDescriptorHelper*>(mDescriptorHelper);
+    mDataDescriptorHelper = dynamic_cast<DataMXFDescriptorHelper *>(mDescriptorHelper);
     BMX_ASSERT(mDataDescriptorHelper);
 
     mPosition = 0;
@@ -55,9 +53,7 @@ RDD9DataTrack::RDD9DataTrack(RDD9File *file, uint32_t track_index, uint32_t trac
     mMaxDataSize = 0;
 }
 
-RDD9DataTrack::~RDD9DataTrack()
-{
-}
+RDD9DataTrack::~RDD9DataTrack() {}
 
 void RDD9DataTrack::SetConstantDataSize(uint32_t size)
 {

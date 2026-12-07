@@ -36,10 +36,8 @@
 
 #include <bmx/BMXTypes.h>
 
-
 namespace bmx
 {
-
 
 class BMXIO
 {
@@ -61,9 +59,6 @@ public:
     virtual int64_t Size();
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif

@@ -44,8 +44,6 @@
 using namespace std;
 using namespace bmx;
 
-
-
 uint32_t bmx::dba_get_total_size(const CDataBuffer *data_array, uint32_t array_size)
 {
     uint64_t total_size = 0;
@@ -68,4 +66,3 @@ void bmx::dba_copy_data(unsigned char *dest, uint32_t dest_size, const CDataBuff
         total_size += data_array[i].size;
     }
 }
-

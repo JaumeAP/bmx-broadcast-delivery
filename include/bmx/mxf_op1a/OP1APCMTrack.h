@@ -36,11 +36,8 @@
 #include <bmx/mxf_helper/WaveMXFDescriptorHelper.h>
 #include <bmx/wave/WaveCHNA.h>
 
-
-
 namespace bmx
 {
-
 
 class OP1APCMTrack : public OP1ATrack
 {
@@ -49,36 +46,35 @@ public:
                  mxfRational frame_rate, EssenceType essence_type);
     virtual ~OP1APCMTrack();
 
-    void SetAES3Mapping(bool enable);                   // default BWF mapping
-    void SetSamplingRate(mxfRational sampling_rate);    // default 48000/1
-    void SetQuantizationBits(uint32_t bits);            // default 16
-    void SetChannelCount(uint32_t count);               // default 1
-    void SetLocked(bool locked);                        // default not set
-    void SetAES3NonAudio(uint32_t word_length);         // default not set; selects the AES3 mapping
-    void SetSoundEssenceCoding(mxfUL label);            // default not set
-    void SetAudioRefLevel(int8_t level);                // default not set
-    void SetDialNorm(int8_t dial_norm);                 // default not set
-    void SetSequenceOffset(uint8_t offset);             // default not set
-    void SetChannelAssignment(UL label);                // default not set
+    void SetAES3Mapping(bool enable);                // default BWF mapping
+    void SetSamplingRate(mxfRational sampling_rate); // default 48000/1
+    void SetQuantizationBits(uint32_t bits);         // default 16
+    void SetChannelCount(uint32_t count);            // default 1
+    void SetLocked(bool locked);                     // default not set
+    void SetAES3NonAudio(uint32_t word_length);      // default not set; selects the AES3 mapping
+    void SetSoundEssenceCoding(mxfUL label);         // default not set
+    void SetAudioRefLevel(int8_t level);             // default not set
+    void SetDialNorm(int8_t dial_norm);              // default not set
+    void SetSequenceOffset(uint8_t offset);          // default not set
+    void SetChannelAssignment(UL label);             // default not set
 
     void AddADMAudioID(const WaveCHNA::AudioID &audio_id);
     void AddWaveChunkReference(uint32_t stream_id);
 
-    mxfpp::AudioChannelLabelSubDescriptor* AddAudioChannelLabel(
-        mxfpp::AudioChannelLabelSubDescriptor *copy_from = 0);
-    mxfpp::SoundfieldGroupLabelSubDescriptor* AddSoundfieldGroupLabel(
-        mxfpp::SoundfieldGroupLabelSubDescriptor *copy_from = 0);
-    mxfpp::GroupOfSoundfieldGroupsLabelSubDescriptor* AddGroupOfSoundfieldGroupLabel(
-        mxfpp::GroupOfSoundfieldGroupsLabelSubDescriptor *copy_from = 0);
-    mxfpp::ADMSoundfieldGroupLabelSubDescriptor* AddADMSoundfieldGroupLabel(
-        mxfpp::ADMSoundfieldGroupLabelSubDescriptor *copy_from = 0);
+    mxfpp::AudioChannelLabelSubDescriptor *AddAudioChannelLabel(mxfpp::AudioChannelLabelSubDescriptor *copy_from = 0);
+    mxfpp::SoundfieldGroupLabelSubDescriptor *
+    AddSoundfieldGroupLabel(mxfpp::SoundfieldGroupLabelSubDescriptor *copy_from = 0);
+    mxfpp::GroupOfSoundfieldGroupsLabelSubDescriptor *
+    AddGroupOfSoundfieldGroupLabel(mxfpp::GroupOfSoundfieldGroupsLabelSubDescriptor *copy_from = 0);
+    mxfpp::ADMSoundfieldGroupLabelSubDescriptor *
+    AddADMSoundfieldGroupLabel(mxfpp::ADMSoundfieldGroupLabelSubDescriptor *copy_from = 0);
 
 public:
-    const std::vector<uint32_t>& GetSampleSequence() const { return mSampleSequence; }
+    const std::vector<uint32_t> &GetSampleSequence() const { return mSampleSequence; }
     uint8_t GetSequenceOffset() const { return mWaveDescriptorHelper->GetSequenceOffset(); }
     std::vector<uint32_t> GetShiftedSampleSequence() const;
 
-    const std::vector<mxfpp::MCALabelSubDescriptor*>& GetMCALabels() const { return mMCALabels; }
+    const std::vector<mxfpp::MCALabelSubDescriptor *> &GetMCALabels() const { return mMCALabels; }
 
     uint32_t GetChannelCount() const;
     mxfRational GetSamplingRate() const;
@@ -95,15 +91,11 @@ private:
 private:
     WaveMXFDescriptorHelper *mWaveDescriptorHelper;
     std::vector<uint32_t> mSampleSequence;
-    std::vector<mxfpp::MCALabelSubDescriptor*> mMCALabels;
+    std::vector<mxfpp::MCALabelSubDescriptor *> mMCALabels;
     WaveCHNA *mCHNAChunk;
     std::set<uint32_t> mWaveChunkReferences;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

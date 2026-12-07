@@ -47,9 +47,7 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-#define AVID_IMAGE_ALIGNMENT    8192
-
+#define AVID_IMAGE_ALIGNMENT 8192
 
 typedef struct
 {
@@ -64,31 +62,91 @@ typedef struct
     mxfRGBALayout pixel_layout;
 } SupportedEssence;
 
-static const mxfRGBALayout ALPHA_PIXEL_LAYOUT =
-    {{{'A', 8}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}}};
+static const mxfRGBALayout ALPHA_PIXEL_LAYOUT = {{{'A', 8}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}}};
 
-static const SupportedEssence SUPPORTED_ESSENCE[] =
-{
-    {MXF_EC_L(AvidUncRGBA),  AVID_ALPHA_SD,        {25, 1},        720,    576,    16, {23, 336},  MXF_MIXED_FIELDS,  ALPHA_PIXEL_LAYOUT},
-    {MXF_EC_L(AvidUncRGBA),  AVID_ALPHA_SD,        {30000, 1001},  720,    486,    10, {21, 283},  MXF_MIXED_FIELDS,  ALPHA_PIXEL_LAYOUT},
-    {MXF_EC_L(AvidUncRGBA),  AVID_ALPHA_HD_1080I,  {25, 1},        1920,   1080,   0,  {21, 584},  MXF_MIXED_FIELDS,  ALPHA_PIXEL_LAYOUT},
-    {MXF_EC_L(AvidUncRGBA),  AVID_ALPHA_HD_1080I,  {30000, 1001},  1920,   1080,   0,  {21, 584},  MXF_MIXED_FIELDS,  ALPHA_PIXEL_LAYOUT},
-    {MXF_EC_L(AvidUncRGBA),  AVID_ALPHA_HD_1080I,  {30, 1},        1920,   1080,   0,  {21, 584},  MXF_MIXED_FIELDS,  ALPHA_PIXEL_LAYOUT},
-    {MXF_EC_L(AvidUncRGBA),  AVID_ALPHA_HD_1080P,  {25, 1},        1920,   1080,   0,  {42, 0},    MXF_FULL_FRAME,    ALPHA_PIXEL_LAYOUT},
-    {MXF_EC_L(AvidUncRGBA),  AVID_ALPHA_HD_1080P,  {30000, 1001},  1920,   1080,   0,  {42, 0},    MXF_FULL_FRAME,    ALPHA_PIXEL_LAYOUT},
-    {MXF_EC_L(AvidUncRGBA),  AVID_ALPHA_HD_1080P,  {30, 1},        1920,   1080,   0,  {42, 0},    MXF_FULL_FRAME,    ALPHA_PIXEL_LAYOUT},
-    {MXF_EC_L(AvidUncRGBA),  AVID_ALPHA_HD_1080P,  {50, 1},        1920,   1080,   0,  {42, 0},    MXF_FULL_FRAME,    ALPHA_PIXEL_LAYOUT},
-    {MXF_EC_L(AvidUncRGBA),  AVID_ALPHA_HD_1080P,  {60000, 1001},  1920,   1080,   0,  {42, 0},    MXF_FULL_FRAME,    ALPHA_PIXEL_LAYOUT},
-    {MXF_EC_L(AvidUncRGBA),  AVID_ALPHA_HD_1080P,  {60, 1},        1920,   1080,   0,  {42, 0},    MXF_FULL_FRAME,    ALPHA_PIXEL_LAYOUT},
-    {MXF_EC_L(AvidUncRGBA),  AVID_ALPHA_HD_720P,   {25, 1},        1280,   720,    0,  {26, 0},    MXF_FULL_FRAME,    ALPHA_PIXEL_LAYOUT},
-    {MXF_EC_L(AvidUncRGBA),  AVID_ALPHA_HD_720P,   {30000, 1001},  1280,   720,    0,  {26, 0},    MXF_FULL_FRAME,    ALPHA_PIXEL_LAYOUT},
-    {MXF_EC_L(AvidUncRGBA),  AVID_ALPHA_HD_720P,   {30, 1},        1280,   720,    0,  {26, 0},    MXF_FULL_FRAME,    ALPHA_PIXEL_LAYOUT},
-    {MXF_EC_L(AvidUncRGBA),  AVID_ALPHA_HD_720P,   {50, 1},        1280,   720,    0,  {26, 0},    MXF_FULL_FRAME,    ALPHA_PIXEL_LAYOUT},
-    {MXF_EC_L(AvidUncRGBA),  AVID_ALPHA_HD_720P,   {60000, 1001},  1280,   720,    0,  {26, 0},    MXF_FULL_FRAME,    ALPHA_PIXEL_LAYOUT},
-    {MXF_EC_L(AvidUncRGBA),  AVID_ALPHA_HD_720P,   {60, 1},        1280,   720,    0,  {26, 0},    MXF_FULL_FRAME,    ALPHA_PIXEL_LAYOUT},
+static const SupportedEssence SUPPORTED_ESSENCE[] = {
+    {MXF_EC_L(AvidUncRGBA), AVID_ALPHA_SD, {25, 1}, 720, 576, 16, {23, 336}, MXF_MIXED_FIELDS, ALPHA_PIXEL_LAYOUT},
+    {MXF_EC_L(AvidUncRGBA),
+     AVID_ALPHA_SD,
+     {30000, 1001},
+     720,
+     486,
+     10,
+     {21, 283},
+     MXF_MIXED_FIELDS,
+     ALPHA_PIXEL_LAYOUT},
+    {MXF_EC_L(AvidUncRGBA),
+     AVID_ALPHA_HD_1080I,
+     {25, 1},
+     1920,
+     1080,
+     0,
+     {21, 584},
+     MXF_MIXED_FIELDS,
+     ALPHA_PIXEL_LAYOUT},
+    {MXF_EC_L(AvidUncRGBA),
+     AVID_ALPHA_HD_1080I,
+     {30000, 1001},
+     1920,
+     1080,
+     0,
+     {21, 584},
+     MXF_MIXED_FIELDS,
+     ALPHA_PIXEL_LAYOUT},
+    {MXF_EC_L(AvidUncRGBA),
+     AVID_ALPHA_HD_1080I,
+     {30, 1},
+     1920,
+     1080,
+     0,
+     {21, 584},
+     MXF_MIXED_FIELDS,
+     ALPHA_PIXEL_LAYOUT},
+    {MXF_EC_L(AvidUncRGBA), AVID_ALPHA_HD_1080P, {25, 1}, 1920, 1080, 0, {42, 0}, MXF_FULL_FRAME, ALPHA_PIXEL_LAYOUT},
+    {MXF_EC_L(AvidUncRGBA),
+     AVID_ALPHA_HD_1080P,
+     {30000, 1001},
+     1920,
+     1080,
+     0,
+     {42, 0},
+     MXF_FULL_FRAME,
+     ALPHA_PIXEL_LAYOUT},
+    {MXF_EC_L(AvidUncRGBA), AVID_ALPHA_HD_1080P, {30, 1}, 1920, 1080, 0, {42, 0}, MXF_FULL_FRAME, ALPHA_PIXEL_LAYOUT},
+    {MXF_EC_L(AvidUncRGBA), AVID_ALPHA_HD_1080P, {50, 1}, 1920, 1080, 0, {42, 0}, MXF_FULL_FRAME, ALPHA_PIXEL_LAYOUT},
+    {MXF_EC_L(AvidUncRGBA),
+     AVID_ALPHA_HD_1080P,
+     {60000, 1001},
+     1920,
+     1080,
+     0,
+     {42, 0},
+     MXF_FULL_FRAME,
+     ALPHA_PIXEL_LAYOUT},
+    {MXF_EC_L(AvidUncRGBA), AVID_ALPHA_HD_1080P, {60, 1}, 1920, 1080, 0, {42, 0}, MXF_FULL_FRAME, ALPHA_PIXEL_LAYOUT},
+    {MXF_EC_L(AvidUncRGBA), AVID_ALPHA_HD_720P, {25, 1}, 1280, 720, 0, {26, 0}, MXF_FULL_FRAME, ALPHA_PIXEL_LAYOUT},
+    {MXF_EC_L(AvidUncRGBA),
+     AVID_ALPHA_HD_720P,
+     {30000, 1001},
+     1280,
+     720,
+     0,
+     {26, 0},
+     MXF_FULL_FRAME,
+     ALPHA_PIXEL_LAYOUT},
+    {MXF_EC_L(AvidUncRGBA), AVID_ALPHA_HD_720P, {30, 1}, 1280, 720, 0, {26, 0}, MXF_FULL_FRAME, ALPHA_PIXEL_LAYOUT},
+    {MXF_EC_L(AvidUncRGBA), AVID_ALPHA_HD_720P, {50, 1}, 1280, 720, 0, {26, 0}, MXF_FULL_FRAME, ALPHA_PIXEL_LAYOUT},
+    {MXF_EC_L(AvidUncRGBA),
+     AVID_ALPHA_HD_720P,
+     {60000, 1001},
+     1280,
+     720,
+     0,
+     {26, 0},
+     MXF_FULL_FRAME,
+     ALPHA_PIXEL_LAYOUT},
+    {MXF_EC_L(AvidUncRGBA), AVID_ALPHA_HD_720P, {60, 1}, 1280, 720, 0, {26, 0}, MXF_FULL_FRAME, ALPHA_PIXEL_LAYOUT},
 };
-
-
 
 EssenceType UncRGBAMXFDescriptorHelper::IsSupported(FileDescriptor *file_descriptor, mxfUL alternative_ec_label)
 {
@@ -112,7 +170,7 @@ bool UncRGBAMXFDescriptorHelper::IsSupported(EssenceType essence_type)
 
 size_t UncRGBAMXFDescriptorHelper::GetEssenceIndex(FileDescriptor *file_descriptor, mxfUL alternative_ec_label)
 {
-    RGBAEssenceDescriptor *rgba_descriptor = dynamic_cast<RGBAEssenceDescriptor*>(file_descriptor);
+    RGBAEssenceDescriptor *rgba_descriptor = dynamic_cast<RGBAEssenceDescriptor *>(file_descriptor);
     if (!rgba_descriptor || !rgba_descriptor->havePixelLayout())
         return (size_t)(-1);
 
@@ -136,11 +194,9 @@ size_t UncRGBAMXFDescriptorHelper::GetEssenceIndex(FileDescriptor *file_descript
     size_t i;
     for (i = 0; i < BMX_ARRAY_SIZE(SUPPORTED_ESSENCE); i++) {
         if (CompareECULs(ec_label, alternative_ec_label, SUPPORTED_ESSENCE[i].ec_label) &&
-            sample_rate == SUPPORTED_ESSENCE[i].sample_rate &&
-            display_width == SUPPORTED_ESSENCE[i].display_width &&
+            sample_rate == SUPPORTED_ESSENCE[i].sample_rate && display_width == SUPPORTED_ESSENCE[i].display_width &&
             frame_layout == SUPPORTED_ESSENCE[i].frame_layout &&
-            mxf_equals_rgba_layout(&pixel_layout, &SUPPORTED_ESSENCE[i].pixel_layout))
-        {
+            mxf_equals_rgba_layout(&pixel_layout, &SUPPORTED_ESSENCE[i].pixel_layout)) {
             return i;
         }
     }
@@ -148,11 +204,11 @@ size_t UncRGBAMXFDescriptorHelper::GetEssenceIndex(FileDescriptor *file_descript
     return (size_t)(-1);
 }
 
-UncRGBAMXFDescriptorHelper::UncRGBAMXFDescriptorHelper()
-: PictureMXFDescriptorHelper()
+UncRGBAMXFDescriptorHelper::UncRGBAMXFDescriptorHelper() : PictureMXFDescriptorHelper()
 {
     mEssenceIndex = 0;
-    mEssenceType = SUPPORTED_ESSENCE[0].essence_type;;
+    mEssenceType = SUPPORTED_ESSENCE[0].essence_type;
+    ;
     mStoredDimensionsSet = false;
     mDisplayDimensionsSet = false;
     mSampledDimensionsSet = false;
@@ -161,9 +217,7 @@ UncRGBAMXFDescriptorHelper::UncRGBAMXFDescriptorHelper()
     SetDefaultDimensions();
 }
 
-UncRGBAMXFDescriptorHelper::~UncRGBAMXFDescriptorHelper()
-{
-}
+UncRGBAMXFDescriptorHelper::~UncRGBAMXFDescriptorHelper() {}
 
 void UncRGBAMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_t mxf_version,
                                             mxfUL alternative_ec_label)
@@ -175,7 +229,7 @@ void UncRGBAMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uin
     mEssenceType = SUPPORTED_ESSENCE[mEssenceIndex].essence_type;
     mFrameWrapped = false;
 
-    RGBAEssenceDescriptor *rgba_descriptor = dynamic_cast<RGBAEssenceDescriptor*>(file_descriptor);
+    RGBAEssenceDescriptor *rgba_descriptor = dynamic_cast<RGBAEssenceDescriptor *>(file_descriptor);
     BMX_ASSERT(rgba_descriptor);
 
     if (rgba_descriptor->haveStoredWidth()) {
@@ -231,28 +285,30 @@ void UncRGBAMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uin
 
 void UncRGBAMXFDescriptorHelper::SetStoredDimensions(uint32_t width, uint32_t height)
 {
-    mStoredWidth         = width;
-    mStoredHeight        = height;
+    mStoredWidth = width;
+    mStoredHeight = height;
     mStoredDimensionsSet = true;
     SetDefaultDimensions();
 }
 
-void UncRGBAMXFDescriptorHelper::SetDisplayDimensions(uint32_t width, uint32_t height, int32_t x_offset, int32_t y_offset)
+void UncRGBAMXFDescriptorHelper::SetDisplayDimensions(uint32_t width, uint32_t height, int32_t x_offset,
+                                                      int32_t y_offset)
 {
-    mDisplayWidth         = width;
-    mDisplayHeight        = height;
-    mDisplayXOffset       = x_offset;
-    mDisplayYOffset       = y_offset;
+    mDisplayWidth = width;
+    mDisplayHeight = height;
+    mDisplayXOffset = x_offset;
+    mDisplayYOffset = y_offset;
     mDisplayDimensionsSet = true;
     SetDefaultDimensions();
 }
 
-void UncRGBAMXFDescriptorHelper::SetSampledDimensions(uint32_t width, uint32_t height, int32_t x_offset, int32_t y_offset)
+void UncRGBAMXFDescriptorHelper::SetSampledDimensions(uint32_t width, uint32_t height, int32_t x_offset,
+                                                      int32_t y_offset)
 {
-    mSampledWidth         = width;
-    mSampledHeight        = height;
-    mSampledXOffset       = x_offset;
-    mSampledYOffset       = y_offset;
+    mSampledWidth = width;
+    mSampledHeight = height;
+    mSampledXOffset = x_offset;
+    mSampledYOffset = y_offset;
     mSampledDimensionsSet = true;
     SetDefaultDimensions();
 }
@@ -275,7 +331,7 @@ void UncRGBAMXFDescriptorHelper::SetSampleRate(mxfRational sample_rate)
     UpdateEssenceIndex();
 }
 
-FileDescriptor* UncRGBAMXFDescriptorHelper::CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata)
+FileDescriptor *UncRGBAMXFDescriptorHelper::CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata)
 {
     BMX_CHECK(UpdateEssenceIndex());
 
@@ -288,7 +344,7 @@ void UncRGBAMXFDescriptorHelper::UpdateFileDescriptor()
 {
     PictureMXFDescriptorHelper::UpdateFileDescriptor();
 
-    RGBAEssenceDescriptor *rgba_descriptor = dynamic_cast<RGBAEssenceDescriptor*>(mFileDescriptor);
+    RGBAEssenceDescriptor *rgba_descriptor = dynamic_cast<RGBAEssenceDescriptor *>(mFileDescriptor);
     BMX_ASSERT(rgba_descriptor);
 
     rgba_descriptor->setFrameLayout(SUPPORTED_ESSENCE[mEssenceIndex].frame_layout);
@@ -368,9 +424,7 @@ bool UncRGBAMXFDescriptorHelper::UpdateEssenceIndex()
 {
     size_t i;
     for (i = 0; i < BMX_ARRAY_SIZE(SUPPORTED_ESSENCE); i++) {
-        if (SUPPORTED_ESSENCE[i].essence_type == mEssenceType &&
-            SUPPORTED_ESSENCE[i].sample_rate == mSampleRate)
-        {
+        if (SUPPORTED_ESSENCE[i].essence_type == mEssenceType && SUPPORTED_ESSENCE[i].sample_rate == mSampleRate) {
             mEssenceIndex = i;
             SetDefaultDimensions();
             return true;
@@ -383,20 +437,20 @@ bool UncRGBAMXFDescriptorHelper::UpdateEssenceIndex()
 void UncRGBAMXFDescriptorHelper::SetDefaultDimensions()
 {
     if (!mStoredDimensionsSet) {
-        mStoredWidth  = SUPPORTED_ESSENCE[mEssenceIndex].display_width;
+        mStoredWidth = SUPPORTED_ESSENCE[mEssenceIndex].display_width;
         mStoredHeight = SUPPORTED_ESSENCE[mEssenceIndex].display_height;
         if ((mFlavour & MXFDESC_AVID_FLAVOUR))
             mStoredHeight += (uint32_t)SUPPORTED_ESSENCE[mEssenceIndex].avid_display_y_offset;
     }
     if (!mDisplayDimensionsSet) {
         if (mStoredDimensionsSet) {
-            mDisplayWidth   = mStoredWidth;
-            mDisplayHeight  = mStoredHeight;
+            mDisplayWidth = mStoredWidth;
+            mDisplayHeight = mStoredHeight;
             mDisplayXOffset = 0;
             mDisplayYOffset = 0;
         } else {
-            mDisplayWidth   = SUPPORTED_ESSENCE[mEssenceIndex].display_width;
-            mDisplayHeight  = SUPPORTED_ESSENCE[mEssenceIndex].display_height;
+            mDisplayWidth = SUPPORTED_ESSENCE[mEssenceIndex].display_width;
+            mDisplayHeight = SUPPORTED_ESSENCE[mEssenceIndex].display_height;
             mDisplayXOffset = 0;
             if ((mFlavour & MXFDESC_AVID_FLAVOUR))
                 mDisplayYOffset = SUPPORTED_ESSENCE[mEssenceIndex].avid_display_y_offset;
@@ -406,12 +460,12 @@ void UncRGBAMXFDescriptorHelper::SetDefaultDimensions()
     }
     if (!mSampledDimensionsSet) {
         if (mStoredDimensionsSet) {
-            mSampledWidth   = mStoredWidth;
-            mSampledHeight  = mStoredHeight;
+            mSampledWidth = mStoredWidth;
+            mSampledHeight = mStoredHeight;
             mSampledXOffset = 0;
             mSampledYOffset = 0;
         } else {
-            mSampledWidth  = SUPPORTED_ESSENCE[mEssenceIndex].display_width;
+            mSampledWidth = SUPPORTED_ESSENCE[mEssenceIndex].display_width;
             mSampledHeight = SUPPORTED_ESSENCE[mEssenceIndex].display_height;
             if ((mFlavour & MXFDESC_AVID_FLAVOUR))
                 mSampledHeight += (uint32_t)SUPPORTED_ESSENCE[mEssenceIndex].avid_display_y_offset;
@@ -424,7 +478,7 @@ void UncRGBAMXFDescriptorHelper::SetDefaultDimensions()
         mVideoLineMap = SUPPORTED_ESSENCE[mEssenceIndex].video_line_map;
         if ((mFlavour & MXFDESC_AVID_FLAVOUR)) {
             if (SUPPORTED_ESSENCE[mEssenceIndex].frame_layout == MXF_MIXED_FIELDS) {
-                mVideoLineMap.first  -= SUPPORTED_ESSENCE[mEssenceIndex].avid_display_y_offset / 2;
+                mVideoLineMap.first -= SUPPORTED_ESSENCE[mEssenceIndex].avid_display_y_offset / 2;
                 mVideoLineMap.second -= SUPPORTED_ESSENCE[mEssenceIndex].avid_display_y_offset / 2;
             } else {
                 mVideoLineMap.first -= SUPPORTED_ESSENCE[mEssenceIndex].avid_display_y_offset;
@@ -432,4 +486,3 @@ void UncRGBAMXFDescriptorHelper::SetDefaultDimensions()
         }
     }
 }
-

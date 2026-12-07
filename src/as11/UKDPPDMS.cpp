@@ -44,28 +44,24 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 void UKDPPDMS::RegisterExtensions(HeaderMetadata *header_metadata)
 {
     // register UK DPP framework set and items in data model
 
     DataModel *data_model = header_metadata->getDataModel();
 
-#define MXF_LABEL(d0, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, d15) \
+#define MXF_LABEL(d0, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, d15)                                \
     {d0, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, d15}
 
-#define MXF_SET_DEFINITION(parent_name, name, label) \
+#define MXF_SET_DEFINITION(parent_name, name, label)                                                                   \
     data_model->registerSetDef(#name, &MXF_SET_K(parent_name), &MXF_SET_K(name));
 
-#define MXF_ITEM_DEFINITION(set_name, name, label, tag, type_id, is_required) \
+#define MXF_ITEM_DEFINITION(set_name, name, label, tag, type_id, is_required)                                          \
     data_model->registerItemDef(#name, &MXF_SET_K(set_name), &MXF_ITEM_K(set_name, name), tag, type_id, is_required);
 
 #include <bmx/as11/uk_dpp_extensions_data_model.h>
 
     data_model->finalise();
 
-
     UKDPPFramework::RegisterObjectFactory(header_metadata);
 }
-

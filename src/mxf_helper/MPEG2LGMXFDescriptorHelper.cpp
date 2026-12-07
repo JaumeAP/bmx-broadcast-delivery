@@ -45,8 +45,6 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 typedef struct
 {
     mxfUL pc_label;
@@ -57,49 +55,46 @@ typedef struct
     uint8_t frame_layout;
 } SupportedEssence;
 
-static const SupportedEssence SUPPORTED_ESSENCE[] =
-{
-    {MXF_CMDEF_L(MPEG2_422P_ML_LONGGOP),  MPEG2LG_422P_ML_576I,      {25, 1},        720,      0,  MXF_SEPARATE_FIELDS},
-    {MXF_CMDEF_L(MPEG2_MP_ML_LONGGOP),    MPEG2LG_MP_ML_576I,        {25, 1},        720,      0,  MXF_SEPARATE_FIELDS},
-    {MXF_CMDEF_L(MPEG2_422P_HL_LONGGOP),  MPEG2LG_422P_HL_1080I,     {25, 1},        1920,  4074,  MXF_SEPARATE_FIELDS},
-    {MXF_CMDEF_L(MPEG2_422P_HL_LONGGOP),  MPEG2LG_422P_HL_1080I,     {30000, 1001},  1920,  4073,  MXF_SEPARATE_FIELDS},
-    {MXF_CMDEF_L(MPEG2_422P_HL_LONGGOP),  MPEG2LG_422P_HL_1080P,     {24000, 1001},  1920,  4077,  MXF_FULL_FRAME},
-    {MXF_CMDEF_L(MPEG2_422P_HL_LONGGOP),  MPEG2LG_422P_HL_1080P,     {24, 1},        1920,     0,  MXF_FULL_FRAME},
-    {MXF_CMDEF_L(MPEG2_422P_HL_LONGGOP),  MPEG2LG_422P_HL_1080P,     {25, 1},        1920,  4076,  MXF_FULL_FRAME},
-    {MXF_CMDEF_L(MPEG2_422P_HL_LONGGOP),  MPEG2LG_422P_HL_1080P,     {30000, 1001},  1920,  4075,  MXF_FULL_FRAME},
-    {MXF_CMDEF_L(MPEG2_422P_HL_LONGGOP),  MPEG2LG_422P_HL_720P,      {24000, 1001},  1280,     0,  MXF_FULL_FRAME},
-    {MXF_CMDEF_L(MPEG2_422P_HL_LONGGOP),  MPEG2LG_422P_HL_720P,      {24, 1},        1280,     0,  MXF_FULL_FRAME},
-    {MXF_CMDEF_L(MPEG2_422P_HL_LONGGOP),  MPEG2LG_422P_HL_720P,      {25, 1},        1280,  4091,  MXF_FULL_FRAME},
-    {MXF_CMDEF_L(MPEG2_422P_HL_LONGGOP),  MPEG2LG_422P_HL_720P,      {30000, 1001},  1280,  4092,  MXF_FULL_FRAME},
-    {MXF_CMDEF_L(MPEG2_422P_HL_LONGGOP),  MPEG2LG_422P_HL_720P,      {50, 1},        1280,  4079,  MXF_FULL_FRAME},
-    {MXF_CMDEF_L(MPEG2_422P_HL_LONGGOP),  MPEG2LG_422P_HL_720P,      {60000, 1001},  1280,  4078,  MXF_FULL_FRAME},
-    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP),    MPEG2LG_MP_HL_1920_1080I,  {25, 1},        1920,  4081,  MXF_SEPARATE_FIELDS},
-    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP),    MPEG2LG_MP_HL_1920_1080I,  {30000, 1001},  1920,  4080,  MXF_SEPARATE_FIELDS},
-    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP),    MPEG2LG_MP_HL_1920_1080P,  {24000, 1001},  1920,  4084,  MXF_FULL_FRAME},
-    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP),    MPEG2LG_MP_HL_1920_1080P,  {24, 1},        1920,     0,  MXF_FULL_FRAME},
-    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP),    MPEG2LG_MP_HL_1920_1080P,  {25, 1},        1920,  4083,  MXF_FULL_FRAME},
-    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP),    MPEG2LG_MP_HL_1920_1080P,  {30000, 1001},  1920,  4082,  MXF_FULL_FRAME},
-    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP),    MPEG2LG_MP_HL_1440_1080I,  {25, 1},        1440,  4043,  MXF_SEPARATE_FIELDS},
-    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP),    MPEG2LG_MP_HL_1440_1080I,  {30000, 1001},  1440,  4044,  MXF_SEPARATE_FIELDS},
-    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP),    MPEG2LG_MP_HL_1440_1080P,  {24000, 1001},  1440,     0,  MXF_FULL_FRAME},
-    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP),    MPEG2LG_MP_HL_1440_1080P,  {24, 1},        1440,  4045,  MXF_FULL_FRAME},
-    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP),    MPEG2LG_MP_HL_1440_1080P,  {25, 1},        1440,  4072,  MXF_FULL_FRAME},
-    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP),    MPEG2LG_MP_HL_1440_1080P,  {30000, 1001},  1440,  4090,  MXF_FULL_FRAME},
-    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP),    MPEG2LG_MP_HL_720P,        {24000, 1001},  1280,  4087,  MXF_FULL_FRAME},
-    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP),    MPEG2LG_MP_HL_720P,        {24, 1},        1280,     0,  MXF_FULL_FRAME},
-    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP),    MPEG2LG_MP_HL_720P,        {25, 1},        1280,  4089,  MXF_FULL_FRAME},
-    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP),    MPEG2LG_MP_HL_720P,        {30000, 1001},  1280,  4088,  MXF_FULL_FRAME},
-    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP),    MPEG2LG_MP_HL_720P,        {50, 1},        1280,  4086,  MXF_FULL_FRAME},
-    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP),    MPEG2LG_MP_HL_720P,        {60000, 1001},  1280,  4085,  MXF_FULL_FRAME},
-    {MXF_CMDEF_L(MPEG2_MP_H14_LONGGOP),   MPEG2LG_MP_H14_1080I,      {25, 1},        1440,  4003,  MXF_SEPARATE_FIELDS},
-    {MXF_CMDEF_L(MPEG2_MP_H14_LONGGOP),   MPEG2LG_MP_H14_1080I,      {30000, 1001},  1440,  4004,  MXF_SEPARATE_FIELDS},
-    {MXF_CMDEF_L(MPEG2_MP_H14_LONGGOP),   MPEG2LG_MP_H14_1080P,      {24000, 1001},  1440,     0,  MXF_FULL_FRAME},
-    {MXF_CMDEF_L(MPEG2_MP_H14_LONGGOP),   MPEG2LG_MP_H14_1080P,      {24, 1},        1440,     0,  MXF_FULL_FRAME},
-    {MXF_CMDEF_L(MPEG2_MP_H14_LONGGOP),   MPEG2LG_MP_H14_1080P,      {25, 1},        1440,  4071,  MXF_FULL_FRAME},
-    {MXF_CMDEF_L(MPEG2_MP_H14_LONGGOP),   MPEG2LG_MP_H14_1080P,      {30000, 1001},  1440,     0,  MXF_FULL_FRAME},
+static const SupportedEssence SUPPORTED_ESSENCE[] = {
+    {MXF_CMDEF_L(MPEG2_422P_ML_LONGGOP), MPEG2LG_422P_ML_576I, {25, 1}, 720, 0, MXF_SEPARATE_FIELDS},
+    {MXF_CMDEF_L(MPEG2_MP_ML_LONGGOP), MPEG2LG_MP_ML_576I, {25, 1}, 720, 0, MXF_SEPARATE_FIELDS},
+    {MXF_CMDEF_L(MPEG2_422P_HL_LONGGOP), MPEG2LG_422P_HL_1080I, {25, 1}, 1920, 4074, MXF_SEPARATE_FIELDS},
+    {MXF_CMDEF_L(MPEG2_422P_HL_LONGGOP), MPEG2LG_422P_HL_1080I, {30000, 1001}, 1920, 4073, MXF_SEPARATE_FIELDS},
+    {MXF_CMDEF_L(MPEG2_422P_HL_LONGGOP), MPEG2LG_422P_HL_1080P, {24000, 1001}, 1920, 4077, MXF_FULL_FRAME},
+    {MXF_CMDEF_L(MPEG2_422P_HL_LONGGOP), MPEG2LG_422P_HL_1080P, {24, 1}, 1920, 0, MXF_FULL_FRAME},
+    {MXF_CMDEF_L(MPEG2_422P_HL_LONGGOP), MPEG2LG_422P_HL_1080P, {25, 1}, 1920, 4076, MXF_FULL_FRAME},
+    {MXF_CMDEF_L(MPEG2_422P_HL_LONGGOP), MPEG2LG_422P_HL_1080P, {30000, 1001}, 1920, 4075, MXF_FULL_FRAME},
+    {MXF_CMDEF_L(MPEG2_422P_HL_LONGGOP), MPEG2LG_422P_HL_720P, {24000, 1001}, 1280, 0, MXF_FULL_FRAME},
+    {MXF_CMDEF_L(MPEG2_422P_HL_LONGGOP), MPEG2LG_422P_HL_720P, {24, 1}, 1280, 0, MXF_FULL_FRAME},
+    {MXF_CMDEF_L(MPEG2_422P_HL_LONGGOP), MPEG2LG_422P_HL_720P, {25, 1}, 1280, 4091, MXF_FULL_FRAME},
+    {MXF_CMDEF_L(MPEG2_422P_HL_LONGGOP), MPEG2LG_422P_HL_720P, {30000, 1001}, 1280, 4092, MXF_FULL_FRAME},
+    {MXF_CMDEF_L(MPEG2_422P_HL_LONGGOP), MPEG2LG_422P_HL_720P, {50, 1}, 1280, 4079, MXF_FULL_FRAME},
+    {MXF_CMDEF_L(MPEG2_422P_HL_LONGGOP), MPEG2LG_422P_HL_720P, {60000, 1001}, 1280, 4078, MXF_FULL_FRAME},
+    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP), MPEG2LG_MP_HL_1920_1080I, {25, 1}, 1920, 4081, MXF_SEPARATE_FIELDS},
+    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP), MPEG2LG_MP_HL_1920_1080I, {30000, 1001}, 1920, 4080, MXF_SEPARATE_FIELDS},
+    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP), MPEG2LG_MP_HL_1920_1080P, {24000, 1001}, 1920, 4084, MXF_FULL_FRAME},
+    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP), MPEG2LG_MP_HL_1920_1080P, {24, 1}, 1920, 0, MXF_FULL_FRAME},
+    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP), MPEG2LG_MP_HL_1920_1080P, {25, 1}, 1920, 4083, MXF_FULL_FRAME},
+    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP), MPEG2LG_MP_HL_1920_1080P, {30000, 1001}, 1920, 4082, MXF_FULL_FRAME},
+    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP), MPEG2LG_MP_HL_1440_1080I, {25, 1}, 1440, 4043, MXF_SEPARATE_FIELDS},
+    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP), MPEG2LG_MP_HL_1440_1080I, {30000, 1001}, 1440, 4044, MXF_SEPARATE_FIELDS},
+    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP), MPEG2LG_MP_HL_1440_1080P, {24000, 1001}, 1440, 0, MXF_FULL_FRAME},
+    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP), MPEG2LG_MP_HL_1440_1080P, {24, 1}, 1440, 4045, MXF_FULL_FRAME},
+    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP), MPEG2LG_MP_HL_1440_1080P, {25, 1}, 1440, 4072, MXF_FULL_FRAME},
+    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP), MPEG2LG_MP_HL_1440_1080P, {30000, 1001}, 1440, 4090, MXF_FULL_FRAME},
+    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP), MPEG2LG_MP_HL_720P, {24000, 1001}, 1280, 4087, MXF_FULL_FRAME},
+    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP), MPEG2LG_MP_HL_720P, {24, 1}, 1280, 0, MXF_FULL_FRAME},
+    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP), MPEG2LG_MP_HL_720P, {25, 1}, 1280, 4089, MXF_FULL_FRAME},
+    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP), MPEG2LG_MP_HL_720P, {30000, 1001}, 1280, 4088, MXF_FULL_FRAME},
+    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP), MPEG2LG_MP_HL_720P, {50, 1}, 1280, 4086, MXF_FULL_FRAME},
+    {MXF_CMDEF_L(MPEG2_MP_HL_LONGGOP), MPEG2LG_MP_HL_720P, {60000, 1001}, 1280, 4085, MXF_FULL_FRAME},
+    {MXF_CMDEF_L(MPEG2_MP_H14_LONGGOP), MPEG2LG_MP_H14_1080I, {25, 1}, 1440, 4003, MXF_SEPARATE_FIELDS},
+    {MXF_CMDEF_L(MPEG2_MP_H14_LONGGOP), MPEG2LG_MP_H14_1080I, {30000, 1001}, 1440, 4004, MXF_SEPARATE_FIELDS},
+    {MXF_CMDEF_L(MPEG2_MP_H14_LONGGOP), MPEG2LG_MP_H14_1080P, {24000, 1001}, 1440, 0, MXF_FULL_FRAME},
+    {MXF_CMDEF_L(MPEG2_MP_H14_LONGGOP), MPEG2LG_MP_H14_1080P, {24, 1}, 1440, 0, MXF_FULL_FRAME},
+    {MXF_CMDEF_L(MPEG2_MP_H14_LONGGOP), MPEG2LG_MP_H14_1080P, {25, 1}, 1440, 4071, MXF_FULL_FRAME},
+    {MXF_CMDEF_L(MPEG2_MP_H14_LONGGOP), MPEG2LG_MP_H14_1080P, {30000, 1001}, 1440, 0, MXF_FULL_FRAME},
 };
-
-
 
 EssenceType MPEG2LGMXFDescriptorHelper::IsSupported(FileDescriptor *file_descriptor, mxfUL alternative_ec_label)
 {
@@ -124,19 +119,16 @@ bool MPEG2LGMXFDescriptorHelper::IsSupported(EssenceType essence_type)
 size_t MPEG2LGMXFDescriptorHelper::GetEssenceIndex(FileDescriptor *file_descriptor, mxfUL alternative_ec_label)
 {
     mxfUL ec_label = file_descriptor->getEssenceContainer();
-    if (!mxf_is_mpeg_video_ec(&ec_label, 0) &&
-        !mxf_is_mpeg_video_ec(&ec_label, 1) &&
-        !mxf_is_mpeg_video_ec(&alternative_ec_label, 0) &&
-        !mxf_is_mpeg_video_ec(&alternative_ec_label, 1) &&
+    if (!mxf_is_mpeg_video_ec(&ec_label, 0) && !mxf_is_mpeg_video_ec(&ec_label, 1) &&
+        !mxf_is_mpeg_video_ec(&alternative_ec_label, 0) && !mxf_is_mpeg_video_ec(&alternative_ec_label, 1) &&
         !CompareECULs(ec_label, alternative_ec_label, MXF_EC_L(AvidMPEGClipWrapped)) &&
-        !IsNullAvidECUL(ec_label, alternative_ec_label))
-    {
+        !IsNullAvidECUL(ec_label, alternative_ec_label)) {
         return (size_t)(-1);
     }
 
     mxfRational sample_rate = normalize_rate(file_descriptor->getSampleRate());
 
-    GenericPictureEssenceDescriptor *pic_descriptor = dynamic_cast<GenericPictureEssenceDescriptor*>(file_descriptor);
+    GenericPictureEssenceDescriptor *pic_descriptor = dynamic_cast<GenericPictureEssenceDescriptor *>(file_descriptor);
     if (!pic_descriptor || !pic_descriptor->havePictureEssenceCoding())
         return (size_t)(-1);
 
@@ -152,10 +144,8 @@ size_t MPEG2LGMXFDescriptorHelper::GetEssenceIndex(FileDescriptor *file_descript
     size_t i;
     for (i = 0; i < BMX_ARRAY_SIZE(SUPPORTED_ESSENCE); i++) {
         if (mxf_equals_ul_mod_regver(&pc_label, &SUPPORTED_ESSENCE[i].pc_label) &&
-            SUPPORTED_ESSENCE[i].sample_rate == sample_rate &&
-            SUPPORTED_ESSENCE[i].stored_width == stored_width &&
-            SUPPORTED_ESSENCE[i].frame_layout == frame_layout)
-        {
+            SUPPORTED_ESSENCE[i].sample_rate == sample_rate && SUPPORTED_ESSENCE[i].stored_width == stored_width &&
+            SUPPORTED_ESSENCE[i].frame_layout == frame_layout) {
             return i;
         }
     }
@@ -163,16 +153,13 @@ size_t MPEG2LGMXFDescriptorHelper::GetEssenceIndex(FileDescriptor *file_descript
     return (size_t)(-1);
 }
 
-MPEG2LGMXFDescriptorHelper::MPEG2LGMXFDescriptorHelper()
-: PictureMXFDescriptorHelper()
+MPEG2LGMXFDescriptorHelper::MPEG2LGMXFDescriptorHelper() : PictureMXFDescriptorHelper()
 {
     mEssenceIndex = 0;
     mEssenceType = SUPPORTED_ESSENCE[0].essence_type;
 }
 
-MPEG2LGMXFDescriptorHelper::~MPEG2LGMXFDescriptorHelper()
-{
-}
+MPEG2LGMXFDescriptorHelper::~MPEG2LGMXFDescriptorHelper() {}
 
 void MPEG2LGMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_t mxf_version,
                                             mxfUL alternative_ec_label)
@@ -215,7 +202,7 @@ void MPEG2LGMXFDescriptorHelper::SetFrameWrapped(bool frame_wrapped)
     UpdateEssenceIndex();
 }
 
-FileDescriptor* MPEG2LGMXFDescriptorHelper::CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata)
+FileDescriptor *MPEG2LGMXFDescriptorHelper::CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata)
 {
     UpdateEssenceIndex();
 
@@ -232,45 +219,34 @@ void MPEG2LGMXFDescriptorHelper::UpdateFileDescriptor()
 {
     PictureMXFDescriptorHelper::UpdateFileDescriptor();
 
-    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor*>(mFileDescriptor);
+    CDCIEssenceDescriptor *cdci_descriptor = dynamic_cast<CDCIEssenceDescriptor *>(mFileDescriptor);
     BMX_ASSERT(cdci_descriptor);
-    MPEGVideoDescriptor *mpeg_descriptor = dynamic_cast<MPEGVideoDescriptor*>(mFileDescriptor);
+    MPEGVideoDescriptor *mpeg_descriptor = dynamic_cast<MPEGVideoDescriptor *>(mFileDescriptor);
     BMX_ASSERT((mFlavour & MXFDESC_AVID_FLAVOUR) || mpeg_descriptor);
 
     cdci_descriptor->setPictureEssenceCoding(SUPPORTED_ESSENCE[mEssenceIndex].pc_label);
-    bool isMPEG2ML = mEssenceType == MPEG2LG_422P_ML_576I ||
-                     mEssenceType == MPEG2LG_MP_ML_576I;
+    bool isMPEG2ML = mEssenceType == MPEG2LG_422P_ML_576I || mEssenceType == MPEG2LG_MP_ML_576I;
     SetCodingEquationsMod(isMPEG2ML ? ITUR_BT601_CODING_EQ : ITUR_BT709_CODING_EQ);
     if (!isMPEG2ML && !(mFlavour & MXFDESC_AVID_FLAVOUR)) {
-        if (mEssenceType == MPEG2LG_422P_HL_720P ||
-            mEssenceType == MPEG2LG_MP_HL_720P)
-        {
+        if (mEssenceType == MPEG2LG_422P_HL_720P || mEssenceType == MPEG2LG_MP_HL_720P) {
             cdci_descriptor->setSignalStandard(MXF_SIGNAL_STANDARD_SMPTE296M);
-        }
-        else
-        {
+        } else {
             cdci_descriptor->setSignalStandard(MXF_SIGNAL_STANDARD_SMPTE274M);
         }
     }
     cdci_descriptor->setFrameLayout(SUPPORTED_ESSENCE[mEssenceIndex].frame_layout);
-    if (mEssenceType == MPEG2LG_422P_ML_576I  ||
-        mEssenceType == MPEG2LG_422P_HL_1080I ||
-        mEssenceType == MPEG2LG_422P_HL_1080P ||
-        mEssenceType == MPEG2LG_422P_HL_720P)
-    {
+    if (mEssenceType == MPEG2LG_422P_ML_576I || mEssenceType == MPEG2LG_422P_HL_1080I ||
+        mEssenceType == MPEG2LG_422P_HL_1080P || mEssenceType == MPEG2LG_422P_HL_720P) {
         // 4:2:2
         if ((mFlavour & MXFDESC_AVID_FLAVOUR))
             SetColorSitingMod(MXF_COLOR_SITING_REC601);
         else
             SetColorSitingMod(MXF_COLOR_SITING_COSITING);
-    }
-    else
-    {
+    } else {
         // 4:2:0
         SetColorSitingMod(MXF_COLOR_SITING_VERT_MIDPOINT);
     }
-    switch (mEssenceType)
-    {
+    switch (mEssenceType) {
         case MPEG2LG_422P_ML_576I:
         case MPEG2LG_MP_ML_576I:
             cdci_descriptor->setSampledWidth(720);
@@ -338,17 +314,12 @@ void MPEG2LGMXFDescriptorHelper::UpdateFileDescriptor()
     if (!isMPEG2ML && !(mFlavour & MXFDESC_AVID_FLAVOUR))
         cdci_descriptor->setCaptureGamma(ITUR_BT709_TRANSFER_CH);
     cdci_descriptor->setComponentDepth(8);
-    if (mEssenceType == MPEG2LG_422P_ML_576I ||
-        mEssenceType == MPEG2LG_422P_HL_1080I ||
-        mEssenceType == MPEG2LG_422P_HL_1080P ||
-        mEssenceType == MPEG2LG_422P_HL_720P)
-    {
+    if (mEssenceType == MPEG2LG_422P_ML_576I || mEssenceType == MPEG2LG_422P_HL_1080I ||
+        mEssenceType == MPEG2LG_422P_HL_1080P || mEssenceType == MPEG2LG_422P_HL_720P) {
         // 4:2:2
         cdci_descriptor->setHorizontalSubsampling(2);
         cdci_descriptor->setVerticalSubsampling(1);
-    }
-    else
-    {
+    } else {
         // 4:2:0
         cdci_descriptor->setHorizontalSubsampling(2);
         cdci_descriptor->setVerticalSubsampling(2);
@@ -386,8 +357,7 @@ void MPEG2LGMXFDescriptorHelper::UpdateFileDescriptor()
         mpeg_descriptor->setSingleSequence(true);
         mpeg_descriptor->setCodedContentType(SUPPORTED_ESSENCE[mEssenceIndex].frame_layout == MXF_FULL_FRAME ? 1 : 2);
         mpeg_descriptor->setMaxBPictureCount(2);
-        switch (mEssenceType)
-        {
+        switch (mEssenceType) {
             case MPEG2LG_422P_ML_576I:
                 mpeg_descriptor->setProfileAndLevel(0x85); // 4:2:2 Profile @ Main level
                 break;
@@ -417,8 +387,7 @@ void MPEG2LGMXFDescriptorHelper::UpdateFileDescriptor()
 
         if ((mFlavour & MXFDESC_RDD9_FLAVOUR)) {
             mpeg_descriptor->setLowDelay(false);
-            switch (mEssenceType)
-            {
+            switch (mEssenceType) {
                 case MPEG2LG_422P_HL_720P:
                 case MPEG2LG_MP_HL_720P:
                     mpeg_descriptor->setMaxGOP(12);
@@ -445,7 +414,8 @@ void MPEG2LGMXFDescriptorHelper::UpdateFileDescriptor(MPEG2EssenceParser *essenc
 {
     UpdateFileDescriptor();
 
-    GenericPictureEssenceDescriptor *picture_descriptor = dynamic_cast<GenericPictureEssenceDescriptor*>(mFileDescriptor);
+    GenericPictureEssenceDescriptor *picture_descriptor =
+        dynamic_cast<GenericPictureEssenceDescriptor *>(mFileDescriptor);
     BMX_ASSERT(picture_descriptor);
 
     if (essence_parser->HaveKnownAspectRatio())
@@ -474,8 +444,7 @@ void MPEG2LGMXFDescriptorHelper::UpdateEssenceIndex()
 {
     size_t i;
     for (i = 0; i < BMX_ARRAY_SIZE(SUPPORTED_ESSENCE); i++) {
-        if (SUPPORTED_ESSENCE[i].essence_type == mEssenceType &&
-            SUPPORTED_ESSENCE[i].sample_rate == mSampleRate) {
+        if (SUPPORTED_ESSENCE[i].essence_type == mEssenceType && SUPPORTED_ESSENCE[i].sample_rate == mSampleRate) {
             mEssenceIndex = i;
             break;
         }
@@ -483,4 +452,3 @@ void MPEG2LGMXFDescriptorHelper::UpdateEssenceIndex()
     BMX_CHECK(i < BMX_ARRAY_SIZE(SUPPORTED_ESSENCE));
     mAvidResolutionId = SUPPORTED_ESSENCE[i].avid_resolution_id;
 }
-

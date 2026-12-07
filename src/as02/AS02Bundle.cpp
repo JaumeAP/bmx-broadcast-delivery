@@ -52,17 +52,13 @@
 using namespace std;
 using namespace bmx;
 
+static const char MANIFEST_NAME[] = "manifest.xml";
+static const char SHIM_NAME[] = "shim.xml";
 
+static const char MEDIA_SUBDIR_NAME[] = "media";
 
-static const char MANIFEST_NAME[]       = "manifest.xml";
-static const char SHIM_NAME[]           = "shim.xml";
-
-static const char MEDIA_SUBDIR_NAME[]   = "media";
-
-
-
-AS02Bundle* AS02Bundle::OpenNew(string root_directory, bool create_directory,
-                                MXFFileFactory *file_factory, bool take_factory_ownership)
+AS02Bundle *AS02Bundle::OpenNew(string root_directory, bool create_directory, MXFFileFactory *file_factory,
+                                bool take_factory_ownership)
 {
     string root_filepath;
     if (check_ends_with_dir_separator(root_directory))
@@ -77,8 +73,8 @@ AS02Bundle* AS02Bundle::OpenNew(string root_directory, bool create_directory,
         if (mkdir(root_filepath.c_str(), 0777) != 0) {
 #endif
             if (errno != EEXIST) {
-                throw BMXException("Failed to create bundle directory '%s': %s",
-                                   root_filepath.c_str(), bmx_strerror(errno).c_str());
+                throw BMXException("Failed to create bundle directory '%s': %s", root_filepath.c_str(),
+                                   bmx_strerror(errno).c_str());
             }
             if (!check_is_dir(root_filepath))
                 throw BMXException("Bundle directory name '%s' clashes with non-directory file", root_filepath.c_str());
@@ -96,8 +92,8 @@ AS02Bundle* AS02Bundle::OpenNew(string root_directory, bool create_directory,
     if (mkdir(sub_dir.c_str(), 0777) != 0) {
 #endif
         if (errno != EEXIST) {
-            throw BMXException("Failed to create bundle media sub-directory '%s': %s",
-                               sub_dir.c_str(), bmx_strerror(errno).c_str());
+            throw BMXException("Failed to create bundle media sub-directory '%s': %s", sub_dir.c_str(),
+                               bmx_strerror(errno).c_str());
         }
         if (!check_is_dir(sub_dir))
             throw BMXException("Media sub-directory '%s' clashes with non-directory file", sub_dir.c_str());
@@ -105,7 +101,6 @@ AS02Bundle* AS02Bundle::OpenNew(string root_directory, bool create_directory,
 
     return new AS02Bundle(root_filepath, file_factory, take_factory_ownership);
 }
-
 
 AS02Bundle::AS02Bundle(string root_filepath, MXFFileFactory *file_factory, bool take_factory_ownership)
 {
@@ -170,8 +165,12 @@ string AS02Bundle::CreateEssenceComponentFilepath(string version_filename, bool 
 
     string result;
     result.reserve(mRootFilepath.size() + 1 + sizeof(MEDIA_SUBDIR_NAME) + 1 + version_name.size() + sizeof(suffix));
-    result.append(mRootFilepath).append(DIR_SEPARATOR_S).append(MEDIA_SUBDIR_NAME).append(DIR_SEPARATOR_S).
-           append(version_name).append(suffix);
+    result.append(mRootFilepath)
+        .append(DIR_SEPARATOR_S)
+        .append(MEDIA_SUBDIR_NAME)
+        .append(DIR_SEPARATOR_S)
+        .append(version_name)
+        .append(suffix);
     if (rel_uri_out) {
         URI rel_uri;
         rel_uri.ParseFilename(string(MEDIA_SUBDIR_NAME).append(DIR_SEPARATOR_S).append(version_name).append(suffix));
@@ -202,4 +201,3 @@ void AS02Bundle::FinalizeBundle()
 
     mManifest.Write(this, mRootFilepath + DIR_SEPARATOR_S + MANIFEST_NAME);
 }
-

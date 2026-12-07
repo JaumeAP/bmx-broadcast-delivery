@@ -38,8 +38,6 @@
 
 using namespace bmx;
 
-
-
 Timecode::Timecode()
 {
     SetInvalid();
@@ -181,9 +179,9 @@ void Timecode::AddDuration(bool drop_frame, int16_t hour, int16_t min, int16_t s
 
     Timecode adj_tc(mRoundedTCBase, drop_frame, mOffset);
 
-    int32_t new_hour  = adj_tc.GetHour()  + hour;
-    int16_t new_min   = adj_tc.GetMin()   + (min % 60);
-    int16_t new_sec   = adj_tc.GetSec()   + (sec % 60);
+    int32_t new_hour = adj_tc.GetHour() + hour;
+    int16_t new_min = adj_tc.GetMin() + (min % 60);
+    int16_t new_sec = adj_tc.GetSec() + (sec % 60);
     int32_t new_frame = adj_tc.GetFrame() + (frame % mRoundedTCBase);
     if (new_frame >= (int32_t)mRoundedTCBase) {
         new_frame -= mRoundedTCBase;
@@ -212,7 +210,7 @@ bool Timecode::operator==(const Timecode &right) const
 {
     return (mRoundedTCBase == 0 && right.mRoundedTCBase == 0) ||
            (mRoundedTCBase != 0 && right.mRoundedTCBase != 0 &&
-               mOffset == convert_position(right.mOffset, mRoundedTCBase, right.mRoundedTCBase, ROUND_AUTO));
+            mOffset == convert_position(right.mOffset, mRoundedTCBase, right.mRoundedTCBase, ROUND_AUTO));
 }
 
 bool Timecode::operator!=(const Timecode &right) const
@@ -224,7 +222,7 @@ bool Timecode::operator<(const Timecode &right) const
 {
     return (mRoundedTCBase != 0 && right.mRoundedTCBase == 0) ||
            (mRoundedTCBase != 0 && right.mRoundedTCBase != 0 &&
-               mOffset < convert_position(right.mOffset, mRoundedTCBase, right.mRoundedTCBase, ROUND_AUTO));
+            mOffset < convert_position(right.mOffset, mRoundedTCBase, right.mRoundedTCBase, ROUND_AUTO));
 }
 
 void Timecode::CleanOffset()
@@ -241,14 +239,14 @@ void Timecode::CleanOffset()
 void Timecode::CleanTimecode()
 {
     if (mRoundedTCBase == 0) {
-        mHour  = 0;
-        mMin   = 0;
-        mSec   = 0;
+        mHour = 0;
+        mMin = 0;
+        mSec = 0;
         mFrame = 0;
     } else {
-        mHour  %= 24;
-        mMin   %= 60;
-        mSec   %= 60;
+        mHour %= 24;
+        mMin %= 60;
+        mSec %= 60;
         mFrame = (int16_t)(mFrame % mRoundedTCBase);
 
         // replace invalid drop frame hhmmssff with a valid one after it
@@ -279,9 +277,9 @@ void Timecode::UpdateOffset()
 void Timecode::UpdateTimecode()
 {
     if (mRoundedTCBase == 0) {
-        mHour  = 0;
-        mMin   = 0;
-        mSec   = 0;
+        mHour = 0;
+        mMin = 0;
+        mSec = 0;
         mFrame = 0;
         return;
     }
@@ -320,4 +318,3 @@ void Timecode::UpdateTimecode()
         }
     }
 }
-

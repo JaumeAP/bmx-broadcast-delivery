@@ -32,13 +32,10 @@
 #ifndef BMX_BYTE_ARRAY_H_
 #define BMX_BYTE_ARRAY_H_
 
-
 #include <bmx/BMXTypes.h>
-
 
 namespace bmx
 {
-
 
 class ByteArray
 {
@@ -50,12 +47,12 @@ public:
 
     void SetAllocBlockSize(uint32_t block_size);
 
-    unsigned char* GetBytes() const;
+    unsigned char *GetBytes() const;
     uint32_t GetSize() const;
     void TakeBytes();
 
     void Append(const unsigned char *bytes, uint32_t size);
-    unsigned char* GetBytesAvailable() const;
+    unsigned char *GetBytesAvailable() const;
     uint32_t GetSizeAvailable() const;
     void SetSize(uint32_t size);
     void IncrementSize(uint32_t inc);
@@ -79,10 +76,6 @@ private:
     uint32_t mAllocBlockSize;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

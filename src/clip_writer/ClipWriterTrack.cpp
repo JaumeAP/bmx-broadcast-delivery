@@ -76,12 +76,9 @@ using namespace std;
 using namespace mxfpp;
 using namespace bmx;
 
-
-
 bool ClipWriterTrack::IsSupported(ClipWriterType clip_type, EssenceType essence_type, Rational sample_rate)
 {
-    switch (clip_type)
-    {
+    switch (clip_type) {
         case CW_AS02_CLIP_TYPE:
             return AS02Track::IsSupported(essence_type, sample_rate);
         case CW_OP1A_CLIP_TYPE:
@@ -236,14 +233,11 @@ ClipWriterTrack::ClipWriterTrack(RDD9XMLTrack *track)
     mRDD9XMLTrack = track;
 }
 
-ClipWriterTrack::~ClipWriterTrack()
-{
-}
+ClipWriterTrack::~ClipWriterTrack() {}
 
 void ClipWriterTrack::SetOutputTrackNumber(uint32_t track_number)
 {
-    switch (mClipType)
-    {
+    switch (mClipType) {
         case CW_AS02_CLIP_TYPE:
             mAS02Track->SetOutputTrackNumber(track_number);
             break;
@@ -268,10 +262,9 @@ void ClipWriterTrack::SetOutputTrackNumber(uint32_t track_number)
     }
 }
 
-MXFDescriptorHelper* ClipWriterTrack::GetMXFDescriptorHelper()
+MXFDescriptorHelper *ClipWriterTrack::GetMXFDescriptorHelper()
 {
-    switch (mClipType)
-    {
+    switch (mClipType) {
         case CW_OP1A_CLIP_TYPE:
             return mOP1ATrack->GetMXFDescriptorHelper();
         case CW_AS02_CLIP_TYPE:
@@ -294,39 +287,33 @@ MXFDescriptorHelper* ClipWriterTrack::GetMXFDescriptorHelper()
 
 void ClipWriterTrack::SetAspectRatio(Rational aspect_ratio)
 {
-    switch (mClipType)
-    {
-        case CW_AS02_CLIP_TYPE:
-        {
-            AS02PictureTrack *pict_track = dynamic_cast<AS02PictureTrack*>(mAS02Track);
+    switch (mClipType) {
+        case CW_AS02_CLIP_TYPE: {
+            AS02PictureTrack *pict_track = dynamic_cast<AS02PictureTrack *>(mAS02Track);
             if (pict_track)
                 pict_track->SetAspectRatio(aspect_ratio);
             break;
         }
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1APictureTrack *pict_track = dynamic_cast<OP1APictureTrack*>(mOP1ATrack);
+        case CW_OP1A_CLIP_TYPE: {
+            OP1APictureTrack *pict_track = dynamic_cast<OP1APictureTrack *>(mOP1ATrack);
             if (pict_track)
                 pict_track->SetAspectRatio(aspect_ratio);
             break;
         }
-        case CW_AVID_CLIP_TYPE:
-        {
-            AvidPictureTrack *pict_track = dynamic_cast<AvidPictureTrack*>(mAvidTrack);
+        case CW_AVID_CLIP_TYPE: {
+            AvidPictureTrack *pict_track = dynamic_cast<AvidPictureTrack *>(mAvidTrack);
             if (pict_track)
                 pict_track->SetAspectRatio(aspect_ratio);
             break;
         }
-        case CW_D10_CLIP_TYPE:
-        {
-            D10MPEGTrack *mpeg_track = dynamic_cast<D10MPEGTrack*>(mD10Track);
+        case CW_D10_CLIP_TYPE: {
+            D10MPEGTrack *mpeg_track = dynamic_cast<D10MPEGTrack *>(mD10Track);
             if (mpeg_track)
                 mpeg_track->SetAspectRatio(aspect_ratio);
             break;
         }
-        case CW_RDD9_CLIP_TYPE:
-        {
-            RDD9MPEG2LGTrack *mpeg_track = dynamic_cast<RDD9MPEG2LGTrack*>(mRDD9Track);
+        case CW_RDD9_CLIP_TYPE: {
+            RDD9MPEG2LGTrack *mpeg_track = dynamic_cast<RDD9MPEG2LGTrack *>(mRDD9Track);
             if (mpeg_track)
                 mpeg_track->SetAspectRatio(aspect_ratio);
             break;
@@ -341,23 +328,20 @@ void ClipWriterTrack::SetAspectRatio(Rational aspect_ratio)
 
 void ClipWriterTrack::SetComponentDepth(uint32_t depth)
 {
-    switch (mClipType)
-    {
-        case CW_AS02_CLIP_TYPE:
-        {
-            AS02DVTrack *dv_track = dynamic_cast<AS02DVTrack*>(mAS02Track);
-            AS02UncTrack *unc_track = dynamic_cast<AS02UncTrack*>(mAS02Track);
+    switch (mClipType) {
+        case CW_AS02_CLIP_TYPE: {
+            AS02DVTrack *dv_track = dynamic_cast<AS02DVTrack *>(mAS02Track);
+            AS02UncTrack *unc_track = dynamic_cast<AS02UncTrack *>(mAS02Track);
             if (dv_track)
                 dv_track->SetComponentDepth(depth);
             else if (unc_track)
                 unc_track->SetComponentDepth(depth);
             break;
         }
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1ADVTrack *dv_track = dynamic_cast<OP1ADVTrack*>(mOP1ATrack);
-            OP1AUncTrack *unc_track = dynamic_cast<OP1AUncTrack*>(mOP1ATrack);
-            OP1ARDD36Track *rdd36_track = dynamic_cast<OP1ARDD36Track*>(mOP1ATrack);
+        case CW_OP1A_CLIP_TYPE: {
+            OP1ADVTrack *dv_track = dynamic_cast<OP1ADVTrack *>(mOP1ATrack);
+            OP1AUncTrack *unc_track = dynamic_cast<OP1AUncTrack *>(mOP1ATrack);
+            OP1ARDD36Track *rdd36_track = dynamic_cast<OP1ARDD36Track *>(mOP1ATrack);
             if (dv_track)
                 dv_track->SetComponentDepth(depth);
             else if (unc_track)
@@ -366,9 +350,8 @@ void ClipWriterTrack::SetComponentDepth(uint32_t depth)
                 rdd36_track->SetComponentDepth(depth);
             break;
         }
-        case CW_AVID_CLIP_TYPE:
-        {
-            AvidDVTrack *dv_track = dynamic_cast<AvidDVTrack*>(mAvidTrack);
+        case CW_AVID_CLIP_TYPE: {
+            AvidDVTrack *dv_track = dynamic_cast<AvidDVTrack *>(mAvidTrack);
             if (dv_track)
                 dv_track->SetComponentDepth(depth);
             break;
@@ -385,14 +368,11 @@ void ClipWriterTrack::SetComponentDepth(uint32_t depth)
 
 void ClipWriterTrack::SetAVCIMode(AVCIMode mode)
 {
-    switch (mClipType)
-    {
-        case CW_AS02_CLIP_TYPE:
-        {
-            AS02AVCITrack *avci_track = dynamic_cast<AS02AVCITrack*>(mAS02Track);
+    switch (mClipType) {
+        case CW_AS02_CLIP_TYPE: {
+            AS02AVCITrack *avci_track = dynamic_cast<AS02AVCITrack *>(mAS02Track);
             if (avci_track) {
-                switch (mode)
-                {
+                switch (mode) {
                     case AVCI_PASS_MODE:
                     case AVCI_FIRST_OR_ALL_FRAME_HEADER_MODE:
                         avci_track->SetMode(AS02_AVCI_FIRST_OR_ALL_FRAME_HEADER_MODE);
@@ -410,12 +390,10 @@ void ClipWriterTrack::SetAVCIMode(AVCIMode mode)
             }
             break;
         }
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1AAVCITrack *avci_track = dynamic_cast<OP1AAVCITrack*>(mOP1ATrack);
+        case CW_OP1A_CLIP_TYPE: {
+            OP1AAVCITrack *avci_track = dynamic_cast<OP1AAVCITrack *>(mOP1ATrack);
             if (avci_track) {
-                switch (mode)
-                {
+                switch (mode) {
                     case AVCI_PASS_MODE:
                     case AVCI_FIRST_OR_ALL_FRAME_HEADER_MODE:
                         avci_track->SetMode(OP1A_AVCI_FIRST_OR_ALL_FRAME_HEADER_MODE);
@@ -439,12 +417,10 @@ void ClipWriterTrack::SetAVCIMode(AVCIMode mode)
             }
             break;
         }
-        case CW_AVID_CLIP_TYPE:
-        {
-            AvidAVCITrack *avci_track = dynamic_cast<AvidAVCITrack*>(mAvidTrack);
+        case CW_AVID_CLIP_TYPE: {
+            AvidAVCITrack *avci_track = dynamic_cast<AvidAVCITrack *>(mAvidTrack);
             if (avci_track) {
-                switch (mode)
-                {
+                switch (mode) {
                     case AVCI_PASS_MODE:
                     case AVCI_NO_OR_ALL_FRAME_HEADER_MODE:
                         avci_track->SetMode(AVID_AVCI_NO_OR_ALL_FRAME_HEADER_MODE);
@@ -474,25 +450,21 @@ void ClipWriterTrack::SetAVCIMode(AVCIMode mode)
 
 void ClipWriterTrack::SetAVCIHeader(const unsigned char *data, uint32_t size)
 {
-    switch (mClipType)
-    {
-        case CW_AS02_CLIP_TYPE:
-        {
-            AS02AVCITrack *avci_track = dynamic_cast<AS02AVCITrack*>(mAS02Track);
+    switch (mClipType) {
+        case CW_AS02_CLIP_TYPE: {
+            AS02AVCITrack *avci_track = dynamic_cast<AS02AVCITrack *>(mAS02Track);
             if (avci_track)
                 avci_track->SetHeader(data, size);
             break;
         }
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1AAVCITrack *avci_track = dynamic_cast<OP1AAVCITrack*>(mOP1ATrack);
+        case CW_OP1A_CLIP_TYPE: {
+            OP1AAVCITrack *avci_track = dynamic_cast<OP1AAVCITrack *>(mOP1ATrack);
             if (avci_track)
                 avci_track->SetHeader(data, size);
             break;
         }
-        case CW_AVID_CLIP_TYPE:
-        {
-            AvidAVCITrack *avci_track = dynamic_cast<AvidAVCITrack*>(mAvidTrack);
+        case CW_AVID_CLIP_TYPE: {
+            AvidAVCITrack *avci_track = dynamic_cast<AvidAVCITrack *>(mAvidTrack);
             if (avci_track)
                 avci_track->SetHeader(data, size);
             break;
@@ -509,11 +481,9 @@ void ClipWriterTrack::SetAVCIHeader(const unsigned char *data, uint32_t size)
 
 void ClipWriterTrack::SetReplaceAVCIHeader(bool enable)
 {
-    switch (mClipType)
-    {
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1AAVCITrack *avci_track = dynamic_cast<OP1AAVCITrack*>(mOP1ATrack);
+    switch (mClipType) {
+        case CW_OP1A_CLIP_TYPE: {
+            OP1AAVCITrack *avci_track = dynamic_cast<OP1AAVCITrack *>(mOP1ATrack);
             if (avci_track)
                 avci_track->SetReplaceHeader(enable);
             break;
@@ -532,18 +502,15 @@ void ClipWriterTrack::SetReplaceAVCIHeader(bool enable)
 
 void ClipWriterTrack::SetUseAVCSubDescriptor(bool enable)
 {
-    switch (mClipType)
-    {
-        case CW_AS02_CLIP_TYPE:
-        {
-            AS02AVCITrack *avci_track = dynamic_cast<AS02AVCITrack*>(mAS02Track);
+    switch (mClipType) {
+        case CW_AS02_CLIP_TYPE: {
+            AS02AVCITrack *avci_track = dynamic_cast<AS02AVCITrack *>(mAS02Track);
             if (avci_track)
                 avci_track->SetUseAVCSubDescriptor(enable);
             break;
         }
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1AAVCITrack *avci_track = dynamic_cast<OP1AAVCITrack*>(mOP1ATrack);
+        case CW_OP1A_CLIP_TYPE: {
+            OP1AAVCITrack *avci_track = dynamic_cast<OP1AAVCITrack *>(mOP1ATrack);
             if (avci_track)
                 avci_track->SetUseAVCSubDescriptor(enable);
             break;
@@ -563,7 +530,7 @@ void ClipWriterTrack::SetAVCCBGFrameSize(uint32_t size)
 {
     OP1AAVCTrack *avc_track = 0;
     if (mClipType == CW_OP1A_CLIP_TYPE)
-        avc_track = dynamic_cast<OP1AAVCTrack*>(mOP1ATrack);
+        avc_track = dynamic_cast<OP1AAVCTrack *>(mOP1ATrack);
     if (!avc_track)
         BMX_EXCEPTION(("AVC Intra CBG requires an OP-1A AVC track"));
     avc_track->SetCBGFrameSize(size);
@@ -571,34 +538,29 @@ void ClipWriterTrack::SetAVCCBGFrameSize(uint32_t size)
 
 void ClipWriterTrack::SetAFD(uint8_t afd)
 {
-    switch (mClipType)
-    {
-        case CW_AS02_CLIP_TYPE:
-        {
-            AS02PictureTrack *picture_track = dynamic_cast<AS02PictureTrack*>(mAS02Track);
+    switch (mClipType) {
+        case CW_AS02_CLIP_TYPE: {
+            AS02PictureTrack *picture_track = dynamic_cast<AS02PictureTrack *>(mAS02Track);
             if (picture_track)
                 picture_track->SetAFD(afd);
             break;
         }
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1APictureTrack *picture_track = dynamic_cast<OP1APictureTrack*>(mOP1ATrack);
+        case CW_OP1A_CLIP_TYPE: {
+            OP1APictureTrack *picture_track = dynamic_cast<OP1APictureTrack *>(mOP1ATrack);
             if (picture_track)
                 picture_track->SetAFD(afd);
             break;
         }
         case CW_AVID_CLIP_TYPE:
             break;
-        case CW_D10_CLIP_TYPE:
-        {
-            D10MPEGTrack *mpeg_track = dynamic_cast<D10MPEGTrack*>(mD10Track);
+        case CW_D10_CLIP_TYPE: {
+            D10MPEGTrack *mpeg_track = dynamic_cast<D10MPEGTrack *>(mD10Track);
             if (mpeg_track)
                 mpeg_track->SetAFD(afd);
             break;
         }
-        case CW_RDD9_CLIP_TYPE:
-        {
-            RDD9MPEG2LGTrack *mpeg_track = dynamic_cast<RDD9MPEG2LGTrack*>(mRDD9Track);
+        case CW_RDD9_CLIP_TYPE: {
+            RDD9MPEG2LGTrack *mpeg_track = dynamic_cast<RDD9MPEG2LGTrack *>(mRDD9Track);
             if (mpeg_track)
                 mpeg_track->SetAFD(afd);
             break;
@@ -613,18 +575,15 @@ void ClipWriterTrack::SetAFD(uint8_t afd)
 
 void ClipWriterTrack::SetInputHeight(uint32_t height)
 {
-    switch (mClipType)
-    {
-        case CW_AS02_CLIP_TYPE:
-        {
-            AS02UncTrack *unc_track = dynamic_cast<AS02UncTrack*>(mAS02Track);
+    switch (mClipType) {
+        case CW_AS02_CLIP_TYPE: {
+            AS02UncTrack *unc_track = dynamic_cast<AS02UncTrack *>(mAS02Track);
             if (unc_track)
                 unc_track->SetInputHeight(height);
             break;
         }
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1AUncTrack *unc_track = dynamic_cast<OP1AUncTrack*>(mOP1ATrack);
+        case CW_OP1A_CLIP_TYPE: {
+            OP1AUncTrack *unc_track = dynamic_cast<OP1AUncTrack *>(mOP1ATrack);
             if (unc_track)
                 unc_track->SetInputHeight(height);
             break;
@@ -632,10 +591,9 @@ void ClipWriterTrack::SetInputHeight(uint32_t height)
         case CW_D10_CLIP_TYPE:
         case CW_RDD9_CLIP_TYPE:
             break;
-        case CW_AVID_CLIP_TYPE:
-        {
-            AvidUncTrack *unc_track = dynamic_cast<AvidUncTrack*>(mAvidTrack);
-            AvidAlphaTrack *alpha_track = dynamic_cast<AvidAlphaTrack*>(mAvidTrack);
+        case CW_AVID_CLIP_TYPE: {
+            AvidUncTrack *unc_track = dynamic_cast<AvidUncTrack *>(mAvidTrack);
+            AvidAlphaTrack *alpha_track = dynamic_cast<AvidAlphaTrack *>(mAvidTrack);
             if (unc_track)
                 unc_track->SetInputHeight(height);
             else if (alpha_track)
@@ -652,11 +610,9 @@ void ClipWriterTrack::SetInputHeight(uint32_t height)
 
 void ClipWriterTrack::SetVC2ModeFlags(int flags)
 {
-    switch (mClipType)
-    {
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1AVC2Track *vc2_track = dynamic_cast<OP1AVC2Track*>(mOP1ATrack);
+    switch (mClipType) {
+        case CW_OP1A_CLIP_TYPE: {
+            OP1AVC2Track *vc2_track = dynamic_cast<OP1AVC2Track *>(mOP1ATrack);
             if (vc2_track)
                 vc2_track->SetModeFlags(flags);
             break;
@@ -675,11 +631,9 @@ void ClipWriterTrack::SetVC2ModeFlags(int flags)
 
 void ClipWriterTrack::SetAES3Mapping(bool enable)
 {
-    switch (mClipType)
-    {
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack*>(mOP1ATrack);
+    switch (mClipType) {
+        case CW_OP1A_CLIP_TYPE: {
+            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack *>(mOP1ATrack);
             if (pcm_track)
                 pcm_track->SetAES3Mapping(enable);
             break;
@@ -698,39 +652,33 @@ void ClipWriterTrack::SetAES3Mapping(bool enable)
 
 void ClipWriterTrack::SetSamplingRate(Rational sampling_rate)
 {
-    switch (mClipType)
-    {
-        case CW_AS02_CLIP_TYPE:
-        {
-            AS02PCMTrack *pcm_track = dynamic_cast<AS02PCMTrack*>(mAS02Track);
+    switch (mClipType) {
+        case CW_AS02_CLIP_TYPE: {
+            AS02PCMTrack *pcm_track = dynamic_cast<AS02PCMTrack *>(mAS02Track);
             if (pcm_track)
                 pcm_track->SetSamplingRate(sampling_rate);
             break;
         }
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack*>(mOP1ATrack);
+        case CW_OP1A_CLIP_TYPE: {
+            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack *>(mOP1ATrack);
             if (pcm_track)
                 pcm_track->SetSamplingRate(sampling_rate);
             break;
         }
-        case CW_AVID_CLIP_TYPE:
-        {
-            AvidPCMTrack *pcm_track = dynamic_cast<AvidPCMTrack*>(mAvidTrack);
+        case CW_AVID_CLIP_TYPE: {
+            AvidPCMTrack *pcm_track = dynamic_cast<AvidPCMTrack *>(mAvidTrack);
             if (pcm_track)
                 pcm_track->SetSamplingRate(sampling_rate);
             break;
         }
-        case CW_D10_CLIP_TYPE:
-        {
-            D10PCMTrack *pcm_track = dynamic_cast<D10PCMTrack*>(mD10Track);
+        case CW_D10_CLIP_TYPE: {
+            D10PCMTrack *pcm_track = dynamic_cast<D10PCMTrack *>(mD10Track);
             if (pcm_track)
                 pcm_track->SetSamplingRate(sampling_rate);
             break;
         }
-        case CW_RDD9_CLIP_TYPE:
-        {
-            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack*>(mRDD9Track);
+        case CW_RDD9_CLIP_TYPE: {
+            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack *>(mRDD9Track);
             if (pcm_track)
                 pcm_track->SetSamplingRate(sampling_rate);
             break;
@@ -746,39 +694,33 @@ void ClipWriterTrack::SetSamplingRate(Rational sampling_rate)
 
 void ClipWriterTrack::SetQuantizationBits(uint32_t bits)
 {
-    switch (mClipType)
-    {
-        case CW_AS02_CLIP_TYPE:
-        {
-            AS02PCMTrack *pcm_track = dynamic_cast<AS02PCMTrack*>(mAS02Track);
+    switch (mClipType) {
+        case CW_AS02_CLIP_TYPE: {
+            AS02PCMTrack *pcm_track = dynamic_cast<AS02PCMTrack *>(mAS02Track);
             if (pcm_track)
                 pcm_track->SetQuantizationBits(bits);
             break;
         }
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack*>(mOP1ATrack);
+        case CW_OP1A_CLIP_TYPE: {
+            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack *>(mOP1ATrack);
             if (pcm_track)
                 pcm_track->SetQuantizationBits(bits);
             break;
         }
-        case CW_AVID_CLIP_TYPE:
-        {
-            AvidPCMTrack *pcm_track = dynamic_cast<AvidPCMTrack*>(mAvidTrack);
+        case CW_AVID_CLIP_TYPE: {
+            AvidPCMTrack *pcm_track = dynamic_cast<AvidPCMTrack *>(mAvidTrack);
             if (pcm_track)
                 pcm_track->SetQuantizationBits(bits);
             break;
         }
-        case CW_D10_CLIP_TYPE:
-        {
-            D10PCMTrack *pcm_track = dynamic_cast<D10PCMTrack*>(mD10Track);
+        case CW_D10_CLIP_TYPE: {
+            D10PCMTrack *pcm_track = dynamic_cast<D10PCMTrack *>(mD10Track);
             if (pcm_track)
                 pcm_track->SetQuantizationBits(bits);
             break;
         }
-        case CW_RDD9_CLIP_TYPE:
-        {
-            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack*>(mRDD9Track);
+        case CW_RDD9_CLIP_TYPE: {
+            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack *>(mRDD9Track);
             if (pcm_track)
                 pcm_track->SetQuantizationBits(bits);
             break;
@@ -795,39 +737,33 @@ void ClipWriterTrack::SetQuantizationBits(uint32_t bits)
 
 void ClipWriterTrack::SetChannelCount(uint32_t count)
 {
-    switch (mClipType)
-    {
-        case CW_AS02_CLIP_TYPE:
-        {
-            AS02PCMTrack *pcm_track = dynamic_cast<AS02PCMTrack*>(mAS02Track);
+    switch (mClipType) {
+        case CW_AS02_CLIP_TYPE: {
+            AS02PCMTrack *pcm_track = dynamic_cast<AS02PCMTrack *>(mAS02Track);
             if (pcm_track)
                 pcm_track->SetChannelCount(count);
             break;
         }
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack*>(mOP1ATrack);
+        case CW_OP1A_CLIP_TYPE: {
+            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack *>(mOP1ATrack);
             if (pcm_track)
                 pcm_track->SetChannelCount(count);
             break;
         }
-        case CW_AVID_CLIP_TYPE:
-        {
-            AvidPCMTrack *pcm_track = dynamic_cast<AvidPCMTrack*>(mAvidTrack);
+        case CW_AVID_CLIP_TYPE: {
+            AvidPCMTrack *pcm_track = dynamic_cast<AvidPCMTrack *>(mAvidTrack);
             if (pcm_track)
                 pcm_track->SetChannelCount(count);
             break;
         }
-        case CW_D10_CLIP_TYPE:
-        {
-            D10PCMTrack *pcm_track = dynamic_cast<D10PCMTrack*>(mD10Track);
+        case CW_D10_CLIP_TYPE: {
+            D10PCMTrack *pcm_track = dynamic_cast<D10PCMTrack *>(mD10Track);
             if (pcm_track)
                 pcm_track->SetChannelCount(count);
             break;
         }
-        case CW_RDD9_CLIP_TYPE:
-        {
-            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack*>(mRDD9Track);
+        case CW_RDD9_CLIP_TYPE: {
+            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack *>(mRDD9Track);
             if (pcm_track)
                 pcm_track->SetChannelCount(count);
             break;
@@ -844,18 +780,15 @@ void ClipWriterTrack::SetChannelCount(uint32_t count)
 
 void ClipWriterTrack::SetAES3NonAudio(uint32_t word_length)
 {
-    switch (mClipType)
-    {
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack*>(mOP1ATrack);
+    switch (mClipType) {
+        case CW_OP1A_CLIP_TYPE: {
+            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack *>(mOP1ATrack);
             if (pcm_track)
                 pcm_track->SetAES3NonAudio(word_length);
             break;
         }
-        case CW_RDD9_CLIP_TYPE:
-        {
-            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack*>(mRDD9Track);
+        case CW_RDD9_CLIP_TYPE: {
+            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack *>(mRDD9Track);
             if (pcm_track)
                 pcm_track->SetAES3NonAudio(word_length);
             break;
@@ -875,20 +808,17 @@ void ClipWriterTrack::SetAES3NonAudio(uint32_t word_length)
 
 void ClipWriterTrack::SetSoundEssenceCoding(mxfUL label)
 {
-    switch (mClipType)
-    {
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack*>(mOP1ATrack);
+    switch (mClipType) {
+        case CW_OP1A_CLIP_TYPE: {
+            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack *>(mOP1ATrack);
             if (pcm_track)
                 pcm_track->SetSoundEssenceCoding(label);
             break;
         }
-        case CW_RDD9_CLIP_TYPE:
-        {
+        case CW_RDD9_CLIP_TYPE: {
             // RDD 9 section 7: the sound descriptor has no Sound Essence Coding property, except in the ARD ZDF HDF
             // profile.
-            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack*>(mRDD9Track);
+            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack *>(mRDD9Track);
             if (!pcm_track || !pcm_track->SetSoundEssenceCoding(label))
                 log_warn("Sound essence coding is not written in RDD 9 clips\n");
             break;
@@ -907,39 +837,33 @@ void ClipWriterTrack::SetSoundEssenceCoding(mxfUL label)
 
 void ClipWriterTrack::SetLocked(bool locked)
 {
-    switch (mClipType)
-    {
-        case CW_AS02_CLIP_TYPE:
-        {
-            AS02PCMTrack *pcm_track = dynamic_cast<AS02PCMTrack*>(mAS02Track);
+    switch (mClipType) {
+        case CW_AS02_CLIP_TYPE: {
+            AS02PCMTrack *pcm_track = dynamic_cast<AS02PCMTrack *>(mAS02Track);
             if (pcm_track)
                 pcm_track->SetLocked(locked);
             break;
         }
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack*>(mOP1ATrack);
+        case CW_OP1A_CLIP_TYPE: {
+            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack *>(mOP1ATrack);
             if (pcm_track)
                 pcm_track->SetLocked(locked);
             break;
         }
-        case CW_AVID_CLIP_TYPE:
-        {
-            AvidPCMTrack *pcm_track = dynamic_cast<AvidPCMTrack*>(mAvidTrack);
+        case CW_AVID_CLIP_TYPE: {
+            AvidPCMTrack *pcm_track = dynamic_cast<AvidPCMTrack *>(mAvidTrack);
             if (pcm_track)
                 pcm_track->SetLocked(locked);
             break;
         }
-        case CW_D10_CLIP_TYPE:
-        {
-            D10PCMTrack *pcm_track = dynamic_cast<D10PCMTrack*>(mD10Track);
+        case CW_D10_CLIP_TYPE: {
+            D10PCMTrack *pcm_track = dynamic_cast<D10PCMTrack *>(mD10Track);
             if (pcm_track)
                 pcm_track->SetLocked(locked);
             break;
         }
-        case CW_RDD9_CLIP_TYPE:
-        {
-            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack*>(mRDD9Track);
+        case CW_RDD9_CLIP_TYPE: {
+            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack *>(mRDD9Track);
             if (pcm_track)
                 pcm_track->SetLocked(locked);
             break;
@@ -954,39 +878,33 @@ void ClipWriterTrack::SetLocked(bool locked)
 
 void ClipWriterTrack::SetAudioRefLevel(int8_t level)
 {
-    switch (mClipType)
-    {
-        case CW_AS02_CLIP_TYPE:
-        {
-            AS02PCMTrack *pcm_track = dynamic_cast<AS02PCMTrack*>(mAS02Track);
+    switch (mClipType) {
+        case CW_AS02_CLIP_TYPE: {
+            AS02PCMTrack *pcm_track = dynamic_cast<AS02PCMTrack *>(mAS02Track);
             if (pcm_track)
                 pcm_track->SetAudioRefLevel(level);
             break;
         }
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack*>(mOP1ATrack);
+        case CW_OP1A_CLIP_TYPE: {
+            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack *>(mOP1ATrack);
             if (pcm_track)
                 pcm_track->SetAudioRefLevel(level);
             break;
         }
-        case CW_AVID_CLIP_TYPE:
-        {
-            AvidPCMTrack *pcm_track = dynamic_cast<AvidPCMTrack*>(mAvidTrack);
+        case CW_AVID_CLIP_TYPE: {
+            AvidPCMTrack *pcm_track = dynamic_cast<AvidPCMTrack *>(mAvidTrack);
             if (pcm_track)
                 pcm_track->SetAudioRefLevel(level);
             break;
         }
-        case CW_D10_CLIP_TYPE:
-        {
-            D10PCMTrack *pcm_track = dynamic_cast<D10PCMTrack*>(mD10Track);
+        case CW_D10_CLIP_TYPE: {
+            D10PCMTrack *pcm_track = dynamic_cast<D10PCMTrack *>(mD10Track);
             if (pcm_track)
                 pcm_track->SetAudioRefLevel(level);
             break;
         }
-        case CW_RDD9_CLIP_TYPE:
-        {
-            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack*>(mRDD9Track);
+        case CW_RDD9_CLIP_TYPE: {
+            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack *>(mRDD9Track);
             if (pcm_track)
                 pcm_track->SetAudioRefLevel(level);
             break;
@@ -1001,39 +919,33 @@ void ClipWriterTrack::SetAudioRefLevel(int8_t level)
 
 void ClipWriterTrack::SetDialNorm(int8_t dial_norm)
 {
-    switch (mClipType)
-    {
-        case CW_AS02_CLIP_TYPE:
-        {
-            AS02PCMTrack *pcm_track = dynamic_cast<AS02PCMTrack*>(mAS02Track);
+    switch (mClipType) {
+        case CW_AS02_CLIP_TYPE: {
+            AS02PCMTrack *pcm_track = dynamic_cast<AS02PCMTrack *>(mAS02Track);
             if (pcm_track)
                 pcm_track->SetDialNorm(dial_norm);
             break;
         }
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack*>(mOP1ATrack);
+        case CW_OP1A_CLIP_TYPE: {
+            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack *>(mOP1ATrack);
             if (pcm_track)
                 pcm_track->SetDialNorm(dial_norm);
             break;
         }
-        case CW_AVID_CLIP_TYPE:
-        {
-            AvidPCMTrack *pcm_track = dynamic_cast<AvidPCMTrack*>(mAvidTrack);
+        case CW_AVID_CLIP_TYPE: {
+            AvidPCMTrack *pcm_track = dynamic_cast<AvidPCMTrack *>(mAvidTrack);
             if (pcm_track)
                 pcm_track->SetDialNorm(dial_norm);
             break;
         }
-        case CW_D10_CLIP_TYPE:
-        {
-            D10PCMTrack *pcm_track = dynamic_cast<D10PCMTrack*>(mD10Track);
+        case CW_D10_CLIP_TYPE: {
+            D10PCMTrack *pcm_track = dynamic_cast<D10PCMTrack *>(mD10Track);
             if (pcm_track)
                 pcm_track->SetDialNorm(dial_norm);
             break;
         }
-        case CW_RDD9_CLIP_TYPE:
-        {
-            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack*>(mRDD9Track);
+        case CW_RDD9_CLIP_TYPE: {
+            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack *>(mRDD9Track);
             if (pcm_track)
                 pcm_track->SetDialNorm(dial_norm);
             break;
@@ -1048,39 +960,33 @@ void ClipWriterTrack::SetDialNorm(int8_t dial_norm)
 
 void ClipWriterTrack::SetSequenceOffset(uint8_t offset)
 {
-    switch (mClipType)
-    {
-        case CW_AS02_CLIP_TYPE:
-        {
-            AS02PCMTrack *pcm_track = dynamic_cast<AS02PCMTrack*>(mAS02Track);
+    switch (mClipType) {
+        case CW_AS02_CLIP_TYPE: {
+            AS02PCMTrack *pcm_track = dynamic_cast<AS02PCMTrack *>(mAS02Track);
             if (pcm_track)
                 pcm_track->SetSequenceOffset(offset);
             break;
         }
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack*>(mOP1ATrack);
+        case CW_OP1A_CLIP_TYPE: {
+            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack *>(mOP1ATrack);
             if (pcm_track)
                 pcm_track->SetSequenceOffset(offset);
             break;
         }
-        case CW_AVID_CLIP_TYPE:
-        {
-            AvidPCMTrack *pcm_track = dynamic_cast<AvidPCMTrack*>(mAvidTrack);
+        case CW_AVID_CLIP_TYPE: {
+            AvidPCMTrack *pcm_track = dynamic_cast<AvidPCMTrack *>(mAvidTrack);
             if (pcm_track)
                 pcm_track->SetSequenceOffset(offset);
             break;
         }
-        case CW_D10_CLIP_TYPE:
-        {
-            D10PCMTrack *pcm_track = dynamic_cast<D10PCMTrack*>(mD10Track);
+        case CW_D10_CLIP_TYPE: {
+            D10PCMTrack *pcm_track = dynamic_cast<D10PCMTrack *>(mD10Track);
             if (pcm_track)
                 pcm_track->SetSequenceOffset(offset);
             break;
         }
-        case CW_RDD9_CLIP_TYPE:
-        {
-            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack*>(mRDD9Track);
+        case CW_RDD9_CLIP_TYPE: {
+            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack *>(mRDD9Track);
             if (pcm_track)
                 pcm_track->SetSequenceOffset(offset);
             break;
@@ -1095,25 +1001,21 @@ void ClipWriterTrack::SetSequenceOffset(uint8_t offset)
 
 void ClipWriterTrack::SetChannelAssignment(UL label)
 {
-    switch (mClipType)
-    {
-        case CW_AS02_CLIP_TYPE:
-        {
-            AS02PCMTrack *pcm_track = dynamic_cast<AS02PCMTrack*>(mAS02Track);
+    switch (mClipType) {
+        case CW_AS02_CLIP_TYPE: {
+            AS02PCMTrack *pcm_track = dynamic_cast<AS02PCMTrack *>(mAS02Track);
             if (pcm_track)
                 pcm_track->SetChannelAssignment(label);
             break;
         }
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack*>(mOP1ATrack);
+        case CW_OP1A_CLIP_TYPE: {
+            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack *>(mOP1ATrack);
             if (pcm_track)
                 pcm_track->SetChannelAssignment(label);
             break;
         }
-        case CW_RDD9_CLIP_TYPE:
-        {
-            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack*>(mRDD9Track);
+        case CW_RDD9_CLIP_TYPE: {
+            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack *>(mRDD9Track);
             if (pcm_track)
                 pcm_track->SetChannelAssignment(label);
             break;
@@ -1128,20 +1030,17 @@ void ClipWriterTrack::SetChannelAssignment(UL label)
     }
 }
 
-AudioChannelLabelSubDescriptor* ClipWriterTrack::AddAudioChannelLabel(AudioChannelLabelSubDescriptor *copy_from)
+AudioChannelLabelSubDescriptor *ClipWriterTrack::AddAudioChannelLabel(AudioChannelLabelSubDescriptor *copy_from)
 {
-    switch (mClipType)
-    {
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack*>(mOP1ATrack);
+    switch (mClipType) {
+        case CW_OP1A_CLIP_TYPE: {
+            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack *>(mOP1ATrack);
             if (pcm_track)
                 return pcm_track->AddAudioChannelLabel(copy_from);
             break;
         }
-        case CW_RDD9_CLIP_TYPE:
-        {
-            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack*>(mRDD9Track);
+        case CW_RDD9_CLIP_TYPE: {
+            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack *>(mRDD9Track);
             if (pcm_track)
                 return pcm_track->AddAudioChannelLabel(copy_from);
             break;
@@ -1159,20 +1058,18 @@ AudioChannelLabelSubDescriptor* ClipWriterTrack::AddAudioChannelLabel(AudioChann
     return 0;
 }
 
-SoundfieldGroupLabelSubDescriptor* ClipWriterTrack::AddSoundfieldGroupLabel(SoundfieldGroupLabelSubDescriptor *copy_from)
+SoundfieldGroupLabelSubDescriptor *
+ClipWriterTrack::AddSoundfieldGroupLabel(SoundfieldGroupLabelSubDescriptor *copy_from)
 {
-    switch (mClipType)
-    {
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack*>(mOP1ATrack);
+    switch (mClipType) {
+        case CW_OP1A_CLIP_TYPE: {
+            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack *>(mOP1ATrack);
             if (pcm_track)
                 return pcm_track->AddSoundfieldGroupLabel(copy_from);
             break;
         }
-        case CW_RDD9_CLIP_TYPE:
-        {
-            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack*>(mRDD9Track);
+        case CW_RDD9_CLIP_TYPE: {
+            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack *>(mRDD9Track);
             if (pcm_track)
                 return pcm_track->AddSoundfieldGroupLabel(copy_from);
             break;
@@ -1190,21 +1087,18 @@ SoundfieldGroupLabelSubDescriptor* ClipWriterTrack::AddSoundfieldGroupLabel(Soun
     return 0;
 }
 
-GroupOfSoundfieldGroupsLabelSubDescriptor* ClipWriterTrack::AddGroupOfSoundfieldGroupLabel(
-            GroupOfSoundfieldGroupsLabelSubDescriptor *copy_from)
+GroupOfSoundfieldGroupsLabelSubDescriptor *
+ClipWriterTrack::AddGroupOfSoundfieldGroupLabel(GroupOfSoundfieldGroupsLabelSubDescriptor *copy_from)
 {
-    switch (mClipType)
-    {
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack*>(mOP1ATrack);
+    switch (mClipType) {
+        case CW_OP1A_CLIP_TYPE: {
+            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack *>(mOP1ATrack);
             if (pcm_track)
                 return pcm_track->AddGroupOfSoundfieldGroupLabel(copy_from);
             break;
         }
-        case CW_RDD9_CLIP_TYPE:
-        {
-            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack*>(mRDD9Track);
+        case CW_RDD9_CLIP_TYPE: {
+            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack *>(mRDD9Track);
             if (pcm_track)
                 return pcm_track->AddGroupOfSoundfieldGroupLabel(copy_from);
             break;
@@ -1222,20 +1116,18 @@ GroupOfSoundfieldGroupsLabelSubDescriptor* ClipWriterTrack::AddGroupOfSoundfield
     return 0;
 }
 
-ADMSoundfieldGroupLabelSubDescriptor* ClipWriterTrack::AddADMSoundfieldGroupLabel(ADMSoundfieldGroupLabelSubDescriptor *copy_from)
+ADMSoundfieldGroupLabelSubDescriptor *
+ClipWriterTrack::AddADMSoundfieldGroupLabel(ADMSoundfieldGroupLabelSubDescriptor *copy_from)
 {
-    switch (mClipType)
-    {
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack*>(mOP1ATrack);
+    switch (mClipType) {
+        case CW_OP1A_CLIP_TYPE: {
+            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack *>(mOP1ATrack);
             if (pcm_track)
                 return pcm_track->AddADMSoundfieldGroupLabel(copy_from);
             break;
         }
-        case CW_RDD9_CLIP_TYPE:
-        {
-            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack*>(mRDD9Track);
+        case CW_RDD9_CLIP_TYPE: {
+            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack *>(mRDD9Track);
             if (pcm_track)
                 return pcm_track->AddADMSoundfieldGroupLabel(copy_from);
             break;
@@ -1255,11 +1147,9 @@ ADMSoundfieldGroupLabelSubDescriptor* ClipWriterTrack::AddADMSoundfieldGroupLabe
 
 void ClipWriterTrack::AddADMAudioID(const WaveCHNA::AudioID &audio_id)
 {
-    switch (mClipType)
-    {
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack*>(mOP1ATrack);
+    switch (mClipType) {
+        case CW_OP1A_CLIP_TYPE: {
+            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack *>(mOP1ATrack);
             if (pcm_track)
                 pcm_track->AddADMAudioID(audio_id);
             break;
@@ -1280,11 +1170,9 @@ void ClipWriterTrack::AddADMAudioID(const WaveCHNA::AudioID &audio_id)
 
 void ClipWriterTrack::AddWaveChunkReference(uint32_t stream_id)
 {
-    switch (mClipType)
-    {
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack*>(mOP1ATrack);
+    switch (mClipType) {
+        case CW_OP1A_CLIP_TYPE: {
+            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack *>(mOP1ATrack);
             if (pcm_track)
                 pcm_track->AddWaveChunkReference(stream_id);
             break;
@@ -1303,18 +1191,15 @@ void ClipWriterTrack::AddWaveChunkReference(uint32_t stream_id)
 
 void ClipWriterTrack::SetConstantDataSize(uint32_t size)
 {
-    switch (mClipType)
-    {
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1ADataTrack *data_track = dynamic_cast<OP1ADataTrack*>(mOP1ATrack);
+    switch (mClipType) {
+        case CW_OP1A_CLIP_TYPE: {
+            OP1ADataTrack *data_track = dynamic_cast<OP1ADataTrack *>(mOP1ATrack);
             if (data_track)
                 data_track->SetConstantDataSize(size);
             break;
         }
-        case CW_RDD9_CLIP_TYPE:
-        {
-            RDD9DataTrack *data_track = dynamic_cast<RDD9DataTrack*>(mRDD9Track);
+        case CW_RDD9_CLIP_TYPE: {
+            RDD9DataTrack *data_track = dynamic_cast<RDD9DataTrack *>(mRDD9Track);
             if (data_track)
                 data_track->SetConstantDataSize(size);
             break;
@@ -1332,18 +1217,15 @@ void ClipWriterTrack::SetConstantDataSize(uint32_t size)
 
 void ClipWriterTrack::SetMaxDataSize(uint32_t size)
 {
-    switch (mClipType)
-    {
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1ADataTrack *data_track = dynamic_cast<OP1ADataTrack*>(mOP1ATrack);
+    switch (mClipType) {
+        case CW_OP1A_CLIP_TYPE: {
+            OP1ADataTrack *data_track = dynamic_cast<OP1ADataTrack *>(mOP1ATrack);
             if (data_track)
                 data_track->SetMaxDataSize(size);
             break;
         }
-        case CW_RDD9_CLIP_TYPE:
-        {
-            RDD9DataTrack *data_track = dynamic_cast<RDD9DataTrack*>(mRDD9Track);
+        case CW_RDD9_CLIP_TYPE: {
+            RDD9DataTrack *data_track = dynamic_cast<RDD9DataTrack *>(mRDD9Track);
             if (data_track)
                 data_track->SetMaxDataSize(size);
             break;
@@ -1361,25 +1243,21 @@ void ClipWriterTrack::SetMaxDataSize(uint32_t size)
 
 void ClipWriterTrack::SetXMLSource(const string &filename)
 {
-    switch (mClipType)
-    {
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1AXMLTrack *xml_track = dynamic_cast<OP1AXMLTrack*>(mOP1AXMLTrack);
+    switch (mClipType) {
+        case CW_OP1A_CLIP_TYPE: {
+            OP1AXMLTrack *xml_track = dynamic_cast<OP1AXMLTrack *>(mOP1AXMLTrack);
             if (xml_track)
                 xml_track->SetSource(filename);
             break;
         }
-        case CW_RDD9_CLIP_TYPE:
-        {
-            RDD9XMLTrack *xml_track = dynamic_cast<RDD9XMLTrack*>(mRDD9XMLTrack);
+        case CW_RDD9_CLIP_TYPE: {
+            RDD9XMLTrack *xml_track = dynamic_cast<RDD9XMLTrack *>(mRDD9XMLTrack);
             if (xml_track)
                 xml_track->SetSource(filename);
             break;
         }
-        case CW_D10_CLIP_TYPE:
-        {
-            D10XMLTrack *xml_track = dynamic_cast<D10XMLTrack*>(mD10XMLTrack);
+        case CW_D10_CLIP_TYPE: {
+            D10XMLTrack *xml_track = dynamic_cast<D10XMLTrack *>(mD10XMLTrack);
             if (xml_track)
                 xml_track->SetSource(filename);
             break;
@@ -1396,25 +1274,21 @@ void ClipWriterTrack::SetXMLSource(const string &filename)
 
 void ClipWriterTrack::SetXMLSchemeId(UL id)
 {
-    switch (mClipType)
-    {
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1AXMLTrack *xml_track = dynamic_cast<OP1AXMLTrack*>(mOP1AXMLTrack);
+    switch (mClipType) {
+        case CW_OP1A_CLIP_TYPE: {
+            OP1AXMLTrack *xml_track = dynamic_cast<OP1AXMLTrack *>(mOP1AXMLTrack);
             if (xml_track)
                 xml_track->SetSchemeId(id);
             break;
         }
-        case CW_RDD9_CLIP_TYPE:
-        {
-            RDD9XMLTrack *xml_track = dynamic_cast<RDD9XMLTrack*>(mRDD9XMLTrack);
+        case CW_RDD9_CLIP_TYPE: {
+            RDD9XMLTrack *xml_track = dynamic_cast<RDD9XMLTrack *>(mRDD9XMLTrack);
             if (xml_track)
                 xml_track->SetSchemeId(id);
             break;
         }
-        case CW_D10_CLIP_TYPE:
-        {
-            D10XMLTrack *xml_track = dynamic_cast<D10XMLTrack*>(mD10XMLTrack);
+        case CW_D10_CLIP_TYPE: {
+            D10XMLTrack *xml_track = dynamic_cast<D10XMLTrack *>(mD10XMLTrack);
             if (xml_track)
                 xml_track->SetSchemeId(id);
             break;
@@ -1431,25 +1305,21 @@ void ClipWriterTrack::SetXMLSchemeId(UL id)
 
 void ClipWriterTrack::SetXMLLanguageCode(const string &code)
 {
-    switch (mClipType)
-    {
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1AXMLTrack *xml_track = dynamic_cast<OP1AXMLTrack*>(mOP1AXMLTrack);
+    switch (mClipType) {
+        case CW_OP1A_CLIP_TYPE: {
+            OP1AXMLTrack *xml_track = dynamic_cast<OP1AXMLTrack *>(mOP1AXMLTrack);
             if (xml_track)
                 xml_track->SetLanguageCode(code);
             break;
         }
-        case CW_RDD9_CLIP_TYPE:
-        {
-            RDD9XMLTrack *xml_track = dynamic_cast<RDD9XMLTrack*>(mRDD9XMLTrack);
+        case CW_RDD9_CLIP_TYPE: {
+            RDD9XMLTrack *xml_track = dynamic_cast<RDD9XMLTrack *>(mRDD9XMLTrack);
             if (xml_track)
                 xml_track->SetLanguageCode(code);
             break;
         }
-        case CW_D10_CLIP_TYPE:
-        {
-            D10XMLTrack *xml_track = dynamic_cast<D10XMLTrack*>(mD10XMLTrack);
+        case CW_D10_CLIP_TYPE: {
+            D10XMLTrack *xml_track = dynamic_cast<D10XMLTrack *>(mD10XMLTrack);
             if (xml_track)
                 xml_track->SetLanguageCode(code);
             break;
@@ -1466,11 +1336,9 @@ void ClipWriterTrack::SetXMLLanguageCode(const string &code)
 
 void ClipWriterTrack::SetTimedTextSource(const TimedTextManifest *manifest)
 {
-    switch (mClipType)
-    {
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1ATimedTextTrack *tt_track = dynamic_cast<OP1ATimedTextTrack*>(mOP1ATrack);
+    switch (mClipType) {
+        case CW_OP1A_CLIP_TYPE: {
+            OP1ATimedTextTrack *tt_track = dynamic_cast<OP1ATimedTextTrack *>(mOP1ATrack);
             if (tt_track) {
                 tt_track->SetSource(manifest);
             }
@@ -1491,11 +1359,9 @@ void ClipWriterTrack::SetTimedTextSource(const TimedTextManifest *manifest)
 void ClipWriterTrack::SetTimedTextResourceProvider(TimedTextMXFResourceProvider *provider)
 {
     bool have_set = false;
-    switch (mClipType)
-    {
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1ATimedTextTrack *tt_track = dynamic_cast<OP1ATimedTextTrack*>(mOP1ATrack);
+    switch (mClipType) {
+        case CW_OP1A_CLIP_TYPE: {
+            OP1ATimedTextTrack *tt_track = dynamic_cast<OP1ATimedTextTrack *>(mOP1ATrack);
             if (tt_track) {
                 tt_track->SetResourceProvider(provider);
                 have_set = true;
@@ -1520,8 +1386,7 @@ void ClipWriterTrack::SetTimedTextResourceProvider(TimedTextMXFResourceProvider 
 
 void ClipWriterTrack::WriteSamples(const unsigned char *data, uint32_t size, uint32_t num_samples)
 {
-    switch (mClipType)
-    {
+    switch (mClipType) {
         case CW_AS02_CLIP_TYPE:
             mAS02Track->WriteSamples(data, size, num_samples);
             break;
@@ -1548,8 +1413,7 @@ void ClipWriterTrack::WriteSamples(const unsigned char *data, uint32_t size, uin
 
 bool ClipWriterTrack::IsPicture() const
 {
-    switch (mClipType)
-    {
+    switch (mClipType) {
         case CW_AS02_CLIP_TYPE:
             return mAS02Track->IsPicture();
         case CW_OP1A_CLIP_TYPE:
@@ -1572,8 +1436,7 @@ bool ClipWriterTrack::IsPicture() const
 
 uint32_t ClipWriterTrack::GetSampleSize() const
 {
-    switch (mClipType)
-    {
+    switch (mClipType) {
         case CW_AS02_CLIP_TYPE:
             return mAS02Track->GetSampleSize();
         case CW_OP1A_CLIP_TYPE:
@@ -1596,12 +1459,10 @@ uint32_t ClipWriterTrack::GetSampleSize() const
 
 uint32_t ClipWriterTrack::GetInputSampleSize() const
 {
-    switch (mClipType)
-    {
-        case CW_AVID_CLIP_TYPE:
-        {
+    switch (mClipType) {
+        case CW_AVID_CLIP_TYPE: {
             BMX_ASSERT(mAvidTrack);
-            AvidUncTrack *unc_track = dynamic_cast<AvidUncTrack*>(mAvidTrack);
+            AvidUncTrack *unc_track = dynamic_cast<AvidUncTrack *>(mAvidTrack);
             if (unc_track)
                 return unc_track->GetInputSampleSize();
             break;
@@ -1615,25 +1476,21 @@ uint32_t ClipWriterTrack::GetInputSampleSize() const
 
 uint32_t ClipWriterTrack::GetAVCISampleWithoutHeaderSize() const
 {
-    switch (mClipType)
-    {
-        case CW_AS02_CLIP_TYPE:
-        {
-            AS02AVCITrack *avci_track = dynamic_cast<AS02AVCITrack*>(mAS02Track);
+    switch (mClipType) {
+        case CW_AS02_CLIP_TYPE: {
+            AS02AVCITrack *avci_track = dynamic_cast<AS02AVCITrack *>(mAS02Track);
             if (avci_track)
                 return avci_track->GetSampleWithoutHeaderSize();
             break;
         }
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1AAVCITrack *avci_track = dynamic_cast<OP1AAVCITrack*>(mOP1ATrack);
+        case CW_OP1A_CLIP_TYPE: {
+            OP1AAVCITrack *avci_track = dynamic_cast<OP1AAVCITrack *>(mOP1ATrack);
             if (avci_track)
                 return avci_track->GetSampleWithoutHeaderSize();
             break;
         }
-        case CW_AVID_CLIP_TYPE:
-        {
-            AvidAVCITrack *avci_track = dynamic_cast<AvidAVCITrack*>(mAvidTrack);
+        case CW_AVID_CLIP_TYPE: {
+            AvidAVCITrack *avci_track = dynamic_cast<AvidAVCITrack *>(mAvidTrack);
             if (avci_track)
                 return avci_track->GetSampleWithoutHeaderSize();
             break;
@@ -1652,16 +1509,14 @@ uint32_t ClipWriterTrack::GetAVCISampleWithoutHeaderSize() const
 
 bool ClipWriterTrack::IsSingleField() const
 {
-    switch (mClipType)
-    {
+    switch (mClipType) {
         case CW_AS02_CLIP_TYPE:
         case CW_OP1A_CLIP_TYPE:
         case CW_D10_CLIP_TYPE:
         case CW_RDD9_CLIP_TYPE:
             break;
-        case CW_AVID_CLIP_TYPE:
-        {
-            AvidMJPEGTrack *mjpeg_track = dynamic_cast<AvidMJPEGTrack*>(mAvidTrack);
+        case CW_AVID_CLIP_TYPE: {
+            AvidMJPEGTrack *mjpeg_track = dynamic_cast<AvidMJPEGTrack *>(mAvidTrack);
             if (mjpeg_track)
                 return mjpeg_track->IsSingleField();
             break;
@@ -1678,39 +1533,33 @@ bool ClipWriterTrack::IsSingleField() const
 
 vector<uint32_t> ClipWriterTrack::GetShiftedSampleSequence() const
 {
-    switch (mClipType)
-    {
-        case CW_AS02_CLIP_TYPE:
-        {
-            AS02PCMTrack *pcm_track = dynamic_cast<AS02PCMTrack*>(mAS02Track);
+    switch (mClipType) {
+        case CW_AS02_CLIP_TYPE: {
+            AS02PCMTrack *pcm_track = dynamic_cast<AS02PCMTrack *>(mAS02Track);
             if (pcm_track)
                 return pcm_track->GetShiftedSampleSequence();
             break;
         }
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack*>(mOP1ATrack);
+        case CW_OP1A_CLIP_TYPE: {
+            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack *>(mOP1ATrack);
             if (pcm_track)
                 return pcm_track->GetShiftedSampleSequence();
             break;
         }
-        case CW_AVID_CLIP_TYPE:
-        {
-            AvidPCMTrack *pcm_track = dynamic_cast<AvidPCMTrack*>(mAvidTrack);
+        case CW_AVID_CLIP_TYPE: {
+            AvidPCMTrack *pcm_track = dynamic_cast<AvidPCMTrack *>(mAvidTrack);
             if (pcm_track)
                 return pcm_track->GetShiftedSampleSequence();
             break;
         }
-        case CW_D10_CLIP_TYPE:
-        {
-            D10PCMTrack *pcm_track = dynamic_cast<D10PCMTrack*>(mD10Track);
+        case CW_D10_CLIP_TYPE: {
+            D10PCMTrack *pcm_track = dynamic_cast<D10PCMTrack *>(mD10Track);
             if (pcm_track)
                 return pcm_track->GetShiftedSampleSequence();
             break;
         }
-        case CW_RDD9_CLIP_TYPE:
-        {
-            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack*>(mRDD9Track);
+        case CW_RDD9_CLIP_TYPE: {
+            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack *>(mRDD9Track);
             if (pcm_track)
                 return pcm_track->GetShiftedSampleSequence();
             break;
@@ -1727,39 +1576,33 @@ vector<uint32_t> ClipWriterTrack::GetShiftedSampleSequence() const
 
 uint32_t ClipWriterTrack::GetChannelCount() const
 {
-    switch (mClipType)
-    {
-        case CW_AS02_CLIP_TYPE:
-        {
-            AS02PCMTrack *pcm_track = dynamic_cast<AS02PCMTrack*>(mAS02Track);
+    switch (mClipType) {
+        case CW_AS02_CLIP_TYPE: {
+            AS02PCMTrack *pcm_track = dynamic_cast<AS02PCMTrack *>(mAS02Track);
             if (pcm_track)
                 return pcm_track->GetChannelCount();
             break;
         }
-        case CW_OP1A_CLIP_TYPE:
-        {
-            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack*>(mOP1ATrack);
+        case CW_OP1A_CLIP_TYPE: {
+            OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack *>(mOP1ATrack);
             if (pcm_track)
                 return pcm_track->GetChannelCount();
             break;
         }
-        case CW_AVID_CLIP_TYPE:
-        {
-            AvidPCMTrack *pcm_track = dynamic_cast<AvidPCMTrack*>(mAvidTrack);
+        case CW_AVID_CLIP_TYPE: {
+            AvidPCMTrack *pcm_track = dynamic_cast<AvidPCMTrack *>(mAvidTrack);
             if (pcm_track)
                 return pcm_track->GetChannelCount();
             break;
         }
-        case CW_D10_CLIP_TYPE:
-        {
-            D10PCMTrack *pcm_track = dynamic_cast<D10PCMTrack*>(mD10Track);
+        case CW_D10_CLIP_TYPE: {
+            D10PCMTrack *pcm_track = dynamic_cast<D10PCMTrack *>(mD10Track);
             if (pcm_track)
                 return pcm_track->GetChannelCount();
             break;
         }
-        case CW_RDD9_CLIP_TYPE:
-        {
-            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack*>(mRDD9Track);
+        case CW_RDD9_CLIP_TYPE: {
+            RDD9PCMTrack *pcm_track = dynamic_cast<RDD9PCMTrack *>(mRDD9Track);
             if (pcm_track)
                 return pcm_track->GetChannelCount();
             break;
@@ -1776,8 +1619,7 @@ uint32_t ClipWriterTrack::GetChannelCount() const
 
 int64_t ClipWriterTrack::GetDuration() const
 {
-    switch (mClipType)
-    {
+    switch (mClipType) {
         case CW_AS02_CLIP_TYPE:
             return mAS02Track->GetDuration();
         case CW_OP1A_CLIP_TYPE:
@@ -1800,8 +1642,7 @@ int64_t ClipWriterTrack::GetDuration() const
 
 int64_t ClipWriterTrack::GetContainerDuration() const
 {
-    switch (mClipType)
-    {
+    switch (mClipType) {
         case CW_AS02_CLIP_TYPE:
             return mAS02Track->GetContainerDuration();
         case CW_OP1A_CLIP_TYPE:
@@ -1821,4 +1662,3 @@ int64_t ClipWriterTrack::GetContainerDuration() const
 
     return 0;
 }
-

@@ -44,12 +44,11 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-WaveCHNA* bmx::convert_adm_chna_descriptor_to_chunk(const ADM_CHNASubDescriptor *descriptor)
+WaveCHNA *bmx::convert_adm_chna_descriptor_to_chunk(const ADM_CHNASubDescriptor *descriptor)
 {
     WaveCHNA *chunk = new WaveCHNA();
 
-    vector<ADMChannelMapping*> channel_mappings = descriptor->getADMChannelMappingsArray();
+    vector<ADMChannelMapping *> channel_mappings = descriptor->getADMChannelMappingsArray();
     size_t i;
     for (i = 0; i < channel_mappings.size(); i++) {
         ADMChannelMapping *mapping = channel_mappings[i];
@@ -79,7 +78,7 @@ WaveCHNA* bmx::convert_adm_chna_descriptor_to_chunk(const ADM_CHNASubDescriptor 
     return chunk;
 }
 
-ADM_CHNASubDescriptor* bmx::convert_chunk_to_adm_chna_descriptor(HeaderMetadata *header_metadata, const WaveCHNA *chunk)
+ADM_CHNASubDescriptor *bmx::convert_chunk_to_adm_chna_descriptor(HeaderMetadata *header_metadata, const WaveCHNA *chunk)
 {
     ADM_CHNASubDescriptor *descriptor = new ADM_CHNASubDescriptor(header_metadata);
     descriptor->setNumLocalChannels(chunk->GetNumTracks());
@@ -96,10 +95,10 @@ ADM_CHNASubDescriptor* bmx::convert_chunk_to_adm_chna_descriptor(HeaderMetadata 
 
         ADMChannelMapping *mapping = new ADMChannelMapping(header_metadata);
         mapping->setLocalChannelID(audio_id.track_index);
-        mapping->setADMAudioTrackUID(string((const char*)audio_id.uid, sizeof(audio_id.uid)));
-        mapping->setADMAudioTrackChannelFormatID(string((const char*)audio_id.track_ref, sizeof(audio_id.track_ref)));
+        mapping->setADMAudioTrackUID(string((const char *)audio_id.uid, sizeof(audio_id.uid)));
+        mapping->setADMAudioTrackChannelFormatID(string((const char *)audio_id.track_ref, sizeof(audio_id.track_ref)));
 
-        string pack_ref_str = string((const char*)audio_id.pack_ref, sizeof(audio_id.pack_ref));
+        string pack_ref_str = string((const char *)audio_id.pack_ref, sizeof(audio_id.pack_ref));
         if (!pack_ref_str.empty())
             mapping->setADMAudioPackFormatID(pack_ref_str);
 

@@ -44,26 +44,20 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 // MAX_INDEX_SEGMENT_SIZE <
 //      (65535 [2-byte max len]
 //        - (80 [segment header] + 12 [delta entry array header] + 6 [delta entry] + 22 [index entry array header]))
-#define MAX_INDEX_SEGMENT_SIZE      65000
-#define INDEX_ENTRIES_INCREMENT     250
+#define MAX_INDEX_SEGMENT_SIZE 65000
+#define INDEX_ENTRIES_INCREMENT 250
 
-#define MAX_GOP_SIZE_GUESS          30
+#define MAX_GOP_SIZE_GUESS 30
 
-#define MAX_CACHE_ENTRIES           250
-
-
+#define MAX_CACHE_ENTRIES 250
 
 static bool compare_element(const OP1AIndexTableElement *left, const OP1AIndexTableElement *right)
 {
-  return left->element_type < right->element_type;
+    return left->element_type < right->element_type;
 }
-
-
 
 OP1AIndexEntry::OP1AIndexEntry()
 {
@@ -90,12 +84,9 @@ bool OP1AIndexEntry::IsDefault()
 bool OP1AIndexEntry::IsCompatible(const OP1AIndexEntry &entry)
 {
     // compatible if current entry is the default entry or the new entry equals the current entry
-    return IsDefault() ||
-           (temporal_offset == entry.temporal_offset && key_frame_offset == entry.key_frame_offset &&
-               flags == entry.flags);
+    return IsDefault() || (temporal_offset == entry.temporal_offset && key_frame_offset == entry.key_frame_offset &&
+                           flags == entry.flags);
 }
-
-
 
 OP1ADeltaEntry::OP1ADeltaEntry()
 {
@@ -103,8 +94,6 @@ OP1ADeltaEntry::OP1ADeltaEntry()
     slice = 0;
     element_delta = 0;
 }
-
-
 
 OP1AIndexTableElement::OP1AIndexTableElement(uint32_t track_index_, ElementType element_type_, bool is_cbe_,
                                              bool apply_temporal_reordering_)
@@ -143,9 +132,9 @@ void OP1AIndexTableElement::UpdateIndexEntry(int64_t position, int8_t temporal_o
 {
     BMX_ASSERT(mIndexEntryCache.find(position) != mIndexEntryCache.end());
 
-    mIndexEntryCache[position].temporal_offset  = temporal_offset;
+    mIndexEntryCache[position].temporal_offset = temporal_offset;
     mIndexEntryCache[position].key_frame_offset = key_frame_offset;
-    mIndexEntryCache[position].flags            = flags;
+    mIndexEntryCache[position].flags = flags;
 }
 
 bool OP1AIndexTableElement::TakeIndexEntry(int64_t position, OP1AIndexEntry *entry)
@@ -185,11 +174,9 @@ void OP1AIndexTableElement::IgnoreRequiredUpdates()
     require_updates.clear();
 }
 
-
-
 OP1AIndexTableSegment::OP1AIndexTableSegment(uint32_t index_sid, uint32_t body_sid, mxfRational frame_rate,
-                                             int64_t start_position, uint32_t index_entry_size,
-                                             uint32_t slice_count, bool force_write_slice_count, bool force_write_cbe_duration_0,
+                                             int64_t start_position, uint32_t index_entry_size, uint32_t slice_count,
+                                             bool force_write_slice_count, bool force_write_cbe_duration_0,
                                              mxfOptBool single_index_location, mxfOptBool single_essence_location,
                                              mxfOptBool forward_index_direction)
 {
@@ -215,14 +202,13 @@ OP1AIndexTableSegment::OP1AIndexTableSegment(uint32_t index_sid, uint32_t body_s
     mSegment.setForwardIndexDirection(forward_index_direction);
 }
 
-OP1AIndexTableSegment::~OP1AIndexTableSegment()
-{
-}
+OP1AIndexTableSegment::~OP1AIndexTableSegment() {}
 
 bool OP1AIndexTableSegment::RequireNewSegment(uint8_t can_start_partition)
 {
     return mEntries.GetSize() >= MAX_INDEX_SEGMENT_SIZE ||
-          (mEntries.GetSize() >= (MAX_INDEX_SEGMENT_SIZE - MAX_GOP_SIZE_GUESS * mIndexEntrySize) && can_start_partition);
+           (mEntries.GetSize() >= (MAX_INDEX_SEGMENT_SIZE - MAX_GOP_SIZE_GUESS * mIndexEntrySize) &&
+            can_start_partition);
 }
 
 void OP1AIndexTableSegment::AddIndexEntry(const OP1AIndexEntry *entry, int64_t stream_offset,
@@ -257,7 +243,7 @@ void OP1AIndexTableSegment::UpdateIndexEntry(int64_t segment_position, int8_t te
 {
     BMX_ASSERT(segment_position * mIndexEntrySize < mEntries.GetSize());
 
-    mxf_set_int8(temporal_offset,  &mEntries.GetBytes()[segment_position * mIndexEntrySize]);
+    mxf_set_int8(temporal_offset, &mEntries.GetBytes()[segment_position * mIndexEntrySize]);
     mxf_set_int8(key_frame_offset, &mEntries.GetBytes()[segment_position * mIndexEntrySize + 1]);
     mxf_set_uint8(flags, &mEntries.GetBytes()[segment_position * mIndexEntrySize + 2]);
 }
@@ -268,7 +254,7 @@ void OP1AIndexTableSegment::AddCBEIndexEntries(uint32_t edit_unit_byte_count, ui
         mSegment.setEditUnitByteCount(edit_unit_byte_count);
     } else {
         BMX_CHECK_M(mSegment.getEditUnitByteCount() == edit_unit_byte_count,
-                   ("Failed to index variable content package size in CBE index table"));
+                    ("Failed to index variable content package size in CBE index table"));
     }
 
     mSegment.setIndexDuration(mSegment.getIndexDuration() + num_entries);
@@ -279,9 +265,8 @@ uint32_t OP1AIndexTableSegment::GetDuration() const
     return (uint32_t)mSegment.getIndexDuration();
 }
 
-
-
-OP1AIndexTable::OP1AIndexTable(uint32_t index_sid, uint32_t body_sid, mxfRational edit_rate, bool force_write_slice_count)
+OP1AIndexTable::OP1AIndexTable(uint32_t index_sid, uint32_t body_sid, mxfRational edit_rate,
+                               bool force_write_slice_count)
 {
     mIndexSID = index_sid;
     mBodySID = body_sid;
@@ -326,7 +311,7 @@ void OP1AIndexTable::SetEditRate(mxfRational edit_rate)
 void OP1AIndexTable::SetExtensions(mxfOptBool single_index_location, mxfOptBool single_essence_location,
                                    mxfOptBool forward_index_direction)
 {
-    mSingleIndexLocation   = single_index_location;
+    mSingleIndexLocation = single_index_location;
     mSingleEssenceLocation = single_essence_location;
     mForwardIndexDirection = forward_index_direction;
 }
@@ -367,7 +352,8 @@ void OP1AIndexTable::RegisterPictureTrackElement(uint32_t track_index, bool is_c
 
 void OP1AIndexTable::RegisterAVCITrackElement(uint32_t track_index)
 {
-    mIndexElements.push_back(new OP1AIndexTableElement(track_index, OP1AIndexTableElement::PICTURE_ELEMENT, true, false));
+    mIndexElements.push_back(
+        new OP1AIndexTableElement(track_index, OP1AIndexTableElement::PICTURE_ELEMENT, true, false));
     mIndexElementsMap[track_index] = mIndexElements.back();
 
     mHaveAVCI = true;
@@ -381,7 +367,8 @@ void OP1AIndexTable::RegisterSoundTrackElement(uint32_t track_index)
 
 void OP1AIndexTable::RegisterDataTrackElement(uint32_t track_index, bool is_cbe)
 {
-    mIndexElements.push_back(new OP1AIndexTableElement(track_index, OP1AIndexTableElement::DATA_ELEMENT, is_cbe, false));
+    mIndexElements.push_back(
+        new OP1AIndexTableElement(track_index, OP1AIndexTableElement::DATA_ELEMENT, is_cbe, false));
     mIndexElementsMap[track_index] = mIndexElements.back();
 
     mIsCBE &= is_cbe;
@@ -404,18 +391,16 @@ void OP1AIndexTable::PrepareWrite()
     }
     BMX_ASSERT(!mIsCBE || mSliceCount == 0);
 
-    mIndexSegments.push_back(new OP1AIndexTableSegment(mIndexSID, mBodySID, mEditRate, 0, mIndexEntrySize,
-                                                       mSliceCount, mForceWriteSliceCount, mForceWriteCBEDuration0,
-                                                       mSingleIndexLocation, mSingleEssenceLocation,
-                                                       mForwardIndexDirection));
+    mIndexSegments.push_back(new OP1AIndexTableSegment(
+        mIndexSID, mBodySID, mEditRate, 0, mIndexEntrySize, mSliceCount, mForceWriteSliceCount, mForceWriteCBEDuration0,
+        mSingleIndexLocation, mSingleEssenceLocation, mForwardIndexDirection));
     // A CBE segment with SliceCount, PosTableCount and an empty Index Entry Array (SMPTE RDD 32 7.4.2)
     if (mIsCBE && mForceWriteEmptyIndexEntryArray)
         mIndexSegments.back()->GetSegment()->forceWriteEmptyIndexEntryArray(true);
     if (RequireIndexTableSegmentPair()) {
-        mAVCIFirstIndexSegment = new OP1AIndexTableSegment(mIndexSID, mBodySID, mEditRate, 0, mIndexEntrySize,
-                                                           mSliceCount, mForceWriteSliceCount, mForceWriteCBEDuration0,
-                                                           mSingleIndexLocation, mSingleEssenceLocation,
-                                                           mForwardIndexDirection);
+        mAVCIFirstIndexSegment = new OP1AIndexTableSegment(
+            mIndexSID, mBodySID, mEditRate, 0, mIndexEntrySize, mSliceCount, mForceWriteSliceCount,
+            mForceWriteCBEDuration0, mSingleIndexLocation, mSingleEssenceLocation, mForwardIndexDirection);
     }
 }
 
@@ -436,8 +421,8 @@ void OP1AIndexTable::GetCBEEditUnitSize(uint32_t *first, uint32_t *non_first) co
 }
 
 void OP1AIndexTable::AddIndexEntry(uint32_t track_index, int64_t position, int8_t temporal_offset,
-                                   int8_t key_frame_offset, uint8_t flags,
-                                   bool can_start_partition, bool require_update)
+                                   int8_t key_frame_offset, uint8_t flags, bool can_start_partition,
+                                   bool require_update)
 {
     BMX_ASSERT(!mIsCBE);
     BMX_ASSERT(position >= mDuration);
@@ -655,11 +640,8 @@ void OP1AIndexTable::CreateDeltaEntries(vector<uint32_t> &element_sizes)
         if (mIndexElements[i]->is_cbe)
             mIndexElements[i]->element_size = element_sizes[i];
     }
-    if (mDeltaEntries.size() == 1 &&
-        mDeltaEntries[0].pos_table_index == 0 &&
-        mDeltaEntries[0].slice == 0 &&
-        mDeltaEntries[0].element_delta == 0)
-    {
+    if (mDeltaEntries.size() == 1 && mDeltaEntries[0].pos_table_index == 0 && mDeltaEntries[0].slice == 0 &&
+        mDeltaEntries[0].element_delta == 0) {
         // no need for delta entry array
         mDeltaEntries.clear();
     }
@@ -686,7 +668,7 @@ void OP1AIndexTable::CheckDeltaEntries(vector<uint32_t> &element_sizes)
     for (i = 0; i < mIndexElements.size(); i++) {
         if (mIndexElements[i]->is_cbe) {
             BMX_CHECK_M(mIndexElements[i]->element_size == element_sizes[i],
-                       ("Fixed size content package element data size changed"));
+                        ("Fixed size content package element data size changed"));
         }
     }
 }
@@ -700,13 +682,10 @@ void OP1AIndexTable::UpdateCBEIndex(uint32_t size, vector<uint32_t> &element_siz
         // delete first avci index segment if the edit unit size is the same as non-first edit units
         // e.g. the avci sequence and picture parameter sets are included in every frame
         if (mDuration == 1 && mAVCIFirstIndexSegment &&
-            mAVCIFirstIndexSegment->GetSegment()->getEditUnitByteCount() == size)
-        {
+            mAVCIFirstIndexSegment->GetSegment()->getEditUnitByteCount() == size) {
             size_t i;
             for (i = 0; i < mIndexElements.size(); i++) {
-                if (mIndexElements[i]->is_cbe &&
-                    mIndexElements[i]->element_size != element_sizes[i])
-                {
+                if (mIndexElements[i]->is_cbe && mIndexElements[i]->element_size != element_sizes[i]) {
                     break;
                 }
             }
@@ -748,10 +727,9 @@ void OP1AIndexTable::UpdateVBEIndex(vector<uint32_t> &element_sizes)
     }
 
     if (mIndexSegments.empty() || mIndexSegments.back()->RequireNewSegment(can_start_partition)) {
-        mIndexSegments.push_back(new OP1AIndexTableSegment(mIndexSID, mBodySID, mEditRate, mDuration,
-                                                           mIndexEntrySize, mSliceCount, mForceWriteSliceCount, false,
-                                                           mSingleIndexLocation, mSingleEssenceLocation,
-                                                           mForwardIndexDirection));
+        mIndexSegments.push_back(new OP1AIndexTableSegment(
+            mIndexSID, mBodySID, mEditRate, mDuration, mIndexEntrySize, mSliceCount, mForceWriteSliceCount, false,
+            mSingleIndexLocation, mSingleEssenceLocation, mForwardIndexDirection));
     }
 
     mIndexSegments.back()->AddIndexEntry(&entry, mStreamOffset, slice_cp_offsets);
@@ -783,7 +761,7 @@ void OP1AIndexTable::WriteCBESegments(File *mxf_file, Partition *partition, bool
     partition->fillToKag(mxf_file);
 }
 
-void OP1AIndexTable::WriteVBESegments(File *mxf_file, Partition *partition, vector<OP1AIndexTableSegment*> &segments)
+void OP1AIndexTable::WriteVBESegments(File *mxf_file, Partition *partition, vector<OP1AIndexTableSegment *> &segments)
 {
     BMX_ASSERT(mInputDuration < 0);
 
@@ -809,4 +787,3 @@ void OP1AIndexTable::WriteVBESegments(File *mxf_file, Partition *partition, vect
         partition->fillToKag(mxf_file);
     }
 }
-

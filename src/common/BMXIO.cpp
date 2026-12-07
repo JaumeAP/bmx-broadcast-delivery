@@ -44,15 +44,9 @@
 using namespace std;
 using namespace bmx;
 
+BMXIO::BMXIO() {}
 
-
-BMXIO::BMXIO()
-{
-}
-
-BMXIO::~BMXIO()
-{
-}
+BMXIO::~BMXIO() {}
 
 uint32_t BMXIO::Read(unsigned char *data, uint32_t size)
 {
@@ -73,8 +67,7 @@ void BMXIO::Read(FILE *file)
         if (num_read > 0) {
             size_t num_write = fwrite(buffer.GetBytesAvailable(), 1, num_read, file);
             if (num_write != num_read) {
-                BMX_EXCEPTION(("Failed to write to output file: %s",
-                               bmx_strerror(errno).c_str()));
+                BMX_EXCEPTION(("Failed to write to output file: %s", bmx_strerror(errno).c_str()));
             }
         }
 
@@ -118,8 +111,7 @@ void BMXIO::Write(FILE *file)
     while (true) {
         size_t num_read = fread(buffer.GetBytesAvailable(), 1, buffer.GetAllocatedSize(), file);
         if (ferror(file)) {
-            BMX_EXCEPTION(("Failed to read from input file: %s",
-                           bmx_strerror(errno).c_str()));
+            BMX_EXCEPTION(("Failed to read from input file: %s", bmx_strerror(errno).c_str()));
         }
 
         if (num_read > 0) {

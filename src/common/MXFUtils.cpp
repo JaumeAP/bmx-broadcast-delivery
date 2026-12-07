@@ -42,10 +42,8 @@
 #include <bmx/Logging.h>
 #include <bmx/BMXException.h>
 
-
 using namespace std;
 using namespace bmx;
-
 
 static void connect_mxf_vlog(MXFLogLevel level, const char *format, va_list p_arg)
 {
@@ -59,7 +57,6 @@ static void connect_mxf_log(MXFLogLevel level, const char *format, ...)
     vlog2((LogLevel)level, "libMXF", format, p_arg);
     va_end(p_arg);
 }
-
 
 void bmx::connect_libmxf_logging()
 {
@@ -76,14 +73,25 @@ int64_t bmx::convert_tc_offset(mxfRational in_edit_rate, int64_t in_offset, uint
 string bmx::get_track_name(MXFDataDefEnum data_def, uint32_t track_number)
 {
     const char *ddef_letter = "X";
-    switch (data_def)
-    {
-        case MXF_PICTURE_DDEF:  ddef_letter = "V"; break;
-        case MXF_SOUND_DDEF:    ddef_letter = "A"; break;
-        case MXF_DATA_DDEF:     ddef_letter = "D"; break;
-        case MXF_TIMECODE_DDEF: ddef_letter = "T"; break;
-        case MXF_DM_DDEF:       ddef_letter = "M"; break;
-        case MXF_UNKNOWN_DDEF:  ddef_letter = "X"; break;
+    switch (data_def) {
+        case MXF_PICTURE_DDEF:
+            ddef_letter = "V";
+            break;
+        case MXF_SOUND_DDEF:
+            ddef_letter = "A";
+            break;
+        case MXF_DATA_DDEF:
+            ddef_letter = "D";
+            break;
+        case MXF_TIMECODE_DDEF:
+            ddef_letter = "T";
+            break;
+        case MXF_DM_DDEF:
+            ddef_letter = "M";
+            break;
+        case MXF_UNKNOWN_DDEF:
+            ddef_letter = "X";
+            break;
     }
 
     char buffer[16];
@@ -126,7 +134,7 @@ string bmx::convert_utf16_string(const mxfUTF16Char *utf16_str)
     mxf_utf16_to_utf8(utf8_str, utf16_str, utf8_size);
 
     string result = utf8_str;
-    delete [] utf8_str;
+    delete[] utf8_str;
 
     return result;
 }
@@ -138,18 +146,21 @@ string bmx::convert_utf16_string(const unsigned char *utf16_str_in, uint16_t siz
     mxf_get_utf16string(utf16_str_in, size_in, utf16_str);
 
     string result = convert_utf16_string(utf16_str);
-    delete [] utf16_str;
+    delete[] utf16_str;
 
     return result;
 }
 
 MXFDataDefEnum bmx::convert_essence_type_to_data_def(EssenceType essence_type)
 {
-    switch (get_generic_essence_type(essence_type))
-    {
-        case PICTURE_ESSENCE: return MXF_PICTURE_DDEF;
-        case SOUND_ESSENCE:   return MXF_SOUND_DDEF;
-        case DATA_ESSENCE:    return MXF_DATA_DDEF;
-        default:              return MXF_UNKNOWN_DDEF;
+    switch (get_generic_essence_type(essence_type)) {
+        case PICTURE_ESSENCE:
+            return MXF_PICTURE_DDEF;
+        case SOUND_ESSENCE:
+            return MXF_SOUND_DDEF;
+        case DATA_ESSENCE:
+            return MXF_DATA_DDEF;
+        default:
+            return MXF_UNKNOWN_DDEF;
     }
 }

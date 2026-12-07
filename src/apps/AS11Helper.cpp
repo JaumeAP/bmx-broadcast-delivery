@@ -53,82 +53,76 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
-static const PropertyInfo AS11_CORE_PROPERTY_INFO[] =
-{
-    {"SeriesTitle",                 MXF_ITEM_K(AS11CoreFramework, AS11SeriesTitle),             127},
-    {"ProgrammeTitle",              MXF_ITEM_K(AS11CoreFramework, AS11ProgrammeTitle),          127},
-    {"EpisodeTitleNumber",          MXF_ITEM_K(AS11CoreFramework, AS11EpisodeTitleNumber),      127},
-    {"ShimName",                    MXF_ITEM_K(AS11CoreFramework, AS11ShimName),                127},
-    {"ShimVersion",                 MXF_ITEM_K(AS11CoreFramework, AS11ShimVersion),             0},
-    {"AudioTrackLayout",            MXF_ITEM_K(AS11CoreFramework, AS11AudioTrackLayout),        0},
-    {"PrimaryAudioLanguage",        MXF_ITEM_K(AS11CoreFramework, AS11PrimaryAudioLanguage),    0},
-    {"ClosedCaptionsPresent",       MXF_ITEM_K(AS11CoreFramework, AS11ClosedCaptionsPresent),   0},
-    {"ClosedCaptionsType",          MXF_ITEM_K(AS11CoreFramework, AS11ClosedCaptionsType),      0},
-    {"ClosedCaptionsLanguage",      MXF_ITEM_K(AS11CoreFramework, AS11ClosedCaptionsLanguage),  0},
+static const PropertyInfo AS11_CORE_PROPERTY_INFO[] = {
+    {"SeriesTitle", MXF_ITEM_K(AS11CoreFramework, AS11SeriesTitle), 127},
+    {"ProgrammeTitle", MXF_ITEM_K(AS11CoreFramework, AS11ProgrammeTitle), 127},
+    {"EpisodeTitleNumber", MXF_ITEM_K(AS11CoreFramework, AS11EpisodeTitleNumber), 127},
+    {"ShimName", MXF_ITEM_K(AS11CoreFramework, AS11ShimName), 127},
+    {"ShimVersion", MXF_ITEM_K(AS11CoreFramework, AS11ShimVersion), 0},
+    {"AudioTrackLayout", MXF_ITEM_K(AS11CoreFramework, AS11AudioTrackLayout), 0},
+    {"PrimaryAudioLanguage", MXF_ITEM_K(AS11CoreFramework, AS11PrimaryAudioLanguage), 0},
+    {"ClosedCaptionsPresent", MXF_ITEM_K(AS11CoreFramework, AS11ClosedCaptionsPresent), 0},
+    {"ClosedCaptionsType", MXF_ITEM_K(AS11CoreFramework, AS11ClosedCaptionsType), 0},
+    {"ClosedCaptionsLanguage", MXF_ITEM_K(AS11CoreFramework, AS11ClosedCaptionsLanguage), 0},
 
     {0, g_Null_Key, 0},
 };
 
-static const PropertyInfo AS11_SEGMENTATION_PROPERTY_INFO[] =
-{
-    {"PartNumber",                  MXF_ITEM_K(AS11SegmentationFramework,   AS11PartNumber),    0},
-    {"PartTotal",                   MXF_ITEM_K(AS11SegmentationFramework,   AS11PartTotal),     0},
+static const PropertyInfo AS11_SEGMENTATION_PROPERTY_INFO[] = {
+    {"PartNumber", MXF_ITEM_K(AS11SegmentationFramework, AS11PartNumber), 0},
+    {"PartTotal", MXF_ITEM_K(AS11SegmentationFramework, AS11PartTotal), 0},
 
     {0, g_Null_Key, 0},
 };
 
-static const PropertyInfo UK_DPP_PROPERTY_INFO[] =
-{
-    {"ProductionNumber",            MXF_ITEM_K(UKDPPFramework, UKDPPProductionNumber),          127},
-    {"Synopsis",                    MXF_ITEM_K(UKDPPFramework, UKDPPSynopsis),                  250},
-    {"Originator",                  MXF_ITEM_K(UKDPPFramework, UKDPPOriginator),                127},
-    {"CopyrightYear",               MXF_ITEM_K(UKDPPFramework, UKDPPCopyrightYear),             0},
-    {"OtherIdentifier",             MXF_ITEM_K(UKDPPFramework, UKDPPOtherIdentifier),           127},
-    {"OtherIdentifierType",         MXF_ITEM_K(UKDPPFramework, UKDPPOtherIdentifierType),       127},
-    {"Genre",                       MXF_ITEM_K(UKDPPFramework, UKDPPGenre),                     127},
-    {"Distributor",                 MXF_ITEM_K(UKDPPFramework, UKDPPDistributor),               127},
-    {"PictureRatio",                MXF_ITEM_K(UKDPPFramework, UKDPPPictureRatio),              0},
-    {"ThreeD",                      MXF_ITEM_K(UKDPPFramework, UKDPP3D),                        0},
-    {"3D",                          MXF_ITEM_K(UKDPPFramework, UKDPP3D),                        0},
-    {"ThreeDType",                  MXF_ITEM_K(UKDPPFramework, UKDPP3DType),                    0},
-    {"3DType",                      MXF_ITEM_K(UKDPPFramework, UKDPP3DType),                    0},
-    {"ProductPlacement",            MXF_ITEM_K(UKDPPFramework, UKDPPProductPlacement),          0},
-    {"PSEPass",                     MXF_ITEM_K(UKDPPFramework, UKDPPPSEPass),                   0},
-    {"PSEManufacturer",             MXF_ITEM_K(UKDPPFramework, UKDPPPSEManufacturer),           127},
-    {"PSEVersion",                  MXF_ITEM_K(UKDPPFramework, UKDPPPSEVersion),                127},
-    {"VideoComments",               MXF_ITEM_K(UKDPPFramework, UKDPPVideoComments),             127},
-    {"SecondaryAudioLanguage",      MXF_ITEM_K(UKDPPFramework, UKDPPSecondaryAudioLanguage),    0},
-    {"TertiaryAudioLanguage",       MXF_ITEM_K(UKDPPFramework, UKDPPTertiaryAudioLanguage),     0},
-    {"AudioLoudnessStandard",       MXF_ITEM_K(UKDPPFramework, UKDPPAudioLoudnessStandard),     0},
-    {"AudioComments",               MXF_ITEM_K(UKDPPFramework, UKDPPAudioComments),             127},
-    {"LineUpStart",                 MXF_ITEM_K(UKDPPFramework, UKDPPLineUpStart),               0},
-    {"IdentClockStart",             MXF_ITEM_K(UKDPPFramework, UKDPPIdentClockStart),           0},
-    {"TotalNumberOfParts",          MXF_ITEM_K(UKDPPFramework, UKDPPTotalNumberOfParts),        0},
-    {"TotalProgrammeDuration",      MXF_ITEM_K(UKDPPFramework, UKDPPTotalProgrammeDuration),    0},
-    {"AudioDescriptionPresent",     MXF_ITEM_K(UKDPPFramework, UKDPPAudioDescriptionPresent),   0},
-    {"AudioDescriptionType",        MXF_ITEM_K(UKDPPFramework, UKDPPAudioDescriptionType),      0},
-    {"OpenCaptionsPresent",         MXF_ITEM_K(UKDPPFramework, UKDPPOpenCaptionsPresent),       0},
-    {"OpenCaptionsType",            MXF_ITEM_K(UKDPPFramework, UKDPPOpenCaptionsType),          0},
-    {"OpenCaptionsLanguage",        MXF_ITEM_K(UKDPPFramework, UKDPPOpenCaptionsLanguage),      0},
-    {"SigningPresent",              MXF_ITEM_K(UKDPPFramework, UKDPPSigningPresent),            0},
-    {"SignLanguage",                MXF_ITEM_K(UKDPPFramework, UKDPPSignLanguage),              0},
-    {"CompletionDate",              MXF_ITEM_K(UKDPPFramework, UKDPPCompletionDate),            0},
-    {"TextlessElementsExist",       MXF_ITEM_K(UKDPPFramework, UKDPPTextlessElementsExist),     0},
-    {"ProgrammeHasText",            MXF_ITEM_K(UKDPPFramework, UKDPPProgrammeHasText),          0},
-    {"ProgrammeTextLanguage",       MXF_ITEM_K(UKDPPFramework, UKDPPProgrammeTextLanguage),     0},
-    {"ContactEmail",                MXF_ITEM_K(UKDPPFramework, UKDPPContactEmail),              127},
-    {"ContactTelephoneNumber",      MXF_ITEM_K(UKDPPFramework, UKDPPContactTelephoneNumber),    127},
+static const PropertyInfo UK_DPP_PROPERTY_INFO[] = {
+    {"ProductionNumber", MXF_ITEM_K(UKDPPFramework, UKDPPProductionNumber), 127},
+    {"Synopsis", MXF_ITEM_K(UKDPPFramework, UKDPPSynopsis), 250},
+    {"Originator", MXF_ITEM_K(UKDPPFramework, UKDPPOriginator), 127},
+    {"CopyrightYear", MXF_ITEM_K(UKDPPFramework, UKDPPCopyrightYear), 0},
+    {"OtherIdentifier", MXF_ITEM_K(UKDPPFramework, UKDPPOtherIdentifier), 127},
+    {"OtherIdentifierType", MXF_ITEM_K(UKDPPFramework, UKDPPOtherIdentifierType), 127},
+    {"Genre", MXF_ITEM_K(UKDPPFramework, UKDPPGenre), 127},
+    {"Distributor", MXF_ITEM_K(UKDPPFramework, UKDPPDistributor), 127},
+    {"PictureRatio", MXF_ITEM_K(UKDPPFramework, UKDPPPictureRatio), 0},
+    {"ThreeD", MXF_ITEM_K(UKDPPFramework, UKDPP3D), 0},
+    {"3D", MXF_ITEM_K(UKDPPFramework, UKDPP3D), 0},
+    {"ThreeDType", MXF_ITEM_K(UKDPPFramework, UKDPP3DType), 0},
+    {"3DType", MXF_ITEM_K(UKDPPFramework, UKDPP3DType), 0},
+    {"ProductPlacement", MXF_ITEM_K(UKDPPFramework, UKDPPProductPlacement), 0},
+    {"PSEPass", MXF_ITEM_K(UKDPPFramework, UKDPPPSEPass), 0},
+    {"PSEManufacturer", MXF_ITEM_K(UKDPPFramework, UKDPPPSEManufacturer), 127},
+    {"PSEVersion", MXF_ITEM_K(UKDPPFramework, UKDPPPSEVersion), 127},
+    {"VideoComments", MXF_ITEM_K(UKDPPFramework, UKDPPVideoComments), 127},
+    {"SecondaryAudioLanguage", MXF_ITEM_K(UKDPPFramework, UKDPPSecondaryAudioLanguage), 0},
+    {"TertiaryAudioLanguage", MXF_ITEM_K(UKDPPFramework, UKDPPTertiaryAudioLanguage), 0},
+    {"AudioLoudnessStandard", MXF_ITEM_K(UKDPPFramework, UKDPPAudioLoudnessStandard), 0},
+    {"AudioComments", MXF_ITEM_K(UKDPPFramework, UKDPPAudioComments), 127},
+    {"LineUpStart", MXF_ITEM_K(UKDPPFramework, UKDPPLineUpStart), 0},
+    {"IdentClockStart", MXF_ITEM_K(UKDPPFramework, UKDPPIdentClockStart), 0},
+    {"TotalNumberOfParts", MXF_ITEM_K(UKDPPFramework, UKDPPTotalNumberOfParts), 0},
+    {"TotalProgrammeDuration", MXF_ITEM_K(UKDPPFramework, UKDPPTotalProgrammeDuration), 0},
+    {"AudioDescriptionPresent", MXF_ITEM_K(UKDPPFramework, UKDPPAudioDescriptionPresent), 0},
+    {"AudioDescriptionType", MXF_ITEM_K(UKDPPFramework, UKDPPAudioDescriptionType), 0},
+    {"OpenCaptionsPresent", MXF_ITEM_K(UKDPPFramework, UKDPPOpenCaptionsPresent), 0},
+    {"OpenCaptionsType", MXF_ITEM_K(UKDPPFramework, UKDPPOpenCaptionsType), 0},
+    {"OpenCaptionsLanguage", MXF_ITEM_K(UKDPPFramework, UKDPPOpenCaptionsLanguage), 0},
+    {"SigningPresent", MXF_ITEM_K(UKDPPFramework, UKDPPSigningPresent), 0},
+    {"SignLanguage", MXF_ITEM_K(UKDPPFramework, UKDPPSignLanguage), 0},
+    {"CompletionDate", MXF_ITEM_K(UKDPPFramework, UKDPPCompletionDate), 0},
+    {"TextlessElementsExist", MXF_ITEM_K(UKDPPFramework, UKDPPTextlessElementsExist), 0},
+    {"ProgrammeHasText", MXF_ITEM_K(UKDPPFramework, UKDPPProgrammeHasText), 0},
+    {"ProgrammeTextLanguage", MXF_ITEM_K(UKDPPFramework, UKDPPProgrammeTextLanguage), 0},
+    {"ContactEmail", MXF_ITEM_K(UKDPPFramework, UKDPPContactEmail), 127},
+    {"ContactTelephoneNumber", MXF_ITEM_K(UKDPPFramework, UKDPPContactTelephoneNumber), 127},
 
     {0, g_Null_Key, 0},
 };
 
-static const FrameworkInfo AS11_FRAMEWORK_INFO[] =
-{
-    {"AS11CoreFramework",           MXF_SET_K(AS11CoreFramework),           AS11_CORE_PROPERTY_INFO},
-    {"AS11SegmentationFramework",   MXF_SET_K(AS11SegmentationFramework),   AS11_SEGMENTATION_PROPERTY_INFO},
-    {"UKDPPFramework",              MXF_SET_K(UKDPPFramework),              UK_DPP_PROPERTY_INFO},
+static const FrameworkInfo AS11_FRAMEWORK_INFO[] = {
+    {"AS11CoreFramework", MXF_SET_K(AS11CoreFramework), AS11_CORE_PROPERTY_INFO},
+    {"AS11SegmentationFramework", MXF_SET_K(AS11SegmentationFramework), AS11_SEGMENTATION_PROPERTY_INFO},
+    {"UKDPPFramework", MXF_SET_K(UKDPPFramework), UK_DPP_PROPERTY_INFO},
 
     {0, g_Null_Key, 0},
 };
@@ -139,19 +133,11 @@ typedef struct
     AS11SpecificationId id;
 } SpecIdMap;
 
-static const SpecIdMap AS11_SPEC_ID_MAP[] =
-{
-    {"as11-x1",   AS11_X1_SPEC},
-    {"as11-x2",   AS11_X2_SPEC},
-    {"as11-x3",   AS11_X3_SPEC},
-    {"as11-x4",   AS11_X4_SPEC},
-    {"as11-x5",   AS11_X5_SPEC},
-    {"as11-x6",   AS11_X6_SPEC},
-    {"as11-x7",   AS11_X7_SPEC},
-    {"as11-x8",   AS11_X8_SPEC},
-    {"as11-x9",   AS11_X9_SPEC},
+static const SpecIdMap AS11_SPEC_ID_MAP[] = {
+    {"as11-x1", AS11_X1_SPEC}, {"as11-x2", AS11_X2_SPEC}, {"as11-x3", AS11_X3_SPEC},
+    {"as11-x4", AS11_X4_SPEC}, {"as11-x5", AS11_X5_SPEC}, {"as11-x6", AS11_X6_SPEC},
+    {"as11-x7", AS11_X7_SPEC}, {"as11-x8", AS11_X8_SPEC}, {"as11-x9", AS11_X9_SPEC},
 };
-
 
 static string get_short_name(string name)
 {
@@ -162,8 +148,6 @@ static string get_short_name(string name)
     else
         return name;
 }
-
-
 
 bool AS11Helper::ParseXMLSchemeId(const string &scheme_id_str, UL *label)
 {
@@ -206,10 +190,9 @@ void AS11Helper::ReadSourceInfo(MXFFileReader *source_file)
     int64_t read_start_pos;
     int64_t read_duration;
     source_file->GetReadLimits(false, &read_start_pos, &read_duration);
-    if (read_start_pos != source_file->GetReadStartPosition() ||
-        read_duration  != source_file->GetReadDuration())
-    {
-        BMX_EXCEPTION(("Copying AS-11 descriptive metadata is currently only supported for complete file duration transfers"));
+    if (read_start_pos != source_file->GetReadStartPosition() || read_duration != source_file->GetReadDuration()) {
+        BMX_EXCEPTION(
+            ("Copying AS-11 descriptive metadata is currently only supported for complete file duration transfers"));
     }
 
     mSourceInfo = new AS11Info();
@@ -223,19 +206,19 @@ void AS11Helper::ReadSourceInfo(MXFFileReader *source_file)
     int64_t offset = 0;
     size_t i;
     for (i = 0; i < mSourceInfo->segmentation.size(); i++) {
-        DMSegment *seg = dynamic_cast<DMSegment*>(mSourceInfo->segmentation[i]);
+        DMSegment *seg = dynamic_cast<DMSegment *>(mSourceInfo->segmentation[i]);
         if (seg) {
-            AS11SegmentationFramework *framework = dynamic_cast<AS11SegmentationFramework*>(seg->getDMFramework());
+            AS11SegmentationFramework *framework = dynamic_cast<AS11SegmentationFramework *>(seg->getDMFramework());
             BMX_CHECK(framework);
 
             Timecode seg_start_tc = mSourceStartTimecode;
             seg_start_tc.AddOffset(offset, mSourceInfo->segmentation_rate);
 
             AS11TCSegment segment;
-            segment.part_number  = framework->GetPartNumber();
-            segment.part_total   = framework->GetPartTotal();
-            segment.start        = seg_start_tc;
-            segment.duration     = mSourceInfo->segmentation[i]->getDuration();
+            segment.part_number = framework->GetPartNumber();
+            segment.part_total = framework->GetPartTotal();
+            segment.start = seg_start_tc;
+            segment.duration = mSourceInfo->segmentation[i]->getDuration();
             mSegments.push_back(segment);
         }
         offset += mSourceInfo->segmentation[i]->getDuration();
@@ -298,45 +281,29 @@ static bool parse_segment_line(const string &line, Rational frame_rate, AS11TCSe
     *is_last = false;
     *invalid_end = false;
 
-    if (sscanf(line.c_str(), "%d/%d %d:%d:%d%c%d E%d:%d:%d%c%d",
-               &part_num, &part_total,
-               &som_h, &som_m, &som_s, &som_dc, &som_f,
-               &eom_h, &eom_m, &eom_s, &eom_dc, &eom_f) == 12)
-    {
+    if (sscanf(line.c_str(), "%d/%d %d:%d:%d%c%d E%d:%d:%d%c%d", &part_num, &part_total, &som_h, &som_m, &som_s,
+               &som_dc, &som_f, &eom_h, &eom_m, &eom_s, &eom_dc, &eom_f) == 12) {
         have_end = true;
-    }
-    else if (sscanf(line.c_str(), "%d/%d %d:%d:%d%c%d D%d:%d:%d%c%d",
-                    &part_num, &part_total,
-                    &som_h, &som_m, &som_s, &som_dc, &som_f,
-                    &dur_h, &dur_m, &dur_s, &dur_dc, &dur_f) == 12 ||
-             sscanf(line.c_str(), "%d/%d %d:%d:%d%c%d %d:%d:%d%c%d",
-                    &part_num, &part_total,
-                    &som_h, &som_m, &som_s, &som_dc, &som_f,
-                    &dur_h, &dur_m, &dur_s, &dur_dc, &dur_f) == 12)
-    {
+    } else if (sscanf(line.c_str(), "%d/%d %d:%d:%d%c%d D%d:%d:%d%c%d", &part_num, &part_total, &som_h, &som_m, &som_s,
+                      &som_dc, &som_f, &dur_h, &dur_m, &dur_s, &dur_dc, &dur_f) == 12 ||
+               sscanf(line.c_str(), "%d/%d %d:%d:%d%c%d %d:%d:%d%c%d", &part_num, &part_total, &som_h, &som_m, &som_s,
+                      &som_dc, &som_f, &dur_h, &dur_m, &dur_s, &dur_dc, &dur_f) == 12) {
         have_duration = true;
-    }
-    else if (sscanf(line.c_str(), "%d/%d %d:%d:%d%c%d %c",
-                    &part_num, &part_total,
-                    &som_h, &som_m, &som_s, &som_dc, &som_f, &xc) == 8 &&
-             (xc == 'x' || xc == 'X'))
-    {
+    } else if (sscanf(line.c_str(), "%d/%d %d:%d:%d%c%d %c", &part_num, &part_total, &som_h, &som_m, &som_s, &som_dc,
+                      &som_f, &xc) == 8 &&
+               (xc == 'x' || xc == 'X')) {
         *is_last = true;
-    }
-    else
-    {
+    } else {
         return false;
     }
 
-    if (part_num < 0 || part_num > UINT16_MAX ||
-        part_total < 0 || part_total > UINT16_MAX ||
-        !init_timecode(&segment->start, frame_rate, (som_dc != ':'), som_h, som_m, som_s, som_f))
-    {
+    if (part_num < 0 || part_num > UINT16_MAX || part_total < 0 || part_total > UINT16_MAX ||
+        !init_timecode(&segment->start, frame_rate, (som_dc != ':'), som_h, som_m, som_s, som_f)) {
         return false;
     }
     segment->part_number = (uint16_t)part_num;
-    segment->part_total  = (uint16_t)part_total;
-    segment->duration    = 0;
+    segment->part_total = (uint16_t)part_total;
+    segment->duration = 0;
 
     Timecode end;
     if (have_end) {
@@ -395,8 +362,8 @@ bool AS11Helper::ParseSegmentationFile(const char *filename, Rational frame_rate
             bool invalid_end;
             if (!parse_segment_line(line_str, frame_rate, &segment, &is_last, &invalid_end)) {
                 if (invalid_end) {
-                    fprintf(stderr, "Invalid end timecode on line %d resulting in duration %" PRId64 "\n",
-                            line_num, segment.duration);
+                    fprintf(stderr, "Invalid end timecode on line %d resulting in duration %" PRId64 "\n", line_num,
+                            segment.duration);
                 } else {
                     fprintf(stderr, "Failed to parse segment line %d\n", line_num);
                 }
@@ -417,7 +384,6 @@ bool AS11Helper::ParseSegmentationFile(const char *filename, Rational frame_rate
     }
 
     mFillerCompleteSegments = !last_tc_xx;
-
 
     fclose(file);
 
@@ -454,8 +420,7 @@ bool AS11Helper::HaveProgrammeTitle() const
     size_t i;
     for (i = 0; i < mFrameworkProperties.size(); i++) {
         if (mFrameworkProperties[i].type == AS11_CORE_FRAMEWORK_TYPE &&
-            get_short_name(mFrameworkProperties[i].name) == "ProgrammeTitle")
-        {
+            get_short_name(mFrameworkProperties[i].name) == "ProgrammeTitle") {
             return true;
         }
     }
@@ -468,8 +433,7 @@ string AS11Helper::GetProgrammeTitle() const
     size_t i;
     for (i = 0; i < mFrameworkProperties.size(); i++) {
         if (mFrameworkProperties[i].type == AS11_CORE_FRAMEWORK_TYPE &&
-            get_short_name(mFrameworkProperties[i].name) == "ProgrammeTitle")
-        {
+            get_short_name(mFrameworkProperties[i].name) == "ProgrammeTitle") {
             return mFrameworkProperties[i].value;
         }
     }
@@ -493,17 +457,15 @@ bool AS11Helper::HaveAS11CoreFramework() const
 
 void AS11Helper::AddMetadata(ClipWriter *clip)
 {
-    if (clip->GetType() != CW_OP1A_CLIP_TYPE &&
-        clip->GetType() != CW_D10_CLIP_TYPE &&
-        clip->GetType() != CW_RDD9_CLIP_TYPE)
-    {
-        BMX_EXCEPTION(("AS-11 is not supported in clip type '%s'",
-                       clip_type_to_string(clip->GetType(), NO_CLIP_SUB_TYPE)));
+    if (clip->GetType() != CW_OP1A_CLIP_TYPE && clip->GetType() != CW_D10_CLIP_TYPE &&
+        clip->GetType() != CW_RDD9_CLIP_TYPE) {
+        BMX_EXCEPTION(
+            ("AS-11 is not supported in clip type '%s'", clip_type_to_string(clip->GetType(), NO_CLIP_SUB_TYPE)));
     }
 
     mWriterHelper = new AS11WriterHelper(clip);
 
-    Timecode start_tc   = mWriterHelper->GetClip()->GetStartTimecode();
+    Timecode start_tc = mWriterHelper->GetClip()->GetStartTimecode();
     Rational frame_rate = mWriterHelper->GetClip()->GetFrameRate();
 
     mWriterHelper->SetSpecificationId(mAS11SpecId);
@@ -512,7 +474,7 @@ void AS11Helper::AddMetadata(ClipWriter *clip)
         if (mSourceInfo->core) {
             AS11CoreFramework::RegisterObjectFactory(clip->GetHeaderMetadata());
             AS11CoreFramework *core_copy =
-                dynamic_cast<AS11CoreFramework*>(mSourceInfo->core->clone(clip->GetHeaderMetadata()));
+                dynamic_cast<AS11CoreFramework *>(mSourceInfo->core->clone(clip->GetHeaderMetadata()));
             mAS11FrameworkHelper = new FrameworkHelper(core_copy, AS11_FRAMEWORK_INFO, start_tc, frame_rate);
             if (mNormaliseStrings) {
                 mAS11FrameworkHelper->NormaliseStrings();
@@ -521,7 +483,7 @@ void AS11Helper::AddMetadata(ClipWriter *clip)
         if (mSourceInfo->ukdpp) {
             UKDPPFramework::RegisterObjectFactory(clip->GetHeaderMetadata());
             UKDPPFramework *ukdpp_copy =
-                dynamic_cast<UKDPPFramework*>(mSourceInfo->ukdpp->clone(clip->GetHeaderMetadata()));
+                dynamic_cast<UKDPPFramework *>(mSourceInfo->ukdpp->clone(clip->GetHeaderMetadata()));
             mUKDPPFrameworkHelper = new FrameworkHelper(ukdpp_copy, AS11_FRAMEWORK_INFO, start_tc, frame_rate);
             if (mNormaliseStrings) {
                 mUKDPPFrameworkHelper->NormaliseStrings();
@@ -536,23 +498,24 @@ void AS11Helper::AddMetadata(ClipWriter *clip)
                 AS11CoreFramework *core_fw = new AS11CoreFramework(mWriterHelper->GetClip()->GetHeaderMetadata());
                 mAS11FrameworkHelper = new FrameworkHelper(core_fw, AS11_FRAMEWORK_INFO, start_tc, frame_rate);
             }
-            BMX_CHECK_M(mAS11FrameworkHelper->SetProperty(get_short_name(mFrameworkProperties[i].name), mFrameworkProperties[i].value),
-                        ("Failed to set AS11CoreFramework property '%s' to '%s'",
-                         mFrameworkProperties[i].name.c_str(), mFrameworkProperties[i].value.c_str()));
+            BMX_CHECK_M(mAS11FrameworkHelper->SetProperty(get_short_name(mFrameworkProperties[i].name),
+                                                          mFrameworkProperties[i].value),
+                        ("Failed to set AS11CoreFramework property '%s' to '%s'", mFrameworkProperties[i].name.c_str(),
+                         mFrameworkProperties[i].value.c_str()));
         } else {
             if (!mUKDPPFrameworkHelper) {
                 UKDPPFramework *ukdpp_fw = new UKDPPFramework(mWriterHelper->GetClip()->GetHeaderMetadata());
                 mUKDPPFrameworkHelper = new FrameworkHelper(ukdpp_fw, AS11_FRAMEWORK_INFO, start_tc, frame_rate);
             }
-            BMX_CHECK_M(mUKDPPFrameworkHelper->SetProperty(get_short_name(mFrameworkProperties[i].name), mFrameworkProperties[i].value),
-                        ("Failed to set UKDPPCoreFramework property '%s' to '%s'",
-                         mFrameworkProperties[i].name.c_str(), mFrameworkProperties[i].value.c_str()));
+            BMX_CHECK_M(mUKDPPFrameworkHelper->SetProperty(get_short_name(mFrameworkProperties[i].name),
+                                                           mFrameworkProperties[i].value),
+                        ("Failed to set UKDPPCoreFramework property '%s' to '%s'", mFrameworkProperties[i].name.c_str(),
+                         mFrameworkProperties[i].value.c_str()));
         }
     }
 
-
     if (mAS11FrameworkHelper) {
-        mWriterHelper->InsertAS11CoreFramework(dynamic_cast<AS11CoreFramework*>(mAS11FrameworkHelper->GetFramework()));
+        mWriterHelper->InsertAS11CoreFramework(dynamic_cast<AS11CoreFramework *>(mAS11FrameworkHelper->GetFramework()));
         BMX_CHECK_M(mAS11FrameworkHelper->GetFramework()->validate(true), ("AS11 Framework validation failed"));
     }
 
@@ -560,10 +523,10 @@ void AS11Helper::AddMetadata(ClipWriter *clip)
         mWriterHelper->InsertTCSegmentation(mSegments);
 
     if (mUKDPPFrameworkHelper) {
-        mWriterHelper->InsertUKDPPFramework(dynamic_cast<UKDPPFramework*>(mUKDPPFrameworkHelper->GetFramework()));
+        mWriterHelper->InsertUKDPPFramework(dynamic_cast<UKDPPFramework *>(mUKDPPFrameworkHelper->GetFramework()));
 
         // make sure UKDPPTotalNumberOfParts and UKDPPTotalProgrammeDuration are set (default 0) for validation
-        UKDPPFramework *dpp_framework = dynamic_cast<UKDPPFramework*>(mUKDPPFrameworkHelper->GetFramework());
+        UKDPPFramework *dpp_framework = dynamic_cast<UKDPPFramework *>(mUKDPPFrameworkHelper->GetFramework());
         if (dpp_framework->haveItem(&MXF_ITEM_K(UKDPPFramework, UKDPPTotalNumberOfParts)))
             mHaveUKDPPTotalNumberOfParts = true;
         else
@@ -586,7 +549,7 @@ void AS11Helper::Complete()
 
     if (mUKDPPFrameworkHelper) {
         // calculate or check total number of parts and programme duration
-        UKDPPFramework *dpp_framework = dynamic_cast<UKDPPFramework*>(mUKDPPFrameworkHelper->GetFramework());
+        UKDPPFramework *dpp_framework = dynamic_cast<UKDPPFramework *>(mUKDPPFrameworkHelper->GetFramework());
         if (mHaveUKDPPTotalNumberOfParts) {
             BMX_CHECK_M(mWriterHelper->GetTotalSegments() == dpp_framework->GetTotalNumberOfParts(),
                         ("UKDPPTotalNumberOfParts value %u does not equal actual total part count %u",
@@ -621,8 +584,8 @@ bool AS11Helper::ParseFrameworkType(const char *type_str, FrameworkType *type) c
 void AS11Helper::SetFrameworkProperty(FrameworkType type, std::string name, std::string value)
 {
     FrameworkProperty framework_property;
-    framework_property.type  = type;
-    framework_property.name  = name;
+    framework_property.type = type;
+    framework_property.name = name;
     framework_property.value = value;
 
     mFrameworkProperties.push_back(framework_property);

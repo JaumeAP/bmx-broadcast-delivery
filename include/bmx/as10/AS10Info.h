@@ -30,14 +30,11 @@
 #ifndef BMX_AS10_INFO_H_
 #define BMX_AS10_INFO_H_
 
-
 #include <bmx/BMXTypes.h>
 #include <bmx/as10/AS10CoreFramework.h>
 
-
 namespace bmx
 {
-
 
 class AS10Info
 {
@@ -55,13 +52,9 @@ public:
 
 private:
     void Reset();
-    void GetStaticFrameworks(std::vector<mxfpp::GenericTrack*> &tracks);
+    void GetStaticFrameworks(std::vector<mxfpp::GenericTrack *> &tracks);
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

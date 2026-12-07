@@ -42,7 +42,6 @@
 
 #include <bmx/BMXTypes.h>
 
-
 namespace unit_test
 {
 
@@ -53,8 +52,7 @@ extern int g_num_failures;
 void check_failed(const char *file, int line, const std::string &message);
 
 // Text for a value in a check failure message. Character sized integers are printed as numbers.
-template <class T>
-std::string value_text(const T &value)
+template <class T> std::string value_text(const T &value)
 {
     std::ostringstream text;
     text << value;
@@ -71,19 +69,19 @@ std::string value_text(const bmx::Rational &value);
 // Checks actual == expected. The expected value is converted to the type of the actual value, so a
 // literal can be given for any integer type without a sign conversion warning.
 template <class A, class E>
-void check_eq(const A &actual, const E &expected, const char *actual_str, const char *expected_str,
-              const char *file, int line)
+void check_eq(const A &actual, const E &expected, const char *actual_str, const char *expected_str, const char *file,
+              int line)
 {
     g_num_checks++;
     const A expected_value = static_cast<A>(expected);
     if (!(actual == expected_value)) {
-        check_failed(file, line, std::string("CHECK_EQ(") + actual_str + ", " + expected_str + "): actual " +
-                                 value_text(actual) + ", expected " + value_text(expected_value));
+        check_failed(file, line,
+                     std::string("CHECK_EQ(") + actual_str + ", " + expected_str + "): actual " + value_text(actual) +
+                         ", expected " + value_text(expected_value));
     }
 }
 
 void check_msg(bool cond, const char *cond_str, const std::string &message, const char *file, int line);
-
 
 // The test data directory, passed as the first argument, and the work directory for the files the
 // tests write, passed as the second argument
@@ -136,7 +134,6 @@ private:
     int mSavedFd;
 };
 
-
 typedef void (*TestFunction)();
 
 struct TestCase
@@ -153,47 +150,44 @@ void get_wave_sound_tests(std::vector<TestCase> *tests);
 void get_writer_helper_tests(std::vector<TestCase> *tests);
 void get_apps_tests(std::vector<TestCase> *tests);
 
-}
+} // namespace unit_test
 
-
-#define CHECK(cond)                                                                         \
-    unit_test::check_msg((cond), #cond, std::string(), __FILE__, __LINE__)
+#define CHECK(cond) unit_test::check_msg((cond), #cond, std::string(), __FILE__, __LINE__)
 
 // The message is printed if the check fails, e.g. the loop values the check failed for
-#define CHECK_MSG(cond, message)                                                            \
-    unit_test::check_msg((cond), #cond, (message), __FILE__, __LINE__)
+#define CHECK_MSG(cond, message) unit_test::check_msg((cond), #cond, (message), __FILE__, __LINE__)
 
 // Prints the actual and expected values if the check fails
-#define CHECK_EQ(actual, expected)                                                          \
-    unit_test::check_eq((actual), (expected), #actual, #expected, __FILE__, __LINE__)
+#define CHECK_EQ(actual, expected) unit_test::check_eq((actual), (expected), #actual, #expected, __FILE__, __LINE__)
 
-#define CHECK_THROWS(stmt)                                                                  \
-    do {                                                                                    \
-        unit_test::g_num_checks++;                                                          \
-        bool thrown_ = false;                                                               \
-        try {                                                                               \
-            stmt;                                                                           \
-        } catch (...) {                                                                     \
-            thrown_ = true;                                                                 \
-        }                                                                                   \
-        if (!thrown_)                                                                       \
-            unit_test::check_failed(__FILE__, __LINE__, std::string("no exception from: ") + #stmt); \
+#define CHECK_THROWS(stmt)                                                                                             \
+    do {                                                                                                               \
+        unit_test::g_num_checks++;                                                                                     \
+        bool thrown_ = false;                                                                                          \
+        try {                                                                                                          \
+            stmt;                                                                                                      \
+        } catch (...) {                                                                                                \
+            thrown_ = true;                                                                                            \
+        }                                                                                                              \
+        if (!thrown_)                                                                                                  \
+            unit_test::check_failed(__FILE__, __LINE__, std::string("no exception from: ") + #stmt);                   \
     } while (0)
 
-#define CHECK_NO_THROW(stmt)                                                                \
-    do {                                                                                    \
-        unit_test::g_num_checks++;                                                          \
-        try {                                                                               \
-            stmt;                                                                           \
-        } catch (const std::exception &ex_) {                                               \
-            unit_test::check_failed(__FILE__, __LINE__,                                     \
-                                    std::string("exception '") + ex_.what() + "' from: " + #stmt); \
-        } catch (...) {                                                                     \
-            unit_test::check_failed(__FILE__, __LINE__, std::string("exception from: ") + #stmt); \
-        }                                                                                   \
+#define CHECK_NO_THROW(stmt)                                                                                           \
+    do {                                                                                                               \
+        unit_test::g_num_checks++;                                                                                     \
+        try {                                                                                                          \
+            stmt;                                                                                                      \
+        } catch (const std::exception &ex_) {                                                                          \
+            unit_test::check_failed(__FILE__, __LINE__, std::string("exception '") + ex_.what() + "' from: " + #stmt); \
+        } catch (...) {                                                                                                \
+            unit_test::check_failed(__FILE__, __LINE__, std::string("exception from: ") + #stmt);                      \
+        }                                                                                                              \
     } while (0)
 
-#define UNIT_TEST_CASE(function)    {#function, function}
-
+#define UNIT_TEST_CASE(function)                                                                                       \
+    {                                                                                                                  \
+        #function, function                                                                                            \
+    }
 
 #endif

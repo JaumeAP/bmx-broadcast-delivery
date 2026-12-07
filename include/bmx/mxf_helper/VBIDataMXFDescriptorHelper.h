@@ -32,14 +32,10 @@
 #ifndef BMX_VBI_DATA_MXF_DESCRIPTOR_HELPER_H_
 #define BMX_VBI_DATA_MXF_DESCRIPTOR_HELPER_H_
 
-
 #include <bmx/mxf_helper/DataMXFDescriptorHelper.h>
-
-
 
 namespace bmx
 {
-
 
 class VBIDataMXFDescriptorHelper : public DataMXFDescriptorHelper
 {
@@ -57,7 +53,7 @@ public:
 
 public:
     // configure and create new descriptor
-    virtual mxfpp::FileDescriptor* CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata);
+    virtual mxfpp::FileDescriptor *CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata);
 
 public:
     virtual uint32_t GetSampleSize() { return 0; }
@@ -66,10 +62,6 @@ protected:
     virtual mxfUL ChooseEssenceContainerUL() const;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

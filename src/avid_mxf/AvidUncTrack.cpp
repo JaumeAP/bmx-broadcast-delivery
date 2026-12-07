@@ -43,26 +43,19 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
 AvidUncTrack::AvidUncTrack(AvidClip *clip, uint32_t track_index, EssenceType essence_type, File *file)
-: AvidPictureTrack(clip, track_index, essence_type, file)
+    : AvidPictureTrack(clip, track_index, essence_type, file)
 {
-    mUncDescriptorHelper = dynamic_cast<UncCDCIMXFDescriptorHelper*>(mDescriptorHelper);
+    mUncDescriptorHelper = dynamic_cast<UncCDCIMXFDescriptorHelper *>(mDescriptorHelper);
     BMX_ASSERT(mUncDescriptorHelper);
 
-    if (essence_type == AVID_10BIT_UNC_SD ||
-        essence_type == AVID_10BIT_UNC_HD_1080I ||
-        essence_type == AVID_10BIT_UNC_HD_1080P ||
-        essence_type == AVID_10BIT_UNC_HD_720P)
-    {
+    if (essence_type == AVID_10BIT_UNC_SD || essence_type == AVID_10BIT_UNC_HD_1080I ||
+        essence_type == AVID_10BIT_UNC_HD_1080P || essence_type == AVID_10BIT_UNC_HD_720P) {
         mIsAvid10Bit = true;
         mEssenceElementKey = MXF_EE_K(AvidUnc10BitClipWrapped);
         mTrackNumber = MXF_AVID_UNC_10BIT_PICT_TRACK_NUM;
         mUncDescriptorHelper->SetComponentDepth(10);
-    }
-    else
-    {
+    } else {
         mIsAvid10Bit = false;
         mEssenceElementKey = MXF_EE_K(UncClipWrapped);
         mTrackNumber = MXF_UNC_TRACK_NUM(0x01, MXF_UNC_CLIP_WRAPPED_EE_TYPE, 0x01);
@@ -83,7 +76,7 @@ AvidUncTrack::AvidUncTrack(AvidClip *clip, uint32_t track_index, EssenceType ess
 
 AvidUncTrack::~AvidUncTrack()
 {
-    delete [] mPadding;
+    delete[] mPadding;
 }
 
 void AvidUncTrack::SetInputHeight(uint32_t height)
@@ -109,19 +102,19 @@ void AvidUncTrack::PrepareWrite()
         mPaddingSize = mSampleSize - mInputSampleSize;
 
     if (mIsAvid10Bit) {
-        mLSBSkipSize     = mSkipSize / 5;
-        mSkipSize       -= mLSBSkipSize;
-        mLSBPaddingSize  = mPaddingSize / 5;
-        mPaddingSize    -= mLSBPaddingSize;
-        mLSBSampleSize   = mSampleSize / 5;
-        mMSBSampleSize   = mSampleSize - mLSBSampleSize;
+        mLSBSkipSize = mSkipSize / 5;
+        mSkipSize -= mLSBSkipSize;
+        mLSBPaddingSize = mPaddingSize / 5;
+        mPaddingSize -= mLSBPaddingSize;
+        mLSBSampleSize = mSampleSize / 5;
+        mMSBSampleSize = mSampleSize - mLSBSampleSize;
     }
 
     if (mPaddingSize > 0) {
         mPadding = new unsigned char[mPaddingSize];
         uint32_t i;
         for (i = 0; i < mPaddingSize; i += 4) {
-            mPadding[i    ] = 0x80;
+            mPadding[i] = 0x80;
             mPadding[i + 1] = 0x10;
             mPadding[i + 2] = 0x80;
             mPadding[i + 3] = 0x10;
@@ -186,4 +179,3 @@ void AvidUncTrack::WriteSamples(const unsigned char *data, uint32_t size, uint32
         }
     }
 }
-

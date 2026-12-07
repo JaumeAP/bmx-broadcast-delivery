@@ -50,7 +50,6 @@
 using namespace std;
 using namespace bmx;
 
-
 typedef struct
 {
     uint8_t program_config;
@@ -58,37 +57,13 @@ typedef struct
     uint8_t channel_count;
 } ProgramConfigInfo;
 
-static const ProgramConfigInfo PROGRAM_CONFIG_INFO[] =
-{
-    { 0, 2, 8},
-    { 1, 3, 8},
-    { 2, 2, 8},
-    { 3, 3, 8},
-    { 4, 4, 8},
-    { 5, 5, 8},
-    { 6, 4, 8},
-    { 7, 5, 8},
-    { 8, 6, 8},
-    { 9, 7, 8},
-    {10, 8, 8},
-    {11, 1, 6},
-    {12, 2, 6},
-    {13, 3, 6},
-    {14, 3, 6},
-    {15, 4, 6},
-    {16, 5, 6},
-    {17, 6, 6},
-    {18, 1, 4},
-    {19, 2, 4},
-    {20, 3, 4},
-    {21, 4, 4},
-    {22, 1, 8},
-    {23, 1, 8},
+static const ProgramConfigInfo PROGRAM_CONFIG_INFO[] = {
+    {0, 2, 8},  {1, 3, 8},  {2, 2, 8},  {3, 3, 8},  {4, 4, 8},  {5, 5, 8},  {6, 4, 8},  {7, 5, 8},
+    {8, 6, 8},  {9, 7, 8},  {10, 8, 8}, {11, 1, 6}, {12, 2, 6}, {13, 3, 6}, {14, 3, 6}, {15, 4, 6},
+    {16, 5, 6}, {17, 6, 6}, {18, 1, 4}, {19, 2, 4}, {20, 3, 4}, {21, 4, 4}, {22, 1, 8}, {23, 1, 8},
 };
 
 static const uint64_t INVALID_SMPTE_TC_HOURS = (uint64_t)0x3f << 48;
-
-
 
 static void validate_range(const string &name, int value, int min, int max)
 {
@@ -101,21 +76,17 @@ static void validate_range(const string &name, int value, int min, int max)
     }
 }
 
-
-
 void bmx::get_program_config_info(uint8_t program_config, uint8_t *program_count, uint8_t *channel_count)
 {
     if (program_config >= BMX_ARRAY_SIZE(PROGRAM_CONFIG_INFO))
-      BMX_EXCEPTION(("Invalid program config %u", program_config));
+        BMX_EXCEPTION(("Invalid program config %u", program_config));
 
     *program_count = PROGRAM_CONFIG_INFO[program_config].program_count;
     *channel_count = PROGRAM_CONFIG_INFO[program_config].channel_count;
 }
 
-
-
-void RDD6DolbyEComplete::GetProgramConfigInfo(const unsigned char *payload, uint32_t size,
-                                              uint8_t *program_count, uint8_t *channel_count)
+void RDD6DolbyEComplete::GetProgramConfigInfo(const unsigned char *payload, uint32_t size, uint8_t *program_count,
+                                              uint8_t *channel_count)
 {
     uint8_t program_config;
     RDD6GetBitBuffer buffer(payload, size, 0, 0);
@@ -124,18 +95,19 @@ void RDD6DolbyEComplete::GetProgramConfigInfo(const unsigned char *payload, uint
     get_program_config_info(program_config, program_count, channel_count);
 }
 
-void RDD6DolbyEComplete::UpdateStatic(unsigned char *payload, uint32_t size, const vector<uint8_t> &description_text_chars)
+void RDD6DolbyEComplete::UpdateStatic(unsigned char *payload, uint32_t size,
+                                      const vector<uint8_t> &description_text_chars)
 {
     BMX_CHECK(description_text_chars.size() <= 8);
 
     PutBitBuffer buffer(payload, size);
 
-    buffer.SetBitPos(6+4+12);
+    buffer.SetBitPos(6 + 4 + 12);
     buffer.PutBits(64, INVALID_SMPTE_TC_HOURS);
 
     size_t i;
     for (i = 0; i < description_text_chars.size(); i++) {
-        buffer.SetBitPos(6+4+12+64+8 + 10 * i);
+        buffer.SetBitPos(6 + 4 + 12 + 64 + 8 + 10 * i);
         buffer.PutBits(8, description_text_chars[i]);
     }
 }
@@ -155,7 +127,7 @@ void RDD6DolbyEComplete::GetDescriptionTextChars(const unsigned char *payload, u
 
     size_t i;
     for (i = 0; i < desc_chars->size(); i++) {
-        buffer.SetBitPos(6+4+12+64+8 + 10 * i);
+        buffer.SetBitPos(6 + 4 + 12 + 64 + 8 + 10 * i);
         buffer.GetBits(8, &(*desc_chars)[i]);
     }
 }
@@ -180,8 +152,7 @@ RDD6DolbyEComplete::RDD6DolbyEComplete()
 
 bool RDD6DolbyEComplete::Validate()
 {
-    try
-    {
+    try {
         validate_range("program_config", program_config, 0, 23);
         validate_range("frame_rate_code", frame_rate_code, 1, 5);
         validate_range("pitch_shift_code", pitch_shift_code, -2048, 2047);
@@ -189,9 +160,7 @@ bool RDD6DolbyEComplete::Validate()
         // allow any value in description_text. RDD6 states reserved values should be discarded
 
         return true;
-    }
-    catch (...)
-    {
+    } catch (...) {
         return false;
     }
 }
@@ -201,8 +170,8 @@ void RDD6DolbyEComplete::Construct8BitPayload(RDD6DataSegment *segment) const
     if (segment->id == RDD6DataSegment::DS_NONE) {
         segment->id = RDD6DataSegment::DS_DOLBY_E_COMPLETE;
     } else if (segment->id != RDD6DataSegment::DS_DOLBY_E_COMPLETE) {
-        BMX_EXCEPTION(("RDD6 data segment id %u does not match requested construct data id %u",
-                       segment->id, RDD6DataSegment::DS_DOLBY_E_COMPLETE));
+        BMX_EXCEPTION(("RDD6 data segment id %u does not match requested construct data id %u", segment->id,
+                       RDD6DataSegment::DS_DOLBY_E_COMPLETE));
     }
 
     uint8_t program_count, channel_count;
@@ -211,11 +180,11 @@ void RDD6DolbyEComplete::Construct8BitPayload(RDD6DataSegment *segment) const
     segment->PrepareConstruct8BitPayload();
 
     PutBitBuffer buffer(&segment->payload_buffer);
-    buffer.PutBits( 6, program_config);
-    buffer.PutBits( 4, frame_rate_code);
+    buffer.PutBits(6, program_config);
+    buffer.PutBits(4, frame_rate_code);
     buffer.PutBits(12, pitch_shift_code);
     buffer.PutBits(64, smpte_time_code);
-    buffer.PutBits( 8, reserved);
+    buffer.PutBits(8, reserved);
     uint8_t i;
     for (i = 0; i < program_count; i++) {
         buffer.PutBits(8, desc_elements[i].description_text);
@@ -236,8 +205,8 @@ void RDD6DolbyEComplete::Construct8BitPayload(RDD6DataSegment *segment) const
 void RDD6DolbyEComplete::Parse8BitPayload(const RDD6DataSegment *segment)
 {
     if (segment->id != RDD6DataSegment::DS_DOLBY_E_COMPLETE) {
-        BMX_EXCEPTION(("RDD6 data segment id %u does not match requested data id %u",
-                       segment->id, RDD6DataSegment::DS_DOLBY_E_COMPLETE));
+        BMX_EXCEPTION(("RDD6 data segment id %u does not match requested data id %u", segment->id,
+                       RDD6DataSegment::DS_DOLBY_E_COMPLETE));
     }
 
     RDD6GetBitBuffer buffer(segment->payload, segment->size, 0, 0);
@@ -253,10 +222,10 @@ void RDD6DolbyEComplete::Parse8BitPayload(const RDD6DataSegment *segment)
     if (buffer.GetRemBitSize() < (uint64_t)88 + program_count * 10 + channel_count * 25)
         BMX_EXCEPTION(("Insufficient payload data in RDD6 data segment with id %u", segment->id));
 
-    buffer.GetBits( 4, &frame_rate_code);
+    buffer.GetBits(4, &frame_rate_code);
     buffer.GetBits(12, &pitch_shift_code);
     buffer.GetBits(64, &smpte_time_code);
-    buffer.GetBits( 8, &reserved);
+    buffer.GetBits(8, &reserved);
     for (i = 0; i < program_count; i++) {
         buffer.GetBits(8, &desc_elements[i].description_text);
         buffer.GetBits(2, &desc_elements[i].reserved);
@@ -290,11 +259,9 @@ void RDD6DolbyEComplete::UnparseXML(XMLWriter *writer) const
 
     bool write_descr_text = false;
     for (i = 0; i < program_count; i++) {
-        if (!xml_desc_elements[i].empty() ||
-            desc_elements[i].description_text == RDD6_START_TEXT ||
+        if (!xml_desc_elements[i].empty() || desc_elements[i].description_text == RDD6_START_TEXT ||
             desc_elements[i].description_text == RDD6_END_TEXT ||
-            (desc_elements[i].description_text >= 0x20 && desc_elements[i].description_text <= 0x7e))
-        {
+            (desc_elements[i].description_text >= 0x20 && desc_elements[i].description_text <= 0x7e)) {
             write_descr_text = true;
             break;
         }
@@ -318,8 +285,6 @@ void RDD6DolbyEComplete::UnparseXML(XMLWriter *writer) const
     writer->WriteElementEnd();
 }
 
-
-
 RDD6DolbyEEssential::RDD6DolbyEEssential()
 {
     program_config = 0;
@@ -330,16 +295,13 @@ RDD6DolbyEEssential::RDD6DolbyEEssential()
 
 bool RDD6DolbyEEssential::Validate()
 {
-    try
-    {
+    try {
         validate_range("program_config", program_config, 0, 23);
         validate_range("frame_rate_code", frame_rate_code, 1, 5);
         validate_range("pitch_shift_code", pitch_shift_code, -2048, 2047);
 
         return true;
-    }
-    catch (...)
-    {
+    } catch (...) {
         return false;
     }
 }
@@ -349,17 +311,17 @@ void RDD6DolbyEEssential::Construct8BitPayload(RDD6DataSegment *segment) const
     if (segment->id == RDD6DataSegment::DS_NONE) {
         segment->id = RDD6DataSegment::DS_DOLBY_E_ESSENTIAL;
     } else if (segment->id != RDD6DataSegment::DS_DOLBY_E_ESSENTIAL) {
-        BMX_EXCEPTION(("RDD6 data segment id %u does not match requested data id %u",
-                       segment->id, RDD6DataSegment::DS_DOLBY_E_ESSENTIAL));
+        BMX_EXCEPTION(("RDD6 data segment id %u does not match requested data id %u", segment->id,
+                       RDD6DataSegment::DS_DOLBY_E_ESSENTIAL));
     }
 
     segment->PrepareConstruct8BitPayload();
 
     PutBitBuffer buffer(&segment->payload_buffer);
-    buffer.PutBits( 6, program_config);
-    buffer.PutBits( 4, frame_rate_code);
+    buffer.PutBits(6, program_config);
+    buffer.PutBits(4, frame_rate_code);
     buffer.PutBits(12, pitch_shift_code);
-    buffer.PutBits( 8, reserved);
+    buffer.PutBits(8, reserved);
 
     segment->CompleteConstruct8BitPayload();
 }
@@ -367,8 +329,8 @@ void RDD6DolbyEEssential::Construct8BitPayload(RDD6DataSegment *segment) const
 void RDD6DolbyEEssential::Parse8BitPayload(const RDD6DataSegment *segment)
 {
     if (segment->id != RDD6DataSegment::DS_DOLBY_E_ESSENTIAL) {
-        BMX_EXCEPTION(("RDD6 data segment id %u does not match requested data id %u",
-                       segment->id, RDD6DataSegment::DS_DOLBY_E_ESSENTIAL));
+        BMX_EXCEPTION(("RDD6 data segment id %u does not match requested data id %u", segment->id,
+                       RDD6DataSegment::DS_DOLBY_E_ESSENTIAL));
     }
 
     RDD6GetBitBuffer buffer(segment->payload, segment->size, 0, 0);
@@ -376,10 +338,10 @@ void RDD6DolbyEEssential::Parse8BitPayload(const RDD6DataSegment *segment)
     if (buffer.GetRemBitSize() < 30)
         BMX_EXCEPTION(("Insufficient payload data in RDD6 data segment with id %u", segment->id));
 
-    buffer.GetBits( 6, &program_config);
-    buffer.GetBits( 4, &frame_rate_code);
+    buffer.GetBits(6, &program_config);
+    buffer.GetBits(4, &frame_rate_code);
     buffer.GetBits(12, &pitch_shift_code);
-    buffer.GetBits( 8, &reserved);
+    buffer.GetBits(8, &reserved);
 }
 
 void RDD6DolbyEEssential::UnparseXML(XMLWriter *writer) const
@@ -398,8 +360,6 @@ void RDD6DolbyEEssential::UnparseXML(XMLWriter *writer) const
 
     writer->WriteElementEnd();
 }
-
-
 
 RDD6DolbyDigitalCompleteExtBSI::RDD6DolbyDigitalCompleteExtBSI()
 {
@@ -449,71 +409,68 @@ RDD6DolbyDigitalCompleteExtBSI::RDD6DolbyDigitalCompleteExtBSI()
 
 bool RDD6DolbyDigitalCompleteExtBSI::Validate()
 {
-    try
-    {
-        validate_range("program_id",        program_id, 0, 7);
+    try {
+        validate_range("program_id", program_id, 0, 7);
         if (ac3_datarate != 31)
-            validate_range("ac3_datarate",  ac3_datarate, 0, 18);
-        validate_range("ac3_bsmod",         ac3_bsmod, 0, 7);
-        validate_range("ac3_acmod",         ac3_acmod, 1, 7);
-        validate_range("ac3_cmixlev",       ac3_cmixlev, 0, 3);
-        validate_range("ac3_surmixlev",     ac3_surmixlev, 0, 3);
-        validate_range("ac3_dsurmod",       ac3_dsurmod, 0, 3);
-        validate_range("ac3_lfeon",         ac3_lfeon, 0, 1);
-        validate_range("ac3_dialnorm",      ac3_dialnorm, 0, 31);
-        validate_range("ac3_langcode",      ac3_langcode, 0, 1);
-        validate_range("ac3_langcod",       ac3_langcod, 0, 0x7f);
-        validate_range("ac3_audprodie",     ac3_audprodie, 0, 1);
-        validate_range("ac3_mixlevel",      ac3_mixlevel, 0, 31);
-        validate_range("ac3_roomtyp",       ac3_roomtyp, 0, 3);
-        validate_range("ac3_copyrightb",    ac3_copyrightb, 0, 1);
-        validate_range("ac3_origbs",        ac3_origbs, 0, 1);
-        validate_range("ac3_xbsi1e",        ac3_xbsi1e, 0, 1);
+            validate_range("ac3_datarate", ac3_datarate, 0, 18);
+        validate_range("ac3_bsmod", ac3_bsmod, 0, 7);
+        validate_range("ac3_acmod", ac3_acmod, 1, 7);
+        validate_range("ac3_cmixlev", ac3_cmixlev, 0, 3);
+        validate_range("ac3_surmixlev", ac3_surmixlev, 0, 3);
+        validate_range("ac3_dsurmod", ac3_dsurmod, 0, 3);
+        validate_range("ac3_lfeon", ac3_lfeon, 0, 1);
+        validate_range("ac3_dialnorm", ac3_dialnorm, 0, 31);
+        validate_range("ac3_langcode", ac3_langcode, 0, 1);
+        validate_range("ac3_langcod", ac3_langcod, 0, 0x7f);
+        validate_range("ac3_audprodie", ac3_audprodie, 0, 1);
+        validate_range("ac3_mixlevel", ac3_mixlevel, 0, 31);
+        validate_range("ac3_roomtyp", ac3_roomtyp, 0, 3);
+        validate_range("ac3_copyrightb", ac3_copyrightb, 0, 1);
+        validate_range("ac3_origbs", ac3_origbs, 0, 1);
+        validate_range("ac3_xbsi1e", ac3_xbsi1e, 0, 1);
         if (!ac3_xbsi1e) {
             log_error("Validation error: 'ac3_xbsi1e' value must be 1 in extended set\n");
             return false;
         }
-        validate_range("ac3_dmixmod",       ac3_dmixmod, 0, 3);
-        validate_range("ac3_ltrtcmixlev",   ac3_ltrtcmixlev, 0, 7);
+        validate_range("ac3_dmixmod", ac3_dmixmod, 0, 3);
+        validate_range("ac3_ltrtcmixlev", ac3_ltrtcmixlev, 0, 7);
         validate_range("ac3_ltrtsurmixlev", ac3_ltrtsurmixlev, 0, 7);
-        validate_range("ac3_lorocmixlev",   ac3_lorocmixlev, 0, 7);
+        validate_range("ac3_lorocmixlev", ac3_lorocmixlev, 0, 7);
         validate_range("ac3_lorosurmixlev", ac3_lorosurmixlev, 0, 7);
-        validate_range("ac3_xbsi2e",        ac3_xbsi2e, 0, 1);
+        validate_range("ac3_xbsi2e", ac3_xbsi2e, 0, 1);
         if (!ac3_xbsi2e) {
             log_error("Validation error: 'ac3_xbsi2e' value must be 1 in extended set\n");
             return false;
         }
-        validate_range("ac3_dsurexmod",     ac3_dsurexmod, 0, 3);
-        validate_range("ac3_dheadphonmod",  ac3_dheadphonmod, 0, 3);
-        validate_range("ac3_adconvtyp",     ac3_adconvtyp, 0, 1);
-        validate_range("ac3_hpfon",         ac3_hpfon, 0, 1);
-        validate_range("ac3_bwlpfon",       ac3_bwlpfon, 0, 1);
-        validate_range("ac3_lfelpfon",      ac3_lfelpfon, 0, 1);
-        validate_range("ac3_sur90on",       ac3_sur90on, 0, 1);
-        validate_range("ac3_suratton",      ac3_suratton, 0, 1);
-        validate_range("ac3_rfpremphon",    ac3_rfpremphon, 0, 1);
-        validate_range("ac3_compre",        ac3_compre, 0, 1);
+        validate_range("ac3_dsurexmod", ac3_dsurexmod, 0, 3);
+        validate_range("ac3_dheadphonmod", ac3_dheadphonmod, 0, 3);
+        validate_range("ac3_adconvtyp", ac3_adconvtyp, 0, 1);
+        validate_range("ac3_hpfon", ac3_hpfon, 0, 1);
+        validate_range("ac3_bwlpfon", ac3_bwlpfon, 0, 1);
+        validate_range("ac3_lfelpfon", ac3_lfelpfon, 0, 1);
+        validate_range("ac3_sur90on", ac3_sur90on, 0, 1);
+        validate_range("ac3_suratton", ac3_suratton, 0, 1);
+        validate_range("ac3_rfpremphon", ac3_rfpremphon, 0, 1);
+        validate_range("ac3_compre", ac3_compre, 0, 1);
         if (ac3_compre == 0)
-            validate_range("ac3_compr1",    ac3_compr1, 0, 5);
+            validate_range("ac3_compr1", ac3_compr1, 0, 5);
         else
-            validate_range("ac3_compr1",    ac3_compr1, 0, 255);
-        validate_range("ac3_dynrnge",       ac3_dynrnge, 0, 1);
+            validate_range("ac3_compr1", ac3_compr1, 0, 255);
+        validate_range("ac3_dynrnge", ac3_dynrnge, 0, 1);
         if (ac3_dynrnge == 0) {
-            validate_range("ac3_dynrng1",   ac3_dynrng1, 0, 5);
-            validate_range("ac3_dynrng2",   ac3_dynrng2, 0, 5);
-            validate_range("ac3_dynrng3",   ac3_dynrng3, 0, 5);
-            validate_range("ac3_dynrng4",   ac3_dynrng4, 0, 5);
+            validate_range("ac3_dynrng1", ac3_dynrng1, 0, 5);
+            validate_range("ac3_dynrng2", ac3_dynrng2, 0, 5);
+            validate_range("ac3_dynrng3", ac3_dynrng3, 0, 5);
+            validate_range("ac3_dynrng4", ac3_dynrng4, 0, 5);
         } else {
-            validate_range("ac3_dynrng1",   ac3_dynrng1, 0, 255);
-            validate_range("ac3_dynrng2",   ac3_dynrng2, 0, 255);
-            validate_range("ac3_dynrng3",   ac3_dynrng3, 0, 255);
-            validate_range("ac3_dynrng4",   ac3_dynrng4, 0, 255);
+            validate_range("ac3_dynrng1", ac3_dynrng1, 0, 255);
+            validate_range("ac3_dynrng2", ac3_dynrng2, 0, 255);
+            validate_range("ac3_dynrng3", ac3_dynrng3, 0, 255);
+            validate_range("ac3_dynrng4", ac3_dynrng4, 0, 255);
         }
 
         return true;
-    }
-    catch (...)
-    {
+    } catch (...) {
         return false;
     }
 }
@@ -523,8 +480,8 @@ void RDD6DolbyDigitalCompleteExtBSI::Construct8BitPayload(RDD6DataSegment *segme
     if (segment->id == RDD6DataSegment::DS_NONE) {
         segment->id = RDD6DataSegment::DS_DOLBY_DIGITAL_COMPLETE_EXT_BSI;
     } else if (segment->id != RDD6DataSegment::DS_DOLBY_DIGITAL_COMPLETE_EXT_BSI) {
-        BMX_EXCEPTION(("RDD6 data segment id %u does not match requested data id %u",
-                       segment->id, RDD6DataSegment::DS_DOLBY_DIGITAL_COMPLETE_EXT_BSI));
+        BMX_EXCEPTION(("RDD6 data segment id %u does not match requested data id %u", segment->id,
+                       RDD6DataSegment::DS_DOLBY_DIGITAL_COMPLETE_EXT_BSI));
     }
 
     segment->PrepareConstruct8BitPayload();
@@ -579,8 +536,8 @@ void RDD6DolbyDigitalCompleteExtBSI::Construct8BitPayload(RDD6DataSegment *segme
 void RDD6DolbyDigitalCompleteExtBSI::Parse8BitPayload(const RDD6DataSegment *segment)
 {
     if (segment->id != RDD6DataSegment::DS_DOLBY_DIGITAL_COMPLETE_EXT_BSI) {
-        BMX_EXCEPTION(("RDD6 data segment id %u does not match requested data id %u",
-                       segment->id, RDD6DataSegment::DS_DOLBY_DIGITAL_COMPLETE_EXT_BSI));
+        BMX_EXCEPTION(("RDD6 data segment id %u does not match requested data id %u", segment->id,
+                       RDD6DataSegment::DS_DOLBY_DIGITAL_COMPLETE_EXT_BSI));
     }
 
     RDD6GetBitBuffer buffer(segment->payload, segment->size, 0, 0);
@@ -638,17 +595,13 @@ void RDD6DolbyDigitalCompleteExtBSI::UnparseXML(XMLWriter *writer) const
 
     writer->WriteElement(RDD6_NAMESPACE, "program_id", unparse_xml_uint8(program_id));
     if (ac3_datarate != 31) { // 31 = not specified
-        writer->WriteElement(RDD6_NAMESPACE, "data_rate",
-                             unparse_xml_enum("data_rate", DATARATE_ENUM, ac3_datarate));
+        writer->WriteElement(RDD6_NAMESPACE, "data_rate", unparse_xml_enum("data_rate", DATARATE_ENUM, ac3_datarate));
     }
-    writer->WriteElement(RDD6_NAMESPACE, "ac_mode",
-                         unparse_xml_enum("ac_mode", ACMOD_ENUM, ac3_acmod));
+    writer->WriteElement(RDD6_NAMESPACE, "ac_mode", unparse_xml_enum("ac_mode", ACMOD_ENUM, ac3_acmod));
     if (ac3_acmod <= 1) {
-        writer->WriteElement(RDD6_NAMESPACE, "bs_mode",
-                             unparse_xml_enum("bs_mode", BSMOD_1_ENUM, ac3_bsmod));
+        writer->WriteElement(RDD6_NAMESPACE, "bs_mode", unparse_xml_enum("bs_mode", BSMOD_1_ENUM, ac3_bsmod));
     } else {
-        writer->WriteElement(RDD6_NAMESPACE, "bs_mode",
-                             unparse_xml_enum("bs_mode", BSMOD_2_ENUM, ac3_bsmod));
+        writer->WriteElement(RDD6_NAMESPACE, "bs_mode", unparse_xml_enum("bs_mode", BSMOD_2_ENUM, ac3_bsmod));
     }
     writer->WriteElement(RDD6_NAMESPACE, "center_mix_level",
                          unparse_xml_enum("center_mix_level", CMIXLEVEL_ENUM, ac3_cmixlev));
@@ -707,8 +660,7 @@ void RDD6DolbyDigitalCompleteExtBSI::UnparseXML(XMLWriter *writer) const
     writer->WriteElement(RDD6_NAMESPACE, "sur_att_filter", unparse_xml_bool(ac3_suratton));
     writer->WriteElement(RDD6_NAMESPACE, "rf_preemph_filter", unparse_xml_bool(ac3_rfpremphon));
     if (ac3_compre == 0) {
-        writer->WriteElement(RDD6_NAMESPACE, "compr_pf_1",
-                             unparse_xml_enum("compr_pf_1", COMPR_ENUM, ac3_compr1));
+        writer->WriteElement(RDD6_NAMESPACE, "compr_pf_1", unparse_xml_enum("compr_pf_1", COMPR_ENUM, ac3_compr1));
     } else {
         writer->WriteElement(RDD6_NAMESPACE, "compr_wd_1", unparse_xml_hex_uint8(ac3_compr1));
     }
@@ -731,8 +683,6 @@ void RDD6DolbyDigitalCompleteExtBSI::UnparseXML(XMLWriter *writer) const
     writer->WriteElementEnd();
 }
 
-
-
 RDD6DolbyDigitalEssentialExtBSI::RDD6DolbyDigitalEssentialExtBSI()
 {
     program_id = 0;
@@ -753,8 +703,8 @@ RDD6DolbyDigitalEssentialExtBSI::RDD6DolbyDigitalEssentialExtBSI()
 void RDD6DolbyDigitalEssentialExtBSI::Parse8BitPayload(const RDD6DataSegment *segment)
 {
     if (segment->id != RDD6DataSegment::DS_DOLBY_DIGITAL_ESSENTIAL_EXT_BSI) {
-        BMX_EXCEPTION(("RDD6 data segment id %u does not match requested data id %u",
-                       segment->id, RDD6DataSegment::DS_DOLBY_DIGITAL_ESSENTIAL_EXT_BSI));
+        BMX_EXCEPTION(("RDD6 data segment id %u does not match requested data id %u", segment->id,
+                       RDD6DataSegment::DS_DOLBY_DIGITAL_ESSENTIAL_EXT_BSI));
     }
 
     RDD6GetBitBuffer buffer(segment->payload, segment->size, 0, 0);
@@ -782,8 +732,8 @@ void RDD6DolbyDigitalEssentialExtBSI::Construct8BitPayload(RDD6DataSegment *segm
     if (segment->id == RDD6DataSegment::DS_NONE) {
         segment->id = RDD6DataSegment::DS_DOLBY_DIGITAL_ESSENTIAL_EXT_BSI;
     } else if (segment->id != RDD6DataSegment::DS_DOLBY_DIGITAL_ESSENTIAL_EXT_BSI) {
-        BMX_EXCEPTION(("RDD6 data segment id %u does not match requested data id %u",
-                       segment->id, RDD6DataSegment::DS_DOLBY_DIGITAL_ESSENTIAL_EXT_BSI));
+        BMX_EXCEPTION(("RDD6 data segment id %u does not match requested data id %u", segment->id,
+                       RDD6DataSegment::DS_DOLBY_DIGITAL_ESSENTIAL_EXT_BSI));
     }
 
     segment->PrepareConstruct8BitPayload();
@@ -808,37 +758,34 @@ void RDD6DolbyDigitalEssentialExtBSI::Construct8BitPayload(RDD6DataSegment *segm
 
 bool RDD6DolbyDigitalEssentialExtBSI::Validate()
 {
-    try
-    {
-        validate_range("program_id",       program_id, 0, 7);
+    try {
+        validate_range("program_id", program_id, 0, 7);
         if (ac3_datarate != 31)
             validate_range("ac3_datarate", ac3_datarate, 0, 18);
-        validate_range("ac3_bsmod",        ac3_bsmod, 0, 7);
-        validate_range("ac3_acmod",        ac3_acmod, 1, 7);
-        validate_range("ac3_lfeon",        ac3_lfeon, 0, 1);
-        validate_range("ac3_dialnorm",     ac3_dialnorm, 0, 31);
-        validate_range("ac3_compre",       ac3_compre, 0, 1);
+        validate_range("ac3_bsmod", ac3_bsmod, 0, 7);
+        validate_range("ac3_acmod", ac3_acmod, 1, 7);
+        validate_range("ac3_lfeon", ac3_lfeon, 0, 1);
+        validate_range("ac3_dialnorm", ac3_dialnorm, 0, 31);
+        validate_range("ac3_compre", ac3_compre, 0, 1);
         if (ac3_compre == 0)
-            validate_range("ac3_compr2",   ac3_compr2, 0, 5);
+            validate_range("ac3_compr2", ac3_compr2, 0, 5);
         else
-            validate_range("ac3_compr2",   ac3_compr2, 0, 255);
-        validate_range("ac3_dynrnge",      ac3_dynrnge, 0, 1);
+            validate_range("ac3_compr2", ac3_compr2, 0, 255);
+        validate_range("ac3_dynrnge", ac3_dynrnge, 0, 1);
         if (ac3_dynrnge == 0) {
-            validate_range("ac3_dynrng5",  ac3_dynrng5, 0, 5);
-            validate_range("ac3_dynrng6",  ac3_dynrng6, 0, 5);
-            validate_range("ac3_dynrng7",  ac3_dynrng7, 0, 5);
-            validate_range("ac3_dynrng8",  ac3_dynrng8, 0, 5);
+            validate_range("ac3_dynrng5", ac3_dynrng5, 0, 5);
+            validate_range("ac3_dynrng6", ac3_dynrng6, 0, 5);
+            validate_range("ac3_dynrng7", ac3_dynrng7, 0, 5);
+            validate_range("ac3_dynrng8", ac3_dynrng8, 0, 5);
         } else {
-            validate_range("ac3_dynrng5",  ac3_dynrng5, 0, 255);
-            validate_range("ac3_dynrng6",  ac3_dynrng6, 0, 255);
-            validate_range("ac3_dynrng7",  ac3_dynrng7, 0, 255);
-            validate_range("ac3_dynrng8",  ac3_dynrng8, 0, 255);
+            validate_range("ac3_dynrng5", ac3_dynrng5, 0, 255);
+            validate_range("ac3_dynrng6", ac3_dynrng6, 0, 255);
+            validate_range("ac3_dynrng7", ac3_dynrng7, 0, 255);
+            validate_range("ac3_dynrng8", ac3_dynrng8, 0, 255);
         }
 
         return true;
-    }
-    catch (...)
-    {
+    } catch (...) {
         return false;
     }
 }
@@ -849,17 +796,13 @@ void RDD6DolbyDigitalEssentialExtBSI::UnparseXML(XMLWriter *writer) const
 
     writer->WriteElement(RDD6_NAMESPACE, "program_id", unparse_xml_uint8(program_id));
     if (ac3_datarate != 31) { // 31 = not specified
-        writer->WriteElement(RDD6_NAMESPACE, "data_rate",
-                             unparse_xml_enum("data_rate", DATARATE_ENUM, ac3_datarate));
+        writer->WriteElement(RDD6_NAMESPACE, "data_rate", unparse_xml_enum("data_rate", DATARATE_ENUM, ac3_datarate));
     }
-    writer->WriteElement(RDD6_NAMESPACE, "ac_mode",
-                         unparse_xml_enum("ac_mode", ACMOD_ENUM, ac3_acmod));
+    writer->WriteElement(RDD6_NAMESPACE, "ac_mode", unparse_xml_enum("ac_mode", ACMOD_ENUM, ac3_acmod));
     if (ac3_acmod <= 1) {
-        writer->WriteElement(RDD6_NAMESPACE, "bs_mode",
-                             unparse_xml_enum("bs_mode", BSMOD_1_ENUM, ac3_bsmod));
+        writer->WriteElement(RDD6_NAMESPACE, "bs_mode", unparse_xml_enum("bs_mode", BSMOD_1_ENUM, ac3_bsmod));
     } else {
-        writer->WriteElement(RDD6_NAMESPACE, "bs_mode",
-                             unparse_xml_enum("bs_mode", BSMOD_2_ENUM, ac3_bsmod));
+        writer->WriteElement(RDD6_NAMESPACE, "bs_mode", unparse_xml_enum("bs_mode", BSMOD_2_ENUM, ac3_bsmod));
     }
     writer->WriteElement(RDD6_NAMESPACE, "lfe_on", unparse_xml_bool(ac3_lfeon));
     if (ac3_dialnorm == 0)
@@ -867,8 +810,7 @@ void RDD6DolbyDigitalEssentialExtBSI::UnparseXML(XMLWriter *writer) const
     else
         writer->WriteElement(RDD6_NAMESPACE, "dialnorm", unparse_xml_int8(-(int8_t)ac3_dialnorm));
     if (ac3_compre == 0) {
-        writer->WriteElement(RDD6_NAMESPACE, "compr_pf_2",
-                             unparse_xml_enum("compr_pf_2", COMPR_ENUM, ac3_compr2));
+        writer->WriteElement(RDD6_NAMESPACE, "compr_pf_2", unparse_xml_enum("compr_pf_2", COMPR_ENUM, ac3_compr2));
     } else {
         writer->WriteElement(RDD6_NAMESPACE, "compr_wd_2", unparse_xml_hex_uint8(ac3_compr2));
     }
@@ -891,17 +833,15 @@ void RDD6DolbyDigitalEssentialExtBSI::UnparseXML(XMLWriter *writer) const
     writer->WriteElementEnd();
 }
 
-
-
 void RDD6DolbyDigitalComplete::UpdateStatic(unsigned char *payload, uint32_t size)
 {
     PutBitBuffer buffer(payload, size);
 
     // timecode not present
-    buffer.SetBitPos(5+5+3+3+2+2+2+1+5+1+8+1+5+2+1+1);
-    buffer.PutBits( 1, 0); // ac3_timecod1e
+    buffer.SetBitPos(5 + 5 + 3 + 3 + 2 + 2 + 2 + 1 + 5 + 1 + 8 + 1 + 5 + 2 + 1 + 1);
+    buffer.PutBits(1, 0);  // ac3_timecod1e
     buffer.PutBits(14, 0); // ac3_timecod1
-    buffer.PutBits( 1, 0); // ac3_timecod2e
+    buffer.PutBits(1, 0);  // ac3_timecod2e
     buffer.PutBits(14, 0); // ac3_timecod2
 }
 
@@ -945,55 +885,52 @@ RDD6DolbyDigitalComplete::RDD6DolbyDigitalComplete()
 
 bool RDD6DolbyDigitalComplete::Validate()
 {
-    try
-    {
-        validate_range("program_id",       program_id, 0, 7);
-        validate_range("ac3_bsmod",        ac3_bsmod, 0, 7);
-        validate_range("ac3_acmod",        ac3_acmod, 1, 7);
-        validate_range("ac3_cmixlev",      ac3_cmixlev, 0, 3);
-        validate_range("ac3_surmixlev",    ac3_surmixlev, 0, 3);
-        validate_range("ac3_dsurmod",      ac3_dsurmod, 0, 3);
-        validate_range("ac3_lfeon",        ac3_lfeon, 0, 1);
-        validate_range("ac3_dialnorm",     ac3_dialnorm, 0, 31);
-        validate_range("ac3_langcode",     ac3_langcode, 0, 1);
-        validate_range("ac3_langcod",      ac3_langcod, 0, 0x7f);
-        validate_range("ac3_audprodie",    ac3_audprodie, 0, 1);
-        validate_range("ac3_mixlevel",     ac3_mixlevel, 0, 31);
-        validate_range("ac3_roomtyp",      ac3_roomtyp, 0, 3);
-        validate_range("ac3_copyrightb",   ac3_copyrightb, 0, 1);
-        validate_range("ac3_origbs",       ac3_origbs, 0, 1);
-        validate_range("ac3_timecod1e",    ac3_timecod1e, 0, 1);
+    try {
+        validate_range("program_id", program_id, 0, 7);
+        validate_range("ac3_bsmod", ac3_bsmod, 0, 7);
+        validate_range("ac3_acmod", ac3_acmod, 1, 7);
+        validate_range("ac3_cmixlev", ac3_cmixlev, 0, 3);
+        validate_range("ac3_surmixlev", ac3_surmixlev, 0, 3);
+        validate_range("ac3_dsurmod", ac3_dsurmod, 0, 3);
+        validate_range("ac3_lfeon", ac3_lfeon, 0, 1);
+        validate_range("ac3_dialnorm", ac3_dialnorm, 0, 31);
+        validate_range("ac3_langcode", ac3_langcode, 0, 1);
+        validate_range("ac3_langcod", ac3_langcod, 0, 0x7f);
+        validate_range("ac3_audprodie", ac3_audprodie, 0, 1);
+        validate_range("ac3_mixlevel", ac3_mixlevel, 0, 31);
+        validate_range("ac3_roomtyp", ac3_roomtyp, 0, 3);
+        validate_range("ac3_copyrightb", ac3_copyrightb, 0, 1);
+        validate_range("ac3_origbs", ac3_origbs, 0, 1);
+        validate_range("ac3_timecod1e", ac3_timecod1e, 0, 1);
         // ac3_timecod1
-        validate_range("ac3_timecod2e",    ac3_timecod2e, 0, 1);
+        validate_range("ac3_timecod2e", ac3_timecod2e, 0, 1);
         // ac3_timecod2
-        validate_range("ac3_hpfon",        ac3_hpfon, 0, 1);
-        validate_range("ac3_bwlpfon",      ac3_bwlpfon, 0, 1);
-        validate_range("ac3_lfelpfon",     ac3_lfelpfon, 0, 1);
-        validate_range("ac3_sur90on",      ac3_sur90on, 0, 1);
-        validate_range("ac3_suratton",     ac3_suratton, 0, 1);
-        validate_range("ac3_rfpremphon",   ac3_rfpremphon, 0, 1);
-        validate_range("ac3_compre",       ac3_compre, 0, 1);
+        validate_range("ac3_hpfon", ac3_hpfon, 0, 1);
+        validate_range("ac3_bwlpfon", ac3_bwlpfon, 0, 1);
+        validate_range("ac3_lfelpfon", ac3_lfelpfon, 0, 1);
+        validate_range("ac3_sur90on", ac3_sur90on, 0, 1);
+        validate_range("ac3_suratton", ac3_suratton, 0, 1);
+        validate_range("ac3_rfpremphon", ac3_rfpremphon, 0, 1);
+        validate_range("ac3_compre", ac3_compre, 0, 1);
         if (ac3_compre == 0)
-            validate_range("ac3_compr1",   ac3_compr1, 0, 5);
+            validate_range("ac3_compr1", ac3_compr1, 0, 5);
         else
-            validate_range("ac3_compr1",   ac3_compr1, 0, 255);
-        validate_range("ac3_dynrnge",      ac3_dynrnge, 0, 1);
+            validate_range("ac3_compr1", ac3_compr1, 0, 255);
+        validate_range("ac3_dynrnge", ac3_dynrnge, 0, 1);
         if (ac3_dynrnge == 0) {
-            validate_range("ac3_dynrng1",  ac3_dynrng1, 0, 5);
-            validate_range("ac3_dynrng2",  ac3_dynrng2, 0, 5);
-            validate_range("ac3_dynrng3",  ac3_dynrng3, 0, 5);
-            validate_range("ac3_dynrng4",  ac3_dynrng4, 0, 5);
+            validate_range("ac3_dynrng1", ac3_dynrng1, 0, 5);
+            validate_range("ac3_dynrng2", ac3_dynrng2, 0, 5);
+            validate_range("ac3_dynrng3", ac3_dynrng3, 0, 5);
+            validate_range("ac3_dynrng4", ac3_dynrng4, 0, 5);
         } else {
-            validate_range("ac3_dynrng1",  ac3_dynrng1, 0, 255);
-            validate_range("ac3_dynrng2",  ac3_dynrng2, 0, 255);
-            validate_range("ac3_dynrng3",  ac3_dynrng3, 0, 255);
-            validate_range("ac3_dynrng4",  ac3_dynrng4, 0, 255);
+            validate_range("ac3_dynrng1", ac3_dynrng1, 0, 255);
+            validate_range("ac3_dynrng2", ac3_dynrng2, 0, 255);
+            validate_range("ac3_dynrng3", ac3_dynrng3, 0, 255);
+            validate_range("ac3_dynrng4", ac3_dynrng4, 0, 255);
         }
 
         return true;
-    }
-    catch (...)
-    {
+    } catch (...) {
         return false;
     }
 }
@@ -1003,47 +940,47 @@ void RDD6DolbyDigitalComplete::Construct8BitPayload(RDD6DataSegment *segment) co
     if (segment->id == RDD6DataSegment::DS_NONE) {
         segment->id = RDD6DataSegment::DS_DOLBY_DIGITAL_COMPLETE;
     } else if (segment->id != RDD6DataSegment::DS_DOLBY_DIGITAL_COMPLETE) {
-        BMX_EXCEPTION(("RDD6 data segment id %u does not match requested data id %u",
-                       segment->id, RDD6DataSegment::DS_DOLBY_DIGITAL_COMPLETE));
+        BMX_EXCEPTION(("RDD6 data segment id %u does not match requested data id %u", segment->id,
+                       RDD6DataSegment::DS_DOLBY_DIGITAL_COMPLETE));
     }
 
     segment->PrepareConstruct8BitPayload();
 
     PutBitBuffer buffer(&segment->payload_buffer);
-    buffer.PutBits( 5, program_id);
-    buffer.PutBits( 5, reserved_1);
-    buffer.PutBits( 3, ac3_bsmod);
-    buffer.PutBits( 3, ac3_acmod);
-    buffer.PutBits( 2, ac3_cmixlev);
-    buffer.PutBits( 2, ac3_surmixlev);
-    buffer.PutBits( 2, ac3_dsurmod);
-    buffer.PutBits( 1, ac3_lfeon);
-    buffer.PutBits( 5, ac3_dialnorm);
-    buffer.PutBits( 1, ac3_langcode);
-    buffer.PutBits( 8, ac3_langcod);
-    buffer.PutBits( 1, ac3_audprodie);
-    buffer.PutBits( 5, ac3_mixlevel);
-    buffer.PutBits( 2, ac3_roomtyp);
-    buffer.PutBits( 1, ac3_copyrightb);
-    buffer.PutBits( 1, ac3_origbs);
-    buffer.PutBits( 1, ac3_timecod1e);
+    buffer.PutBits(5, program_id);
+    buffer.PutBits(5, reserved_1);
+    buffer.PutBits(3, ac3_bsmod);
+    buffer.PutBits(3, ac3_acmod);
+    buffer.PutBits(2, ac3_cmixlev);
+    buffer.PutBits(2, ac3_surmixlev);
+    buffer.PutBits(2, ac3_dsurmod);
+    buffer.PutBits(1, ac3_lfeon);
+    buffer.PutBits(5, ac3_dialnorm);
+    buffer.PutBits(1, ac3_langcode);
+    buffer.PutBits(8, ac3_langcod);
+    buffer.PutBits(1, ac3_audprodie);
+    buffer.PutBits(5, ac3_mixlevel);
+    buffer.PutBits(2, ac3_roomtyp);
+    buffer.PutBits(1, ac3_copyrightb);
+    buffer.PutBits(1, ac3_origbs);
+    buffer.PutBits(1, ac3_timecod1e);
     buffer.PutBits(14, ac3_timecod1);
-    buffer.PutBits( 1, ac3_timecod2e);
+    buffer.PutBits(1, ac3_timecod2e);
     buffer.PutBits(14, ac3_timecod2);
-    buffer.PutBits( 1, ac3_hpfon);
-    buffer.PutBits( 1, ac3_bwlpfon);
-    buffer.PutBits( 1, ac3_lfelpfon);
-    buffer.PutBits( 1, ac3_sur90on);
-    buffer.PutBits( 1, ac3_suratton);
-    buffer.PutBits( 1, ac3_rfpremphon);
-    buffer.PutBits( 1, ac3_compre);
-    buffer.PutBits( 8, ac3_compr1);
-    buffer.PutBits( 1, ac3_dynrnge);
-    buffer.PutBits( 8, ac3_dynrng1);
-    buffer.PutBits( 8, ac3_dynrng2);
-    buffer.PutBits( 8, ac3_dynrng3);
-    buffer.PutBits( 8, ac3_dynrng4);
-    buffer.PutBits( 1, reserved_2);
+    buffer.PutBits(1, ac3_hpfon);
+    buffer.PutBits(1, ac3_bwlpfon);
+    buffer.PutBits(1, ac3_lfelpfon);
+    buffer.PutBits(1, ac3_sur90on);
+    buffer.PutBits(1, ac3_suratton);
+    buffer.PutBits(1, ac3_rfpremphon);
+    buffer.PutBits(1, ac3_compre);
+    buffer.PutBits(8, ac3_compr1);
+    buffer.PutBits(1, ac3_dynrnge);
+    buffer.PutBits(8, ac3_dynrng1);
+    buffer.PutBits(8, ac3_dynrng2);
+    buffer.PutBits(8, ac3_dynrng3);
+    buffer.PutBits(8, ac3_dynrng4);
+    buffer.PutBits(1, reserved_2);
 
     segment->CompleteConstruct8BitPayload();
 }
@@ -1051,8 +988,8 @@ void RDD6DolbyDigitalComplete::Construct8BitPayload(RDD6DataSegment *segment) co
 void RDD6DolbyDigitalComplete::Parse8BitPayload(const RDD6DataSegment *segment)
 {
     if (segment->id != RDD6DataSegment::DS_DOLBY_DIGITAL_COMPLETE) {
-        BMX_EXCEPTION(("RDD6 data segment id %u does not match requested data id %u",
-                       segment->id, RDD6DataSegment::DS_DOLBY_DIGITAL_COMPLETE));
+        BMX_EXCEPTION(("RDD6 data segment id %u does not match requested data id %u", segment->id,
+                       RDD6DataSegment::DS_DOLBY_DIGITAL_COMPLETE));
     }
 
     RDD6GetBitBuffer buffer(segment->payload, segment->size, 0, 0);
@@ -1060,40 +997,40 @@ void RDD6DolbyDigitalComplete::Parse8BitPayload(const RDD6DataSegment *segment)
     if (buffer.GetRemBitSize() < 126)
         BMX_EXCEPTION(("Insufficient payload data in RDD6 data segment with id %u", segment->id));
 
-    buffer.GetBits( 5, &program_id);
-    buffer.GetBits( 5, &reserved_1);
-    buffer.GetBits( 3, &ac3_bsmod);
-    buffer.GetBits( 3, &ac3_acmod);
-    buffer.GetBits( 2, &ac3_cmixlev);
-    buffer.GetBits( 2, &ac3_surmixlev);
-    buffer.GetBits( 2, &ac3_dsurmod);
-    buffer.GetBits( 1, &ac3_lfeon);
-    buffer.GetBits( 5, &ac3_dialnorm);
-    buffer.GetBits( 1, &ac3_langcode);
-    buffer.GetBits( 8, &ac3_langcod);
-    buffer.GetBits( 1, &ac3_audprodie);
-    buffer.GetBits( 5, &ac3_mixlevel);
-    buffer.GetBits( 2, &ac3_roomtyp);
-    buffer.GetBits( 1, &ac3_copyrightb);
-    buffer.GetBits( 1, &ac3_origbs);
-    buffer.GetBits( 1, &ac3_timecod1e);
+    buffer.GetBits(5, &program_id);
+    buffer.GetBits(5, &reserved_1);
+    buffer.GetBits(3, &ac3_bsmod);
+    buffer.GetBits(3, &ac3_acmod);
+    buffer.GetBits(2, &ac3_cmixlev);
+    buffer.GetBits(2, &ac3_surmixlev);
+    buffer.GetBits(2, &ac3_dsurmod);
+    buffer.GetBits(1, &ac3_lfeon);
+    buffer.GetBits(5, &ac3_dialnorm);
+    buffer.GetBits(1, &ac3_langcode);
+    buffer.GetBits(8, &ac3_langcod);
+    buffer.GetBits(1, &ac3_audprodie);
+    buffer.GetBits(5, &ac3_mixlevel);
+    buffer.GetBits(2, &ac3_roomtyp);
+    buffer.GetBits(1, &ac3_copyrightb);
+    buffer.GetBits(1, &ac3_origbs);
+    buffer.GetBits(1, &ac3_timecod1e);
     buffer.GetBits(14, &ac3_timecod1);
-    buffer.GetBits( 1, &ac3_timecod2e);
+    buffer.GetBits(1, &ac3_timecod2e);
     buffer.GetBits(14, &ac3_timecod2);
-    buffer.GetBits( 1, &ac3_hpfon);
-    buffer.GetBits( 1, &ac3_bwlpfon);
-    buffer.GetBits( 1, &ac3_lfelpfon);
-    buffer.GetBits( 1, &ac3_sur90on);
-    buffer.GetBits( 1, &ac3_suratton);
-    buffer.GetBits( 1, &ac3_rfpremphon);
-    buffer.GetBits( 1, &ac3_compre);
-    buffer.GetBits( 8, &ac3_compr1);
-    buffer.GetBits( 1, &ac3_dynrnge);
-    buffer.GetBits( 8, &ac3_dynrng1);
-    buffer.GetBits( 8, &ac3_dynrng2);
-    buffer.GetBits( 8, &ac3_dynrng3);
-    buffer.GetBits( 8, &ac3_dynrng4);
-    buffer.GetBits( 1, &reserved_2);
+    buffer.GetBits(1, &ac3_hpfon);
+    buffer.GetBits(1, &ac3_bwlpfon);
+    buffer.GetBits(1, &ac3_lfelpfon);
+    buffer.GetBits(1, &ac3_sur90on);
+    buffer.GetBits(1, &ac3_suratton);
+    buffer.GetBits(1, &ac3_rfpremphon);
+    buffer.GetBits(1, &ac3_compre);
+    buffer.GetBits(8, &ac3_compr1);
+    buffer.GetBits(1, &ac3_dynrnge);
+    buffer.GetBits(8, &ac3_dynrng1);
+    buffer.GetBits(8, &ac3_dynrng2);
+    buffer.GetBits(8, &ac3_dynrng3);
+    buffer.GetBits(8, &ac3_dynrng4);
+    buffer.GetBits(1, &reserved_2);
 }
 
 void RDD6DolbyDigitalComplete::UnparseXML(XMLWriter *writer) const
@@ -1101,14 +1038,11 @@ void RDD6DolbyDigitalComplete::UnparseXML(XMLWriter *writer) const
     writer->WriteElementStart(RDD6_NAMESPACE, "dolby_digital_complete");
 
     writer->WriteElement(RDD6_NAMESPACE, "program_id", unparse_xml_uint8(program_id));
-    writer->WriteElement(RDD6_NAMESPACE, "ac_mode",
-                         unparse_xml_enum("ac_mode", ACMOD_ENUM, ac3_acmod));
+    writer->WriteElement(RDD6_NAMESPACE, "ac_mode", unparse_xml_enum("ac_mode", ACMOD_ENUM, ac3_acmod));
     if (ac3_acmod <= 1) {
-        writer->WriteElement(RDD6_NAMESPACE, "bs_mode",
-                             unparse_xml_enum("bs_mode", BSMOD_1_ENUM, ac3_bsmod));
+        writer->WriteElement(RDD6_NAMESPACE, "bs_mode", unparse_xml_enum("bs_mode", BSMOD_1_ENUM, ac3_bsmod));
     } else {
-        writer->WriteElement(RDD6_NAMESPACE, "bs_mode",
-                             unparse_xml_enum("bs_mode", BSMOD_2_ENUM, ac3_bsmod));
+        writer->WriteElement(RDD6_NAMESPACE, "bs_mode", unparse_xml_enum("bs_mode", BSMOD_2_ENUM, ac3_bsmod));
     }
     writer->WriteElement(RDD6_NAMESPACE, "center_mix_level",
                          unparse_xml_enum("center_mix_level", CMIXLEVEL_ENUM, ac3_cmixlev));
@@ -1133,8 +1067,8 @@ void RDD6DolbyDigitalComplete::UnparseXML(XMLWriter *writer) const
     writer->WriteElement(RDD6_NAMESPACE, "copyright", unparse_xml_bool(ac3_copyrightb));
     writer->WriteElement(RDD6_NAMESPACE, "orig_bs", unparse_xml_bool(ac3_origbs));
     if (ac3_timecod1e || ac3_timecod2e) {
-        writer->WriteElement(RDD6_NAMESPACE, "timecode", unparse_xml_timecode(ac3_timecod1e, ac3_timecod2e,
-                                                                              ac3_timecod1, ac3_timecod2));
+        writer->WriteElement(RDD6_NAMESPACE, "timecode",
+                             unparse_xml_timecode(ac3_timecod1e, ac3_timecod2e, ac3_timecod1, ac3_timecod2));
     }
     writer->WriteElement(RDD6_NAMESPACE, "hp_filter", unparse_xml_bool(ac3_hpfon));
     writer->WriteElement(RDD6_NAMESPACE, "bw_lp_filter", unparse_xml_bool(ac3_bwlpfon));
@@ -1143,8 +1077,7 @@ void RDD6DolbyDigitalComplete::UnparseXML(XMLWriter *writer) const
     writer->WriteElement(RDD6_NAMESPACE, "sur_att_filter", unparse_xml_bool(ac3_suratton));
     writer->WriteElement(RDD6_NAMESPACE, "rf_preemph_filter", unparse_xml_bool(ac3_rfpremphon));
     if (ac3_compre == 0) {
-        writer->WriteElement(RDD6_NAMESPACE, "compr_pf_1",
-                             unparse_xml_enum("compr_pf_1", COMPR_ENUM, ac3_compr1));
+        writer->WriteElement(RDD6_NAMESPACE, "compr_pf_1", unparse_xml_enum("compr_pf_1", COMPR_ENUM, ac3_compr1));
     } else {
         writer->WriteElement(RDD6_NAMESPACE, "compr_wd_1", unparse_xml_hex_uint8(ac3_compr1));
     }
@@ -1167,8 +1100,6 @@ void RDD6DolbyDigitalComplete::UnparseXML(XMLWriter *writer) const
     writer->WriteElementEnd();
 }
 
-
-
 RDD6DolbyDigitalEssential::RDD6DolbyDigitalEssential()
 {
     program_id = 0;
@@ -1188,37 +1119,34 @@ RDD6DolbyDigitalEssential::RDD6DolbyDigitalEssential()
 
 bool RDD6DolbyDigitalEssential::Validate()
 {
-    try
-    {
-        validate_range("program_id",       program_id, 0, 7);
+    try {
+        validate_range("program_id", program_id, 0, 7);
         if (ac3_datarate != 31)
             validate_range("ac3_datarate", ac3_datarate, 0, 18);
-        validate_range("ac3_bsmod",        ac3_bsmod, 0, 7);
-        validate_range("ac3_acmod",        ac3_acmod, 1, 7);
-        validate_range("ac3_lfeon",        ac3_lfeon, 0, 1);
-        validate_range("ac3_dialnorm",     ac3_dialnorm, 0, 31);
-        validate_range("ac3_compre",       ac3_compre, 0, 1);
+        validate_range("ac3_bsmod", ac3_bsmod, 0, 7);
+        validate_range("ac3_acmod", ac3_acmod, 1, 7);
+        validate_range("ac3_lfeon", ac3_lfeon, 0, 1);
+        validate_range("ac3_dialnorm", ac3_dialnorm, 0, 31);
+        validate_range("ac3_compre", ac3_compre, 0, 1);
         if (ac3_compre == 0)
-            validate_range("ac3_compr2",   ac3_compr2, 0, 5);
+            validate_range("ac3_compr2", ac3_compr2, 0, 5);
         else
-            validate_range("ac3_compr2",   ac3_compr2, 0, 255);
-        validate_range("ac3_dynrnge",      ac3_dynrnge, 0, 1);
+            validate_range("ac3_compr2", ac3_compr2, 0, 255);
+        validate_range("ac3_dynrnge", ac3_dynrnge, 0, 1);
         if (ac3_dynrnge == 0) {
-            validate_range("ac3_dynrng5",  ac3_dynrng5, 0, 5);
-            validate_range("ac3_dynrng6",  ac3_dynrng6, 0, 5);
-            validate_range("ac3_dynrng7",  ac3_dynrng7, 0, 5);
-            validate_range("ac3_dynrng8",  ac3_dynrng8, 0, 5);
+            validate_range("ac3_dynrng5", ac3_dynrng5, 0, 5);
+            validate_range("ac3_dynrng6", ac3_dynrng6, 0, 5);
+            validate_range("ac3_dynrng7", ac3_dynrng7, 0, 5);
+            validate_range("ac3_dynrng8", ac3_dynrng8, 0, 5);
         } else {
-            validate_range("ac3_dynrng5",  ac3_dynrng5, 0, 255);
-            validate_range("ac3_dynrng6",  ac3_dynrng6, 0, 255);
-            validate_range("ac3_dynrng7",  ac3_dynrng7, 0, 255);
-            validate_range("ac3_dynrng8",  ac3_dynrng8, 0, 255);
+            validate_range("ac3_dynrng5", ac3_dynrng5, 0, 255);
+            validate_range("ac3_dynrng6", ac3_dynrng6, 0, 255);
+            validate_range("ac3_dynrng7", ac3_dynrng7, 0, 255);
+            validate_range("ac3_dynrng8", ac3_dynrng8, 0, 255);
         }
 
         return true;
-    }
-    catch (...)
-    {
+    } catch (...) {
         return false;
     }
 }
@@ -1228,8 +1156,8 @@ void RDD6DolbyDigitalEssential::Construct8BitPayload(RDD6DataSegment *segment) c
     if (segment->id == RDD6DataSegment::DS_NONE) {
         segment->id = RDD6DataSegment::DS_DOLBY_DIGITAL_ESSENTIAL;
     } else if (segment->id != RDD6DataSegment::DS_DOLBY_DIGITAL_ESSENTIAL) {
-        BMX_EXCEPTION(("RDD6 data segment id %u does not match requested data id %u",
-                       segment->id, RDD6DataSegment::DS_DOLBY_DIGITAL_ESSENTIAL));
+        BMX_EXCEPTION(("RDD6 data segment id %u does not match requested data id %u", segment->id,
+                       RDD6DataSegment::DS_DOLBY_DIGITAL_ESSENTIAL));
     }
 
     segment->PrepareConstruct8BitPayload();
@@ -1255,8 +1183,8 @@ void RDD6DolbyDigitalEssential::Construct8BitPayload(RDD6DataSegment *segment) c
 void RDD6DolbyDigitalEssential::Parse8BitPayload(const RDD6DataSegment *segment)
 {
     if (segment->id != RDD6DataSegment::DS_DOLBY_DIGITAL_ESSENTIAL) {
-        BMX_EXCEPTION(("RDD6 data segment id %u does not match requested data id %u",
-                       segment->id, RDD6DataSegment::DS_DOLBY_DIGITAL_ESSENTIAL));
+        BMX_EXCEPTION(("RDD6 data segment id %u does not match requested data id %u", segment->id,
+                       RDD6DataSegment::DS_DOLBY_DIGITAL_ESSENTIAL));
     }
 
     RDD6GetBitBuffer buffer(segment->payload, segment->size, 0, 0);
@@ -1285,17 +1213,13 @@ void RDD6DolbyDigitalEssential::UnparseXML(XMLWriter *writer) const
 
     writer->WriteElement(RDD6_NAMESPACE, "program_id", unparse_xml_uint8(program_id));
     if (ac3_datarate != 31) { // 31 = not specified
-        writer->WriteElement(RDD6_NAMESPACE, "data_rate",
-                             unparse_xml_enum("data_rate", DATARATE_ENUM, ac3_datarate));
+        writer->WriteElement(RDD6_NAMESPACE, "data_rate", unparse_xml_enum("data_rate", DATARATE_ENUM, ac3_datarate));
     }
-    writer->WriteElement(RDD6_NAMESPACE, "ac_mode",
-                         unparse_xml_enum("ac_mode", ACMOD_ENUM, ac3_acmod));
+    writer->WriteElement(RDD6_NAMESPACE, "ac_mode", unparse_xml_enum("ac_mode", ACMOD_ENUM, ac3_acmod));
     if (ac3_acmod <= 1) {
-        writer->WriteElement(RDD6_NAMESPACE, "bs_mode",
-                             unparse_xml_enum("bs_mode", BSMOD_1_ENUM, ac3_bsmod));
+        writer->WriteElement(RDD6_NAMESPACE, "bs_mode", unparse_xml_enum("bs_mode", BSMOD_1_ENUM, ac3_bsmod));
     } else {
-        writer->WriteElement(RDD6_NAMESPACE, "bs_mode",
-                             unparse_xml_enum("bs_mode", BSMOD_2_ENUM, ac3_bsmod));
+        writer->WriteElement(RDD6_NAMESPACE, "bs_mode", unparse_xml_enum("bs_mode", BSMOD_2_ENUM, ac3_bsmod));
     }
     writer->WriteElement(RDD6_NAMESPACE, "lfe_on", unparse_xml_bool(ac3_lfeon));
     if (ac3_dialnorm == 0)
@@ -1303,8 +1227,7 @@ void RDD6DolbyDigitalEssential::UnparseXML(XMLWriter *writer) const
     else
         writer->WriteElement(RDD6_NAMESPACE, "dialnorm", unparse_xml_int8(-(int8_t)ac3_dialnorm));
     if (ac3_compre == 0) {
-        writer->WriteElement(RDD6_NAMESPACE, "compr_pf_2",
-                             unparse_xml_enum("compr_pf_2", COMPR_ENUM, ac3_compr2));
+        writer->WriteElement(RDD6_NAMESPACE, "compr_pf_2", unparse_xml_enum("compr_pf_2", COMPR_ENUM, ac3_compr2));
     } else {
         writer->WriteElement(RDD6_NAMESPACE, "compr_wd_2", unparse_xml_hex_uint8(ac3_compr2));
     }
@@ -1326,8 +1249,6 @@ void RDD6DolbyDigitalEssential::UnparseXML(XMLWriter *writer) const
 
     writer->WriteElementEnd();
 }
-
-
 
 RDD6DataSegment::RDD6DataSegment()
 {
@@ -1387,7 +1308,8 @@ void RDD6DataSegment::Parse8Bit(RDD6GetBitBuffer *buffer)
 
     uint8_t calc_checksum = CalcChecksum();
     if (checksum != calc_checksum)
-        log_warn("RDD6 data segment checksum 0x%02x differs from calculated checksum 0x%02x\n", checksum, calc_checksum);
+        log_warn("RDD6 data segment checksum 0x%02x differs from calculated checksum 0x%02x\n", checksum,
+                 calc_checksum);
 }
 
 void RDD6DataSegment::Construct8BitPayload(const RDD6ParsedPayload *data)
@@ -1403,20 +1325,33 @@ void RDD6DataSegment::Parse8BitPayload(RDD6ParsedPayload *data) const
 void RDD6DataSegment::UnparseXML(XMLWriter *writer) const
 {
     unique_ptr<RDD6ParsedPayload> data;
-    switch (id)
-    {
-        case DS_NONE:                            return;
-        case DS_DOLBY_E_COMPLETE:                data.reset(new RDD6DolbyEComplete); break;
-        case DS_DOLBY_E_ESSENTIAL:               data.reset(new RDD6DolbyEEssential); break;
-        case DS_DOLBY_DIGITAL_COMPLETE_EXT_BSI:  data.reset(new RDD6DolbyDigitalCompleteExtBSI); break;
-        case DS_DOLBY_DIGITAL_ESSENTIAL_EXT_BSI: data.reset(new RDD6DolbyDigitalEssentialExtBSI); break;
-        case DS_DOLBY_DIGITAL_COMPLETE:          data.reset(new RDD6DolbyDigitalComplete); break;
-        case DS_DOLBY_DIGITAL_ESSENTIAL:         data.reset(new RDD6DolbyDigitalEssential); break;
-        default:                                 break;
+    switch (id) {
+        case DS_NONE:
+            return;
+        case DS_DOLBY_E_COMPLETE:
+            data.reset(new RDD6DolbyEComplete);
+            break;
+        case DS_DOLBY_E_ESSENTIAL:
+            data.reset(new RDD6DolbyEEssential);
+            break;
+        case DS_DOLBY_DIGITAL_COMPLETE_EXT_BSI:
+            data.reset(new RDD6DolbyDigitalCompleteExtBSI);
+            break;
+        case DS_DOLBY_DIGITAL_ESSENTIAL_EXT_BSI:
+            data.reset(new RDD6DolbyDigitalEssentialExtBSI);
+            break;
+        case DS_DOLBY_DIGITAL_COMPLETE:
+            data.reset(new RDD6DolbyDigitalComplete);
+            break;
+        case DS_DOLBY_DIGITAL_ESSENTIAL:
+            data.reset(new RDD6DolbyDigitalEssential);
+            break;
+        default:
+            break;
     }
     if (data.get()) {
         if (id == DS_DOLBY_E_COMPLETE) {
-            RDD6DolbyEComplete *e_complete_payload = dynamic_cast<RDD6DolbyEComplete*>(data.get());
+            RDD6DolbyEComplete *e_complete_payload = dynamic_cast<RDD6DolbyEComplete *>(data.get());
             size_t i;
             for (i = 0; i < BMX_ARRAY_SIZE(xml_desc_elements); i++)
                 e_complete_payload->xml_desc_elements[i] = xml_desc_elements[i];
@@ -1435,7 +1370,7 @@ uint8_t RDD6DataSegment::CalcChecksum()
 {
     BMX_CHECK(size <= 256);
     uint8_t result = (size > 255 ? 0 : (uint8_t)size); // input data segment size byte 0 is interpreted as 256
-    uint16_t i; // not uint8_t: size can be 256
+    uint16_t i;                                        // not uint8_t: size can be 256
     for (i = 0; i < size; i++)
         result += payload[i];
     result = (uint8_t)((~result) + 1);
@@ -1497,10 +1432,8 @@ void RDD6DataSegment::BufferPayload()
     if (!payload)
         return;
 
-    if (payload_buffer.GetSize() == 0 ||
-        payload < payload_buffer.GetBytes() ||
-        payload >= &payload_buffer.GetBytes()[payload_buffer.GetSize() - 1])
-    {
+    if (payload_buffer.GetSize() == 0 || payload < payload_buffer.GetBytes() ||
+        payload >= &payload_buffer.GetBytes()[payload_buffer.GetSize() - 1]) {
         payload_buffer.Clear();
         payload_buffer.CopyBytes(payload, size);
         payload = payload_buffer.GetBytes();
@@ -1511,8 +1444,8 @@ void RDD6DataSegment::PrepareConstruct8BitPayload()
 {
     payload_buffer.Clear();
 
-    payload  = 0;
-    size     = 0;
+    payload = 0;
+    size = 0;
     checksum = 0;
 }
 
@@ -1520,21 +1453,19 @@ void RDD6DataSegment::CompleteConstruct8BitPayload()
 {
     BMX_ASSERT(payload_buffer.GetSize() > 0 && payload_buffer.GetSize() <= 256);
 
-    payload  = payload_buffer.GetBytes();
-    size     = (uint16_t)payload_buffer.GetSize();
+    payload = payload_buffer.GetBytes();
+    size = (uint16_t)payload_buffer.GetSize();
     checksum = CalcChecksum();
 }
-
-
 
 RDD6MetadataSubFrame::RDD6MetadataSubFrame(bool is_first)
 {
     memset(&sync_segment, 0, sizeof(sync_segment));
     sync_segment.originator_id = 1;
     if (is_first)
-      sync_segment.start_subframe_sync_word = FIRST_SUBFRAME_SYNC_WORD;
+        sync_segment.start_subframe_sync_word = FIRST_SUBFRAME_SYNC_WORD;
     else
-      sync_segment.start_subframe_sync_word = SECOND_SUBFRAME_SYNC_WORD;
+        sync_segment.start_subframe_sync_word = SECOND_SUBFRAME_SYNC_WORD;
 }
 
 RDD6MetadataSubFrame::~RDD6MetadataSubFrame()
@@ -1545,8 +1476,8 @@ RDD6MetadataSubFrame::~RDD6MetadataSubFrame()
 void RDD6MetadataSubFrame::Construct8Bit(PutBitBuffer *buffer)
 {
     buffer->PutBits(16, sync_segment.start_subframe_sync_word);
-    buffer->PutBits( 4, sync_segment.revision_id);
-    buffer->PutBits( 8, sync_segment.originator_id);
+    buffer->PutBits(4, sync_segment.revision_id);
+    buffer->PutBits(8, sync_segment.originator_id);
     buffer->PutBits(16, sync_segment.originator_address);
     buffer->PutBits(16, sync_segment.frame_count);
     buffer->PutBits(12, sync_segment.reserved);
@@ -1565,8 +1496,8 @@ void RDD6MetadataSubFrame::Parse8Bit(RDD6GetBitBuffer *buffer)
 
     if (buffer->GetRemSize() < 7)
         BMX_EXCEPTION(("Data size (%u) too small for RDD6 metadata sub-frame sync segment", buffer->GetRemSize()));
-    buffer->GetBits( 4, &sync_segment.revision_id);
-    buffer->GetBits( 8, &sync_segment.originator_id);
+    buffer->GetBits(4, &sync_segment.revision_id);
+    buffer->GetBits(8, &sync_segment.originator_id);
     buffer->GetBits(16, &sync_segment.originator_address);
     buffer->GetBits(16, &sync_segment.frame_count);
     buffer->GetBits(12, &sync_segment.reserved);
@@ -1598,8 +1529,7 @@ void RDD6MetadataSubFrame::UnparseXML(XMLWriter *writer) const
     writer->WriteElementContent(unparse_xml_hex_uint8(sync_segment.originator_id));
     writer->WriteElementEnd();
     if (sync_segment.originator_id != 0) {
-        writer->WriteElement(RDD6_NAMESPACE, "orig_addr",
-                             unparse_xml_hex_uint16(sync_segment.originator_address));
+        writer->WriteElement(RDD6_NAMESPACE, "orig_addr", unparse_xml_hex_uint16(sync_segment.originator_address));
     }
     writer->WriteElement(RDD6_NAMESPACE, "frame_count", unparse_xml_uint16(sync_segment.frame_count));
     writer->WriteElementEnd();
@@ -1657,8 +1587,6 @@ void RDD6MetadataSubFrame::ClearDataSegments()
     data_segments.clear();
 }
 
-
-
 RDD6MetadataFrame::RDD6MetadataFrame()
 {
     first_sub_frame = 0;
@@ -1679,7 +1607,7 @@ void RDD6MetadataFrame::ConstructST2020(ByteArray *data, uint8_t sdid, bool firs
     PutBitBuffer buffer(data);
     buffer.PutUInt8(0x45); // did
     buffer.PutUInt8(sdid);
-    buffer.PutUInt8(0);    // size, filled in at the end
+    buffer.PutUInt8(0); // size, filled in at the end
 
     // The size byte is written at the end by index: constructing the sub-frame can reallocate the buffer
     uint32_t start_size = buffer.GetSize();
@@ -1692,8 +1620,7 @@ void RDD6MetadataFrame::ConstructST2020(ByteArray *data, uint8_t sdid, bool firs
     }
 
     BMX_CHECK_M(buffer.GetSize() - start_size <= 255,
-                ("RDD 6 sub-frame of %u bytes exceeds the 255-byte ST 2020 data count",
-                 buffer.GetSize() - start_size));
+                ("RDD 6 sub-frame of %u bytes exceeds the 255-byte ST 2020 data count", buffer.GetSize() - start_size));
     buffer.GetBuffer()->GetBytes()[start_size - 1] = (unsigned char)(buffer.GetSize() - start_size);
 }
 
@@ -1712,8 +1639,7 @@ void RDD6MetadataFrame::ParseST2020(const unsigned char *st2020_data_a, uint32_t
     Parse8Bit(&buffer);
 }
 
-bool RDD6MetadataFrame::GetST2020SubFrameIndex(const unsigned char *st2020_data, uint32_t st2020_size,
-                                               bool *first)
+bool RDD6MetadataFrame::GetST2020SubFrameIndex(const unsigned char *st2020_data, uint32_t st2020_size, bool *first)
 {
     const unsigned char *data = 0;
     uint32_t size = 0;
@@ -1758,8 +1684,8 @@ void RDD6MetadataFrame::Construct8Bit(PutBitBuffer *buffer, uint32_t *first_end_
     }
 }
 
-void RDD6MetadataFrame::Parse8Bit(const unsigned char *data_a, uint32_t size_a,
-                                  const unsigned char *data_b, uint32_t size_b)
+void RDD6MetadataFrame::Parse8Bit(const unsigned char *data_a, uint32_t size_a, const unsigned char *data_b,
+                                  uint32_t size_b)
 {
     RDD6GetBitBuffer buffer(data_a, size_a, data_b, size_b);
     Parse8Bit(&buffer);
@@ -1806,8 +1732,7 @@ void RDD6MetadataFrame::Parse8Bit(RDD6GetBitBuffer *buffer)
 
 bool RDD6MetadataFrame::UnparseXML(XMLWriter *writer) const
 {
-    try
-    {
+    try {
         writer->WriteDocumentStart();
         writer->WriteElementStart(RDD6_NAMESPACE, "rdd6");
         writer->DeclareNamespace(RDD6_NAMESPACE, "");
@@ -1823,9 +1748,7 @@ bool RDD6MetadataFrame::UnparseXML(XMLWriter *writer) const
         writer->Flush();
 
         return true;
-    }
-    catch (...)
-    {
+    } catch (...) {
         return false;
     }
 }
@@ -1872,8 +1795,8 @@ void RDD6MetadataFrame::InitStaticSequence(RDD6MetadataSequence *sequence)
             if (data_segment->id == RDD6DataSegment::DS_DOLBY_E_COMPLETE) {
                 uint8_t program_count = 0;
                 uint8_t channel_count;
-                RDD6DolbyEComplete::GetProgramConfigInfo(data_segment->payload, data_segment->size,
-                                                         &program_count, &channel_count);
+                RDD6DolbyEComplete::GetProgramConfigInfo(data_segment->payload, data_segment->size, &program_count,
+                                                         &channel_count);
 
                 uint8_t p;
                 for (p = 0; p < program_count; p++)
@@ -1951,8 +1874,8 @@ void RDD6MetadataFrame::ParseST2020Header(const unsigned char *st2020_data, uint
         if (st2020_data[1] < 1 || st2020_data[1] > 9)
             BMX_EXCEPTION(("ST-2020 RDD-6 subframe SDID 0x%02x is invalid", st2020_data[1]));
         if (st2020_data[2] > st2020_size - 3) {
-            BMX_EXCEPTION(("ST-2020 RDD-6 subframe size %u extends beyond available size %u",
-                           st2020_data[2], st2020_size - 3));
+            BMX_EXCEPTION(
+                ("ST-2020 RDD-6 subframe size %u extends beyond available size %u", st2020_data[2], st2020_size - 3));
         }
         if (st2020_data[2] > 0) {
             *data = &st2020_data[3];
@@ -1967,18 +1890,13 @@ void RDD6MetadataFrame::ParseST2020Header(const unsigned char *st2020_data, uint
     }
 }
 
-
-
 RDD6MetadataSequence::RDD6MetadataSequence()
 {
     start_frame_count = 0;
     frame_count = 0;
 }
 
-RDD6MetadataSequence::~RDD6MetadataSequence()
-{
-}
-
+RDD6MetadataSequence::~RDD6MetadataSequence() {}
 
 void RDD6MetadataSequence::Clear()
 {
@@ -1989,7 +1907,7 @@ void RDD6MetadataSequence::Clear()
 
 void RDD6MetadataSequence::AppendDescriptionText(const string &text)
 {
-    BMX_ASSERT(description_text.size() < 8);  // one less than the max 8 as one is added here
+    BMX_ASSERT(description_text.size() < 8); // one less than the max 8 as one is added here
     description_text.push_back(make_pair(text, -1));
 }
 
@@ -2029,4 +1947,3 @@ void RDD6MetadataSequence::UpdateForNextStaticFrame()
             dt_ref.second++;
     }
 }
-

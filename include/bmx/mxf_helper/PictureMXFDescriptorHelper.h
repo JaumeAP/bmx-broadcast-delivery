@@ -32,25 +32,21 @@
 #ifndef BMX_PICTURE_MXF_DESCRIPTOR_HELPER_H_
 #define BMX_PICTURE_MXF_DESCRIPTOR_HELPER_H_
 
-
 #include <bmx/mxf_helper/MXFDescriptorHelper.h>
 #include <bmx/BMXTypes.h>
 
-
-
 namespace bmx
 {
-
 
 class PictureMXFDescriptorHelper : public MXFDescriptorHelper
 {
 public:
     static EssenceType IsSupported(mxfpp::FileDescriptor *file_descriptor, mxfUL alternative_ec_label);
-    static PictureMXFDescriptorHelper* Create(mxfpp::FileDescriptor *file_descriptor, uint16_t mxf_version,
+    static PictureMXFDescriptorHelper *Create(mxfpp::FileDescriptor *file_descriptor, uint16_t mxf_version,
                                               mxfUL alternative_ec_label);
 
     static bool IsSupported(EssenceType essence_type);
-    static MXFDescriptorHelper* Create(EssenceType essence_type);
+    static MXFDescriptorHelper *Create(EssenceType essence_type);
 
 public:
     PictureMXFDescriptorHelper();
@@ -93,17 +89,15 @@ public:
     void SetDisplayF2Offset(int32_t offset);
     void SetAlternativeCenterCuts(std::vector<mxfUL> &cuts);
 
-    virtual mxfpp::FileDescriptor* CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata);
+    virtual mxfpp::FileDescriptor *CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata);
     virtual void UpdateFileDescriptor();
 
 public:
-    virtual uint32_t GetImageAlignmentOffset()  { return mImageAlignmentOffset; }
-    virtual uint32_t GetImageStartOffset()      { return mImageStartOffset; }
-    virtual uint32_t GetImageEndOffset()        { return mImageEndOffset; }
-    virtual uint32_t GetEditUnitSize()          { return GetImageStartOffset() +
-                                                         GetSampleSize() +
-                                                         GetImageEndOffset(); }
-    virtual uint32_t GetSampleSize()            { return 0; }
+    virtual uint32_t GetImageAlignmentOffset() { return mImageAlignmentOffset; }
+    virtual uint32_t GetImageStartOffset() { return mImageStartOffset; }
+    virtual uint32_t GetImageEndOffset() { return mImageEndOffset; }
+    virtual uint32_t GetEditUnitSize() { return GetImageStartOffset() + GetSampleSize() + GetImageEndOffset(); }
+    virtual uint32_t GetSampleSize() { return 0; }
 
 public:
     // Avid extensions
@@ -123,7 +117,6 @@ public:
     bool HaveAvidFirstFrameOffset();
     int32_t GetAvidFirstFrameOffset();
     void SetFirstFrameOffset(int32_t offset);
-
 
     // value depends on flavour
     void SetCodingEquationsMod(mxfUL label);
@@ -165,10 +158,6 @@ protected:
     BMX_OPT_PROP_DECL(std::vector<mxfUL>, mAlternativeCenterCuts);
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

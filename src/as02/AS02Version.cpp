@@ -49,13 +49,9 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-
-
-static const char TIMECODE_TRACK_NAME[]     = "Timecode";
+static const char TIMECODE_TRACK_NAME[] = "Timecode";
 static const char VIDEO_TRACK_NAME_PREFIX[] = "Video";
 static const char AUDIO_TRACK_NAME_PREFIX[] = "Audio";
-
-
 
 static string get_version_track_name(const char *prefix, int count)
 {
@@ -64,9 +60,7 @@ static string get_version_track_name(const char *prefix, int count)
     return buffer;
 }
 
-
-
-AS02Version* AS02Version::OpenNewPrimary(AS02Bundle *bundle, mxfRational frame_rate)
+AS02Version *AS02Version::OpenNewPrimary(AS02Bundle *bundle, mxfRational frame_rate)
 {
     string filepath;
     string rel_uri;
@@ -78,7 +72,7 @@ AS02Version* AS02Version::OpenNewPrimary(AS02Bundle *bundle, mxfRational frame_r
     return new AS02Version(bundle, filepath, rel_uri, file, frame_rate);
 }
 
-AS02Version* AS02Version::OpenNew(AS02Bundle *bundle, string name, mxfRational frame_rate)
+AS02Version *AS02Version::OpenNew(AS02Bundle *bundle, string name, mxfRational frame_rate)
 {
     string filepath;
     string rel_uri;
@@ -92,7 +86,7 @@ AS02Version* AS02Version::OpenNew(AS02Bundle *bundle, string name, mxfRational f
 
 AS02Version::AS02Version(AS02Bundle *bundle, string filepath, string rel_uri, mxfpp::File *mxf_file,
                          mxfRational frame_rate)
-: AS02Clip(bundle, filepath, frame_rate)
+    : AS02Clip(bundle, filepath, frame_rate)
 {
     mMXFFile = mxf_file;
     mxf_generate_umid(&mMaterialPackageUID);
@@ -102,7 +96,7 @@ AS02Version::AS02Version(AS02Bundle *bundle, string filepath, string rel_uri, mx
 
     mTrackIdHelper.SetId(TIMECODE_TRACK_NAME, 901);
     mTrackIdHelper.SetStartId(MXF_PICTURE_DDEF, 1001);
-    mTrackIdHelper.SetStartId(MXF_SOUND_DDEF,   2001);
+    mTrackIdHelper.SetStartId(MXF_SOUND_DDEF, 2001);
 
     mManifestFile = bundle->GetManifest()->RegisterFile(rel_uri, VERSION_FILE_ROLE);
     mManifestFile->SetId(mMaterialPackageUID);
@@ -138,11 +132,9 @@ void AS02Version::CompleteWrite()
 
     AS02Clip::CompleteWrite();
 
-
     // update metadata sets with duration
 
     UpdatePackageMetadata();
-
 
     // write the footer partition pack
 
@@ -152,19 +144,15 @@ void AS02Version::CompleteWrite()
     footer_partition.setBodySID(0);
     footer_partition.write(mMXFFile);
 
-
     // write the RIP
 
     mMXFFile->writeRIP();
-
-
 
     // re-write header to memory
 
     mMXFFile->seek(0, SEEK_SET);
     mMXFFile->openMemoryFile(8192);
     mMXFFile->setMemoryPartitionIndexes(0, 0); // overwriting and updating from header pp
-
 
     // update and re-write the header partition pack
 
@@ -173,18 +161,15 @@ void AS02Version::CompleteWrite()
     header_partition.setFooterPartition(footer_partition.getThisPartition());
     header_partition.write(mMXFFile);
 
-
     // re-write the header metadata in the header partition
 
     PositionFillerWriter pos_filler_writer(mHeaderMetadataEndPos);
     mHeaderMetadata->write(mMXFFile, &header_partition, &pos_filler_writer);
 
-
     // update header partition packs and flush memory writes to file
 
     mMXFFile->updatePartitions();
     mMXFFile->closeMemoryFile();
-
 
     // done with the file
     delete mMXFFile;
@@ -199,11 +184,9 @@ void AS02Version::CreateHeaderMetadata()
     for (i = 0; i < mTracks.size(); i++)
         mEssenceContainerULs.insert(mTracks[i]->GetEssenceContainerUL());
 
-
     // create the header metadata
     mDataModel = new DataModel();
     mHeaderMetadata = new HeaderMetadata(mDataModel);
-
 
     // Preface
     Preface *preface = new Preface(mHeaderMetadata);
@@ -220,15 +203,14 @@ void AS02Version::CreateHeaderMetadata()
     preface->appendIdentifications(ident);
     ident->initialise(mCompanyName, mProductName, mVersionString, mProductUID);
     if (mProductVersion.major != 0 || mProductVersion.minor != 0 || mProductVersion.patch != 0 ||
-        mProductVersion.build != 0 || mProductVersion.release != 0)
-    {
+        mProductVersion.build != 0 || mProductVersion.release != 0) {
         ident->setProductVersion(mProductVersion);
     }
     ident->setModificationDate(mCreationDate);
     ident->setThisGenerationUID(mGenerationUID);
 
     // Preface - ContentStorage
-    ContentStorage* content_storage = new ContentStorage(mHeaderMetadata);
+    ContentStorage *content_storage = new ContentStorage(mHeaderMetadata);
     preface->setContentStorage(content_storage);
 
     // Preface - ContentStorage - MaterialPackage
@@ -269,12 +251,10 @@ void AS02Version::CreateHeaderMetadata()
         // Preface - ContentStorage - MaterialPackage - Timeline Track
         Track *track = new Track(mHeaderMetadata);
         mMaterialPackage->appendTracks(track);
-        track->setTrackName(mTracks[i]->IsPicture() ?
-                                get_version_track_name(VIDEO_TRACK_NAME_PREFIX, video_count) :
-                                get_version_track_name(AUDIO_TRACK_NAME_PREFIX, audio_count));
-        track->setTrackID(mTracks[i]->IsPicture() ?
-                            mTrackIdHelper.GetNextId(MXF_PICTURE_DDEF) :
-                            mTrackIdHelper.GetNextId(MXF_SOUND_DDEF));
+        track->setTrackName(mTracks[i]->IsPicture() ? get_version_track_name(VIDEO_TRACK_NAME_PREFIX, video_count)
+                                                    : get_version_track_name(AUDIO_TRACK_NAME_PREFIX, audio_count));
+        track->setTrackID(mTracks[i]->IsPicture() ? mTrackIdHelper.GetNextId(MXF_PICTURE_DDEF)
+                                                  : mTrackIdHelper.GetNextId(MXF_SOUND_DDEF));
         track->setTrackNumber(mTracks[i]->GetOutputTrackNumber());
         track->setEditRate(mTracks[i]->GetSampleRate());
         track->setOrigin(0);
@@ -303,8 +283,8 @@ void AS02Version::CreateHeaderMetadata()
 
     // clone file source packages
     for (i = 0; i < mTracks.size(); i++) {
-        SourcePackage *file_source_package = dynamic_cast<SourcePackage*>(
-                                                mTracks[i]->GetFileSourcePackage()->clone(mHeaderMetadata));
+        SourcePackage *file_source_package =
+            dynamic_cast<SourcePackage *>(mTracks[i]->GetFileSourcePackage()->clone(mHeaderMetadata));
         mFilePackages.push_back(file_source_package);
         content_storage->appendPackages(file_source_package);
     }
@@ -322,22 +302,19 @@ void AS02Version::CreateFile()
 {
     BMX_ASSERT(mHeaderMetadata);
 
-
     // set minimum llen
 
     mMXFFile->setMinLLen(4);
-
 
     // write header partition and essence partition pack to memory first
 
     mMXFFile->openMemoryFile(8192);
 
-
     // write the header partition pack and header metadata
 
     Partition &header_partition = mMXFFile->createPartition();
     header_partition.setKey(&MXF_PP_K(OpenIncomplete, Header));
-    header_partition.setVersion(1, 3);  // v1.3 - smpte 377-1
+    header_partition.setVersion(1, 3); // v1.3 - smpte 377-1
     header_partition.setIndexSID(0);
     header_partition.setBodySID(0);
     header_partition.setKagSize(1);
@@ -346,8 +323,7 @@ void AS02Version::CreateFile()
 
     KAGFillerWriter reserve_filler_writer(&header_partition, mReserveMinBytes);
     mHeaderMetadata->write(mMXFFile, &header_partition, &reserve_filler_writer);
-    mHeaderMetadataEndPos = mMXFFile->tell();  // need this position when we re-write the header metadata
-
+    mHeaderMetadataEndPos = mMXFFile->tell(); // need this position when we re-write the header metadata
 
     // update partition and flush memory
 
@@ -364,24 +340,23 @@ void AS02Version::UpdatePackageMetadata()
     for (i = 0; i < mFilePackages.size(); i++)
         mTracks[i]->UpdatePackageMetadata(mFilePackages[i]);
 
-
     // update duration in sequences, timecode components and source clips in the material package
 
-    vector<GenericTrack*> tracks = mMaterialPackage->getTracks();
+    vector<GenericTrack *> tracks = mMaterialPackage->getTracks();
 
-    BMX_ASSERT(mTracks.size() == tracks.size() - 1);  // track 0 is the timecode track
+    BMX_ASSERT(mTracks.size() == tracks.size() - 1); // track 0 is the timecode track
     for (i = 0; i < tracks.size(); i++) {
-        Track *track = dynamic_cast<Track*>(tracks[i]);
+        Track *track = dynamic_cast<Track *>(tracks[i]);
         BMX_ASSERT(track);
 
-        Sequence *sequence = dynamic_cast<Sequence*>(track->getSequence());
+        Sequence *sequence = dynamic_cast<Sequence *>(track->getSequence());
         BMX_ASSERT(sequence);
         if (i == 0) // timecode track
             sequence->setDuration(GetDuration());
         else
             sequence->setDuration(mTracks[i - 1]->GetOutputDuration(false));
 
-        vector<StructuralComponent*> components = sequence->getStructuralComponents();
+        vector<StructuralComponent *> components = sequence->getStructuralComponents();
         size_t j;
         for (j = 0; j < components.size(); j++) {
             if (i == 0) // timecode track
@@ -391,4 +366,3 @@ void AS02Version::UpdatePackageMetadata()
         }
     }
 }
-

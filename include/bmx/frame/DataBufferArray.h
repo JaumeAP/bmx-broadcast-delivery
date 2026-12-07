@@ -34,11 +34,8 @@
 
 #include <bmx/BMXTypes.h>
 
-
-
 namespace bmx
 {
-
 
 typedef struct
 {
@@ -46,13 +43,9 @@ typedef struct
     uint32_t size;
 } CDataBuffer;
 
-
 uint32_t dba_get_total_size(const CDataBuffer *data_array, uint32_t array_size);
 void dba_copy_data(unsigned char *dest, uint32_t dest_size, const CDataBuffer *data_array, uint32_t array_size);
 
-
-};
-
+}; // namespace bmx
 
 #endif
-

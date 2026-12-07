@@ -38,11 +38,8 @@
 #include <bmx/mxf_op1a/OP1AContentPackage.h>
 #include <bmx/mxf_op1a/OP1AIndexTable.h>
 
-
-
 namespace bmx
 {
-
 
 class OP1AFile;
 
@@ -54,7 +51,7 @@ public:
 public:
     static bool IsSupported(EssenceType essence_type, mxfRational sample_rate);
 
-    static OP1ATrack* Create(OP1AFile *file, uint32_t track_index, uint32_t track_id, uint8_t track_type_number,
+    static OP1ATrack *Create(OP1AFile *file, uint32_t track_index, uint32_t track_id, uint8_t track_type_number,
                              mxfRational frame_rate, EssenceType essence_type);
 
 public:
@@ -65,7 +62,7 @@ public:
     void SetLowerLevelSourcePackage(mxfpp::SourcePackage *package, uint32_t track_id, std::string uri);
     void SetLowerLevelSourcePackage(mxfUMID package_uid, uint32_t track_id);
 
-    MXFDescriptorHelper* GetMXFDescriptorHelper() { return mDescriptorHelper; }
+    MXFDescriptorHelper *GetMXFDescriptorHelper() { return mDescriptorHelper; }
 
 public:
     void WriteSamples(const unsigned char *data, uint32_t size, uint32_t num_samples);
@@ -127,10 +124,6 @@ private:
     std::string mLowerLevelURI;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

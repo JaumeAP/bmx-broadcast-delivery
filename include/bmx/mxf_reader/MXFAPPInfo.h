@@ -32,14 +32,11 @@
 #ifndef BMX_MXF_APP_INFO_H_
 #define BMX_MXF_APP_INFO_H_
 
-
 #include <libMXF++/MXF.h>
 #include <mxf/mxf_app_types.h>
 
-
 namespace bmx
 {
-
 
 class MXFAPPInfo
 {
@@ -88,10 +85,6 @@ public:
     size_t num_timecode_breaks;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

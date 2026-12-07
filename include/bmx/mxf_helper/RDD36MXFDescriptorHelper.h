@@ -32,15 +32,11 @@
 #ifndef BMX_RDD36_MXF_DESCRIPTOR_HELPER_H_
 #define BMX_RDD36_MXF_DESCRIPTOR_HELPER_H_
 
-
 #include <bmx/mxf_helper/PictureMXFDescriptorHelper.h>
 #include <bmx/essence_parser/RDD36EssenceParser.h>
 
-
-
 namespace bmx
 {
-
 
 class RDD36MXFDescriptorHelper : public PictureMXFDescriptorHelper
 {
@@ -65,7 +61,7 @@ public:
     // configure and create new descriptor
     virtual void SetEssenceType(EssenceType essence_type);
 
-    virtual mxfpp::FileDescriptor* CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata);
+    virtual mxfpp::FileDescriptor *CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata);
     virtual void UpdateFileDescriptor();
     virtual void UpdateFileDescriptor(mxfpp::FileDescriptor *file_desc_in);
 
@@ -80,9 +76,6 @@ private:
     BMX_OPT_PROP_DECL(uint32_t, mComponentDepth);
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif

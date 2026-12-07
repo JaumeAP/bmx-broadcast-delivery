@@ -42,8 +42,6 @@
 using namespace std;
 using namespace bmx;
 
-
-
 ByteArray::ByteArray()
 {
     mBytes = 0;
@@ -66,10 +64,10 @@ ByteArray::ByteArray(uint32_t size)
 
 ByteArray::ByteArray(const ByteArray &from)
 {
-    mBytes          = 0;
-    mSize           = 0;
-    mIsCopy         = false;
-    mAllocatedSize  = 0;
+    mBytes = 0;
+    mSize = 0;
+    mIsCopy = false;
+    mAllocatedSize = 0;
     mAllocBlockSize = 256;
 
     if (from.mBytes)
@@ -79,7 +77,7 @@ ByteArray::ByteArray(const ByteArray &from)
 ByteArray::~ByteArray()
 {
     if (!mIsCopy)
-        delete [] mBytes;
+        delete[] mBytes;
 }
 
 void ByteArray::SetAllocBlockSize(uint32_t block_size)
@@ -88,7 +86,7 @@ void ByteArray::SetAllocBlockSize(uint32_t block_size)
     mAllocBlockSize = block_size;
 }
 
-unsigned char* ByteArray::GetBytes() const
+unsigned char *ByteArray::GetBytes() const
 {
     return mBytes;
 }
@@ -97,7 +95,6 @@ uint32_t ByteArray::GetSize() const
 {
     return mSize;
 }
-
 
 void ByteArray::TakeBytes()
 {
@@ -120,7 +117,7 @@ void ByteArray::Append(const unsigned char *bytes, uint32_t size)
     mSize += size;
 }
 
-unsigned char* ByteArray::GetBytesAvailable() const
+unsigned char *ByteArray::GetBytesAvailable() const
 {
     BMX_ASSERT(!mIsCopy);
 
@@ -184,7 +181,7 @@ void ByteArray::Allocate(uint32_t min_size)
 
     uint32_t size = ((min_size / mAllocBlockSize) + 1) * mAllocBlockSize;
 
-    delete [] mBytes;
+    delete[] mBytes;
     mBytes = 0;
     mSize = 0;
     mAllocatedSize = 0;
@@ -202,7 +199,7 @@ void ByteArray::Reallocate(uint32_t min_size)
         return;
 
     if (mSize == 0) {
-        delete [] mBytes;
+        delete[] mBytes;
         mBytes = 0;
     }
 
@@ -211,7 +208,7 @@ void ByteArray::Reallocate(uint32_t min_size)
     unsigned char *newBytes = new unsigned char[size];
     if (mSize > 0) {
         memcpy(newBytes, mBytes, mSize);
-        delete [] mBytes;
+        delete[] mBytes;
         mBytes = 0;
     }
     memset(&newBytes[mSize], 0, size - mSize);
@@ -235,10 +232,9 @@ void ByteArray::Clear()
         mAllocatedSize = 0;
         mIsCopy = false;
     } else {
-        delete [] mBytes;
+        delete[] mBytes;
         mBytes = 0;
         mSize = 0;
         mAllocatedSize = 0;
     }
 }
-

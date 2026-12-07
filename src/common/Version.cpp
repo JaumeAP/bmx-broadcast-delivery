@@ -47,21 +47,17 @@
 using namespace std;
 using namespace bmx;
 
-
 namespace bmx
 {
 bool BMX_REGRESSION_TEST = false;
 };
 
-
-static const char* BMX_COMPANY_NAME = "EBU";
-static const bmx::UUID BMX_PRODUCT_UID =
-    {0xb8, 0x60, 0x4d, 0x31, 0x2e, 0x15, 0x47, 0x99, 0xa3, 0xc6, 0x04, 0x7e, 0xd0, 0xe6, 0xf9, 0xa1};
-static const bmx::UUID REGTEST_PRODUCT_UID =
-    {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+static const char *BMX_COMPANY_NAME = "EBU";
+static const bmx::UUID BMX_PRODUCT_UID = {0xb8, 0x60, 0x4d, 0x31, 0x2e, 0x15, 0x47, 0x99,
+                                          0xa3, 0xc6, 0x04, 0x7e, 0xd0, 0xe6, 0xf9, 0xa1};
+static const bmx::UUID REGTEST_PRODUCT_UID = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                                              0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 static const mxfProductVersion REGTEST_MXF_PRODUCT_VERSION = {1, 0, 0, 0, 0};
-
-
 
 string bmx::get_bmx_library_name()
 {
@@ -78,8 +74,8 @@ string bmx::get_bmx_version_string()
     } else {
         mxfProductVersion product_version = get_bmx_mxf_product_version();
         char buffer[32];
-        bmx_snprintf(buffer, sizeof(buffer), "%d.%d.%d",
-                     product_version.major, product_version.minor, product_version.patch);
+        bmx_snprintf(buffer, sizeof(buffer), "%d.%d.%d", product_version.major, product_version.minor,
+                     product_version.patch);
         return buffer;
     }
 }
@@ -98,8 +94,7 @@ string bmx::get_bmx_scm_version_string()
 #ifdef PACKAGE_GIT_VERSION_STRING
             if (version_string.empty() || version_string == "unknown") {
                 version_string = PACKAGE_GIT_VERSION_STRING;
-            }
-            else
+            } else
 #endif
             {
                 if (bmx_git::AnyUncommittedChanges())
@@ -121,19 +116,19 @@ string bmx::get_bmx_build_string()
 
 Timestamp bmx::get_bmx_build_timestamp()
 {
-    static const char* month_names[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    static const char *month_names[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
                                         "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
 
     Timestamp timestamp;
     memset(&timestamp, 0, sizeof(timestamp));
 
     if (BMX_REGRESSION_TEST) {
-        timestamp.year  = 1970;
+        timestamp.year = 1970;
         timestamp.month = 1;
-        timestamp.day   = 1;
-        timestamp.hour  = 0;
-        timestamp.min   = 0;
-        timestamp.sec   = 0;
+        timestamp.day = 1;
+        timestamp.hour = 0;
+        timestamp.min = 0;
+        timestamp.sec = 0;
         timestamp.qmsec = 0;
         return timestamp;
     }
@@ -179,12 +174,12 @@ Timestamp bmx::get_bmx_build_timestamp()
     build_gmt = *gmt_ptr;
 #endif
 
-    timestamp.year  = (int16_t)(build_gmt.tm_year + 1900);
+    timestamp.year = (int16_t)(build_gmt.tm_year + 1900);
     timestamp.month = (uint8_t)(build_gmt.tm_mon + 1);
-    timestamp.day   = (uint8_t)build_gmt.tm_mday;
-    timestamp.hour  = (uint8_t)build_gmt.tm_hour;
-    timestamp.min   = (uint8_t)build_gmt.tm_min;
-    timestamp.sec   = (uint8_t)build_gmt.tm_sec;
+    timestamp.day = (uint8_t)build_gmt.tm_mday;
+    timestamp.hour = (uint8_t)build_gmt.tm_hour;
+    timestamp.min = (uint8_t)build_gmt.tm_min;
+    timestamp.sec = (uint8_t)build_gmt.tm_sec;
     timestamp.qmsec = 0;
 
     return timestamp;
@@ -233,14 +228,15 @@ mxfProductVersion bmx::get_bmx_mxf_product_version()
             }
 
             int offset;
-            if (dash_pos != string::npos && sscanf(&describe[dash_pos], "%d", &offset) == 1 && offset >= 0 && offset <= UINT16_MAX) {
+            if (dash_pos != string::npos && sscanf(&describe[dash_pos], "%d", &offset) == 1 && offset >= 0 &&
+                offset <= UINT16_MAX) {
                 product_version.patch = (uint16_t)offset;
                 if (bmx_git::AnyUncommittedChanges())
-                    product_version.release = 0;  /* Unknown version */
+                    product_version.release = 0; /* Unknown version */
                 else if (offset == 0)
-                    product_version.release = 1;  /* Released version */
+                    product_version.release = 1; /* Released version */
                 else
-                    product_version.release = 2;  /* Post release, development version */
+                    product_version.release = 2; /* Post release, development version */
             }
         }
     }
@@ -257,8 +253,8 @@ string bmx::get_bmx_mxf_version_string()
         if (version_string.empty()) {
             mxfProductVersion product_version = get_bmx_mxf_product_version();
             char buffer[64];
-            bmx_snprintf(buffer, sizeof(buffer), "%d.%d.%d",
-                         product_version.major, product_version.minor, product_version.patch);
+            bmx_snprintf(buffer, sizeof(buffer), "%d.%d.%d", product_version.major, product_version.minor,
+                         product_version.patch);
             version_string = buffer;
             version_string += " (scm " + get_bmx_scm_version_string() + ")";
         }
@@ -266,4 +262,3 @@ string bmx::get_bmx_mxf_version_string()
         return version_string;
     }
 }
-

@@ -37,14 +37,10 @@
 
 #include <bmx/ByteArray.h>
 
-
-
 namespace bmx
 {
 
-
 class OP1AFile;
-
 
 class OP1AIndexEntry
 {
@@ -62,7 +58,6 @@ public:
     bool can_start_partition;
 };
 
-
 class OP1ADeltaEntry
 {
 public:
@@ -73,20 +68,20 @@ public:
     uint32_t element_delta;
 };
 
-
 class OP1AIndexTableElement
 {
 public:
-  typedef enum
-  {
-    SYSTEM_ITEM_ELEMENT,
-    DATA_ELEMENT,
-    PICTURE_ELEMENT,
-    SOUND_ELEMENT,
-  } ElementType;
+    typedef enum
+    {
+        SYSTEM_ITEM_ELEMENT,
+        DATA_ELEMENT,
+        PICTURE_ELEMENT,
+        SOUND_ELEMENT,
+    } ElementType;
 
 public:
-    OP1AIndexTableElement(uint32_t track_index_, ElementType element_type_, bool is_cbe_, bool apply_temporal_reordering_);
+    OP1AIndexTableElement(uint32_t track_index_, ElementType element_type_, bool is_cbe_,
+                          bool apply_temporal_reordering_);
 
     void CacheIndexEntry(int64_t position, int8_t temporal_offset, int8_t key_frame_offset, uint8_t flags,
                          bool can_start_partition, bool require_update);
@@ -117,14 +112,13 @@ private:
     std::map<int64_t, OP1AIndexEntry> mIndexEntryCache;
 };
 
-
 class OP1AIndexTableSegment
 {
 public:
     OP1AIndexTableSegment(uint32_t index_sid, uint32_t body_sid, mxfRational edit_rate, int64_t start_position,
-                          uint32_t index_entry_size, uint32_t slice_count, bool force_write_slice_count, bool force_write_cbe_index_duration_0,
-                          mxfOptBool single_index_location, mxfOptBool single_essence_location,
-                          mxfOptBool forward_index_direction);
+                          uint32_t index_entry_size, uint32_t slice_count, bool force_write_slice_count,
+                          bool force_write_cbe_index_duration_0, mxfOptBool single_index_location,
+                          mxfOptBool single_essence_location, mxfOptBool forward_index_direction);
     ~OP1AIndexTableSegment();
 
     bool RequireNewSegment(uint8_t flags);
@@ -136,15 +130,14 @@ public:
 
     uint32_t GetDuration() const;
 
-    mxfpp::IndexTableSegment* GetSegment() { return &mSegment; }
-    ByteArray* GetEntries() { return &mEntries; }
+    mxfpp::IndexTableSegment *GetSegment() { return &mSegment; }
+    ByteArray *GetEntries() { return &mEntries; }
 
 private:
     mxfpp::IndexTableSegment mSegment;
     ByteArray mEntries;
     uint32_t mIndexEntrySize;
 };
-
 
 class OP1AIndexTable
 {
@@ -170,20 +163,19 @@ public:
     void SetInputDuration(int64_t duration);
 
 public:
-    bool IsCBE() const                          { return mIsCBE; }
-    bool IsVBE() const                          { return !mIsCBE; }
-    bool RequireIndexTableSegmentPair() const   { return mIsCBE && mHaveAVCI; }
-    bool RepeatIndexTable() const               { return mRepeatIndexTable; }
+    bool IsCBE() const { return mIsCBE; }
+    bool IsVBE() const { return !mIsCBE; }
+    bool RequireIndexTableSegmentPair() const { return mIsCBE && mHaveAVCI; }
+    bool RepeatIndexTable() const { return mRepeatIndexTable; }
 
-    int64_t GetDuration() const     { return mDuration; }
+    int64_t GetDuration() const { return mDuration; }
     int64_t GetStreamOffset() const { return mStreamOffset; }
 
     void GetCBEEditUnitSize(uint32_t *first, uint32_t *non_first) const;
 
 public:
-    void AddIndexEntry(uint32_t track_index, int64_t position, int8_t temporal_offset,
-                       int8_t key_frame_offset, uint8_t flags,
-                       bool can_start_partition, bool require_update);
+    void AddIndexEntry(uint32_t track_index, int64_t position, int8_t temporal_offset, int8_t key_frame_offset,
+                       uint8_t flags, bool can_start_partition, bool require_update);
     void UpdateIndexEntry(uint32_t track_index, int64_t position, int8_t temporal_offset);
     void UpdateIndexEntry(uint32_t track_index, int64_t position, int8_t temporal_offset, int8_t key_frame_offset,
                           uint8_t flags);
@@ -216,7 +208,8 @@ private:
     void UpdateVBEIndex(std::vector<uint32_t> &element_sizes);
 
     void WriteCBESegments(mxfpp::File *mxf_file, mxfpp::Partition *partition, bool final_write);
-    void WriteVBESegments(mxfpp::File *mxf_file, mxfpp::Partition *partition, std::vector<OP1AIndexTableSegment*> &segments);
+    void WriteVBESegments(mxfpp::File *mxf_file, mxfpp::Partition *partition,
+                          std::vector<OP1AIndexTableSegment *> &segments);
 
 private:
     uint32_t mIndexSID;
@@ -231,8 +224,8 @@ private:
     bool mRepeatIndexTable;
     int64_t mInputDuration;
 
-    std::vector<OP1AIndexTableElement*> mIndexElements;
-    std::map<uint32_t, OP1AIndexTableElement*> mIndexElementsMap;
+    std::vector<OP1AIndexTableElement *> mIndexElements;
+    std::map<uint32_t, OP1AIndexTableElement *> mIndexElementsMap;
     bool mIsCBE;
     bool mHaveAVCI;
     uint8_t mSliceCount;
@@ -241,18 +234,14 @@ private:
     std::vector<OP1ADeltaEntry> mDeltaEntries;
 
     OP1AIndexTableSegment *mAVCIFirstIndexSegment;
-    std::vector<OP1AIndexTableSegment*> mIndexSegments;
+    std::vector<OP1AIndexTableSegment *> mIndexSegments;
     int64_t mDuration;
     int64_t mStreamOffset;
 
-    std::vector<OP1AIndexTableSegment*> mWrittenVBEIndexSegments;
+    std::vector<OP1AIndexTableSegment *> mWrittenVBEIndexSegments;
     bool mHaveWritten;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

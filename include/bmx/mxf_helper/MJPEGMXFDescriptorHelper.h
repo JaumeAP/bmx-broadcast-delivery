@@ -32,14 +32,10 @@
 #ifndef BMX_MJPEG_MXF_DESCRIPTOR_HELPER_H_
 #define BMX_MJPEG_MXF_DESCRIPTOR_HELPER_H_
 
-
 #include <bmx/mxf_helper/PictureMXFDescriptorHelper.h>
-
-
 
 namespace bmx
 {
-
 
 class MJPEGMXFDescriptorHelper : public PictureMXFDescriptorHelper
 {
@@ -61,7 +57,7 @@ public:
     virtual void SetSampleRate(mxfRational sample_rate);
     virtual void SetFrameWrapped(bool frame_wrapped);
 
-    virtual mxfpp::FileDescriptor* CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata);
+    virtual mxfpp::FileDescriptor *CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata);
     virtual void UpdateFileDescriptor();
 
 public:
@@ -77,10 +73,6 @@ private:
     size_t mEssenceIndex;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

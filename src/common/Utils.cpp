@@ -64,11 +64,9 @@
 
 using namespace std;
 
+#define MAX_INT32 2147483647
 
-#define MAX_INT32               2147483647
-
-#define XML_PROLOG_MAX_SIZE     512
-
+#define XML_PROLOG_MAX_SIZE 512
 
 typedef struct
 {
@@ -77,12 +75,10 @@ typedef struct
     uint32_t sample_sequence[6];
 } SampleSequence;
 
-static const SampleSequence SAMPLE_SEQUENCES[] =
-{
-    {{30000, 1001}, {48000,1}, {1602, 1601, 1602, 1601, 1602, 0}},
-    {{60000, 1001}, {48000,1}, { 801,  801,  800,  801,  801, 0}},
+static const SampleSequence SAMPLE_SEQUENCES[] = {
+    {{30000, 1001}, {48000, 1}, {1602, 1601, 1602, 1601, 1602, 0}},
+    {{60000, 1001}, {48000, 1}, {801, 801, 800, 801, 801, 0}},
 };
-
 
 typedef struct
 {
@@ -90,24 +86,15 @@ typedef struct
     int32_t frame_rate_per_sec;
 } ContentPackageRate;
 
-static const ContentPackageRate CONTENT_PACKAGE_RATES[] =
-{
-    { 1, 24}, { 2,  25}, { 3,  30},
-    { 4, 48}, { 5,  50}, { 6,  60},
-    { 7, 72}, { 8,  75}, { 9,  90},
-    {10, 96}, {11, 100}, {12, 120}
-};
-
+static const ContentPackageRate CONTENT_PACKAGE_RATES[] = {{1, 24}, {2, 25}, {3, 30}, {4, 48},  {5, 50},   {6, 60},
+                                                           {7, 72}, {8, 75}, {9, 90}, {10, 96}, {11, 100}, {12, 120}};
 
 static const string BMX_NAMESPACE = "http://bbc.co.uk/rd/bmx";
-
 
 namespace bmx
 {
 extern bool BMX_REGRESSION_TEST;
 };
-
-
 
 static int32_t gcd(int32_t a, int32_t b)
 {
@@ -127,12 +114,12 @@ static uint64_t gcd_u64(uint64_t a, uint64_t b)
     return a;
 }
 
-static void get_xml_prolog_encoding(const char *data, size_t size, bmx::TextEncoding *encoding,
-                                    bool *prolog_present, bool *encoding_present)
+static void get_xml_prolog_encoding(const char *data, size_t size, bmx::TextEncoding *encoding, bool *prolog_present,
+                                    bool *encoding_present)
 {
-#define XML_SPACE(c)    ((c) == 0x20 || (c) == 0x09 || (c) == 0x0d || (c) == 0x0a)
+#define XML_SPACE(c) ((c) == 0x20 || (c) == 0x09 || (c) == 0x0d || (c) == 0x0a)
 
-    *prolog_present   = false;
+    *prolog_present = false;
     *encoding_present = false;
 
     if (size < 7)
@@ -142,7 +129,7 @@ static void get_xml_prolog_encoding(const char *data, size_t size, bmx::TextEnco
     if (prolog_size_limit > XML_PROLOG_MAX_SIZE)
         prolog_size_limit = XML_PROLOG_MAX_SIZE;
     const char *data_ptr = data;
-    const char *end_data = (const char*)(data + prolog_size_limit);
+    const char *end_data = (const char *)(data + prolog_size_limit);
 
     // check for '<?xml '
     if (data_ptr + 6 >= end_data || strncmp(data_ptr, "<?xml ", 6) != 0)
@@ -153,10 +140,8 @@ static void get_xml_prolog_encoding(const char *data, size_t size, bmx::TextEnco
     const char *end_prolog_ptr = data_ptr;
     while (end_prolog_ptr != end_data && *end_prolog_ptr && !(end_prolog_ptr[-1] == '?' && *end_prolog_ptr == '>'))
         end_prolog_ptr++;
-    if (end_prolog_ptr == end_data ||
-        !(end_prolog_ptr[-1] == '?' && *end_prolog_ptr == '>') ||
-        data_ptr + 8 >= end_prolog_ptr)
-    {
+    if (end_prolog_ptr == end_data || !(end_prolog_ptr[-1] == '?' && *end_prolog_ptr == '>') ||
+        data_ptr + 8 >= end_prolog_ptr) {
         return;
     }
 
@@ -180,7 +165,7 @@ static void get_xml_prolog_encoding(const char *data, size_t size, bmx::TextEnco
     while (data_ptr != end_prolog_ptr && XML_SPACE(*data_ptr))
         data_ptr++;
     if (data_ptr == end_prolog_ptr)
-      return;
+        return;
 
     *encoding_present = true;
     *encoding = bmx::UNKNOWN_TEXT_ENCODING;
@@ -217,48 +202,48 @@ static void get_xml_prolog_encoding(const char *data, size_t size, bmx::TextEnco
 
 static void get_xml_prolog_encoding_16bit_be(const unsigned char *data, size_t size, bmx::TextEncoding *encoding)
 {
-  char utf8_buf[XML_PROLOG_MAX_SIZE];
-  size_t utf8_size = 0;
+    char utf8_buf[XML_PROLOG_MAX_SIZE];
+    size_t utf8_size = 0;
 
-  // convert to single byte chars
-  size_t i;
-  for (i = 0; i < size && utf8_size < sizeof(utf8_buf); i += 2, utf8_size++) {
-      if (data[i] || data[i + 1] > 0x7f)
-          break;
-      utf8_buf[utf8_size] = (char)data[i + 1];
-  }
+    // convert to single byte chars
+    size_t i;
+    for (i = 0; i < size && utf8_size < sizeof(utf8_buf); i += 2, utf8_size++) {
+        if (data[i] || data[i + 1] > 0x7f)
+            break;
+        utf8_buf[utf8_size] = (char)data[i + 1];
+    }
 
-  bool prolog_present;
-  bool encoding_present;
-  get_xml_prolog_encoding(utf8_buf, utf8_size, encoding, &prolog_present, &encoding_present);
+    bool prolog_present;
+    bool encoding_present;
+    get_xml_prolog_encoding(utf8_buf, utf8_size, encoding, &prolog_present, &encoding_present);
 
-  if (*encoding != bmx::UTF16)
-      *encoding = bmx::UNKNOWN_TEXT_ENCODING; // ignore contradictory prolog encoding utf-8
+    if (*encoding != bmx::UTF16)
+        *encoding = bmx::UNKNOWN_TEXT_ENCODING; // ignore contradictory prolog encoding utf-8
 }
 
 static void get_xml_prolog_encoding_16bit_le(const unsigned char *data, size_t size, bmx::TextEncoding *encoding)
 {
-  char utf8_buf[XML_PROLOG_MAX_SIZE];
-  size_t utf8_size = 0;
+    char utf8_buf[XML_PROLOG_MAX_SIZE];
+    size_t utf8_size = 0;
 
-  // convert to single byte chars
-  size_t i;
-  for (i = 0; i < size && utf8_size < sizeof(utf8_buf); i += 2, utf8_size++) {
-      if (data[i] > 0x7f || data[i + 1])
-          break;
-      utf8_buf[utf8_size] = (char)data[i];
-  }
+    // convert to single byte chars
+    size_t i;
+    for (i = 0; i < size && utf8_size < sizeof(utf8_buf); i += 2, utf8_size++) {
+        if (data[i] > 0x7f || data[i + 1])
+            break;
+        utf8_buf[utf8_size] = (char)data[i];
+    }
 
-  bool prolog_present;
-  bool encoding_present;
-  get_xml_prolog_encoding(utf8_buf, utf8_size, encoding, &prolog_present, &encoding_present);
+    bool prolog_present;
+    bool encoding_present;
+    get_xml_prolog_encoding(utf8_buf, utf8_size, encoding, &prolog_present, &encoding_present);
 
-  if (*encoding != bmx::UTF16)
-      *encoding = bmx::UNKNOWN_TEXT_ENCODING; // ignore contradictory prolog encoding utf-8
+    if (*encoding != bmx::UTF16)
+        *encoding = bmx::UNKNOWN_TEXT_ENCODING; // ignore contradictory prolog encoding utf-8
 }
 
-
-namespace bmx {
+namespace bmx
+{
 
 static void print_hex_quad(char *buffer, size_t buffer_size, const unsigned char *bytes, size_t num_bytes)
 {
@@ -274,14 +259,13 @@ static void print_hex_quad(char *buffer, size_t buffer_size, const unsigned char
             buffer[index++] = '.';
         for (j = 0; j < 4; j++) {
             buffer[index++] = hex_chars[(bytes[i + j] >> 4) & 0x0f];
-            buffer[index++] = hex_chars[ bytes[i + j]       & 0x0f];
+            buffer[index++] = hex_chars[bytes[i + j] & 0x0f];
         }
     }
     buffer[index] = '\0';
 }
 
-};
-
+}; // namespace bmx
 
 int64_t bmx::convert_position(int64_t in_position, int64_t factor_top, int64_t factor_bottom, Rounding rounding)
 {
@@ -305,7 +289,6 @@ int64_t bmx::convert_position(int64_t in_position, int64_t factor_top, int64_t f
     else if (rounding == ROUND_NEAREST)
         round_num = factor_bottom / 2;
 
-
     if (in_position <= MAX_INT32) {
         // no chance of overflow (assuming there exists a result that fits into int64_t)
         return (in_position * factor_top + round_num) / factor_bottom;
@@ -320,10 +303,8 @@ int64_t bmx::convert_position(int64_t in_position, int64_t factor_top, int64_t f
 
 int64_t bmx::convert_position(Rational in_edit_rate, int64_t in_position, Rational out_edit_rate, Rounding rounding)
 {
-    return convert_position(in_position,
-                            (int64_t)out_edit_rate.numerator * in_edit_rate.denominator,
-                            (int64_t)out_edit_rate.denominator * in_edit_rate.numerator,
-                            rounding);
+    return convert_position(in_position, (int64_t)out_edit_rate.numerator * in_edit_rate.denominator,
+                            (int64_t)out_edit_rate.denominator * in_edit_rate.numerator, rounding);
 }
 
 int64_t bmx::convert_duration(int64_t in_duration, int64_t factor_top, int64_t factor_bottom, Rounding rounding)
@@ -344,10 +325,8 @@ int64_t bmx::convert_duration(Rational in_edit_rate, int64_t in_duration, Ration
     if (in_duration <= 0)
         return 0;
 
-    return convert_duration(in_duration,
-                            (int64_t)out_edit_rate.numerator * in_edit_rate.denominator,
-                            (int64_t)out_edit_rate.denominator * in_edit_rate.numerator,
-                            rounding);
+    return convert_duration(in_duration, (int64_t)out_edit_rate.numerator * in_edit_rate.denominator,
+                            (int64_t)out_edit_rate.denominator * in_edit_rate.numerator, rounding);
 }
 
 bool bmx::get_sample_sequence(Rational lower_edit_rate, Rational higher_edit_rate, vector<uint32_t> *sample_sequence)
@@ -356,9 +335,9 @@ bool bmx::get_sample_sequence(Rational lower_edit_rate, Rational higher_edit_rat
         sample_sequence->push_back(1);
     } else {
         int64_t num_higher_samples = ((int64_t)higher_edit_rate.numerator * lower_edit_rate.denominator) /
-                                        ((int64_t)higher_edit_rate.denominator * lower_edit_rate.numerator);
+                                     ((int64_t)higher_edit_rate.denominator * lower_edit_rate.numerator);
         int64_t remainder = ((int64_t)higher_edit_rate.numerator * lower_edit_rate.denominator) %
-                                    ((int64_t)higher_edit_rate.denominator * lower_edit_rate.numerator);
+                            ((int64_t)higher_edit_rate.denominator * lower_edit_rate.numerator);
         if (num_higher_samples > 0) {
             if (remainder == 0) {
                 // fixed integer number of reader samples for each clip sample
@@ -369,8 +348,7 @@ bool bmx::get_sample_sequence(Rational lower_edit_rate, Rational higher_edit_rat
                 size_t i;
                 for (i = 0; i < BMX_ARRAY_SIZE(SAMPLE_SEQUENCES); i++) {
                     if (lower_edit_rate == SAMPLE_SEQUENCES[i].lower_edit_rate &&
-                        higher_edit_rate == SAMPLE_SEQUENCES[i].higher_edit_rate)
-                    {
+                        higher_edit_rate == SAMPLE_SEQUENCES[i].higher_edit_rate) {
                         size_t j = 0;
                         while (SAMPLE_SEQUENCES[i].sample_sequence[j] != 0) {
                             sample_sequence->push_back(SAMPLE_SEQUENCES[i].sample_sequence[j]);
@@ -399,8 +377,7 @@ int64_t bmx::get_sequence_size(const std::vector<uint32_t> &sequence)
 
 void bmx::offset_sample_sequence(vector<uint32_t> &sample_sequence, uint8_t offset)
 {
-    rotate(sample_sequence.begin(),
-           sample_sequence.begin() + (ptrdiff_t)(offset % sample_sequence.size()),
+    rotate(sample_sequence.begin(), sample_sequence.begin() + (ptrdiff_t)(offset % sample_sequence.size()),
            sample_sequence.end());
 }
 
@@ -435,7 +412,7 @@ int64_t bmx::convert_position_lower(int64_t position, const std::vector<uint32_t
             sequence_offset = (sequence_offset + 1) % sequence.size();
         }
     } else {
-        int64_t sequence_remainder = ( - position) % sequence_size;
+        int64_t sequence_remainder = (-position) % sequence_size;
         size_t sequence_offset = 0;
         while (sequence_remainder > 0) {
             sequence_remainder -= sequence[sequence.size() - sequence_offset - 1];
@@ -468,7 +445,7 @@ int64_t bmx::convert_position_higher(int64_t position, const std::vector<uint32_
         for (i = 0; i < sequence_remainder; i++)
             higher_position += sequence[i];
     } else {
-        size_t sequence_remainder = (size_t)(( - position) % count);
+        size_t sequence_remainder = (size_t)((-position) % count);
         uint32_t i;
         for (i = 0; i < sequence_remainder; i++)
             higher_position -= sequence[sequence.size() - i - 1];
@@ -623,14 +600,12 @@ string bmx::strip_suffix(string filename)
     size_t suffix_index;
 #if defined(_WIN32)
     if ((suffix_index = filename.find_last_of(".")) != string::npos &&
-        filename.find_first_of("/\\:", suffix_index + 1) == string::npos)
-    {
+        filename.find_first_of("/\\:", suffix_index + 1) == string::npos) {
         return filename.substr(0, suffix_index);
     }
 #else
     if ((suffix_index = filename.find_last_of(".")) != string::npos &&
-        filename.find_first_of("/", suffix_index + 1) == string::npos)
-    {
+        filename.find_first_of("/", suffix_index + 1) == string::npos) {
         return filename.substr(0, suffix_index);
     }
 #endif
@@ -640,7 +615,7 @@ string bmx::strip_suffix(string filename)
 
 string bmx::get_cwd()
 {
-#define MAX_REASONABLE_PATH_SIZE    (10 * 1024)
+#define MAX_REASONABLE_PATH_SIZE (10 * 1024)
 
     string cwd;
     char *temp_path;
@@ -656,7 +631,7 @@ string bmx::get_cwd()
         if (errno == EEXIST)
             break;
 
-        delete [] temp_path;
+        delete[] temp_path;
         if (errno != ERANGE) {
             throw BMXException("Failed to get current working directory: %s", bmx_strerror(errno).c_str());
         } else if (path_size >= MAX_REASONABLE_PATH_SIZE) {
@@ -666,7 +641,7 @@ string bmx::get_cwd()
         path_size += 1024;
     }
     cwd = temp_path;
-    delete [] temp_path;
+    delete[] temp_path;
 
     return cwd;
 }
@@ -714,9 +689,7 @@ bool bmx::check_is_dir(string name)
 bool bmx::check_is_abs_path(string name)
 {
 #if defined(_WIN32)
-    if (((name[0] >= 'A' && name[0] <= 'Z') || (name[0] >= 'a' && name[0] <= 'z')) &&
-          name[1] == ':')
-    {
+    if (((name[0] >= 'A' && name[0] <= 'Z') || (name[0] >= 'a' && name[0] <= 'z')) && name[1] == ':') {
         return true;
     }
 #else
@@ -831,11 +804,12 @@ string bmx::uppercase(const string &value)
     return result;
 }
 
-void bmx::get_xml_encoding(const unsigned char *data, size_t size, bmx::TextEncoding *encoding, bmx::ByteOrder *byte_order)
+void bmx::get_xml_encoding(const unsigned char *data, size_t size, bmx::TextEncoding *encoding,
+                           bmx::ByteOrder *byte_order)
 {
     // see also section F in the XML specification, http://www.w3.org/TR/REC-xml/
 
-    *encoding   = UNKNOWN_TEXT_ENCODING;
+    *encoding = UNKNOWN_TEXT_ENCODING;
     *byte_order = UNKNOWN_BYTE_ORDER;
 
     if (size < 4)
@@ -852,13 +826,13 @@ void bmx::get_xml_encoding(const unsigned char *data, size_t size, bmx::TextEnco
     } else if (data[0] == 0xfe && data[1] == 0xff && data[2] == 0x00 && data[3] == 0x00) {
         // UCS-4, unusual octet order
     } else if (data[0] == 0xfe && data[1] == 0xff && (data[2] != 0x00 || data[3] != 0x00)) {
-        *encoding   = UTF16;
+        *encoding = UTF16;
         *byte_order = BMX_BIG_ENDIAN;
     } else if (data[0] == 0xff && data[1] == 0xfe && (data[2] != 0x00 || data[3] != 0x00)) {
-        *encoding   = UTF16;
+        *encoding = UTF16;
         *byte_order = BMX_LITTLE_ENDIAN;
     } else if (data[0] == 0xef && data[1] == 0xbb && data[2] == 0xbf) {
-        *encoding   = UTF8;
+        *encoding = UTF8;
         *byte_order = BMX_BYTE_ORIENTED;
     } else if (data[0] == 0x00 && data[1] == 0x00 && data[2] == 0x00 && data[3] == 0x3c) {
         // 32-bit encoding
@@ -882,7 +856,7 @@ void bmx::get_xml_encoding(const unsigned char *data, size_t size, bmx::TextEnco
     } else {
         bool prolog_present;
         bool encoding_present;
-        get_xml_prolog_encoding((const char*)data, size, encoding, &prolog_present, &encoding_present);
+        get_xml_prolog_encoding((const char *)data, size, encoding, &prolog_present, &encoding_present);
         if (!encoding_present)
             *encoding = UTF8;
         if (*encoding == UTF8 || prolog_present)
@@ -892,26 +866,20 @@ void bmx::get_xml_encoding(const unsigned char *data, size_t size, bmx::TextEnco
     }
 }
 
-bool bmx::init_timestamp(Timestamp *timestamp, int64_t year, int64_t month, int64_t day, int64_t hour,
-                         int64_t min, int64_t sec, int64_t qmsec)
+bool bmx::init_timestamp(Timestamp *timestamp, int64_t year, int64_t month, int64_t day, int64_t hour, int64_t min,
+                         int64_t sec, int64_t qmsec)
 {
-    if (year  < 0 || year  > 9999 ||
-        month < 0 || month > 12 ||
-        day   < 0 || day   > 31 ||
-        hour  < 0 || hour  > 23 ||
-        min   < 0 || min   > 59 ||
-        sec   < 0 || sec   > 59 ||
-        qmsec < 0 || qmsec > 249)
-    {
+    if (year < 0 || year > 9999 || month < 0 || month > 12 || day < 0 || day > 31 || hour < 0 || hour > 23 || min < 0 ||
+        min > 59 || sec < 0 || sec > 59 || qmsec < 0 || qmsec > 249) {
         return false;
     }
 
-    timestamp->year  = (int16_t)year;
+    timestamp->year = (int16_t)year;
     timestamp->month = (uint8_t)month;
-    timestamp->day   = (uint8_t)day;
-    timestamp->hour  = (uint8_t)hour;
-    timestamp->min   = (uint8_t)min;
-    timestamp->sec   = (uint8_t)sec;
+    timestamp->day = (uint8_t)day;
+    timestamp->hour = (uint8_t)hour;
+    timestamp->min = (uint8_t)min;
+    timestamp->sec = (uint8_t)sec;
     timestamp->qmsec = (uint8_t)qmsec;
 
     return true;
@@ -923,12 +891,12 @@ bmx::Timestamp bmx::generate_timestamp_now()
     struct tm gmt;
 
     if (BMX_REGRESSION_TEST) {
-        now.year  = 1970;
+        now.year = 1970;
         now.month = 1;
-        now.day   = 1;
-        now.hour  = 0;
-        now.min   = 0;
-        now.sec   = 0;
+        now.day = 1;
+        now.hour = 0;
+        now.min = 0;
+        now.sec = 0;
         now.qmsec = 0;
         return now;
     }
@@ -948,12 +916,12 @@ bmx::Timestamp bmx::generate_timestamp_now()
     gmt = *gmt_ptr;
 #endif
 
-    now.year  = (int16_t)(gmt.tm_year + 1900);
+    now.year = (int16_t)(gmt.tm_year + 1900);
     now.month = (uint8_t)(gmt.tm_mon + 1);
-    now.day   = (uint8_t)gmt.tm_mday;
-    now.hour  = (uint8_t)gmt.tm_hour;
-    now.min   = (uint8_t)gmt.tm_min;
-    now.sec   = (uint8_t)gmt.tm_sec;
+    now.day = (uint8_t)gmt.tm_mday;
+    now.hour = (uint8_t)gmt.tm_hour;
+    now.min = (uint8_t)gmt.tm_min;
+    now.sec = (uint8_t)gmt.tm_sec;
     now.qmsec = 0;
 
     return now;
@@ -969,8 +937,8 @@ bmx::UUID bmx::generate_uuid()
         memset(&bmx_uuid, 0, sizeof(bmx_uuid));
         bmx_uuid.octet12 = (uint8_t)((count >> 24) & 0xff);
         bmx_uuid.octet13 = (uint8_t)((count >> 16) & 0xff);
-        bmx_uuid.octet14 = (uint8_t)((count >> 8)  & 0xff);
-        bmx_uuid.octet15 = (uint8_t)( count        & 0xff);
+        bmx_uuid.octet14 = (uint8_t)((count >> 8) & 0xff);
+        bmx_uuid.octet15 = (uint8_t)(count & 0xff);
 
         count++;
     } else {
@@ -979,12 +947,12 @@ bmx::UUID bmx::generate_uuid()
         CoCreateGuid(&guid);
         bmx_uuid.octet0 = (uint8_t)((guid.Data1 >> 24) & 0xff);
         bmx_uuid.octet1 = (uint8_t)((guid.Data1 >> 16) & 0xff);
-        bmx_uuid.octet2 = (uint8_t)((guid.Data1 >>  8) & 0xff);
-        bmx_uuid.octet3 = (uint8_t)((guid.Data1      ) & 0xff);
-        bmx_uuid.octet4 = (uint8_t)((guid.Data2 >>  8) & 0xff);
-        bmx_uuid.octet5 = (uint8_t)((guid.Data2      ) & 0xff);
-        bmx_uuid.octet6 = (uint8_t)((guid.Data3 >>  8) & 0xff);
-        bmx_uuid.octet7 = (uint8_t)((guid.Data3      ) & 0xff);
+        bmx_uuid.octet2 = (uint8_t)((guid.Data1 >> 8) & 0xff);
+        bmx_uuid.octet3 = (uint8_t)((guid.Data1) & 0xff);
+        bmx_uuid.octet4 = (uint8_t)((guid.Data2 >> 8) & 0xff);
+        bmx_uuid.octet5 = (uint8_t)((guid.Data2) & 0xff);
+        bmx_uuid.octet6 = (uint8_t)((guid.Data3 >> 8) & 0xff);
+        bmx_uuid.octet7 = (uint8_t)((guid.Data3) & 0xff);
         memcpy(&bmx_uuid.octet8, guid.Data4, 8);
 #else
         uuid_t uuid;
@@ -999,8 +967,8 @@ bmx::UUID bmx::generate_uuid()
 bmx::UMID bmx::generate_umid()
 {
     // material type not identified, UUID material generation method, no instance method defined
-    static const unsigned char umid_prefix[16] = {0x06, 0x0a, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x05, 0x01, 0x01, 0x0f, 0x20,
-                                                  0x13, 0x00, 0x00, 0x00};
+    static const unsigned char umid_prefix[16] = {0x06, 0x0a, 0x2b, 0x34, 0x01, 0x01, 0x01, 0x05,
+                                                  0x01, 0x01, 0x0f, 0x20, 0x13, 0x00, 0x00, 0x00};
 
     UMID umid;
     memcpy(&umid.octet0, umid_prefix, sizeof(umid_prefix));
@@ -1016,26 +984,26 @@ bmx::UUID bmx::create_uuid_from_name(const void *ns, size_t ns_size, const strin
     unsigned char digest[16];
     MD5Context ctx;
     md5_init(&ctx);
-    md5_update(&ctx, (const unsigned char*)ns, (uint32_t)ns_size);
-    md5_update(&ctx, (const unsigned char*)name.c_str(), (uint32_t)name.size());
+    md5_update(&ctx, (const unsigned char *)ns, (uint32_t)ns_size);
+    md5_update(&ctx, (const unsigned char *)name.c_str(), (uint32_t)name.size());
     md5_final(digest, &ctx);
 
     UUID uuid;
     memcpy(&uuid, digest, 16);
-    uuid.octet6 = (uuid.octet6 & 0x0f) | 0x30;  // version 3 - MD5 hash and namespace
-    uuid.octet8 = (uuid.octet8 & 0x3f) | 0x80;  // variant rfc 4122
+    uuid.octet6 = (uuid.octet6 & 0x0f) | 0x30; // version 3 - MD5 hash and namespace
+    uuid.octet8 = (uuid.octet8 & 0x3f) | 0x80; // variant rfc 4122
 
     return uuid;
 }
 
 bmx::UUID bmx::create_uuid_from_name(const string &name)
 {
-  return create_uuid_from_name(BMX_NAMESPACE.c_str(), BMX_NAMESPACE.size(), name);
+    return create_uuid_from_name(BMX_NAMESPACE.c_str(), BMX_NAMESPACE.size(), name);
 }
 
 uint16_t bmx::get_rounded_tc_base(Rational rate)
 {
-    return (uint16_t)((rate.numerator + rate.denominator/2) / rate.denominator);
+    return (uint16_t)((rate.numerator + rate.denominator / 2) / rate.denominator);
 }
 
 string bmx::get_duration_string(int64_t count, Rational rate)
@@ -1043,7 +1011,7 @@ string bmx::get_duration_string(int64_t count, Rational rate)
     if (count < 0 || rate.numerator == 0 || rate.denominator == 0)
         return "00:00:00:00";
 
-    uint32_t rounded_rate = (uint32_t)((rate.numerator + rate.denominator/2) / rate.denominator);
+    uint32_t rounded_rate = (uint32_t)((rate.numerator + rate.denominator / 2) / rate.denominator);
 
     int64_t frame = count % rounded_rate;
     int64_t sec = count / rounded_rate;
@@ -1083,7 +1051,7 @@ string bmx::get_generic_duration_string_2(int64_t count, Rational rate)
     if (count < 0 || rate.numerator == 0 || rate.denominator == 0)
         return "00:00:00:00";
 
-    uint32_t rounded_rate = (uint32_t)((rate.numerator + rate.denominator/2) / rate.denominator);
+    uint32_t rounded_rate = (uint32_t)((rate.numerator + rate.denominator / 2) / rate.denominator);
 
     int64_t edit_unit = count % rounded_rate;
     int64_t sec = count / rounded_rate;
@@ -1113,12 +1081,8 @@ bmx::Rational bmx::convert_int_to_rational(int32_t value)
 string bmx::get_timecode_string(Timecode timecode)
 {
     char buffer[64];
-    bmx_snprintf(buffer, sizeof(buffer), "%02d:%02d:%02d%c%02d",
-                 timecode.GetHour(),
-                 timecode.GetMin(),
-                 timecode.GetSec(),
-                 timecode.IsDropFrame() ? ';' : ':',
-                 timecode.GetFrame());
+    bmx_snprintf(buffer, sizeof(buffer), "%02d:%02d:%02d%c%02d", timecode.GetHour(), timecode.GetMin(),
+                 timecode.GetSec(), timecode.IsDropFrame() ? ';' : ':', timecode.GetFrame());
     return buffer;
 }
 
@@ -1150,12 +1114,10 @@ string bmx::get_uuid_string(UUID uuid)
 {
     char buffer[64];
 
-    bmx_snprintf(buffer, sizeof(buffer),
-                 "%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x",
-                 uuid.octet0,  uuid.octet1,  uuid.octet2,  uuid.octet3,
-                 uuid.octet4,  uuid.octet5,  uuid.octet6,  uuid.octet7,
-                 uuid.octet8,  uuid.octet9,  uuid.octet10, uuid.octet11,
-                 uuid.octet12, uuid.octet13, uuid.octet14, uuid.octet15);
+    bmx_snprintf(buffer, sizeof(buffer), "%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x",
+                 uuid.octet0, uuid.octet1, uuid.octet2, uuid.octet3, uuid.octet4, uuid.octet5, uuid.octet6, uuid.octet7,
+                 uuid.octet8, uuid.octet9, uuid.octet10, uuid.octet11, uuid.octet12, uuid.octet13, uuid.octet14,
+                 uuid.octet15);
 
     return buffer;
 }
@@ -1186,7 +1148,7 @@ bmx::Rational bmx::reduce_rational(Rational rational)
         result.denominator = -result.denominator;
 
     int32_t d = gcd(result.numerator, result.denominator);
-    result.numerator   /= d;
+    result.numerator /= d;
     result.denominator /= d;
 
     result.numerator *= sign;
@@ -1217,12 +1179,12 @@ bool bmx::reduce_rational_u64(uint64_t numerator, uint64_t denominator, Rational
     }
 
     uint64_t d = gcd_u64(numerator, denominator);
-    numerator   /= d;
+    numerator /= d;
     denominator /= d;
     if (numerator > INT32_MAX || denominator > INT32_MAX)
         return false;
 
-    result->numerator   = (int32_t)numerator;
+    result->numerator = (int32_t)numerator;
     result->denominator = (int32_t)denominator;
     return true;
 }
@@ -1290,9 +1252,9 @@ void bmx::decode_smpte_timecode(Rational frame_rate, const unsigned char *smpte_
 
     int hour, min, sec, frame;
     frame = ((smpte_tc[0] & 0x30) >> 4) * 10 + (smpte_tc[0] & 0x0f);
-    sec   = ((smpte_tc[1] & 0x70) >> 4) * 10 + (smpte_tc[1] & 0x0f);
-    min   = ((smpte_tc[2] & 0x70) >> 4) * 10 + (smpte_tc[2] & 0x0f);
-    hour  = ((smpte_tc[3] & 0x30) >> 4) * 10 + (smpte_tc[3] & 0x0f);
+    sec = ((smpte_tc[1] & 0x70) >> 4) * 10 + (smpte_tc[1] & 0x0f);
+    min = ((smpte_tc[2] & 0x70) >> 4) * 10 + (smpte_tc[2] & 0x0f);
+    hour = ((smpte_tc[3] & 0x30) >> 4) * 10 + (smpte_tc[3] & 0x0f);
 
     bool drop_frame = (smpte_tc[0] & 0x40);
 
@@ -1302,13 +1264,9 @@ void bmx::decode_smpte_timecode(Rational frame_rate, const unsigned char *smpte_
 
         // vitc field mark flag indicates first or second of frame pair
         // the preferred method is to have the flag set to 1 for the second frame
-        if ((tc_base == 50 && (smpte_tc[3] & 0x80)) ||
-            (tc_base == 60 && (smpte_tc[1] & 0x80)))
-        {
+        if ((tc_base == 50 && (smpte_tc[3] & 0x80)) || (tc_base == 60 && (smpte_tc[1] & 0x80))) {
             *field_mark = true;
-        }
-        else
-        {
+        } else {
             *field_mark = false;
         }
     } else {
@@ -1336,9 +1294,9 @@ void bmx::encode_smpte_timecode(Timecode timecode, bool field_mark, unsigned cha
     if (timecode.GetRoundedTCBase() > 30)
         frame /= 2;
 
-    smpte_tc[0] = ((frame              % 10) & 0x0f) | (((frame              / 10) << 4) & 0x30);
-    smpte_tc[1] = ((timecode.GetSec()  % 10) & 0x0f) | (((timecode.GetSec()  / 10) << 4) & 0x70);
-    smpte_tc[2] = ((timecode.GetMin()  % 10) & 0x0f) | (((timecode.GetMin()  / 10) << 4) & 0x70);
+    smpte_tc[0] = ((frame % 10) & 0x0f) | (((frame / 10) << 4) & 0x30);
+    smpte_tc[1] = ((timecode.GetSec() % 10) & 0x0f) | (((timecode.GetSec() / 10) << 4) & 0x70);
+    smpte_tc[2] = ((timecode.GetMin() % 10) & 0x0f) | (((timecode.GetMin() / 10) << 4) & 0x70);
     smpte_tc[3] = ((timecode.GetHour() % 10) & 0x0f) | (((timecode.GetHour() / 10) << 4) & 0x30);
 
     if (timecode.IsDropFrame())
@@ -1346,8 +1304,7 @@ void bmx::encode_smpte_timecode(Timecode timecode, bool field_mark, unsigned cha
 
     if (field_mark && timecode.GetRoundedTCBase() > 30 && timecode.GetFrame() % 2 == 1) {
         // indicate second frame of pair use the vitc field mark flag
-        switch (timecode.GetRoundedTCBase())
-        {
+        switch (timecode.GetRoundedTCBase()) {
             case 50:
                 smpte_tc[3] |= 0x80;
                 break;
@@ -1433,4 +1390,3 @@ string bmx::bmx_strerror(int errnum)
 
     return buf;
 }
-

@@ -40,18 +40,12 @@
 using namespace std;
 using namespace bmx;
 
-
-
 FrameMetadata::FrameMetadata(const char *id)
 {
     mId = id;
 }
 
-FrameMetadata::~FrameMetadata()
-{
-}
-
-
+FrameMetadata::~FrameMetadata() {}
 
 Frame::Frame()
 {
@@ -76,27 +70,27 @@ Frame::Frame()
 
 Frame::Frame(const Frame &from)
 {
-    edit_rate           = from.edit_rate;
-    position            = from.position;
-    track_edit_rate     = from.track_edit_rate;
-    track_position      = from.track_position;
-    ec_position         = from.ec_position;
+    edit_rate = from.edit_rate;
+    position = from.position;
+    track_edit_rate = from.track_edit_rate;
+    track_position = from.track_position;
+    ec_position = from.ec_position;
     request_num_samples = from.request_num_samples;
     first_sample_offset = from.first_sample_offset;
-    num_samples         = from.num_samples;
+    num_samples = from.num_samples;
     temporal_reordering = from.temporal_reordering;
-    temporal_offset     = from.temporal_offset;
-    key_frame_offset    = from.key_frame_offset;
-    flags               = from.flags;
-    cp_file_position    = from.cp_file_position;
-    file_position       = from.file_position;
-    kl_size             = from.kl_size;
-    file_id             = from.file_id;
-    element_key         = from.element_key;
+    temporal_offset = from.temporal_offset;
+    key_frame_offset = from.key_frame_offset;
+    flags = from.flags;
+    cp_file_position = from.cp_file_position;
+    file_position = from.file_position;
+    kl_size = from.kl_size;
+    file_id = from.file_id;
+    element_key = from.element_key;
 
-    map<string, vector<FrameMetadata*> >::const_iterator iter;
+    map<string, vector<FrameMetadata *>>::const_iterator iter;
     for (iter = from.mMetadata.begin(); iter != from.mMetadata.end(); iter++) {
-        mMetadata[iter->first] = vector<FrameMetadata*>();
+        mMetadata[iter->first] = vector<FrameMetadata *>();
         size_t i;
         for (i = 0; i < iter->second.size(); i++)
             mMetadata[iter->first].push_back(iter->second[i]->Clone());
@@ -105,7 +99,7 @@ Frame::Frame(const Frame &from)
 
 Frame::~Frame()
 {
-    map<string, vector<FrameMetadata*> >::const_iterator iter;
+    map<string, vector<FrameMetadata *>>::const_iterator iter;
     for (iter = mMetadata.begin(); iter != mMetadata.end(); iter++) {
         size_t i;
         for (i = 0; i < iter->second.size(); i++)
@@ -113,9 +107,9 @@ Frame::~Frame()
     }
 }
 
-const vector<FrameMetadata*>* Frame::GetMetadata(std::string id) const
+const vector<FrameMetadata *> *Frame::GetMetadata(std::string id) const
 {
-    map<string, vector<FrameMetadata*> >::const_iterator result = mMetadata.find(id);
+    map<string, vector<FrameMetadata *>>::const_iterator result = mMetadata.find(id);
     if (result == mMetadata.end())
         return 0;
 
@@ -127,23 +121,16 @@ void Frame::InsertMetadata(FrameMetadata *metadata)
     mMetadata[metadata->GetId()].push_back(metadata);
 }
 
+DefaultFrame::DefaultFrame() : Frame() {}
 
-
-DefaultFrame::DefaultFrame()
-: Frame()
-{
-}
-
-DefaultFrame::~DefaultFrame()
-{
-}
+DefaultFrame::~DefaultFrame() {}
 
 uint32_t DefaultFrame::GetSize() const
 {
     return mData.GetSize();
 }
 
-const unsigned char* DefaultFrame::GetBytes() const
+const unsigned char *DefaultFrame::GetBytes() const
 {
     return mData.GetBytes();
 }
@@ -158,7 +145,7 @@ uint32_t DefaultFrame::GetSizeAvailable() const
     return mData.GetSizeAvailable();
 }
 
-unsigned char* DefaultFrame::GetBytesAvailable() const
+unsigned char *DefaultFrame::GetBytesAvailable() const
 {
     return mData.GetBytesAvailable();
 }
@@ -173,14 +160,12 @@ void DefaultFrame::IncrementSize(uint32_t inc)
     mData.IncrementSize(inc);
 }
 
-Frame* DefaultFrame::Clone()
+Frame *DefaultFrame::Clone()
 {
     return new DefaultFrame(*this);
 }
 
-
-Frame* DefaultFrameFactory::CreateFrame()
+Frame *DefaultFrameFactory::CreateFrame()
 {
     return new DefaultFrame();
 }
-

@@ -36,10 +36,8 @@
 #include <bmx/essence_parser/J2CEssenceParser.h>
 #include <bmx/mxf_helper/JPEG2000MXFDescriptorHelper.h>
 
-
 namespace bmx
 {
-
 
 class JPEG2000WriterHelper
 {
@@ -63,9 +61,6 @@ private:
     ByteArray *mQuantizationDefault;
 };
 
-
-
-};
-
+}; // namespace bmx
 
 #endif

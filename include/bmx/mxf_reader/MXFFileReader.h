@@ -32,7 +32,6 @@
 #ifndef BMX_MXF_FILE_READER_H_
 #define BMX_MXF_FILE_READER_H_
 
-
 #include <string>
 #include <vector>
 #include <map>
@@ -47,12 +46,8 @@
 #include <bmx/mxf_helper/MXFFileFactory.h>
 #include <bmx/URI.h>
 
-
-
 namespace bmx
 {
-
-
 
 class MXFFileReader : public MXFReader
 {
@@ -96,22 +91,23 @@ public:
     void SetPackageResolver(MXFPackageResolver *resolver, bool take_ownership);
     void SetFileFactory(MXFFileFactory *factory, bool take_ownership);
     virtual void SetEmptyFrames(bool enable);
-    void SetST436ManifestFrameCount(uint32_t count);     // default: 2 frames used to extract manifest
+    void SetST436ManifestFrameCount(uint32_t count); // default: 2 frames used to extract manifest
     virtual void SetFileIndex(MXFFileIndex *file_index, bool take_ownership);
     virtual void SetMCALabelIndex(MXFMCALabelIndex *label_index, bool take_ownership);
-    void SetEnableIndexFile(bool enable);  // Default true
+    void SetEnableIndexFile(bool enable); // Default true
 
-    OpenResult Open(std::string filename, int mode_flags=0);
-    OpenResult Open(mxfpp::File *file, std::string filename, int mode_flags=0);
-    OpenResult Open(mxfpp::File *file, const URI &abs_uri, const URI &rel_uri, const std::string &filename, int mode_flags=0);
+    OpenResult Open(std::string filename, int mode_flags = 0);
+    OpenResult Open(mxfpp::File *file, std::string filename, int mode_flags = 0);
+    OpenResult Open(mxfpp::File *file, const URI &abs_uri, const URI &rel_uri, const std::string &filename,
+                    int mode_flags = 0);
 
-    mxfpp::DataModel* GetDataModel() const            { return mDataModel; }
-    mxfpp::HeaderMetadata* GetHeaderMetadata() const  { return mHeaderMetadata; }
-    MXFPackageResolver* GetPackageResolver() const    { return mPackageResolver; }
-    MXFFileFactory* GetFileFactory() const            { return mFileFactory; }
+    mxfpp::DataModel *GetDataModel() const { return mDataModel; }
+    mxfpp::HeaderMetadata *GetHeaderMetadata() const { return mHeaderMetadata; }
+    MXFPackageResolver *GetPackageResolver() const { return mPackageResolver; }
+    MXFFileFactory *GetFileFactory() const { return mFileFactory; }
 
 public:
-    virtual MXFFileReader* GetFileReader(size_t file_id);
+    virtual MXFFileReader *GetFileReader(size_t file_id);
     virtual std::vector<size_t> GetFileIds(bool internal_ess_only) const;
 
     virtual bool IsComplete() const;
@@ -121,7 +117,7 @@ public:
     virtual void SetReadLimits();
     virtual void SetReadLimits(int64_t start_position, int64_t duration, bool seek_start_position);
     virtual int64_t GetReadStartPosition() const { return mReadStartPosition; }
-    virtual int64_t GetReadDuration() const      { return mReadDuration; }
+    virtual int64_t GetReadDuration() const { return mReadDuration; }
 
     virtual uint32_t Read(uint32_t num_samples, bool is_top = true);
     virtual void Seek(int64_t position);
@@ -136,20 +132,20 @@ public:
 public:
     virtual int64_t GetFixedLeadFillerOffset() const;
 
-    uint16_t GetMXFVersion() const    { return mMXFVersion; }
-    mxfUL GetOPLabel() const          { return mOPLabel; }
-    bool HaveInternalEssence() const  { return !mInternalTrackReaders.empty(); }
-    bool IsClipWrapped()              { return mWrappingType == MXF_CLIP_WRAPPED; }
-    bool IsFrameWrapped()             { return mWrappingType == MXF_FRAME_WRAPPED; }
+    uint16_t GetMXFVersion() const { return mMXFVersion; }
+    mxfUL GetOPLabel() const { return mOPLabel; }
+    bool HaveInternalEssence() const { return !mInternalTrackReaders.empty(); }
+    bool IsClipWrapped() { return mWrappingType == MXF_CLIP_WRAPPED; }
+    bool IsFrameWrapped() { return mWrappingType == MXF_FRAME_WRAPPED; }
 
-    size_t GetFileId() const        { return mFileId; }
+    size_t GetFileId() const { return mFileId; }
     std::string GetFilename() const { return GetFileIndex()->GetFilename(mFileId); }
-    URI GetRelativeURI() const      { return GetFileIndex()->GetRelativeURI(mFileId); }
-    URI GetAbsoluteURI() const      { return GetFileIndex()->GetAbsoluteURI(mFileId); }
+    URI GetRelativeURI() const { return GetFileIndex()->GetRelativeURI(mFileId); }
+    URI GetAbsoluteURI() const { return GetFileIndex()->GetAbsoluteURI(mFileId); }
 
 public:
     virtual size_t GetNumTrackReaders() const { return mTrackReaders.size(); }
-    virtual MXFTrackReader* GetTrackReader(size_t index) const;
+    virtual MXFTrackReader *GetTrackReader(size_t index) const;
 
     virtual bool IsEnabled() const;
 
@@ -158,7 +154,7 @@ public:
 
 public:
     virtual size_t GetNumTextObjects() const { return mTextObjects.size(); }
-    virtual MXFTextObject* GetTextObject(size_t index) const;
+    virtual MXFTextObject *GetTextObject(size_t index) const;
 
 public:
     virtual void SetNextFramePosition(Rational edit_rate, int64_t position);
@@ -177,10 +173,10 @@ private:
 private:
     void ProcessMetadata(mxfpp::Partition *partition);
 
-    MXFTrackReader* CreateInternalTrackReader(mxfpp::Partition *partition,
-                                              mxfpp::Track *mp_track, mxfpp::SourceClip *mp_source_clip,
-                                              MXFDataDefEnum data_def, const ResolvedPackage *resolved_package);
-    MXFTrackReader* GetExternalTrackReader(mxfpp::SourceClip *mp_source_clip,
+    MXFTrackReader *CreateInternalTrackReader(mxfpp::Partition *partition, mxfpp::Track *mp_track,
+                                              mxfpp::SourceClip *mp_source_clip, MXFDataDefEnum data_def,
+                                              const ResolvedPackage *resolved_package);
+    MXFTrackReader *GetExternalTrackReader(mxfpp::SourceClip *mp_source_clip,
                                            mxfpp::SourcePackage *file_source_package);
 
     void GetStartTimecodes(mxfpp::Preface *preface, mxfpp::Track *infile_mp_track);
@@ -198,12 +194,12 @@ private:
     void IndexMCALabels(mxfpp::GenericDescriptor *descriptor);
     void ProcessMCALabels(mxfpp::FileDescriptor *file_desc, MXFSoundTrackInfo *sound_track_info);
 
-    mxfpp::FileDescriptor* GetFileDescriptor(mxfpp::GenericDescriptor *descriptor, uint32_t fsp_track_id);
+    mxfpp::FileDescriptor *GetFileDescriptor(mxfpp::GenericDescriptor *descriptor, uint32_t fsp_track_id);
 
     size_t GetNumInternalTrackReaders() const { return mInternalTrackReaders.size(); }
-    MXFTrackReader* GetInternalTrackReader(size_t index) const;
-    MXFTrackReader* GetInternalTrackReaderByNumber(uint32_t track_number) const;
-    MXFTrackReader* GetInternalTrackReaderById(uint32_t id) const;
+    MXFTrackReader *GetInternalTrackReader(size_t index) const;
+    MXFTrackReader *GetInternalTrackReaderByNumber(uint32_t track_number) const;
+    MXFTrackReader *GetInternalTrackReaderById(uint32_t id) const;
 
     void ForceDuration(int64_t duration);
 
@@ -253,16 +249,16 @@ private:
 
     int64_t mFileOrigin;
 
-    std::vector<MXFTrackReader*> mTrackReaders;
-    std::vector<MXFTrackReader*> mInternalTrackReaders;
-    std::map<uint32_t, MXFTrackReader*> mInternalTrackReaderNumberMap;
-    std::vector<MXFFileReader*> mExternalReaders;
-    std::vector<std::vector<uint32_t> > mExternalSampleSequences;
+    std::vector<MXFTrackReader *> mTrackReaders;
+    std::vector<MXFTrackReader *> mInternalTrackReaders;
+    std::map<uint32_t, MXFTrackReader *> mInternalTrackReaderNumberMap;
+    std::vector<MXFFileReader *> mExternalReaders;
+    std::vector<std::vector<uint32_t>> mExternalSampleSequences;
     std::vector<int64_t> mExternalSampleSequenceSizes;
-    std::vector<MXFTrackReader*> mExternalTrackReaders;
+    std::vector<MXFTrackReader *> mExternalTrackReaders;
 
-    std::vector<MXFTextObject*> mTextObjects; // internal and external text objects
-    std::vector<MXFTextObject*> mInternalTextObjects;
+    std::vector<MXFTextObject *> mTextObjects; // internal and external text objects
+    std::vector<MXFTextObject *> mInternalTextObjects;
 
     bool mEnableIndexFile;
     EssenceReader *mEssenceReader;
@@ -270,13 +266,9 @@ private:
     uint32_t mRequireFrameInfoCount;
     uint32_t mST436ManifestCount;
 
-    std::set<mxfpp::SourcePackage*> mMCALabelIndexedPackages;
+    std::set<mxfpp::SourcePackage *> mMCALabelIndexedPackages;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

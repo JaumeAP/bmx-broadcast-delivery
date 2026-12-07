@@ -30,24 +30,15 @@
 #ifndef AS10_INFO_OUTPUT_H_
 #define AS10_INFO_OUTPUT_H_
 
-
 #include <bmx/mxf_reader/MXFFileReader.h>
 #include <bmx/apps/AppInfoWriter.h>
-
-
 
 namespace bmx
 {
 
-
 void as10_register_extensions(MXFFileReader *file_reader);
 void as10_write_info(AppInfoWriter *info_writer, MXFFileReader *file_reader);
 
-
-
-};
-
-
+}; // namespace bmx
 
 #endif
-

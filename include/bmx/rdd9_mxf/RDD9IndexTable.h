@@ -36,14 +36,10 @@
 
 #include <bmx/ByteArray.h>
 
-
-
 namespace bmx
 {
 
-
 class RDD9File;
-
 
 class RDD9IndexEntry
 {
@@ -61,7 +57,6 @@ public:
     bool can_start_partition;
 };
 
-
 class RDD9DeltaEntry
 {
 public:
@@ -71,7 +66,6 @@ public:
     uint8_t slice;
     uint32_t element_delta;
 };
-
 
 class RDD9IndexTableElement
 {
@@ -109,14 +103,12 @@ private:
     std::map<int64_t, RDD9IndexEntry> mIndexEntryCache;
 };
 
-
 class RDD9IndexTableSegment
 {
 public:
     RDD9IndexTableSegment(uint32_t index_sid, uint32_t body_sid, Rational edit_rate, int64_t start_position,
-                          uint32_t index_entry_size, uint32_t slice_count,
-                          mxfOptBool single_index_location, mxfOptBool single_essence_location,
-                          mxfOptBool forward_index_direction);
+                          uint32_t index_entry_size, uint32_t slice_count, mxfOptBool single_index_location,
+                          mxfOptBool single_essence_location, mxfOptBool forward_index_direction);
     ~RDD9IndexTableSegment();
 
     bool RequireNewSegment(uint8_t flags);
@@ -127,15 +119,14 @@ public:
 
     uint32_t GetDuration() const;
 
-    mxfpp::IndexTableSegment* GetSegment() { return &mSegment; }
-    ByteArray* GetEntries() { return &mEntries; }
+    mxfpp::IndexTableSegment *GetSegment() { return &mSegment; }
+    ByteArray *GetEntries() { return &mEntries; }
 
 private:
     mxfpp::IndexTableSegment mSegment;
     ByteArray mEntries;
     uint32_t mIndexEntrySize;
 };
-
 
 class RDD9IndexTable
 {
@@ -155,13 +146,13 @@ public:
     void PrepareWrite();
 
 public:
-    int64_t GetDuration() const     { return mDuration; }
+    int64_t GetDuration() const { return mDuration; }
     int64_t GetStreamOffset() const { return mStreamOffset; }
-    bool RepeatInFooter() const     { return mRepeatInFooter; }
+    bool RepeatInFooter() const { return mRepeatInFooter; }
 
 public:
-    void AddIndexEntry(uint32_t track_index, int64_t position, int8_t temporal_offset,
-                       int8_t key_frame_offset, uint8_t flags, bool can_start_partition);
+    void AddIndexEntry(uint32_t track_index, int64_t position, int8_t temporal_offset, int8_t key_frame_offset,
+                       uint8_t flags, bool can_start_partition);
     void UpdateIndexEntry(uint32_t track_index, int64_t position, int8_t temporal_offset);
 
     bool CanStartPartition();
@@ -180,7 +171,7 @@ private:
     void UpdateVBEIndex(const std::vector<uint32_t> &element_sizes);
 
     void WriteVBESegments(mxfpp::File *mxf_file, mxfpp::Partition *partition,
-                          std::vector<RDD9IndexTableSegment*> &segments);
+                          std::vector<RDD9IndexTableSegment *> &segments);
 
 private:
     uint32_t mIndexSID;
@@ -191,25 +182,21 @@ private:
     Rational mEditRate;
     bool mRepeatInFooter;
 
-    std::vector<RDD9IndexTableElement*> mIndexElements;
-    std::map<uint32_t, RDD9IndexTableElement*> mIndexElementsMap;
+    std::vector<RDD9IndexTableElement *> mIndexElements;
+    std::map<uint32_t, RDD9IndexTableElement *> mIndexElementsMap;
     uint8_t mSliceCount;
     uint32_t mIndexEntrySize;
 
     std::vector<RDD9DeltaEntry> mDeltaEntries;
 
-    std::vector<RDD9IndexTableSegment*> mIndexSegments;
+    std::vector<RDD9IndexTableSegment *> mIndexSegments;
     int64_t mDuration;
     int64_t mStreamOffset;
     int64_t mFirstIndexSegmentCount;
 
-    std::vector<RDD9IndexTableSegment*> mWrittenIndexSegments;
+    std::vector<RDD9IndexTableSegment *> mWrittenIndexSegments;
 };
 
-
-};
-
-
+}; // namespace bmx
 
 #endif
-
