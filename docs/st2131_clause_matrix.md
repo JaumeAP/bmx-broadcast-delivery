@@ -51,3 +51,7 @@ Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). Checker
 | 10.7 | Application guidance | INFO | Informative. |
 | 11.2 | Standard ADM Constraints | PART | Optional configuration: the checker reports (INFO) a Sound Track whose references hold one `<axml>` and no `<bxml>` or `<sxml>`. XML validity and the single `audioFormatExtended` are not checked. |
 | Annexes A to C | Guidance | INFO | Informative. |
+
+Scope note: ST 2131 applies only to a file with RIFF Chunk or ADM sets. A file with Generic Streams and no such set (the
+IAB mapping of ST 2067-201) is left alone; the mutant `adm_sets_removed` checks that no 2131 ERROR comes out of it. The IMF IAB
+file of the Cinema-MXF repository (`object_x1_y1_z0p5_imf_iab.mxf`) passed after the change; it gave two false 6.1 errors before.

@@ -736,6 +736,19 @@ def mutate_profile_pcm_bits(data):
     return "profile:op1a-hd", "Quantization Bits 16 in a PCM track, the profile needs 24"
 
 
+def mutate_adm_sets_removed(data):
+    """No ST 2131 set is left (their kinds are renamed) but the Generic Streams stay, as in an IAB file of ST 2067-201.
+    ST 2131 does not apply: no 2131 ERROR may come out."""
+    count = 0
+    for pos, key, vpos, length in CHECKER.iter_klv(data, 0, len(data)):
+        if key[:13] == bytes.fromhex("060e2b34025301010d01010101") and key[14] == 0x81:
+            data[pos + 14] = 0x5E
+            count += 1
+    if not count:
+        raise SystemExit("no ST 2131 set in the valid file")
+    return "2131:6.1", None
+
+
 ADM_UL_PROGRAMME_ID = bytes.fromhex("060e2b340101010e0402030b02000000")
 ADM_UL_STREAM_ID_LINK1 = bytes.fromhex("060e2b340101010e0402030a01000000")
 ADM_UL_RIFF_CHUNK_ID = bytes.fromhex("060e2b340101010e0402030802000000")
@@ -805,6 +818,7 @@ MUTANTS = {
     "adm_num_uids": mutate_adm_num_uids,
     "adm_stream_partition": mutate_adm_stream_partition,
     "adm_label_name": mutate_adm_label_name,
+    "adm_sets_removed": mutate_adm_sets_removed,
     "rdd32_system_label": mutate_rdd32_system_label,
     "rdd32_continuity": mutate_rdd32_continuity,
     "rdd32_sound_number": mutate_rdd32_sound_number,
@@ -865,7 +879,12 @@ def main(argv):
             f.write(data)
         rep, _ = checker.check(out, rdd9=source == "rdd9", rdd32=source == "rdd32", imf_adm=source == "imfadm", profile=load_profile(PROFILE_OF.get(name, "hd")) if name in PROFILE_MUTANTS else None)
         errors = [(c, text) for level, c, text in rep.items if level == "ERROR"]
-        if not any(clause in c.split("/") and fragment in text for c, text in errors):
+        if fragment is None:  # negative mutant: the clause shall not be raised
+            if any(clause in c.split("/") for c, _ in errors):
+                failures.append("%s: unexpected ERROR for clause %s: %s" % (name, clause, [e for e in errors if clause in e[0].split("/")]))
+            else:
+                print("ok   %s -> no ERROR %s" % (name, clause))
+        elif not any(clause in c.split("/") and fragment in text for c, text in errors):
             failures.append("%s: no ERROR for clause %s containing %r, got %s" % (name, clause, fragment, errors))
         else:
             print("ok   %s -> ERROR %s %r" % (name, clause, fragment))

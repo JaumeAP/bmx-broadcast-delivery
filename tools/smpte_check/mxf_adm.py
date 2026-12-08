@@ -107,7 +107,9 @@ def check_adm(rep, sets, ul_tags, partitions, klvs, data, index_segments):
     streams = _generic_streams(rep, partitions, klvs, data)
     adm = [(kind, items) for kind, items in sets if kind in ADM_KINDS]
     riff_streams = {sid: s for sid, s in streams.items() if any(payload is not None and payload is not False for _, payload in s)}
-    if not adm and not riff_streams:
+    # A Generic Stream is a RIFF chunk only where ST 2131 sets say so: the IAB mapping of ST 2067-201 keeps its own
+    # Generic Streams in a file without any RIFF Chunk or ADM set.
+    if not adm:
         return
     rep.info("2131:6.1", "%d ST 2131 sets, %d RIFF Chunk Generic Streams: ST 2131 applies" % (len(adm), len(riff_streams)))
 
