@@ -154,6 +154,9 @@ def _check_system_items(rep, sets, klvs, data, state):
                 reported.add("length")
             continue
         value = data[vpos : vpos + length]
+        if len(value) != 57:
+            rep.error("rdd32:5.3.3", "System Metadata Pack truncated: %d of 57 bytes present" % len(value))
+            continue
         bitmap, count, label = value[0], struct.unpack(">H", value[5:7])[0], bytes(value[7:23])
         if previous is not None and not 1 <= (count - previous) % 65536 < 32768 and "count" not in reported:
             rep.error("rdd32:5.3.3", "Continuity Count goes from %d to %d, shall increase monotonically" % (previous, count))

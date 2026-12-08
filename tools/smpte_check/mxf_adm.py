@@ -13,6 +13,7 @@ import gzip
 import hashlib
 import re
 import struct
+import zlib
 
 from mxf_klv import *  # noqa: F401,F403
 from mxf_mca import _Items, _owners, _ul, _ul_key, _utf16, UL_DICTIONARY_ID, UL_TAG_SYMBOL
@@ -209,7 +210,7 @@ def _check_definitions(rep, adm, ul_tags, place, top_descriptors, streams, index
             if chunk == b"bxml":
                 try:
                     text = gzip.decompress(text[2:] if text[:2] == b"\x00\x00" else text)
-                except (OSError, EOFError):
+                except (OSError, EOFError, zlib.error):
                     text = b""
             if b"audioMXFLookUp" in text:
                 rep.error("2131:7.2", "%s: ADM metadata includes the audioMXFLookUp element" % where)

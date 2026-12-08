@@ -44,7 +44,7 @@ def _programmes(rep, payload):
     None when the XML is not well-formed or has not exactly one audioFormatExtended (ST 2131 11.2)."""
     try:
         root = ET.fromstring(bytes(payload).rstrip(b"\x00"))
-    except ET.ParseError as e:
+    except (ET.ParseError, LookupError, ValueError) as e:
         rep.error("2067-204:5.2", "<axml> XML document is not well-formed (ST 2131 11.2): %s" % e)
         return None
     formats = [e for e in root.iter() if _local(e.tag) == "audioFormatExtended"]
