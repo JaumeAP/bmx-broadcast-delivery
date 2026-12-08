@@ -760,7 +760,181 @@ MCA_UL_LINK_ID = bytes.fromhex("060e2b340101010e0103070105000000")
 MCA_UL_PARTITION_NUMBER = bytes.fromhex("060e2b340101010e0104010600000000")
 
 
+def partition_packs(data):
+    """(key position, value position) of every Partition Pack, in file order."""
+    return [(pos, vpos) for pos, key, vpos, length in CHECKER.iter_klv(data, 0, len(data))
+            if key[:13] == CHECKER.PARTITION_PREFIX and key[13] in (2, 3, 4)]
+
+
+def pack_field(data, n, offset, fmt, value=None):
+    """Reads (and, with a value, writes) one field of Partition Pack n; offsets are those of ST 377-1 Table 5 / parse_partition."""
+    vpos = partition_packs(data)[n][1]
+    old = struct.unpack_from(fmt, data, vpos + offset)[0]
+    if value is not None:
+        struct.pack_into(fmt, data, vpos + offset, value)
+    return old
+
+
+PACK_MAJOR, PACK_MINOR, PACK_KAG, PACK_THIS, PACK_PREV, PACK_FOOTER, PACK_HBC, PACK_IBC = 0, 2, 4, 8, 16, 24, 32, 40
+PACK_INDEX_SID, PACK_BODY_OFFSET, PACK_BODY_SID, PACK_EC_ITEM_LEN = 48, 52, 60, 84
+
+
+def pack_with(data, test):
+    """Index of the first Partition Pack for which test(index) is true."""
+    for n in range(len(partition_packs(data))):
+        if test(n):
+            return n
+    raise SystemExit("no Partition Pack of the wanted kind in the valid file")
+
+
+def mutate_pack_major(data):
+    pack_field(data, 0, PACK_MAJOR, ">H", 2)
+    return "7.1", "Major Version is 2"
+
+
+def mutate_pack_minor(data):
+    pack_field(data, 0, PACK_MINOR, ">H", 4)
+    return "5.2.1", "Minor Version is 4"
+
+
+def mutate_pack_version_differs(data):
+    pack_field(data, -1, PACK_MINOR, ">H", 2)
+    return "7.1", "differs from header"
+
+
+def mutate_pack_status(data):
+    data[partition_packs(data)[-1][0] + 14] = 9
+    return "6.2.3", "is not 01h..04h"
+
+
+def mutate_pack_this(data):
+    pack_field(data, -1, PACK_THIS, ">Q", pack_field(data, -1, PACK_THIS, ">Q") + 1)
+    return "7.1", "ThisPartition is"
+
+
+def mutate_pack_prev(data):
+    pack_field(data, -1, PACK_PREV, ">Q", pack_field(data, -1, PACK_PREV, ">Q") + 1)
+    return "7.1", "PreviousPartition is"
+
+
+def mutate_pack_prev_header(data):
+    pack_field(data, 0, PACK_PREV, ">Q", 5)
+    return "7.2.2", "header PreviousPartition is not 0"
+
+
+def mutate_pack_footer_pointer(data):
+    pack_field(data, 0, PACK_FOOTER, ">Q", pack_field(data, 0, PACK_FOOTER, ">Q") + 1)
+    return "7.1", "FooterPartition is"
+
+
+def mutate_pack_kag(data):
+    pack_field(data, 0, PACK_KAG, ">I", 2000000)
+    return "6.4.1", "exceeds 1048576"
+
+
+def mutate_pack_ec_item_length(data):
+    pack_field(data, 0, PACK_EC_ITEM_LEN, ">I", 15)
+    return "7.1", "EssenceContainers item length 15"
+
+
+def mutate_pack_index_sid(data):
+    n = pack_with(data, lambda i: pack_field(data, i, PACK_IBC, ">Q") == 0)
+    pack_field(data, n, PACK_INDEX_SID, ">I", 9)
+    return "7.1", "IndexSID 9 with IndexByteCount 0"
+
+
+def mutate_pack_body_offset(data):
+    n = pack_with(data, lambda i: pack_field(data, i, PACK_BODY_SID, ">I") == 0)
+    pack_field(data, n, PACK_BODY_OFFSET, ">Q", 5)
+    return "7.1", "with BodySID 0"
+
+
+def mutate_pack_essence_no_body_sid(data):
+    n = pack_with(data, lambda i: pack_field(data, i, PACK_BODY_SID, ">I") != 0)
+    pack_field(data, n, PACK_BODY_SID, ">I", 0)
+    return "7.2.2", "essence present but BodySID is 0"
+
+
+def mutate_pack_body_sid_no_essence(data):
+    """The header partition holds no essence; naming a BodySID there is only a warning."""
+    pack_field(data, 0, PACK_BODY_SID, ">I", 1)
+    return "7.2.2", "warn:BodySID 1 but no essence in this partition"
+
+
+def mutate_pack_header_byte_count_zero(data):
+    pack_field(data, 0, PACK_HBC, ">Q", 0)
+    return "7.2.2", "header HeaderByteCount is 0"
+
+
+def mutate_pack_header_byte_count_boundary(data):
+    pack_field(data, 0, PACK_HBC, ">Q", pack_field(data, 0, PACK_HBC, ">Q") - 1)
+    return "7.1", "HeaderByteCount"
+
+
+def mutate_pack_no_primer(data):
+    pos = data.find(CHECKER.PRIMER_KEY)
+    data[pos + 15] ^= 0x01
+    return "9.1", "does not start with the Primer Pack"
+
+
+def mutate_pack_no_header_count_with_primer(data):
+    n = pack_with(data, lambda i: pack_field(data, i, PACK_HBC, ">Q") > 0)
+    pack_field(data, n, PACK_HBC, ">Q", 0)
+    return "7.1", "Header Metadata present but HeaderByteCount is 0"
+
+
+def mutate_pack_index_without_segment(data):
+    pos = data.find(CHECKER.INDEX_KEY_PREFIX)
+    data[pos + 9] ^= 0x01
+    return "7.1", "but no Index Table Segment follows"
+
+
+def mutate_pack_index_byte_count_boundary(data):
+    n = pack_with(data, lambda i: pack_field(data, i, PACK_IBC, ">Q") > 0)
+    pack_field(data, n, PACK_IBC, ">Q", pack_field(data, n, PACK_IBC, ">Q") - 1)
+    return "7.1", "IndexByteCount"
+
+
+def mutate_pack_index_byte_count_zero(data):
+    n = pack_with(data, lambda i: pack_field(data, i, PACK_IBC, ">Q") > 0)
+    pack_field(data, n, PACK_IBC, ">Q", 0)
+    return "7.1", "Index Table Segment present but IndexByteCount is 0"
+
+
+
+def mutate_preface_bad_length(data):
+    """The first Local Tag of the Preface claims more bytes than the set holds."""
+    vpos, length = find_klv(data, PREFACE_KEY_BYTES)
+    data[vpos + 2 : vpos + 4] = b"\xff\xff"
+    return "A.2", "Preface in header partition"
+
+
+PREFACE_KEY_BYTES = bytes.fromhex("060e2b34025301010d01010101012f00")
+
+
 MUTANTS = {
+    "preface_bad_length": mutate_preface_bad_length,
+    "pack_major": mutate_pack_major,
+    "pack_minor": mutate_pack_minor,
+    "pack_version_differs": mutate_pack_version_differs,
+    "pack_status": mutate_pack_status,
+    "pack_this": mutate_pack_this,
+    "pack_prev": mutate_pack_prev,
+    "pack_prev_header": mutate_pack_prev_header,
+    "pack_footer_pointer": mutate_pack_footer_pointer,
+    "pack_kag": mutate_pack_kag,
+    "pack_ec_item_length": mutate_pack_ec_item_length,
+    "pack_index_sid": mutate_pack_index_sid,
+    "pack_body_offset": mutate_pack_body_offset,
+    "pack_essence_no_body_sid": mutate_pack_essence_no_body_sid,
+    "pack_body_sid_no_essence": mutate_pack_body_sid_no_essence,
+    "pack_header_byte_count_zero": mutate_pack_header_byte_count_zero,
+    "pack_header_byte_count_boundary": mutate_pack_header_byte_count_boundary,
+    "pack_no_primer": mutate_pack_no_primer,
+    "pack_no_header_count_with_primer": mutate_pack_no_header_count_with_primer,
+    "pack_index_without_segment": mutate_pack_index_without_segment,
+    "pack_index_byte_count_boundary": mutate_pack_index_byte_count_boundary,
+    "pack_index_byte_count_zero": mutate_pack_index_byte_count_zero,
     "primer_duplicate": mutate_primer_duplicate,
     "primer_missing": mutate_primer_missing,
     "primer_item_length": mutate_primer_item_length,
@@ -878,16 +1052,18 @@ def main(argv):
         with open(out, "wb") as f:
             f.write(data)
         rep, _ = checker.check(out, rdd9=source == "rdd9", rdd32=source == "rdd32", imf_adm=source == "imfadm", profile=load_profile(PROFILE_OF.get(name, "hd")) if name in PROFILE_MUTANTS else None)
-        errors = [(c, text) for level, c, text in rep.items if level == "ERROR"]
+        level_name = "WARN" if fragment is not None and fragment.startswith("warn:") else "ERROR"
+        fragment = fragment[5:] if level_name == "WARN" else fragment
+        errors = [(c, text) for level, c, text in rep.items if level == level_name]
         if fragment is None:  # negative mutant: the clause shall not be raised
             if any(clause in c.split("/") for c, _ in errors):
                 failures.append("%s: unexpected ERROR for clause %s: %s" % (name, clause, [e for e in errors if clause in e[0].split("/")]))
             else:
                 print("ok   %s -> no ERROR %s" % (name, clause))
         elif not any(clause in c.split("/") and fragment in text for c, text in errors):
-            failures.append("%s: no ERROR for clause %s containing %r, got %s" % (name, clause, fragment, errors))
+            failures.append("%s: no %s for clause %s containing %r, got %s" % (name, level_name, clause, fragment, errors))
         else:
-            print("ok   %s -> ERROR %s %r" % (name, clause, fragment))
+            print("ok   %s -> %s %s %r" % (name, level_name, clause, fragment))
 
     for failure in failures:
         print("FAIL " + failure)
