@@ -41,6 +41,18 @@ foreach(test ${tests})
     setup_test("cli" "bmx_cli_${test}" "${args}")
 endforeach()
 
+# The SMPTE ST 377-1 file structure check needs a Python 3 interpreter
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    set(args
+        "${common_args}"
+        -D PYTHON3=${Python3_EXECUTABLE}
+        -D SMPTE_CHECK=${PROJECT_SOURCE_DIR}/tools/smpte_check/mxf_smpte_check.py
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/test_smpte_conformance.cmake"
+    )
+    setup_test("cli" "bmx_cli_smpte_conformance" "${args}")
+endif()
+
 if(BMX_BUILD_TOOLS)
     set(args
         "${common_args}"

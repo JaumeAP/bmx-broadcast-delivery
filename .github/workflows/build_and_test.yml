@@ -19,6 +19,7 @@ jobs:
               -DCMAKE_BUILD_TYPE=Debug
               -DBMX_BUILD_WITH_LIBCURL=ON
               -DBMX_WARNINGS_AS_ERRORS=ON
+              -DBMX_BUILD_EBU_R128=ON
           - name: ubuntu-valgrind
             os: ubuntu-latest
             apt_installs: >-

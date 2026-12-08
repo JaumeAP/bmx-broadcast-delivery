@@ -19,6 +19,10 @@ option(BMX_STRICT_WARNINGS "Compile bmx's own sources with the strict warning se
 # newer compiler that adds warnings does not break the build
 option(BMX_WARNINGS_AS_ERRORS "Treat warnings in bmx's own sources as errors" OFF)
 
+# Option to build bmxloudness, the EBU R 128 loudness meter of the optional EBU layer
+# (docs/standards_layers.md); off by default
+option(BMX_BUILD_EBU_R128 "Build the bmxloudness EBU R 128 loudness meter" OFF)
+
 # Option to change the directory where test sample files are written
 set(BMX_TEST_SAMPLES_DIR "test_samples" CACHE STRING "Directory for writing test sample files")
 
