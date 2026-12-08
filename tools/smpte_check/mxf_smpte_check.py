@@ -31,6 +31,8 @@ RIP_KEY = bytes.fromhex("060e2b34020501010d01020101110100")
 FILL_KEY = bytes.fromhex("060e2b34010101010301021001000000")
 PREFACE_KEY = bytes.fromhex("060e2b34025301010d01010101012f00")
 INDEX_KEY_PREFIX = bytes.fromhex("060e2b34025301010d0102010110")
+OP_GENERIC_PREFIX = bytes.fromhex("060e2b34040101")  # Table 9 bytes 1-7
+OP_GENERIC_SUFFIX = bytes.fromhex("0d010201")  # Table 9 bytes 9-12
 LOCAL_SET_PREFIX = bytes.fromhex("060e2b3402")  # Local Sets: 06.0E.2B.34.02, byte 6 is 53h or 13h (see parse_set_items)
 ESSENCE_ITEM_DESIGNATOR = bytes.fromhex("0d010301")  # ST 379-1 GC elements and system items
 
@@ -472,6 +474,11 @@ def check(path):
 
     # 9.2 to A.5 and 6.8: Header Metadata of the header partition
     check_header_metadata(rep, header_hm, data, "header partition at %d" % header["offset"])
+
+    # 8.2 Generic UL for all Operational Patterns: bytes 1 to 7 and 9 to 12 are fixed, byte 8 is the version
+    op = header["op"]
+    if op[:7] != OP_GENERIC_PREFIX or op[8:12] != OP_GENERIC_SUFFIX:
+        rep.error("8.2", "Operational Pattern label %s is not in the generic OP label range (Table 9)" % op.hex())
 
     # 7.2.2 header
     if header["prev"] != 0:

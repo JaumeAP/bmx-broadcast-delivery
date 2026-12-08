@@ -95,6 +95,42 @@ def mutate_content_storage_ref(data):
     return "6.8", "no such Set"
 
 
+IDENTIFICATION_KEY = bytes.fromhex("060e2b34025301010d01010101013000")
+ESSENCE_CONTAINER_DATA_KEY = bytes.fromhex("060e2b34025301010d01010101012300")
+
+
+def mutate_identification_product_name(data):
+    vpos, length = find_klv(data, IDENTIFICATION_KEY)
+    pos = find_local_tag(data, vpos, length, 0x3C02)
+    data[pos : pos + 2] = b"\xff\xf0"
+    return "A.3", "lacks required Product Name"
+
+
+def mutate_essence_container_data_package(data):
+    vpos, length = find_klv(data, ESSENCE_CONTAINER_DATA_KEY)
+    pos = find_local_tag(data, vpos, length, 0x2701)
+    data[pos : pos + 2] = b"\xff\xef"
+    return "A.5", "lacks required Linked Package UID"
+
+
+def mutate_instance_uid_duplicate(data):
+    """Second Header Metadata Set gets the Instance UID of the first (9.3.3)."""
+    pattern = b"\x3c\x0a\x00\x10"
+    first = data.find(pattern)
+    second = data.find(pattern, first + 1)
+    if first < 0 or second < 0:
+        raise SystemExit("fewer than two Instance UIDs in the valid file")
+    data[second + 4 : second + 20] = data[first + 4 : first + 20]
+    return "9.3.3", "used by more than one"
+
+
+def mutate_operational_pattern_label(data):
+    """Header Partition Pack Operational Pattern label outside the generic range (8.2)."""
+    vpos, _ = find_klv(data, bytes.fromhex("060e2b34020501010d01020101") + b"\x02")
+    data[vpos + 64] ^= 0x01
+    return "8.2", "not in the generic OP label range"
+
+
 def mutate_index_sid(data):
     vpos, length = find_klv(data, CHECKER.INDEX_KEY_PREFIX)
     pos = find_local_tag(data, vpos, length, 0x3F06)
@@ -115,6 +151,10 @@ MUTANTS = {
     "primer_item_length": mutate_primer_item_length,
     "primer_static_ul": mutate_primer_static_ul,
     "content_storage_ref": mutate_content_storage_ref,
+    "identification_product_name": mutate_identification_product_name,
+    "essence_container_data_package": mutate_essence_container_data_package,
+    "instance_uid_duplicate": mutate_instance_uid_duplicate,
+    "operational_pattern_label": mutate_operational_pattern_label,
     "index_sid": mutate_index_sid,
     "index_missing_body_sid": mutate_index_missing_body_sid,
 }

@@ -57,7 +57,7 @@ Scope: section headings of ST 377-1:2019. Requirements inside a clause are not e
 
 | Clause | Subject | Status | Notes |
 |---|---|---|---|
-| 8.2 | Generic UL for OPs | PEND | |
+| 8.2 | Generic UL for OPs | CHK | Operational Pattern label: bytes 1-7 and 9-12 of Table 9 checked on the header partition. |
 | 8.3 | Generalized OPs | PART | OP in partition equals OP in Preface. Label value not validated. |
 | 8.4 | Specialized OPs | TST | OP1a, OP1a partial, RDD 9, D-10, AS-11, AS-02 via bmx tests. |
 | 8.5 | Package hierarchy in OPs | PEND | |
@@ -140,9 +140,9 @@ Scope: section headings of ST 377-1:2019. Requirements inside a clause are not e
 
 ## Summary
 
-- CHK: 24 rows.
+- CHK: 25 rows.
 - PART: 11 rows.
 - TST: 1 rows.
 - INFO: 5 rows.
-- PEND: 25 rows.
-- Open: Annex B to G (generic package, descriptors, picture properties), 8.2, 8.5, 9.4 to 9.9, 10.x, 11.1, 11.3, 11.5, 6.2.8, 6.3.1 to 6.3.2, 6.3.8 to 6.3.9, 7.5.2.
+- PEND: 24 rows.
+- Open: Annex B to G (generic package, descriptors, picture properties), 8.5, 9.4 to 9.9, 10.x, 11.1, 11.3, 11.5, 6.2.8, 6.3.1 to 6.3.2, 6.3.8 to 6.3.9, 7.5.2.
