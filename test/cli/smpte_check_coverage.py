@@ -66,6 +66,7 @@ def run():
     import runpy
     argv_saved = sys.argv
     for script, args in (("smpte_st429_6_unit.py", [checker_dir]),
+                         ("smpte_adm_unit.py", [checker_dir, sample("smpte_adm.mxf")]),
                          ("smpte_mca_unit.py", [checker_dir, sample("smpte_mca.mxf")]),
                          ("smpte_codec_unit.py", [checker_dir]),
                          ("smpte_essence_unit.py", [checker_dir, sample("smpte_op1a.mxf")]),
