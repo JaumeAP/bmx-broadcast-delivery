@@ -170,6 +170,60 @@ def load_annex_h():
     return table
 
 
+def check_header_sets(rep, klvs, data):
+    """9.3.3 Instance UID uniqueness, A.3 Identification, A.4 Content Storage, A.5 Essence Container Data
+    required Items, and 6.8 strong references to sets in the same partition."""
+    sets = []
+    uids = set()
+    for _, key, vpos, length in klvs:
+        if key[:5] != b"\x06\x0e\x2b\x34\x02" or key[5] not in (0x13, 0x53) or key[13] != 0x01:
+            continue
+        try:
+            items = {}
+            for t, v in parse_set_items(key, data[vpos : vpos + length]):
+                items.setdefault(t, v)
+        except ValueError as e:
+            rep.error("9.3", "header Local Set %s: %s" % (key[:16].hex(), e))
+            continue
+        sets.append((key[14], items))
+        uid = items.get(0x3C0A)
+        if uid is not None:
+            if uid in uids:
+                rep.error("9.3.3", "Instance UID %s used by more than one Header Metadata Set" % uid.hex())
+            uids.add(uid)
+
+    for kind, items in sets:
+        if kind == 0x30:
+            for t, name in ((0x3C01, "Company Name"), (0x3C02, "Product Name"), (0x3C04, "Version String"), (0x3C05, "Product UID"), (0x3C06, "Modification Date")):
+                if t not in items:
+                    rep.error("A.3", "Identification lacks required %s (%04Xh)" % (name, t))
+        elif kind == 0x18:
+            if 0x1901 not in items:
+                rep.error("A.4", "Content Storage lacks required Packages (1901h)")
+            else:
+                for ref in batch_refs(items[0x1901]):
+                    if ref not in uids:
+                        rep.error("6.8", "Content Storage Packages reference %s, no such Set in the header" % ref.hex())
+        elif kind == 0x23:
+            for t, name in ((0x2701, "Linked Package UID"), (0x3F07, "BodySID")):
+                if t not in items:
+                    rep.error("A.5", "Essence Container Data lacks required %s (%04Xh)" % (name, t))
+        elif kind == 0x2F:
+            cs = items.get(0x3B03)
+            if cs is not None and len(cs) == 16 and cs not in uids:
+                rep.error("6.8", "Preface Content Storage reference %s, no such Set in the header" % cs.hex())
+
+
+def batch_refs(value):
+    """Items of a Batch of 16-byte references (8 + 16n). Returns [] when the batch is malformed."""
+    if len(value) < 8:
+        return []
+    count, item_len = struct.unpack(">II", value[:8])
+    if item_len != 16 or len(value) != 8 + 16 * count:
+        return []
+    return [value[8 + 16 * i : 24 + 16 * i] for i in range(count)]
+
+
 def check_primer(rep, tag, value, used_tags):
     """9.2: unique Local Tags, reserved ranges, Annex H static assignments, and every 2-byte tag of the Header Metadata listed (9.2.1)."""
     try:
@@ -407,6 +461,8 @@ def check(path):
             except ValueError as e:
                 rep.error("9.3", "header Local Set %s: %s" % (k[1][:16].hex(), e))
         check_primer(rep, "header partition", data[primer[0][2] : primer[0][2] + primer[0][3]], used)
+
+    check_header_sets(rep, header_hm, data)
 
     # 7.2.2 header
     if header["prev"] != 0:

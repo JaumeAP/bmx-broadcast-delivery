@@ -31,16 +31,16 @@ Scope: section headings of ST 377-1:2019. Requirements inside a clause are not e
 | 6.2.8 | Multiplexed essence and index | PEND | |
 | 6.3.1 to 6.3.2 | KLV coding, dark components | PEND | |
 | 6.3.3 | KLV Fill items | CHK | Skipped before HM and before index. |
-| 6.3.4 to 6.3.7 | KLV lengths | PART | Trailing bytes and HM/index run boundaries checked. |
+| 6.3.4 to 6.3.7 | KLV lengths | PART | Trailing bytes and HM/index run boundaries checked. BER length 80h (unspecified) not accepted; unparsable BER makes the file NotMXF. |
 | 6.3.8 to 6.3.9 | Universal labels, recursion | PEND | |
 | 6.3.10 | Primer Pack, dark metadata | PART | Primer must be first HM item (9.1). |
 | 6.4.1 | KLV Alignment Grid | PART | KAG value at most 1048576 only. KLV alignment not checked. |
-| 6.4.2 | Byte order | PEND | |
+| 6.4.2 | Byte order | INFO | Big-endian parse; a non-matching byte order fails key matching and gives NotMXF. |
 | 6.4.3 | Encoding constraints | PEND | |
 | 6.5 | Other revisions | INFO | |
-| 6.6 | Run-in sequence | PEND | |
+| 6.6 | Run-in sequence | CHK | Run-in searched within the first 65536 bytes; the Header Partition label cannot be inside the run-in. |
 | 6.7 | Minimum decoder | INFO | |
-| 6.8 | Reference integrity | PEND | |
+| 6.8 | Reference integrity | PART | Content Storage Packages and Preface Content Storage references checked against header Instance UIDs. Other references not checked. |
 
 ## 7 Partitions
 
@@ -70,8 +70,8 @@ Scope: section headings of ST 377-1:2019. Requirements inside a clause are not e
 | 9.2 | Primer Pack | CHK | Batch length, item length 18, unique tags, 0000h not used, every 2-byte tag of header metadata listed. |
 | 9.2.1 | Contents of the Primer | CHK | Every 2-byte Local Tag used in header metadata sets must be in the Primer. |
 | 9.2.2 | Local Tag values | CHK | 0000h error; 0001h to 00FF reserved for AAF, info only. |
-| 9.3 | HM set coding | PEND | |
-| 9.3.3 | Uniqueness of Instance UID | PEND | |
+| 9.3 | HM set coding | PART | Local Set keys and 2-byte tags parsed; set Items per Annex A/B not checked. |
+| 9.3.3 | Uniqueness of Instance UID | CHK | Instance UID (3C0A) unique across header sets. |
 | 9.4 | Structural metadata semantics | PEND | |
 | 9.5 | Packages, tracks, BodySID/IndexSID | PEND | Indirect coverage through bmx output. |
 | 9.6 | Structural keys and labels | PEND | |
@@ -113,9 +113,9 @@ Scope: section headings of ST 377-1:2019. Requirements inside a clause are not e
 |---|---|---|---|
 | A.1 | Interchange object | PEND | |
 | A.2 | Preface | CHK | Version 3B05, ObjectModelVersion 3B07 = 1, OP 3B09, EssenceContainers 3B0A, DMSchemes 3B0B. Avid (Preface 1.1) is an exception, see standards_layers.md. |
-| A.3 | Identification | PEND | |
-| A.4 | Content storage | PEND | |
-| A.5 | Essence container data | PEND | |
+| A.3 | Identification | CHK | Identification required Items: Company Name, Product Name, Version String, Product UID, Modification Date. |
+| A.4 | Content storage | CHK | Content Storage Packages (1901h) required; references checked (6.8). |
+| A.5 | Essence container data | CHK | Essence Container Data Linked Package UID (2701h) and BodySID (3F07h) required. |
 
 ## Annex B to F Generic package, plug-ins, descriptors
 
@@ -140,9 +140,9 @@ Scope: section headings of ST 377-1:2019. Requirements inside a clause are not e
 
 ## Summary
 
-- CHK: 19 clause headings (H, 5.2.1, 6.2.3, 6.2.4, 6.3.3, 7.1 to 7.4, 9.1, 9.2, 9.2.1, 9.2.2, 11.2, 11.2.2, 11.2.3, 12.1, 12.2, A.2).
-- PART: 9 clause headings.
-- TST: 8.4 (indirect).
-- INFO: 6.5, 6.7, 11.6, 12.3.
-- PEND: all other headings, including Annex B to H.
-- Next checks by value: 11.1 index interleave, 6.4.1 KLV alignment, 9.3 set coding.
+- CHK: 24 rows.
+- PART: 11 rows.
+- TST: 1 rows.
+- INFO: 5 rows.
+- PEND: 25 rows.
+- Open: Annex B to G (generic package, descriptors, picture properties), 8.2, 8.5, 9.4 to 9.9, 10.x, 11.1, 11.3, 11.5, 6.2.8, 6.3.1 to 6.3.2, 6.3.8 to 6.3.9, 7.5.2.

@@ -93,6 +93,16 @@ def mutate_primer_static_ul(data):
     raise SystemExit("static Local Tag 3C0Ah not in the Primer")
 
 
+def mutate_content_storage_ref(data):
+    """First Package reference of the Content Storage points to no Set (6.8)."""
+    key = bytes.fromhex("060e2b34025301010d01010101011800")
+    vpos, length = find_klv(data, key)
+    pos = find_local_tag(data, vpos, length, 0x1901)
+    refs = pos + 4 + 8
+    data[refs + 15] ^= 0x01
+    return "6.8"
+
+
 def mutate_index_sid(data):
     vpos, length = find_klv(data, INDEX_KEY_PREFIX)
     pos = find_local_tag(data, vpos, length, 0x3F06)
@@ -112,6 +122,7 @@ MUTANTS = {
     "primer_missing": mutate_primer_missing,
     "primer_item_length": mutate_primer_item_length,
     "primer_static_ul": mutate_primer_static_ul,
+    "content_storage_ref": mutate_content_storage_ref,
     "index_sid": mutate_index_sid,
     "index_missing_body_sid": mutate_index_missing_body_sid,
 }
