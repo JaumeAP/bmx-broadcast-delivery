@@ -35,6 +35,7 @@ DESCRIPTOR_ITEM_LENGTHS = {
 }
 DESCRIPTOR_CLAUSES = {0x30: "F.2", 0x32: "F.4.1", 0x33: "F.4.2", 0x34: "F.4.3", 0x3D: "F.5"}
 # Set kinds of the File Descriptor family defined by ST 377-1 (Table 17): File, Generic Picture, CDCI, RGBA, Generic Sound, Generic Data, Multiple
+KIND_EXTENSION = -1  # set kind of a Local Set outside the structural metadata registry (private or extension key)
 FILE_DESCRIPTOR_KINDS = (0x25, 0x27, 0x28, 0x29, 0x42, 0x43, 0x44)
 # Annex B structural metadata Items with a fixed length: static Local Tag -> bytes
 STRUCTURE_ITEM_LENGTHS = {

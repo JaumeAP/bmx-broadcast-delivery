@@ -39,6 +39,13 @@ def check_header_metadata(rep, header_hm, data, tag):
             continue
         used.update(items)
         if key[13] != 0x01:
+            # A set of a registered extension or private key (ST 429-18's Dolby Atmos descriptor, a dark set): it is
+            # not checked, but its Instance UID resolves the references that point to it.
+            sets.append((KIND_EXTENSION, items))
+            uid = items.get(0x3C0A)
+            if uid is not None and uid not in uids:
+                uids[uid] = KIND_EXTENSION
+                by_uid[uid] = (KIND_EXTENSION, items)
             continue
         # Sets registered under byte 15 = 81h (e.g. ST 2131 0d010101.0101810d) are told apart by byte 16
         kind = 0x8100 | key[15] if key[14] == 0x81 else key[14]

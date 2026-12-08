@@ -147,3 +147,8 @@ Scope: section headings of ST 377-1:2019. Requirements inside a clause are not e
 - PEND: 0 rows.
 - Not checked by design (INFO): 9.7, 9.8, Annex C and D (plug-ins, defined by other documents), 10.2 (essence mapping documents), 11.5 (bmx writes no external index).
 - Partial: bit 2 of the OP qualifier, Physical Packages (E.4, 10.5.2), Generation UID omission rules, BodySID and IndexSID cross-check with Essence Container Data.
+
+Sets of an extension or private key (Header Metadata Local Sets whose key is not byte 13 = 01h, for example the Dolby Atmos
+descriptor of ST 429-18 written by asdcplib) are kept as kind `KIND_EXTENSION`: they are not checked, but their Instance UID
+resolves the references that point to them (9.5.4). Before, a Top-Level File Package whose Descriptor was such a set gave a false
+"no resolving Descriptor". No bmx writer makes such a set, so no byte-patch mutant covers this.
