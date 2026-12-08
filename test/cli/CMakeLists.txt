@@ -51,6 +51,8 @@ if(Python3_Interpreter_FOUND)
         -P "${CMAKE_CURRENT_SOURCE_DIR}/test_smpte_conformance.cmake"
     )
     setup_test("cli" "bmx_cli_smpte_conformance" "${args}")
+else()
+    message("-- WARNING: Skipped bmx_cli_smpte_conformance: no Python 3 interpreter found")
 endif()
 
 if(BMX_BUILD_TOOLS)

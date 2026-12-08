@@ -50,8 +50,15 @@ def main(out_dir):
     }
     for name, mono in signals.items():
         write(os.path.join(out_dir, name), mono)
-    # true peak: fs/4 sine at 45 degrees, peak -6.02 dBFS, sample peak -9.03 dBFS
-    write(os.path.join(out_dir, "r128_tp.wav"), tone(-6.0206, 2, 12000.0, math.pi / 4), 1)
+    # true peak: fs/4 sine at 45 degrees, peak -6.02 dBFS, sample peak -9.03 dBFS. The sine fades in
+    # and out over 0.5 s: an abrupt start rings through the interpolator and overshoots the true peak.
+    tp = tone(-6.0206, 4, 12000.0, math.pi / 4)
+    ramp = int(0.5 * FS)
+    for i in range(ramp):
+        g = 0.5 - 0.5 * math.cos(math.pi * i / ramp)
+        tp[i] *= g
+        tp[len(tp) - 1 - i] *= g
+    write(os.path.join(out_dir, "r128_tp.wav"), tp, 1)
 
 
 if __name__ == "__main__":

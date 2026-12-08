@@ -12,22 +12,23 @@ Every finding cites the clause of SMPTE ST 377-1:2019 it comes from.
 SMPTE 377M-2004 in-file version (minor version 2).
 
 Exit status: 0 when there is no ERROR, 1 when there is one or more,
-2 when the file cannot be read as MXF.
+2 when the file cannot be read or is not MXF.
 """
 
+import mmap
 import struct
 import sys
+
+
+class NotMXF(Exception):
+    """The file is not an MXF file that can be parsed; reported as exit status 2."""
 
 PARTITION_PREFIX = bytes.fromhex("060e2b34020501010d01020101")  # 13 bytes, see 7.2.1
 PRIMER_KEY = bytes.fromhex("060e2b34020501010d01020101050100")
 RIP_KEY = bytes.fromhex("060e2b34020501010d01020101110100")
-FILL_KEYS = (
-    bytes.fromhex("060e2b34010101010301021001000000"),
-    bytes.fromhex("060e2b34010101020301021001000000"),
-)
+FILL_KEY = bytes.fromhex("060e2b34010101010301021001000000")
 PREFACE_KEY = bytes.fromhex("060e2b34025301010d01010101012f00")
 INDEX_KEY_PREFIX = bytes.fromhex("060e2b34025301010d0102010110")
-HEADER_SET_PREFIX = bytes.fromhex("060e2b3402530101")
 ESSENCE_ITEM_DESIGNATOR = bytes.fromhex("0d010301")  # ST 379-1 GC elements and system items
 
 KIND_NAMES = {2: "header", 3: "body", 4: "footer"}
@@ -72,15 +73,20 @@ def iter_klv(data, start, end):
 
 def is_fill(key):
     # Byte 8 (registry version) is ignored for KLV Fill (ST 377-1 6.3.9).
-    return key[:7] == FILL_KEYS[0][:7] and key[8:] == FILL_KEYS[0][8:]
+    # Byte 8 is the registry version and is ignored for KLV Fill (ST 377-1 6.3.9).
+    return key[:7] == FILL_KEY[:7] and key[8:] == FILL_KEY[8:]
 
 
 def parse_partition(key, value):
+    if len(value) < 88:
+        raise NotMXF("Partition Pack of %d bytes is shorter than its fixed part" % len(value))
     (major, minor, kag, this_p, prev_p, footer_p, hbc, ibc, index_sid, body_offset, body_sid) = struct.unpack(
         ">HHIQQQQQIQI", value[:64]
     )
     op = value[64:80]
     count, item_len = struct.unpack(">II", value[80:88])
+    if count * item_len > len(value) - 88:
+        raise NotMXF("EssenceContainers batch of %d items does not fit in its Partition Pack" % count)
     ecs = [value[88 + i * item_len : 88 + (i + 1) * item_len] for i in range(count)]
     return {
         "kind": key[13],
@@ -100,7 +106,6 @@ def parse_partition(key, value):
         "ec_count": count,
         "ec_item_len": item_len,
         "ecs": ecs,
-        "value_len": len(value),
     }
 
 
@@ -114,17 +119,17 @@ def parse_local_set(value):
     return tags
 
 
-def batch_items(raw):
-    if len(raw) < 8:
-        return []
-    count, item_len = struct.unpack(">II", raw[:8])
-    return [raw[8 + i * item_len : 8 + (i + 1) * item_len] for i in range(count)]
 
 
 def check(path):
+    """Returns (report, summary). Raises NotMXF when the file cannot be parsed as MXF."""
     rep = Report()
     with open(path, "rb") as f:
-        data = f.read()
+        if f.seek(0, 2) == 0:
+            raise NotMXF("empty file")
+        f.seek(0)
+        # Memory-mapped: the file is not read into memory, only the parts that are looked at.
+        data = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
 
     # Run-In: up to 65535 bytes before the Header Partition key (ST 377-1 5.4).
     base = -1
@@ -133,8 +138,7 @@ def check(path):
             base = i
             break
     if base < 0:
-        rep.error("5.4/7.2", "no Header Partition Pack in the first 65536 bytes")
-        return rep, None
+        raise NotMXF("no Header Partition Pack in the first 65536 bytes")
     if base > 0:
         rep.info("5.4", "Run-In of %d bytes" % base)
 
@@ -143,27 +147,30 @@ def check(path):
     rip = None
     try:
         klvs = list(iter_klv(data, base, len(data)))
-    except (ValueError, IndexError) as e:
-        rep.error("6.3", "KLV parse failure: %s" % e)
-        return rep, None
+    except (ValueError, IndexError, struct.error) as e:
+        raise NotMXF("KLV parse failure: %s" % e)
     end_of_data = klvs[-1][2] + klvs[-1][3] if klvs else base
     if end_of_data != len(data):
         rep.error("6.3", "file does not end on a KLV boundary (%d trailing bytes)" % (len(data) - end_of_data))
 
     for idx, (pos, key, vpos, length) in enumerate(klvs):
         if key[:13] == PARTITION_PREFIX and key[13] in (2, 3, 4):
-            p = parse_partition(key, data[vpos : vpos + length])
+            try:
+                p = parse_partition(key, data[vpos : vpos + length])
+            except struct.error as e:
+                raise NotMXF("Partition Pack: %s" % e)
             p["offset"] = pos - base
             p["klv_index"] = idx
             partitions.append(p)
         elif key == RIP_KEY:
+            if length < 4:
+                raise NotMXF("Random Index Pack of %d bytes" % length)
             rip = (pos - base, data[vpos : vpos + length], vpos + length - pos)
         elif key == PREFACE_KEY:
             preface_seen.append((len(partitions) - 1, parse_local_set(data[vpos : vpos + length])))
 
     if not partitions:
-        rep.error("7", "no Partition Packs")
-        return rep, None
+        raise NotMXF("no Partition Packs")
 
     header = partitions[0]
     footer = partitions[-1] if partitions[-1]["kind"] == 4 else None
@@ -208,33 +215,38 @@ def check(path):
         start_i = p["klv_index"] + 1
         stop_i = partitions[n + 1]["klv_index"] if n + 1 < len(partitions) else len(klvs)
         part_klvs = klvs[start_i:stop_i]
+        def run_end(i, count):
+            """Index of the first KLV after the run of KLVs that starts at part_klvs[i] and is count bytes long,
+            and whether that run ends on a KLV boundary."""
+            end_byte = part_klvs[i][0] + count
+            while i < len(part_klvs) and part_klvs[i][0] < end_byte:
+                i += 1
+            if i < len(part_klvs):
+                return i, part_klvs[i][0] == end_byte
+            next_offset = klvs[stop_i][0] if stop_i < len(klvs) else len(data)
+            return i, next_offset == end_byte
+
         i = 0
+        # KLV Fill may precede the Header Metadata or the Index Table Segments (ST 377-1 6.3.9)
         if i < len(part_klvs) and is_fill(part_klvs[i][1]):
             i += 1
         if p["hbc"] > 0:
             if i >= len(part_klvs) or part_klvs[i][1] != PRIMER_KEY:
                 rep.error("9.1", "%s: Header Metadata does not start with the Primer Pack" % tag)
             else:
-                hm_start = part_klvs[i][0]
-                hm_end = hm_start + p["hbc"]
-                while i < len(part_klvs) and part_klvs[i][0] < hm_end:
-                    i += 1
-                actual_end = part_klvs[i][0] if i < len(part_klvs) else (klvs[stop_i][0] if stop_i < len(klvs) else len(data))
-                if actual_end != hm_end:
+                i, on_boundary = run_end(i, p["hbc"])
+                if not on_boundary:
                     rep.error("7.1", "%s: HeaderByteCount %d does not end on a KLV boundary" % (tag, p["hbc"]))
         elif i < len(part_klvs) and part_klvs[i][1] == PRIMER_KEY:
             rep.error("7.1", "%s: Header Metadata present but HeaderByteCount is 0" % tag)
         if p["ibc"] > 0:
-            if i < len(part_klvs) and is_fill(part_klvs[i][1]) and p["hbc"] == 0:
+            if i < len(part_klvs) and is_fill(part_klvs[i][1]):
                 i += 1
             if i >= len(part_klvs) or part_klvs[i][1][:14] != INDEX_KEY_PREFIX:
                 rep.error("7.1", "%s: IndexByteCount %d but no Index Table Segment follows" % (tag, p["ibc"]))
             else:
-                ix_end = part_klvs[i][0] + p["ibc"]
-                while i < len(part_klvs) and part_klvs[i][0] < ix_end:
-                    i += 1
-                actual_end = part_klvs[i][0] if i < len(part_klvs) else (klvs[stop_i][0] if stop_i < len(klvs) else len(data))
-                if actual_end != ix_end:
+                i, on_boundary = run_end(i, p["ibc"])
+                if not on_boundary:
                     rep.error("7.1", "%s: IndexByteCount %d does not end on a KLV boundary" % (tag, p["ibc"]))
         else:
             for k in part_klvs:
@@ -348,6 +360,10 @@ def main(argv):
             rep, summary = check(path)
         except OSError as e:
             print("%s: %s" % (path, e))
+            worst = max(worst, 2)
+            continue
+        except NotMXF as e:
+            print("== %s\n   not MXF: %s" % (path, e))
             worst = max(worst, 2)
             continue
         print("== %s" % path)

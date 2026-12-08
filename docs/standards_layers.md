@@ -11,7 +11,7 @@ or sell this file or any part of it.
 bmx output is built in two layers.
 
 1. **SMPTE (base layer, always applied).** The file structure, operational patterns and essence mappings
-   follow the SMPTE standards. Every flavour that bmx writes for delivery is checked against
+   follow the SMPTE standards. The delivery flavours that the test `bmx_cli_smpte_conformance` writes (OP-1A, RDD 9, D-10, AS-11 and AS-02) are checked against
    SMPTE ST 377-1:2019 by `tools/smpte_check/mxf_smpte_check.py`.
 2. **EBU (optional layer).** EBU documents add broadcaster requirements on top of SMPTE: audio
    interface channel status, Broadcast Wave metadata and programme loudness. They never replace a
@@ -33,7 +33,7 @@ not copy text or code from EBU documents; it follows their published requirement
 | SMPTE ST 386 D-10 in MXF | in-file version 1.2 (SMPTE 377M-2004) | `-t d10`, `-t as11d10` |
 
 The checker reports `ERROR` for a "shall" that is not met and `WARN` for a "should" or for the
-SMPTE 377M-2004 in-file version. Run it on any file:
+SMPTE 377M-2004 in-file version. The file is memory-mapped, so its size does not matter. Not checked by the test: OP-Atom (`--opatom`), AS-10 and IMF output. Run it on any file:
 
 ```
 python3 tools/smpte_check/mxf_smpte_check.py file.mxf
@@ -96,7 +96,7 @@ With `--target`, `--tolerance` and `--max-tp` the exit status is `0` when the fi
 `1` when it does not. For RTVE:
 
 ```
-bmxtranswrap -t wave --track-map 0-1 -o programme_mix.wav programme.mxf
+bmxtranswrap -t wave --track-map 0-1 -o programme_mix.wav programme.mxf   # channels 1-2 must have the same bit depth
 bmxloudness --target -23 --tolerance 1 --max-tp -1 programme_mix.wav
 ```
 

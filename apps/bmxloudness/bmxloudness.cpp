@@ -17,8 +17,11 @@
  *     (BS.1770-4 Annex 2 allows any interpolator that meets its accuracy)
  *   - maximum sample peak (dBFS)
  *
+ * The file is read in blocks of 100 ms, so the memory use does not depend on the length of
+ * the file. Only the 100 ms mean square of each channel is kept for the gating.
+ *
  * The input is a RIFF WAVE file with 16, 24 or 32 bit integer or 32 bit float PCM at 48 kHz,
- * e.g. written by raw2bmx -t wave or mxf2raw.
+ * e.g. written by bmxtranswrap -t wave.
  *
  * With --target, --tolerance and --max-tp, the exit status is 0 when the file meets the
  * target and 1 when it does not; 2 is an error.
@@ -38,16 +41,20 @@ namespace
 
 const double kPi = 3.14159265358979323846;
 const double kAbsoluteGate = -70.0;
-const double kTpPhases = 4;
-const int kTpTapsPerPhase = 32;
+const size_t kTpPhases = 4;
+const size_t kTpTapsPerPhase = 32;
+const size_t kChunkFrames = 4800;   // 100 ms at 48 kHz
+const size_t kMomentaChunks = 4;    // 400 ms
+const size_t kShortTermChunks = 30; // 3 s
+const uint32_t kSampleRate = 48000;
 
-struct WaveData
+struct WaveInfo
 {
     uint32_t sample_rate = 0;
     uint16_t channels = 0;
     uint16_t bits = 0;
-    uint16_t format = 0;        // 1 PCM, 3 IEEE float
-    std::vector<float> samples; // interleaved, -1.0..1.0
+    uint16_t format = 0; // 1 PCM, 3 IEEE float
+    uint64_t data_bytes = 0;
 };
 
 uint32_t le32(const unsigned char *p)
@@ -60,93 +67,104 @@ uint16_t le16(const unsigned char *p)
     return (uint16_t)(p[0] | (p[1] << 8));
 }
 
-bool read_wave(const char *filename, WaveData *wave, std::string *error)
+// Opens the file and parses the RIFF chunks. On success the file is positioned at the first
+// sample of the data chunk, and data_bytes is limited to the bytes that are in the file.
+bool open_wave(const char *filename, FILE **file, WaveInfo *info, std::string *error)
 {
-    FILE *file = fopen(filename, "rb");
-    if (!file) {
+    *file = fopen(filename, "rb");
+    if (!*file) {
         *error = "failed to open file";
         return false;
     }
     unsigned char header[12];
-    if (fread(header, 1, 12, file) != 12 || memcmp(header, "RIFF", 4) != 0 || memcmp(header + 8, "WAVE", 4) != 0) {
-        fclose(file);
+    if (fread(header, 1, 12, *file) != 12 || memcmp(header, "RIFF", 4) != 0 || memcmp(header + 8, "WAVE", 4) != 0) {
         *error = "not a RIFF WAVE file";
         return false;
     }
     bool have_fmt = false;
-    bool have_data = false;
     unsigned char chunk[8];
-    while (!have_data && fread(chunk, 1, 8, file) == 8) {
+    while (fread(chunk, 1, 8, *file) == 8) {
         uint32_t size = le32(chunk + 4);
         if (memcmp(chunk, "fmt ", 4) == 0) {
-            std::vector<unsigned char> fmt(size);
-            if (size < 16 || fread(fmt.data(), 1, size, file) != size) {
-                break;
+            if (size < 16 || size > 1024) {
+                *error = "invalid fmt chunk";
+                return false;
             }
-            wave->format = le16(&fmt[0]);
-            wave->channels = le16(&fmt[2]);
-            wave->sample_rate = le32(&fmt[4]);
-            wave->bits = le16(&fmt[14]);
-            if (wave->format == 0xFFFE && size >= 26) { // WAVE_FORMAT_EXTENSIBLE: sub format GUID
-                wave->format = le16(&fmt[24]);
+            std::vector<unsigned char> fmt(size);
+            if (fread(fmt.data(), 1, size, *file) != size) {
+                *error = "truncated fmt chunk";
+                return false;
+            }
+            info->format = le16(&fmt[0]);
+            info->channels = le16(&fmt[2]);
+            info->sample_rate = le32(&fmt[4]);
+            info->bits = le16(&fmt[14]);
+            if (info->format == 0xFFFE && size >= 26) { // WAVE_FORMAT_EXTENSIBLE: sub format GUID
+                info->format = le16(&fmt[24]);
             }
             have_fmt = true;
             if (size & 1) {
-                fseek(file, 1, SEEK_CUR);
+                fseek(*file, 1, SEEK_CUR);
             }
         } else if (memcmp(chunk, "data", 4) == 0) {
             if (!have_fmt) {
                 break;
             }
-            uint32_t bytes_per_sample = wave->bits / 8;
-            bool ok_format = (wave->format == 1 && (wave->bits == 16 || wave->bits == 24 || wave->bits == 32)) ||
-                             (wave->format == 3 && wave->bits == 32);
-            if (!ok_format || wave->channels == 0) {
-                fclose(file);
+            bool ok_format = (info->format == 1 && (info->bits == 16 || info->bits == 24 || info->bits == 32)) ||
+                             (info->format == 3 && info->bits == 32);
+            if (!ok_format || info->channels == 0) {
                 *error = "unsupported sample format";
                 return false;
             }
             // a data size beyond the end of the file is limited to the bytes that are there
-            long data_start = ftell(file);
-            if (data_start >= 0 && fseek(file, 0, SEEK_END) == 0) {
-                long file_end = ftell(file);
-                if (file_end >= data_start && (unsigned long)(file_end - data_start) < size) {
-                    size = (uint32_t)(file_end - data_start);
-                }
-                fseek(file, data_start, SEEK_SET);
+            long data_start = ftell(*file);
+            if (data_start < 0 || fseek(*file, 0, SEEK_END) != 0) {
+                *error = "cannot seek";
+                return false;
             }
-            std::vector<unsigned char> data(size);
-            size_t got = fread(data.data(), 1, size, file); // a file cut short is measured up to its end
-            size_t count = got / bytes_per_sample;
-            count -= count % wave->channels;
-            wave->samples.resize(count);
-            for (size_t i = 0; i < count; i++) {
-                const unsigned char *p = &data[i * bytes_per_sample];
-                if (wave->format == 3) {
-                    uint32_t u = le32(p);
-                    float f;
-                    memcpy(&f, &u, sizeof(f));
-                    wave->samples[i] = f;
-                } else if (wave->bits == 16) {
-                    wave->samples[i] = (float)((int16_t)le16(p) / 32768.0);
-                } else if (wave->bits == 24) {
-                    int32_t v = (int32_t)(((uint32_t)p[0] << 8) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 24)) >> 8;
-                    wave->samples[i] = (float)(v / 8388608.0);
-                } else {
-                    wave->samples[i] = (float)((int32_t)le32(p) / 2147483648.0);
-                }
-            }
-            have_data = true;
+            long file_end = ftell(*file);
+            uint64_t available = file_end > data_start ? (uint64_t)(file_end - data_start) : 0;
+            info->data_bytes = std::min<uint64_t>(size, available);
+            fseek(*file, data_start, SEEK_SET);
+            return true;
         } else {
-            fseek(file, (long)(size + (size & 1)), SEEK_CUR);
+            fseek(*file, (long)(size + (size & 1)), SEEK_CUR);
         }
     }
-    fclose(file);
-    if (!have_data) {
-        *error = "no fmt or data chunk";
-        return false;
+    *error = have_fmt ? "no data chunk" : "no fmt chunk";
+    return false;
+}
+
+// Reads up to max_frames complete frames as interleaved samples in -1.0..1.0. Returns the number
+// of frames read, which is less than max_frames only at the end of the data.
+size_t read_frames(FILE *file, const WaveInfo &info, uint64_t *data_bytes, size_t max_frames, std::vector<float> *out)
+{
+    const size_t bytes_per_sample = info.bits / 8;
+    const size_t frame_bytes = bytes_per_sample * info.channels;
+    size_t frames = (size_t)std::min<uint64_t>(max_frames, *data_bytes / frame_bytes);
+    std::vector<unsigned char> raw(frames * frame_bytes);
+    frames = fread(raw.data(), frame_bytes, frames, file);
+    raw.resize(frames * frame_bytes);
+    *data_bytes -= frames * frame_bytes;
+
+    out->resize(frames * info.channels);
+    for (size_t i = 0; i < frames * info.channels; i++) {
+        const unsigned char *p = &raw[i * bytes_per_sample];
+        float v;
+        if (info.format == 3) {
+            uint32_t u = le32(p);
+            memcpy(&v, &u, sizeof(v));
+        } else if (info.bits == 16) {
+            v = (float)((int16_t)le16(p) / 32768.0);
+        } else if (info.bits == 24) {
+            int32_t s = (int32_t)(((uint32_t)p[0] << 8) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 24)) >> 8;
+            v = (float)(s / 8388608.0);
+        } else {
+            v = (float)((int32_t)le32(p) / 2147483648.0);
+        }
+        (*out)[i] = v;
     }
-    return true;
+    return frames;
 }
 
 // ITU-R BS.1770-4 Table 1 and Table 2: K-weighting filter coefficients at 48 kHz
@@ -185,99 +203,94 @@ Biquad highpass_filter()
     return f;
 }
 
+struct Channel
+{
+    double weight = 1.0;
+    Biquad shelf = shelf_filter();
+    Biquad highpass = highpass_filter();
+    std::vector<double> history = std::vector<double>(kTpTapsPerPhase, 0.0);
+    size_t history_pos = 0;
+    double chunk_sum_squares = 0;
+};
+
 double to_lufs(double mean_square)
 {
     return -0.691 + 10.0 * log10(mean_square);
 }
 
-// Mean square power, weighted over the channels, of each block of block_len samples starting every step samples
-std::vector<double> block_powers(const std::vector<std::vector<double>> &squared, const std::vector<double> &weights,
-                                 size_t block_len, size_t step)
-{
-    std::vector<double> powers;
-    size_t frames = squared.empty() ? 0 : squared[0].size();
-    if (frames < block_len) {
-        return powers;
-    }
-    // prefix sums per channel
-    std::vector<std::vector<double>> prefix(squared.size());
-    for (size_t c = 0; c < squared.size(); c++) {
-        prefix[c].resize(frames + 1, 0.0);
-        for (size_t i = 0; i < frames; i++) {
-            prefix[c][i + 1] = prefix[c][i] + squared[c][i];
-        }
-    }
-    for (size_t start = 0; start + block_len <= frames; start += step) {
-        double sum = 0;
-        for (size_t c = 0; c < squared.size(); c++) {
-            sum += weights[c] * (prefix[c][start + block_len] - prefix[c][start]) / (double)block_len;
-        }
-        powers.push_back(sum);
-    }
-    return powers;
-}
-
-double gated_mean_lufs(const std::vector<double> &powers, double relative_gate)
+// Mean of the block powers that are above both the absolute gate and gate_lufs. Returns 0 when
+// no block passes.
+double mean_power_above(const std::vector<double> &powers, double gate_lufs)
 {
     double sum = 0;
     size_t n = 0;
     for (double p : powers) {
-        if (p > 0 && to_lufs(p) > kAbsoluteGate) {
+        if (p > 0 && to_lufs(p) > kAbsoluteGate && to_lufs(p) > gate_lufs) {
             sum += p;
             n++;
         }
     }
-    if (n == 0) {
-        return -HUGE_VAL;
-    }
-    double threshold = to_lufs(sum / (double)n) + relative_gate;
-    sum = 0;
-    n = 0;
-    for (double p : powers) {
-        if (p > 0 && to_lufs(p) > kAbsoluteGate && to_lufs(p) > threshold) {
-            sum += p;
-            n++;
-        }
-    }
-    return n ? to_lufs(sum / (double)n) : -HUGE_VAL;
+    return n ? sum / (double)n : 0.0;
 }
 
-double loudness_range(const std::vector<double> &short_term_powers)
+// Mean power of each window of n consecutive chunk powers, one window every chunk
+std::vector<double> window_powers(const std::vector<double> &chunks, size_t n)
 {
+    std::vector<double> powers;
+    if (chunks.size() < n) {
+        return powers;
+    }
+    double sum = 0;
+    for (size_t i = 0; i < n; i++) {
+        sum += chunks[i];
+    }
+    powers.push_back(sum / (double)n);
+    for (size_t i = n; i < chunks.size(); i++) {
+        sum += chunks[i] - chunks[i - n];
+        powers.push_back(sum / (double)n);
+    }
+    return powers;
+}
+
+double integrated_lufs(const std::vector<double> &chunks)
+{
+    std::vector<double> blocks = window_powers(chunks, kMomentaChunks);
+    double absolute = mean_power_above(blocks, -HUGE_VAL);
+    if (absolute <= 0) {
+        return -HUGE_VAL;
+    }
+    double relative = mean_power_above(blocks, to_lufs(absolute) - 10.0);
+    return relative > 0 ? to_lufs(relative) : -HUGE_VAL;
+}
+
+double loudness_range(const std::vector<double> &chunks)
+{
+    std::vector<double> short_term = window_powers(chunks, kShortTermChunks);
+    double mean = mean_power_above(short_term, -HUGE_VAL);
+    if (mean <= 0) {
+        return 0.0;
+    }
+    double threshold = to_lufs(mean) - 20.0;
     std::vector<double> levels;
-    for (double p : short_term_powers) {
-        if (p > 0 && to_lufs(p) > kAbsoluteGate) {
+    for (double p : short_term) {
+        if (p > 0 && to_lufs(p) > kAbsoluteGate && to_lufs(p) > threshold) {
             levels.push_back(to_lufs(p));
         }
     }
     if (levels.empty()) {
         return 0.0;
     }
-    double sum = 0;
-    for (double l : levels) {
-        sum += pow(10.0, (l + 0.691) / 10.0);
-    }
-    double threshold = to_lufs(sum / (double)levels.size()) - 20.0;
-    std::vector<double> gated;
-    for (double l : levels) {
-        if (l > threshold) {
-            gated.push_back(l);
-        }
-    }
-    if (gated.empty()) {
-        return 0.0;
-    }
-    std::sort(gated.begin(), gated.end());
-    size_t n = gated.size();
-    double low = gated[(size_t)lround(0.10 * (double)(n - 1))];
-    double high = gated[(size_t)lround(0.95 * (double)(n - 1))];
+    std::sort(levels.begin(), levels.end());
+    size_t n = levels.size();
+    double low = levels[(size_t)lround(0.10 * (double)(n - 1))];
+    double high = levels[(size_t)lround(0.95 * (double)(n - 1))];
     return high - low;
 }
 
 // Kaiser-windowed sinc interpolator, kTpPhases phases of kTpTapsPerPhase taps
 std::vector<std::vector<double>> true_peak_filter()
 {
-    const int total = (int)kTpPhases * kTpTapsPerPhase;
+    const size_t total = kTpPhases * kTpTapsPerPhase;
     const double beta = 8.0;
     auto bessel_i0 = [](double x) {
         double sum = 1, term = 1;
@@ -287,22 +300,53 @@ std::vector<std::vector<double>> true_peak_filter()
         }
         return sum;
     };
-    std::vector<std::vector<double>> phases((size_t)kTpPhases, std::vector<double>((size_t)kTpTapsPerPhase));
-    double center = (total - 1) / 2.0;
-    for (int n = 0; n < total; n++) {
-        double t = (n - center) / kTpPhases;
-        double sinc = (t == 0) ? 1.0 : sin(kPi * t) / (kPi * t);
-        double r = (n - center) / center;
+    std::vector<std::vector<double>> phases(kTpPhases, std::vector<double>(kTpTapsPerPhase));
+    // centred on sample total/2: the phase with a zero fractional delay passes the input samples through
+    double center = (double)total / 2.0;
+    for (size_t n = 0; n < total; n++) {
+        double offset = (double)n - center;
+        double t = offset / (double)kTpPhases;
+        double sinc = (std::fabs(t) < 1e-12) ? 1.0 : sin(kPi * t) / (kPi * t);
+        double r = offset / center;
         double window = bessel_i0(beta * sqrt(std::max(0.0, 1.0 - r * r))) / bessel_i0(beta);
-        phases[(size_t)(n % (int)kTpPhases)][(size_t)(n / (int)kTpPhases)] = sinc * window;
+        phases[n % kTpPhases][n / kTpPhases] = sinc * window;
     }
     return phases;
+}
+
+// Adds x to the channel's history and returns the largest absolute interpolated sample for it
+double true_peak_update(Channel *ch, double x, const std::vector<std::vector<double>> &phases)
+{
+    const size_t n = ch->history.size();
+    ch->history[ch->history_pos] = x;
+    ch->history_pos = (ch->history_pos + 1) % n;
+    double peak = 0;
+    for (const std::vector<double> &phase : phases) {
+        double sum = 0;
+        for (size_t k = 0; k < phase.size(); k++) {
+            sum += phase[k] * ch->history[(ch->history_pos + n - 1 - k) % n];
+        }
+        peak = std::max(peak, fabs(sum));
+    }
+    return peak;
 }
 
 double to_db(double v)
 {
     return v > 0 ? 20.0 * log10(v) : -HUGE_VAL;
 }
+
+struct Options
+{
+    std::vector<double> weights;
+    bool have_target = false;
+    bool have_max_tp = false;
+    double target = 0;
+    double tolerance = 1.0;
+    bool have_tolerance = false;
+    double max_tp = 0;
+    const char *filename = nullptr;
+};
 
 void usage(const char *cmd)
 {
@@ -315,39 +359,33 @@ void usage(const char *cmd)
         "channels outside the mix.\n"
         "                         Default 1.0 for every channel\n"
         "  --target <LUFS>        Integrated loudness target, e.g. -23\n"
-        "  --tolerance <LU>       Allowed deviation from the target. Default 1.0 (EBU R 128: +/-1 LU for live, +/-0.5 "
-        "LU otherwise)\n"
+        "  --tolerance <LU>       Allowed deviation from the target, with --target only. Default 1.0\n"
         "  --max-tp <dBTP>        Maximum permitted true peak, e.g. -1\n",
         cmd);
 }
 
-} // namespace
-
-int main(int argc, const char **argv)
+// Returns false, after printing the problem, when the command line is not valid
+bool parse_options(int argc, const char **argv, Options *opt)
 {
-    std::vector<double> weights;
-    bool have_target = false, have_max_tp = false;
-    double target = 0, tolerance = 1.0, max_tp = 0;
-    const char *filename = nullptr;
     for (int i = 1; i < argc; i++) {
         std::string arg = argv[i];
         bool has_value = i + 1 < argc;
         if (arg == "-h" || arg == "--help") {
             usage(argv[0]);
-            return 0;
+            exit(0);
         } else if (arg == "--weights" && has_value) {
             std::string list = argv[++i];
             size_t pos = 0;
-            while (pos <= list.size()) {
+            while (true) {
                 size_t comma = list.find(',', pos);
                 std::string item = list.substr(pos, comma == std::string::npos ? std::string::npos : comma - pos);
                 char *end;
                 double w = strtod(item.c_str(), &end);
-                if (item.empty() || *end || w < 0) {
-                    fprintf(stderr, "Invalid --weights value '%s'\n", argv[i]);
-                    return 2;
+                if (item.empty() || *end || !std::isfinite(w) || w < 0) {
+                    fprintf(stderr, "Invalid --weights value '%s'\n", list.c_str());
+                    return false;
                 }
-                weights.push_back(w);
+                opt->weights.push_back(w);
                 if (comma == std::string::npos) {
                     break;
                 }
@@ -356,86 +394,147 @@ int main(int argc, const char **argv)
         } else if ((arg == "--target" || arg == "--tolerance" || arg == "--max-tp") && has_value) {
             char *end;
             double v = strtod(argv[++i], &end);
-            if (*end || !std::isfinite(v) || (arg == "--tolerance" && v < 0)) {
+            if (argv[i][0] == '\0' || *end || !std::isfinite(v) || (arg == "--tolerance" && v < 0)) {
                 fprintf(stderr, "Invalid %s value '%s'\n", arg.c_str(), argv[i]);
-                return 2;
+                return false;
             }
             if (arg == "--target") {
-                target = v;
-                have_target = true;
+                opt->target = v;
+                opt->have_target = true;
             } else if (arg == "--tolerance") {
-                tolerance = v;
+                opt->tolerance = v;
+                opt->have_tolerance = true;
             } else {
-                max_tp = v;
-                have_max_tp = true;
+                opt->max_tp = v;
+                opt->have_max_tp = true;
             }
-        } else if (arg[0] != '-' && !filename) {
-            filename = argv[i];
+        } else if (arg[0] != '-' && !opt->filename) {
+            opt->filename = argv[i];
         } else {
-            usage(argv[0]);
-            return 2;
+            fprintf(stderr, "Unknown or incomplete option '%s'\n", argv[i]);
+            return false;
         }
     }
-    if (!filename) {
+    if (!opt->filename) {
+        fprintf(stderr, "No input file\n");
+        return false;
+    }
+    if (opt->have_tolerance && !opt->have_target) {
+        fprintf(stderr, "--tolerance needs --target\n");
+        return false;
+    }
+    return true;
+}
+
+} // namespace
+
+int main(int argc, const char **argv)
+{
+    Options opt;
+    if (argc < 2) {
+        usage(argv[0]);
+        return 2;
+    }
+    if (!parse_options(argc, argv, &opt)) {
         usage(argv[0]);
         return 2;
     }
 
-    WaveData wave;
+    FILE *file = nullptr;
+    WaveInfo info;
     std::string error;
-    if (!read_wave(filename, &wave, &error)) {
-        fprintf(stderr, "%s: %s\n", filename, error.c_str());
+    if (!open_wave(opt.filename, &file, &info, &error)) {
+        fprintf(stderr, "%s: %s\n", opt.filename, error.c_str());
+        if (file) {
+            fclose(file);
+        }
         return 2;
     }
-    if (wave.sample_rate != 48000) {
-        fprintf(stderr, "%s: sample rate %u Hz, only 48000 Hz is supported\n", filename, wave.sample_rate);
+    if (info.sample_rate != kSampleRate) {
+        fprintf(stderr, "%s: sample rate %u Hz, only 48000 Hz is supported\n", opt.filename, info.sample_rate);
+        fclose(file);
         return 2;
     }
-    if (weights.empty()) {
-        weights.assign(wave.channels, 1.0);
-    } else if (weights.size() != wave.channels) {
-        fprintf(stderr, "%zu weights given for %u channels\n", weights.size(), wave.channels);
+    if (opt.weights.empty()) {
+        opt.weights.assign(info.channels, 1.0);
+    } else if (opt.weights.size() != info.channels) {
+        fprintf(stderr, "%zu weights given for %u channels\n", opt.weights.size(), info.channels);
+        fclose(file);
         return 2;
     }
 
-    size_t frames = wave.samples.size() / wave.channels;
-    std::vector<std::vector<double>> squared(wave.channels, std::vector<double>(frames));
-    std::vector<std::vector<double>> tp_phases = true_peak_filter();
+    std::vector<Channel> channels(info.channels);
+    bool any_weight = false;
+    for (size_t c = 0; c < channels.size(); c++) {
+        channels[c].weight = opt.weights[c];
+        any_weight = any_weight || opt.weights[c] > 0;
+    }
+    if (!any_weight) {
+        fprintf(stderr, "%s: all channel weights are 0\n", opt.filename);
+        fclose(file);
+        return 2;
+    }
+
+    const std::vector<std::vector<double>> tp_phases = true_peak_filter();
     double sample_peak = 0, true_peak = 0;
-    for (size_t c = 0; c < wave.channels; c++) {
-        if (weights[c] == 0.0) {
-            continue; // not part of the programme mix: no loudness and no peak
-        }
-        Biquad shelf = shelf_filter();
-        Biquad highpass = highpass_filter();
-        std::vector<double> history((size_t)kTpTapsPerPhase, 0.0);
-        size_t hpos = 0;
-        for (size_t i = 0; i < frames + (size_t)kTpTapsPerPhase; i++) {
-            double x = i < frames ? static_cast<double>(wave.samples[i * wave.channels + c]) : 0.0;
-            if (i < frames) {
-                double y = highpass.process(shelf.process(x));
-                squared[c][i] = y * y;
-                sample_peak = std::max(sample_peak, fabs(x));
-            }
-            history[hpos] = x;
-            hpos = (hpos + 1) % history.size();
-            for (const std::vector<double> &phase : tp_phases) {
-                double sum = 0;
-                for (size_t k = 0; k < phase.size(); k++) {
-                    sum += phase[k] * history[(hpos + history.size() - 1 - k) % history.size()];
+    size_t frames_total = 0;
+    std::vector<double> chunk_loudness; // weighted mean square per complete 100 ms chunk
+    std::vector<float> buffer;
+    uint64_t data_bytes = info.data_bytes;
+
+    while (true) {
+        size_t frames = read_frames(file, info, &data_bytes, kChunkFrames, &buffer);
+        for (size_t f = 0; f < frames; f++) {
+            for (size_t c = 0; c < channels.size(); c++) {
+                Channel &ch = channels[c];
+                if (ch.weight == 0.0) {
+                    continue; // not part of the programme mix: no loudness and no peak
                 }
-                true_peak = std::max(true_peak, fabs(sum));
+                double x = static_cast<double>(buffer[f * channels.size() + c]);
+                if (!std::isfinite(x)) {
+                    fprintf(stderr, "%s: non-finite sample at frame %zu\n", opt.filename, frames_total + f);
+                    exit(2);
+                }
+                sample_peak = std::max(sample_peak, fabs(x));
+                double y = ch.highpass.process(ch.shelf.process(x));
+                ch.chunk_sum_squares += y * y;
+                true_peak = std::max(true_peak, true_peak_update(&ch, x, tp_phases));
             }
+        }
+        frames_total += frames;
+        if (frames == kChunkFrames) {
+            double loudness = 0;
+            for (const Channel &ch : channels) {
+                loudness += ch.weight * ch.chunk_sum_squares / (double)kChunkFrames;
+            }
+            chunk_loudness.push_back(loudness);
+            for (Channel &ch : channels) {
+                ch.chunk_sum_squares = 0;
+            }
+        }
+        if (frames < kChunkFrames) {
+            break;
+        }
+    }
+    fclose(file);
+
+    // the interpolator needs the last samples to pass through it
+    for (Channel &ch : channels) {
+        if (ch.weight == 0.0) {
+            continue;
+        }
+        for (size_t k = 0; k < kTpTapsPerPhase; k++) {
+            true_peak = std::max(true_peak, true_peak_update(&ch, 0.0, tp_phases));
         }
     }
     true_peak = std::max(true_peak, sample_peak);
 
-    double integrated = gated_mean_lufs(block_powers(squared, weights, 19200, 4800), -10.0);
-    double lra = loudness_range(block_powers(squared, weights, 144000, 4800));
+    double integrated = integrated_lufs(chunk_loudness);
+    double lra = loudness_range(chunk_loudness);
 
-    printf("file: %s\n", filename);
-    printf("channels: %u\n", wave.channels);
-    printf("duration_seconds: %.3f\n", (double)frames / 48000.0);
+    printf("file: %s\n", opt.filename);
+    printf("channels: %u\n", info.channels);
+    printf("duration_seconds: %.3f\n", (double)frames_total / kSampleRate);
     if (std::isfinite(integrated)) {
         printf("integrated_lufs: %.1f\n", integrated);
     } else {
@@ -446,16 +545,16 @@ int main(int argc, const char **argv)
     printf("sample_peak_dbfs: %.1f\n", to_db(sample_peak));
 
     int ret = 0;
-    if (have_target) {
-        bool ok = std::isfinite(integrated) && fabs(integrated - target) <= tolerance + 1e-9;
-        printf("loudness_target: %s (%.1f +/- %.1f LU)\n", ok ? "pass" : "fail", target, tolerance);
+    if (opt.have_target) {
+        bool ok = std::isfinite(integrated) && fabs(integrated - opt.target) <= opt.tolerance + 1e-9;
+        printf("loudness_target: %s (%.1f +/- %.1f LU)\n", ok ? "pass" : "fail", opt.target, opt.tolerance);
         if (!ok) {
             ret = 1;
         }
     }
-    if (have_max_tp) {
-        bool ok = to_db(true_peak) <= max_tp + 1e-9;
-        printf("true_peak_limit: %s (%.1f dBTP)\n", ok ? "pass" : "fail", max_tp);
+    if (opt.have_max_tp) {
+        bool ok = to_db(true_peak) <= opt.max_tp + 1e-9;
+        printf("true_peak_limit: %s (%.1f dBTP)\n", ok ? "pass" : "fail", opt.max_tp);
         if (!ok) {
             ret = 1;
         }

@@ -15,4 +15,6 @@ if(Python3_Interpreter_FOUND)
             -P ${CMAKE_CURRENT_SOURCE_DIR}/test_r128.cmake
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/work
     )
+else()
+    message("-- WARNING: Skipped bmx_ebu_r128: no Python 3 interpreter found")
 endif()

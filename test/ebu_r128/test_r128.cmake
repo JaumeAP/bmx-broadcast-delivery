@@ -5,7 +5,7 @@
 # or sell this file or any part of it.
 
 # bmxloudness against the EBU Tech 3341 and Tech 3342 minimum requirements test cases.
-# Tolerances: integrated loudness +/-0.1 LU, loudness range +/-1 LU, true peak +0.2/-0.4 dB.
+# Tolerances: integrated loudness +/-0.1 LU, loudness range +/-1 LU, true peak +/-0.1 dB.
 
 execute_process(COMMAND ${PYTHON3} ${TEST_SOURCE_DIR}/make_r128_signals.py .
     RESULT_VARIABLE ret
@@ -49,7 +49,7 @@ expect(r128_case5.wav integrated_lufs -23.0 0.1 0.1)
 expect(r128_lra1.wav loudness_range_lu 10.0 1.0 1.0)
 expect(r128_lra2.wav loudness_range_lu 5.0 1.0 1.0)
 expect(r128_lra3.wav loudness_range_lu 20.0 1.0 1.0)
-expect(r128_tp.wav true_peak_dbtp -6.0 0.4 0.2)
+expect(r128_tp.wav true_peak_dbtp -6.0 0.1 0.1)
 expect(r128_tp.wav sample_peak_dbfs -9.0 0.1 0.1)
 
 # target checks: exit status 0 when met, 1 when not

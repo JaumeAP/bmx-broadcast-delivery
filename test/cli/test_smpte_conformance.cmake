@@ -70,6 +70,10 @@ smpte_check(pass "d10" smpte_d10.mxf)
 run_cli(ok "as11op1a" ${RAW2BMX} -t as11op1a -f 25 -o smpte_as11.mxf --avci100_1080i smpte_avci ${audio})
 smpte_check(pass "as11op1a" smpte_as11.mxf)
 
+run_cli(ok "as11d10" ${RAW2BMX} -t as11d10 -f 25 -o smpte_as11d10.mxf --d10_50 smpte_d10 -q 24 --pcm smpte_audio)
+# D-10 keeps the SMPTE 377M-2004 in-file version 1.2: a WARN, not an ERROR
+smpte_check(pass "as11d10" smpte_as11d10.mxf)
+
 run_cli(ok "as02" ${RAW2BMX} -t as02 -f 25 -o smpte_as02 --avci100_1080i smpte_avci ${audio})
 file(GLOB as02_files smpte_as02/*.mxf smpte_as02/media/*.mxf)
 smpte_check(pass "as02" ${as02_files})
