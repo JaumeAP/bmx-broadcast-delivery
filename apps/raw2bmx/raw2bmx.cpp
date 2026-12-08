@@ -4572,6 +4572,9 @@ int main(int argc, const char **argv)
                 // XAVC Intra CBG: the index table and the essence in the header partition (SMPTE RDD 32 7.3.1.1)
                 if (min_part || xavc_intra_cbg_size > 0)
                     flavour |= OP1A_MIN_PARTITIONS_FLAVOUR;
+                // XAVC: the descriptor properties of SMPTE RDD 32 Table B.1
+                if (xavc_intra_cbg_size > 0)
+                    flavour |= OP1A_XAVC_FLAVOUR;
                 else if (body_part)
                     flavour |= OP1A_BODY_PARTITIONS_FLAVOUR;
             }

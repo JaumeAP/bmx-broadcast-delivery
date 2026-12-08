@@ -65,6 +65,7 @@
 #define OP1A_IMF_FLAVOUR 0x1000
 #define OP1A_ARD_ZDF_XDF_PROFILE_FLAVOUR 0x2000
 #define OP1A_OP_ATOM_FLAVOUR 0x4000 // SMPTE ST 390 OP-Atom: one clip-wrapped sound track
+#define OP1A_XAVC_FLAVOUR 0x8000 // SMPTE RDD 32 XAVC: Table B.1 descriptor properties
 
 namespace bmx
 {

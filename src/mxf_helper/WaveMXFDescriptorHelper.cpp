@@ -181,6 +181,9 @@ void WaveMXFDescriptorHelper::UpdateFileDescriptor()
     if (mSoundEssenceCoding != g_Null_UL &&
         (!(mFlavour & MXFDESC_RDD9_FLAVOUR) || (mFlavour & MXFDESC_ARD_ZDF_HDF_PROFILE_FLAVOUR)))
         wav_descriptor->setSoundEssenceCompression(mSoundEssenceCoding);
+    // SMPTE RDD 32 Table 6 and Table B.1: PCM sound carries the ST 382 Default Uncompressed Sound Coding label
+    else if ((mFlavour & MXFDESC_XAVC_FLAVOUR) && mSoundEssenceCoding == g_Null_UL && mAES3NonAudioWordLength == 0)
+        wav_descriptor->setSoundEssenceCompression(MXF_CMDEF_L(ST382_UNC_SOUND));
     if (mChannelAssignment != g_Null_UL)
         wav_descriptor->setChannelAssignment(mChannelAssignment);
     wav_descriptor->setBlockAlign((uint16_t)sample_size);

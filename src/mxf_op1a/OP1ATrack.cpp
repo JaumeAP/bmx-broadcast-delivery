@@ -306,6 +306,8 @@ OP1ATrack::OP1ATrack(OP1AFile *file, uint32_t track_index, uint32_t track_id, ui
     } else if ((file->mFlavour & OP1A_IMF_FLAVOUR)) {
         descriptor_flavour |= MXFDESC_IMF_FLAVOUR;
     }
+    if ((file->mFlavour & OP1A_XAVC_FLAVOUR))
+        descriptor_flavour |= MXFDESC_XAVC_FLAVOUR;
     mEssenceType = essence_type;
     mDescriptorHelper = MXFDescriptorHelper::Create(essence_type);
     mDescriptorHelper->SetFlavour(descriptor_flavour);

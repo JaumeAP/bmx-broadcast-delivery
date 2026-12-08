@@ -161,11 +161,15 @@ if(NOT smpte_output MATCHES "ST 2131 applies")
 endif()
 
 # SMPTE RDD 32 XAVC Intra CBG (Class 200 1920x1080, Table C.2) with a CP System Item, AES3 audio and KAG 512.
-# --xavc-intra-cbg adds the ST 379-2 Container Constraints Sub Descriptor that RDD 32 B.3 lists.
+# --xavc-intra-cbg adds the ST 379-2 Container Constraints Sub Descriptor that RDD 32 B.3 lists and the Table B.1
+# descriptor properties, so the file passes with --rdd32 and without any RDD 32 WARN.
 run_cli(ok "xavc" ${RAW2BMX} -t op1a -f 25 --kag-size-512 --system-item --aes-3 --xavc-intra-cbg 943104
     -o smpte_xavc.mxf --avc_high_422_intra smpte_avc422 -q 24 --pcm smpte_audio -q 24 --pcm smpte_audio)
 smpte_check(pass "xavc" smpte_xavc.mxf)
 smpte_check(pass "xavc with RDD 32 constraints" --rdd32 smpte_xavc.mxf)
+if(smpte_output MATCHES "WARN  RDD 32")
+    message(FATAL_ERROR "xavc: RDD 32 warnings\n${smpte_output}")
+endif()
 
 # SMPTE ST 2067-204 ADM Audio Track File: IMF Wave+ADM with one ADM Soundfield Group for the one audioProgramme
 # (smpte_imf_adm_mca.txt carries the Table 2 properties)

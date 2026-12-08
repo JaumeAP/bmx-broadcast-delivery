@@ -327,6 +327,19 @@ void AVCMXFDescriptorHelper::UpdateFileDescriptor(AVCEssenceParser *essence_pars
     cdci_descriptor->setImageStartOffset(0);
     cdci_descriptor->setPaddingBits(0);
 
+    if ((mFlavour & MXFDESC_XAVC_FLAVOUR) && !(mFlavour & MXFDESC_ARD_ZDF_XDF_PROFILE_FLAVOUR)) {
+        // SMPTE RDD 32 Table B.1; options that set the reference levels are kept
+        cdci_descriptor->setImageEndOffset(0);
+        cdci_descriptor->setImageAlignmentOffset(0);
+        cdci_descriptor->setReversedByteOrder(false);
+        bool ten_bit = (essence_parser->GetComponentDepth() == 10);
+        if (!cdci_descriptor->haveBlackRefLevel())
+            cdci_descriptor->setBlackRefLevel(ten_bit ? 64 : 16);
+        if (!cdci_descriptor->haveWhiteReflevel())
+            cdci_descriptor->setWhiteReflevel(ten_bit ? 940 : 235);
+        if (!cdci_descriptor->haveColorRange())
+            cdci_descriptor->setColorRange(ten_bit ? 897 : 225);
+    }
     if ((mFlavour & MXFDESC_ARD_ZDF_XDF_PROFILE_FLAVOUR)) {
         cdci_descriptor->setImageEndOffset(0);
         cdci_descriptor->setImageAlignmentOffset(0);
