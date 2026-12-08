@@ -25,6 +25,10 @@ create_essence(7 25 smpte_avci)      # AVC-Intra 100 1080i
 create_essence(14 25 smpte_m2v)      # MPEG-2 Long GOP 422P@HL 1080i
 create_essence(11 25 smpte_d10)      # D10 50Mbps
 create_essence(33 25 smpte_vc3)      # VC-3 1238
+create_essence(2 25 smpte_dv25)      # IEC DV 25
+create_essence(18 25 smpte_unc)      # uncompressed HD 1080i
+create_essence(54 25 smpte_vc2)      # VC-2
+create_essence(55 25 smpte_rdd36)    # RDD-36 (ProRes) 422
 
 set(audio -q 24 --pcm smpte_audio --pcm smpte_audio)
 
@@ -70,6 +74,18 @@ smpte_check(pass "op1a min-part" smpte_op1a_min.mxf)
 
 run_cli(ok "op1a single-pass" ${RAW2BMX} -t op1a -f 25 --single-pass -o smpte_op1a_sp.mxf --vc3 smpte_vc3 ${audio})
 smpte_check(pass "op1a single-pass" smpte_op1a_sp.mxf)
+
+run_cli(ok "op1a dv25" ${RAW2BMX} -t op1a -f 25 -o smpte_op1a_dv25.mxf --dv smpte_dv25 ${audio})
+smpte_check(pass "op1a dv25" smpte_op1a_dv25.mxf)
+
+run_cli(ok "op1a uncompressed" ${RAW2BMX} -t op1a -f 25 -o smpte_op1a_unc.mxf --unc_1080i smpte_unc ${audio})
+smpte_check(pass "op1a uncompressed" smpte_op1a_unc.mxf)
+
+run_cli(ok "op1a vc2" ${RAW2BMX} -t op1a -f 25 -o smpte_op1a_vc2.mxf --vc2 smpte_vc2 ${audio})
+smpte_check(pass "op1a vc2" smpte_op1a_vc2.mxf)
+
+run_cli(ok "op1a rdd36" ${RAW2BMX} -t op1a -f 25 -o smpte_op1a_rdd36.mxf --rdd36_422 smpte_rdd36 ${audio})
+smpte_check(pass "op1a rdd36" smpte_op1a_rdd36.mxf)
 
 run_cli(ok "op1a d10" ${RAW2BMX} -t op1a -f 25 -o smpte_op1a_d10.mxf --d10_50 smpte_d10 ${audio})
 smpte_check(pass "op1a d10" smpte_op1a_d10.mxf)
