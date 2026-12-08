@@ -327,7 +327,7 @@ def check(path):
         if ec[8:12] == ESSENCE_ITEM_DESIGNATOR and (ec[12] != 0x02 or not 1 <= ec[13] <= 0x7F):
             rep.error("379-1:8", "Essence Container label %s: byte 13 is %02xh (shall be 02h), byte 14 is %02xh" % (ec.hex(), ec[12], ec[13]))
     check_wave_mapping(rep, sets, interleave.stats, all_ecs)
-    check_mpeg(rep, sets, all_ecs, interleave.stats, index_segments)
+    check_mpeg(rep, sets, all_ecs, interleave.stats, index_segments, primer_map(header_hm, data))
     is_op1a = header["op"][12:14] == b"\x01\x01"
     for kind, items in sets:
         ec = items.get(0x3004)

@@ -7,13 +7,13 @@
 
 """Negative tests for tools/smpte_check/mxf_smpte_check.py.
 
-Usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf [ATOM.mxf [MCA.mxf]]]
+Usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf [ATOM.mxf [MCA.mxf [AVC.mxf]]]]
 
 Writes byte-patched copies of VALID.mxf (a conforming OP1a file) into WORKDIR and
 checks that the checker reports an ERROR for the expected clause. Mutants that need variable-size
 Index Table Segments (VBE_MUTANTS) use VBE.mxf, a conforming file with variable-size frames (e.g. MPEG-2).
 ATOM_MUTANTS use ATOM.mxf, a conforming OP-Atom file. MCA_MUTANTS use MCA.mxf, a conforming file with ST 377-4 labels
-(a Soundfield Group with MCA Partition Kind and Number, Tag Symbol sgST). Each mutant
+(a Soundfield Group with MCA Partition Kind and Number, Tag Symbol sgST). AVC_MUTANTS use AVC.mxf, AVC video\nwith an AVC Sub Descriptor and an Index Entry Array. Each mutant
 changes exactly one thing and names the clause and message it must raise.
 primer_item_length changes only the item length, so it exercises the Primer size check (9.2).
 """
@@ -438,7 +438,36 @@ def mutate_mpeg_label_wrapping(data):
                 changed = True
     if not changed:
         raise SystemExit("no frame-wrapped MPEG ES label in the valid file")
-    return "381-1:6.1.2", "no MPEG Essence Container label"
+    return "381-1:6.1.2", "no MPEG or AVC Essence Container label"
+
+
+def mutate_avc_picture_type(data):
+    """The second Index Entry gets AVC picture type bits 1-0 = 01, which Table 11 does not use (ST 381-3 10)."""
+    pos = data.find(CHECKER.INDEX_KEY_PREFIX)
+    length, vpos = CHECKER.read_ber(data, pos + 16)
+    array = find_local_tag(data, vpos, length, 0x3F0A) + 4
+    count, size = struct.unpack(">II", data[array : array + 8])
+    if count < 2:
+        raise SystemExit("AVC file has fewer than 2 Index Entries")
+    flags = array + 8 + size + 2
+    data[flags] = (data[flags] & 0xFC) | 0x01
+    return "381-3:10", "picture type bits 1-0 = 01"
+
+
+def mutate_avc_coding_byte14(data):
+    """The AVC Picture Essence Coding label byte 14 becomes 33h (ST 381-3 8.2 allows 31h and 32h)."""
+    pos = data.find(bytes.fromhex("0401020201"))
+    if pos < 0 or data[pos + 5] not in (0x31, 0x32):
+        raise SystemExit("no AVC Picture Essence Coding label in the AVC file")
+    data[pos + 5] = 0x33
+    return "381-3:8.2", "shall be 31h or 32h"
+
+
+def mutate_avc_decoding_delay(data):
+    """The Primer entry of AVC Decoding Delay names another UL, so the required Item is missing (ST 381-3 9.1)."""
+    pos, _ = mca_primer_entry(data, bytes.fromhex("060e2b340101010e04010606010e0000"))
+    data[pos + 15] = 0x7F
+    return "381-3:9.1", "AVC Decoding Delay"
 
 
 def mca_primer_entry(data, ul):
@@ -524,6 +553,9 @@ MUTANTS = {
     "wave_label_content_kind": mutate_wave_label_content_kind,
     "mpeg_random_access": mutate_mpeg_random_access,
     "mpeg_label_wrapping": mutate_mpeg_label_wrapping,
+    "avc_picture_type": mutate_avc_picture_type,
+    "avc_coding_byte14": mutate_avc_coding_byte14,
+    "avc_decoding_delay": mutate_avc_decoding_delay,
     "mca_tag_symbol": mutate_mca_tag_symbol,
     "mca_soundfield_link": mutate_mca_soundfield_link,
     "mca_partition_pair": mutate_mca_partition_pair,
@@ -532,26 +564,27 @@ MUTANTS = {
 
 VBE_MUTANTS = ("index_duration", "mpeg_random_access", "mpeg_label_wrapping")  # VBE.mxf is MPEG-2 long GOP
 ATOM_MUTANTS = ("atom_complexity", "atom_primary_package", "atom_run_in")  # run on ATOM.mxf, an OP-Atom file
+AVC_MUTANTS = ("avc_picture_type", "avc_coding_byte14", "avc_decoding_delay")  # run on AVC.mxf, AVC with an AVC Sub Descriptor
 MCA_MUTANTS = ("mca_tag_symbol", "mca_soundfield_link", "mca_partition_pair")  # run on MCA.mxf, ST 377-4 labels
 
 
 def main(argv):
-    if len(argv) not in (4, 5, 6, 7):
-        print("usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf [ATOM.mxf [MCA.mxf]]]", file=sys.stderr)
+    if len(argv) not in (4, 5, 6, 7, 8):
+        print("usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf [ATOM.mxf [MCA.mxf [AVC.mxf]]]]", file=sys.stderr)
         return 2
     checker_path, workdir = argv[1], argv[3]
     global CHECKER
     checker = load_checker(checker_path)
     CHECKER = checker
     originals = {}
-    for key, index in (("valid", 2), ("vbe", 4), ("atom", 5), ("mca", 6)):
+    for key, index in (("valid", 2), ("vbe", 4), ("atom", 5), ("mca", 6), ("avc", 7)):
         if index < len(argv):
             with open(argv[index], "rb") as f:
                 originals[key] = bytearray(f.read())
 
     failures = []
     for name, mutate in MUTANTS.items():
-        source = "vbe" if name in VBE_MUTANTS else "atom" if name in ATOM_MUTANTS else "mca" if name in MCA_MUTANTS else "valid"
+        source = "vbe" if name in VBE_MUTANTS else "atom" if name in ATOM_MUTANTS else "mca" if name in MCA_MUTANTS else "avc" if name in AVC_MUTANTS else "valid"
         if source not in originals:
             continue
         data = bytearray(originals[source])

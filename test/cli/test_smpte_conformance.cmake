@@ -29,6 +29,7 @@ create_essence(2 25 smpte_dv25)      # IEC DV 25
 create_essence(18 25 smpte_unc)      # uncompressed HD 1080i
 create_essence(54 25 smpte_vc2)      # VC-2
 create_essence(55 25 smpte_rdd36)    # RDD-36 (ProRes) 422
+create_essence(8 25 smpte_avc422)    # AVC High 4:2:2 Intra
 
 set(audio -q 24 --pcm smpte_audio --pcm smpte_audio)
 
@@ -138,8 +139,12 @@ if(NOT smpte_output MATCHES "ST 377-4 applies")
     message(FATAL_ERROR "mca labels: ST 377-4 checks did not run\n${smpte_output}")
 endif()
 
+# SMPTE ST 381-3 AVC with an AVC Sub Descriptor and an Index Entry Array
+run_cli(ok "avc" ${RAW2BMX} -t op1a -f 25 -o smpte_avc.mxf --avc_high_422_intra smpte_avc422)
+smpte_check(pass "avc" smpte_avc.mxf)
+
 # Negative tests: byte-patched copies of smpte_op1a.mxf must each raise the expected ERROR
-execute_process(COMMAND ${PYTHON3} ${SMPTE_MUTANTS} ${SMPTE_CHECK} smpte_op1a.mxf . smpte_op1a_part.mxf smpte_opatom.mxf smpte_mca.mxf
+execute_process(COMMAND ${PYTHON3} ${SMPTE_MUTANTS} ${SMPTE_CHECK} smpte_op1a.mxf . smpte_op1a_part.mxf smpte_opatom.mxf smpte_mca.mxf smpte_avc.mxf
     OUTPUT_VARIABLE mutant_output
     ERROR_VARIABLE mutant_error
     RESULT_VARIABLE mutant_ret
