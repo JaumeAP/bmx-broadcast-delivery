@@ -8,8 +8,8 @@ exists for this standard, so a result is "no mismatch found", never a certificat
 | Clause | Requirement | Checker | Test |
 |---|---|---|---|
 | 6, 12.1 | Encrypted Essence Container Label in the Preface and the Partition Packs; the File Descriptor keeps the plaintext label | `429-6:6` | unit |
-| 8.1 | Cryptographic Context Set carries Context ID, Source Essence Container Label, Cipher, MIC, Key ID, each 16 bytes | `429-6:8.1` | not covered |
-| 8.6, 8.7 | Cipher is zero or AES-CBC 128, MIC is zero or HMAC-SHA1 | `429-6:8.6`, `429-6:8.7` | not covered |
+| 8.1 | Cryptographic Context Set carries Context ID, Source Essence Container Label, Cipher, MIC, Key ID, each 16 bytes | `429-6:8.1` | unit |
+| 8.6, 8.7 | Cipher is zero or AES-CBC 128, MIC is zero or HMAC-SHA1 | `429-6:8.6`, `429-6:8.7` | unit |
 | 9.1 | Encrypted Triplet items with BER lengths (Table 9) | `429-6:9.1` | unit |
 | 9.4 | Context Link resolves to a Cryptographic Context (by InstanceID, 9.4, or Context ID, 8.4: both accepted, writers use the Context ID) | `429-6:9.4` | unit |
 | 9.5 | Plaintext Offset not above Source Length | `429-6:9.5` | unit |
