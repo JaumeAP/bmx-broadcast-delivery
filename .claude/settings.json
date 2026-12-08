@@ -5,6 +5,12 @@
         "source": "github",
         "repo": "LayZeeDK/thermos-claude-plugin"
       }
+    },
+    "ecc": {
+      "source": {
+        "source": "git",
+        "url": "https://github.com/affaan-m/ECC.git"
+      }
     }
   },
   "enabledPlugins": {
