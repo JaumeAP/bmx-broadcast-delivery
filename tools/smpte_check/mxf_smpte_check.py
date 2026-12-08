@@ -15,6 +15,7 @@ Exit status: 0 when there is no ERROR, 1 when there is one or more,
 2 when the file cannot be read or is not MXF.
 """
 
+import functools
 import mmap
 import os
 import struct
@@ -30,6 +31,7 @@ RIP_KEY = bytes.fromhex("060e2b34020501010d01020101110100")
 FILL_KEY = bytes.fromhex("060e2b34010101010301021001000000")
 PREFACE_KEY = bytes.fromhex("060e2b34025301010d01010101012f00")
 INDEX_KEY_PREFIX = bytes.fromhex("060e2b34025301010d0102010110")
+LOCAL_SET_PREFIX = bytes.fromhex("060e2b3402")  # Local Sets: 06.0E.2B.34.02, byte 6 is 53h or 13h (see parse_set_items)
 ESSENCE_ITEM_DESIGNATOR = bytes.fromhex("0d010301")  # ST 379-1 GC elements and system items
 
 KIND_NAMES = {2: "header", 3: "body", 4: "footer"}
@@ -110,16 +112,6 @@ def parse_partition(key, value):
     }
 
 
-def parse_local_set(value):
-    tags = {}
-    pos = 0
-    while pos + 4 <= len(value):
-        tag, length = struct.unpack(">HH", value[pos : pos + 4])
-        tags[tag] = value[pos + 4 : pos + 4 + length]
-        pos += 4 + length
-    return tags
-
-
 def parse_set_items(key, value):
     """(tag, bytes) pairs of a Local Set. Key byte 6 (index 5) is 53h for 2-byte lengths, 13h for BER lengths (ST 377-1 Table 25)."""
     items = []
@@ -129,7 +121,10 @@ def parse_set_items(key, value):
             raise ValueError("truncated local tag")
         tag = struct.unpack(">H", value[pos : pos + 2])[0]
         if key[5] == 0x13:
-            length, vpos = read_ber(value, pos + 2)
+            try:
+                length, vpos = read_ber(value, pos + 2)
+            except (IndexError, ValueError):
+                raise ValueError("truncated BER length of local tag %04Xh" % tag)
         else:
             if pos + 4 > len(value):
                 raise ValueError("truncated local length")
@@ -157,6 +152,7 @@ def parse_primer(value):
     return item_len, entries
 
 
+@functools.lru_cache(maxsize=None)
 def load_annex_h():
     """Static Local Tag to UL map from Annex H, Table H.1 (tools/smpte_check/annex_h_static_tags.tsv)."""
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "annex_h_static_tags.tsv")
@@ -170,20 +166,31 @@ def load_annex_h():
     return table
 
 
-def check_header_sets(rep, klvs, data):
-    """9.3.3 Instance UID uniqueness, A.3 Identification, A.4 Content Storage, A.5 Essence Container Data
-    required Items, and 6.8 strong references to sets in the same partition."""
+def check_header_metadata(rep, header_hm, data, tag):
+    """Header Metadata of the header partition: parsed once, then checked for Primer coverage (9.2.1),
+    Primer entries (9.2, 9.2.2), Instance UID uniqueness (9.3.3), A.3 to A.5 Items and 6.8 references."""
+    primer = None
+    used = set()
     sets = []
     uids = set()
-    for _, key, vpos, length in klvs:
-        if key[:5] != b"\x06\x0e\x2b\x34\x02" or key[5] not in (0x13, 0x53) or key[13] != 0x01:
+    for _, key, vpos, length in header_hm:
+        value = data[vpos : vpos + length]
+        if key == PRIMER_KEY:
+            primer = value
+            continue
+        if key[:5] != LOCAL_SET_PREFIX or key[5] not in (0x13, 0x53) or is_fill(key):
             continue
         try:
             items = {}
-            for t, v in parse_set_items(key, data[vpos : vpos + length]):
+            for t, v in parse_set_items(key, value):
+                if t in items:
+                    rep.error("9.3", "%s: Local Set %s lists Local Tag %04Xh twice" % (tag, key[:16].hex(), t))
                 items.setdefault(t, v)
         except ValueError as e:
-            rep.error("9.3", "header Local Set %s: %s" % (key[:16].hex(), e))
+            rep.error("9.3", "%s: Local Set %s: %s" % (tag, key[:16].hex(), e))
+            continue
+        used.update(items)
+        if key[13] != 0x01:
             continue
         sets.append((key[14], items))
         uid = items.get(0x3C0A)
@@ -191,36 +198,45 @@ def check_header_sets(rep, klvs, data):
             if uid in uids:
                 rep.error("9.3.3", "Instance UID %s used by more than one Header Metadata Set" % uid.hex())
             uids.add(uid)
-
+    if primer is not None:
+        check_primer(rep, tag, primer, used)
     for kind, items in sets:
-        if kind == 0x30:
-            for t, name in ((0x3C01, "Company Name"), (0x3C02, "Product Name"), (0x3C04, "Version String"), (0x3C05, "Product UID"), (0x3C06, "Modification Date")):
-                if t not in items:
-                    rep.error("A.3", "Identification lacks required %s (%04Xh)" % (name, t))
-        elif kind == 0x18:
-            if 0x1901 not in items:
-                rep.error("A.4", "Content Storage lacks required Packages (1901h)")
-            else:
-                for ref in batch_refs(items[0x1901]):
-                    if ref not in uids:
-                        rep.error("6.8", "Content Storage Packages reference %s, no such Set in the header" % ref.hex())
-        elif kind == 0x23:
-            for t, name in ((0x2701, "Linked Package UID"), (0x3F07, "BodySID")):
-                if t not in items:
-                    rep.error("A.5", "Essence Container Data lacks required %s (%04Xh)" % (name, t))
-        elif kind == 0x2F:
-            cs = items.get(0x3B03)
-            if cs is not None and len(cs) == 16 and cs not in uids:
-                rep.error("6.8", "Preface Content Storage reference %s, no such Set in the header" % cs.hex())
+        _check_set_items(rep, kind, items, uids)
+    return sets
+
+
+def _check_set_items(rep, kind, items, uids):
+    if kind == 0x30:
+        for t, name in ((0x3C01, "Company Name"), (0x3C02, "Product Name"), (0x3C04, "Version String"), (0x3C05, "Product UID"), (0x3C06, "Modification Date")):
+            if t not in items:
+                rep.error("A.3", "Identification lacks required %s (%04Xh)" % (name, t))
+    elif kind == 0x18:
+        if 0x1901 not in items:
+            rep.error("A.4", "Content Storage lacks required Packages (1901h)")
+        else:
+            refs = batch_refs(items[0x1901])
+            if refs is None:
+                rep.error("A.4", "Content Storage Packages batch is malformed")
+            for ref in refs or []:
+                if ref not in uids:
+                    rep.error("6.8", "Content Storage Packages reference %s, no such Set in the header" % ref.hex())
+    elif kind == 0x23:
+        for t, name in ((0x2701, "Linked Package UID"), (0x3F07, "BodySID")):
+            if t not in items:
+                rep.error("A.5", "Essence Container Data lacks required %s (%04Xh)" % (name, t))
+    elif kind == 0x2F:
+        cs = items.get(0x3B03)
+        if cs is not None and len(cs) == 16 and cs not in uids:
+            rep.error("6.8", "Preface Content Storage reference %s, no such Set in the header" % cs.hex())
 
 
 def batch_refs(value):
-    """Items of a Batch of 16-byte references (8 + 16n). Returns [] when the batch is malformed."""
+    """Items of a Batch of 16-byte references (8 + 16n). Returns None when the batch is malformed."""
     if len(value) < 8:
-        return []
+        return None
     count, item_len = struct.unpack(">II", value[:8])
     if item_len != 16 or len(value) != 8 + 16 * count:
-        return []
+        return None
     return [value[8 + 16 * i : 24 + 16 * i] for i in range(count)]
 
 
@@ -252,7 +268,7 @@ def check_primer(rep, tag, value, used_tags):
         rep.error("9.2.1", "%s: Local Tag %04Xh used in Header Metadata is not in the Primer" % (tag, t))
 
 
-def check_index_segment(rep, tag, p, key, value):
+def check_index_segment(rep, tag, partition_index_sid, key, value):
     """11.2.2 / 11.2.3: key version, required Items, fixed Item lengths, Delta and Index Entry Array sizes."""
     if key[14] != 0x01:
         rep.error("11.2.2", "%s: Index Table Segment version %02xh, shall be 01h" % (tag, key[14]))
@@ -273,8 +289,10 @@ def check_index_segment(rep, tag, p, key, value):
     for t, n in fixed.items():
         if t in d and len(d[t]) != n:
             rep.error("11.2.3", "%s: Index Table Segment Local Tag %04Xh is %d bytes, shall be %d" % (tag, t, len(d[t]), n))
-    if 0x3F06 in d and len(d[0x3F06]) == 4 and struct.unpack(">I", d[0x3F06])[0] != p["index_sid"]:
+    if 0x3F06 in d and len(d[0x3F06]) == 4 and struct.unpack(">I", d[0x3F06])[0] != partition_index_sid:
         rep.error("11.2.1", "%s: IndexSID in segment differs from the Partition Pack" % tag)
+    if 0x3F05 not in d:
+        rep.warn("11.2.3", "%s: Index Table Segment lacks Edit Unit Byte Count (3F05h); treated as 0" % tag)
     eubc = struct.unpack(">I", d[0x3F05])[0] if 0x3F05 in d and len(d[0x3F05]) == 4 else 0
     if eubc == 0 and 0x3F0A not in d:
         rep.error("11.2.3", "%s: Index Entry Array missing although Edit Unit Byte Count is 0" % tag)
@@ -347,7 +365,10 @@ def check(path):
                 raise NotMXF("Random Index Pack of %d bytes" % length)
             rip = (pos - base, data[vpos : vpos + length], vpos + length - pos)
         elif key == PREFACE_KEY:
-            preface_seen.append((len(partitions) - 1, parse_local_set(data[vpos : vpos + length])))
+            try:
+                preface_seen.append((len(partitions) - 1, dict(parse_set_items(key, data[vpos : vpos + length]))))
+            except ValueError as e:
+                rep.error("A.2", "Preface in %s partition: %s" % (KIND_NAMES[partitions[-1]["kind"]], e))
 
     if not partitions:
         raise NotMXF("no Partition Packs")
@@ -438,7 +459,7 @@ def check(path):
                     break
         for k in part_klvs:
             if k[1][:14] == INDEX_KEY_PREFIX:
-                check_index_segment(rep, tag, p, k[1], data[k[2] : k[2] + k[3]])
+                check_index_segment(rep, tag, p["index_sid"], k[1], data[k[2] : k[2] + k[3]])
         has_essence = any(
             k[1][8:12] == ESSENCE_ITEM_DESIGNATOR or (k[1][4] == 0x01 and not is_fill(k[1]))
             for k in part_klvs[i:]
@@ -449,20 +470,8 @@ def check(path):
         if not has_essence and p["body_sid"] != 0 and p["kind"] != 4:
             rep.warn("7.2.2/7.3.2", "%s: BodySID %d but no essence in this partition" % (tag, p["body_sid"]))
 
-    # 9.2 Primer Pack and 9.2.1 coverage of the 2-byte Local Tags of the Header Metadata
-    primer = [k for k in header_hm if k[1] == PRIMER_KEY]
-    if primer:
-        used = set()
-        for k in header_hm:
-            if k[1] == PRIMER_KEY or is_fill(k[1]) or k[1][4] != 0x02 or k[1][5] not in (0x13, 0x53):
-                continue
-            try:
-                used.update(t for t, _ in parse_set_items(k[1], data[k[2] : k[2] + k[3]]))
-            except ValueError as e:
-                rep.error("9.3", "header Local Set %s: %s" % (k[1][:16].hex(), e))
-        check_primer(rep, "header partition", data[primer[0][2] : primer[0][2] + primer[0][3]], used)
-
-    check_header_sets(rep, header_hm, data)
+    # 9.2 to A.5 and 6.8: Header Metadata of the header partition
+    check_header_metadata(rep, header_hm, data, "header partition at %d" % header["offset"])
 
     # 7.2.2 header
     if header["prev"] != 0:
