@@ -119,6 +119,110 @@ def parse_local_set(value):
     return tags
 
 
+def parse_set_items(key, value):
+    """(tag, bytes) pairs of a Local Set. Key byte 6 (index 5) is 53h for 2-byte lengths, 13h for BER lengths (ST 377-1 Table 25)."""
+    items = []
+    pos = 0
+    while pos < len(value):
+        if pos + 2 > len(value):
+            raise ValueError("truncated local tag")
+        tag = struct.unpack(">H", value[pos : pos + 2])[0]
+        if key[5] == 0x13:
+            length, vpos = read_ber(value, pos + 2)
+        else:
+            if pos + 4 > len(value):
+                raise ValueError("truncated local length")
+            length = struct.unpack(">H", value[pos + 2 : pos + 4])[0]
+            vpos = pos + 4
+        if vpos + length > len(value):
+            raise ValueError("local item overruns its set")
+        items.append((tag, value[vpos : vpos + length]))
+        pos = vpos + length
+    return items
+
+
+def parse_primer(value):
+    """Returns (item_length, [local tags]). Raises ValueError when the batch does not fit its pack."""
+    if len(value) < 8:
+        raise ValueError("Primer Pack shorter than its batch header")
+    count, item_len = struct.unpack(">II", value[:8])
+    if len(value) != 8 + count * item_len:
+        raise ValueError("Primer Pack is %d bytes, %d items of %d bytes need %d" % (len(value), count, item_len, 8 + count * item_len))
+    tags = []
+    if item_len == 18:
+        for i in range(count):
+            tags.append(struct.unpack(">H", value[8 + i * 18 : 10 + i * 18])[0])
+    return item_len, tags
+
+
+def check_primer(rep, tag, value, used_tags):
+    """9.2: unique Local Tags, reserved ranges, and every 2-byte tag of the Header Metadata listed (9.2.1)."""
+    try:
+        item_len, tags = parse_primer(value)
+    except ValueError as e:
+        rep.error("9.2", "%s: %s" % (tag, e))
+        return
+    if item_len != 18:
+        rep.error("9.2", "%s: Primer item length %d, shall be 18" % (tag, item_len))
+    seen = set()
+    for t in tags:
+        if t in seen:
+            rep.error("9.2", "%s: Local Tag %04Xh listed twice" % (tag, t))
+        seen.add(t)
+        if t == 0x0000:
+            rep.error("9.2.2", "%s: Local Tag 0000h shall not be used" % tag)
+        elif t < 0x0100:
+            rep.info("9.2.2", "%s: Local Tag %04Xh is in the AAF-reserved range" % (tag, t))
+    for t in sorted(used_tags - seen):
+        rep.error("9.2.1", "%s: Local Tag %04Xh used in Header Metadata is not in the Primer" % (tag, t))
+
+
+def check_index_segment(rep, tag, p, key, value):
+    """11.2.2 / 11.2.3: key version, required Items, fixed Item lengths, Delta and Index Entry Array sizes."""
+    if key[14] != 0x01:
+        rep.error("11.2.2", "%s: Index Table Segment version %02xh, shall be 01h" % (tag, key[14]))
+    try:
+        items = parse_set_items(key, value)
+    except ValueError as e:
+        rep.error("11.2.3", "%s: Index Table Segment: %s" % (tag, e))
+        return
+    d = {}
+    for t, v in items:
+        if t in d:
+            rep.error("11.2.3", "%s: Index Table Segment lists Local Tag %04Xh twice" % (tag, t))
+        d[t] = v
+    for t in (0x3C0A, 0x3F0B, 0x3F0C, 0x3F0D, 0x3F07, 0x3F06):
+        if t not in d:
+            rep.error("11.2.3", "%s: Index Table Segment lacks required Local Tag %04Xh" % (tag, t))
+    fixed = {0x3F0B: 8, 0x3F0C: 8, 0x3F0D: 8, 0x3F05: 4, 0x3F06: 4, 0x3F07: 4, 0x3F08: 1, 0x3F0E: 1}
+    for t, n in fixed.items():
+        if t in d and len(d[t]) != n:
+            rep.error("11.2.3", "%s: Index Table Segment Local Tag %04Xh is %d bytes, shall be %d" % (tag, t, len(d[t]), n))
+    if 0x3F06 in d and len(d[0x3F06]) == 4 and struct.unpack(">I", d[0x3F06])[0] != p["index_sid"]:
+        rep.error("11.2.1", "%s: IndexSID in segment differs from the Partition Pack" % tag)
+    eubc = struct.unpack(">I", d[0x3F05])[0] if 0x3F05 in d and len(d[0x3F05]) == 4 else 0
+    if eubc == 0 and 0x3F0A not in d:
+        rep.error("11.2.3", "%s: Index Entry Array missing although Edit Unit Byte Count is 0" % tag)
+    if 0x3F0A in d:
+        a = d[0x3F0A]
+        if len(a) < 8:
+            rep.error("11.2.3", "%s: Index Entry Array shorter than its header" % tag)
+        else:
+            nie, elen = struct.unpack(">II", a[:8])
+            if len(a) != 8 + nie * elen:
+                rep.error("11.2.3", "%s: Index Entry Array is %d bytes, %d entries of %d need %d" % (tag, len(a), nie, elen, 8 + nie * elen))
+    if 0x3F09 in d:
+        a = d[0x3F09]
+        if len(a) < 8:
+            rep.error("11.2.3", "%s: Delta Entry Array shorter than its header" % tag)
+        else:
+            nde, dlen = struct.unpack(">II", a[:8])
+            if dlen != 6:
+                rep.error("11.2.3", "%s: Delta Entry length %d, shall be 6" % (tag, dlen))
+            if len(a) != 8 + nde * dlen:
+                rep.error("11.2.3", "%s: Delta Entry Array is %d bytes, %d entries of %d need %d" % (tag, len(a), nde, dlen, 8 + nde * dlen))
+
+
 
 
 def check(path):
@@ -144,6 +248,7 @@ def check(path):
 
     partitions = []
     preface_seen = []
+    header_hm = []
     rip = None
     try:
         klvs = list(iter_klv(data, base, len(data)))
@@ -231,12 +336,15 @@ def check(path):
         if i < len(part_klvs) and is_fill(part_klvs[i][1]):
             i += 1
         if p["hbc"] > 0:
+            hm_start = i
             if i >= len(part_klvs) or part_klvs[i][1] != PRIMER_KEY:
                 rep.error("9.1", "%s: Header Metadata does not start with the Primer Pack" % tag)
             else:
                 i, on_boundary = run_end(i, p["hbc"])
                 if not on_boundary:
                     rep.error("7.1", "%s: HeaderByteCount %d does not end on a KLV boundary" % (tag, p["hbc"]))
+                elif n == 0:
+                    header_hm = part_klvs[hm_start:i]
         elif i < len(part_klvs) and part_klvs[i][1] == PRIMER_KEY:
             rep.error("7.1", "%s: Header Metadata present but HeaderByteCount is 0" % tag)
         if p["ibc"] > 0:
@@ -253,6 +361,9 @@ def check(path):
                 if k[1][:14] == INDEX_KEY_PREFIX:
                     rep.error("7.1", "%s: Index Table Segment present but IndexByteCount is 0" % tag)
                     break
+        for k in part_klvs:
+            if k[1][:14] == INDEX_KEY_PREFIX:
+                check_index_segment(rep, tag, p, k[1], data[k[2] : k[2] + k[3]])
         has_essence = any(
             k[1][8:12] == ESSENCE_ITEM_DESIGNATOR or (k[1][4] == 0x01 and not is_fill(k[1]))
             for k in part_klvs[i:]
@@ -262,6 +373,19 @@ def check(path):
             rep.error("7.2.2/7.3.2", "%s: essence present but BodySID is 0" % tag)
         if not has_essence and p["body_sid"] != 0 and p["kind"] != 4:
             rep.warn("7.2.2/7.3.2", "%s: BodySID %d but no essence in this partition" % (tag, p["body_sid"]))
+
+    # 9.2 Primer Pack and 9.2.1 coverage of the 2-byte Local Tags of the Header Metadata
+    primer = [k for k in header_hm if k[1] == PRIMER_KEY]
+    if primer:
+        used = set()
+        for k in header_hm:
+            if k[1] == PRIMER_KEY or is_fill(k[1]) or k[1][4] != 0x02 or k[1][5] not in (0x13, 0x53):
+                continue
+            try:
+                used.update(t for t, _ in parse_set_items(k[1], data[k[2] : k[2] + k[3]]))
+            except ValueError as e:
+                rep.error("9.3", "header Local Set %s: %s" % (k[1][:16].hex(), e))
+        check_primer(rep, "header partition", data[primer[0][2] : primer[0][2] + primer[0][3]], used)
 
     # 7.2.2 header
     if header["prev"] != 0:

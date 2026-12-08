@@ -67,7 +67,9 @@ Scope: section headings of ST 377-1:2019. Requirements inside a clause are not e
 | Clause | Subject | Status | Notes |
 |---|---|---|---|
 | 9.1 | HM KLV sequence | CHK | Primer Pack first. |
-| 9.2 | Primer Pack | PEND | Tag table and uniqueness not parsed. |
+| 9.2 | Primer Pack | CHK | Batch length, item length 18, unique tags, 0000h not used, every 2-byte tag of header metadata listed. |
+| 9.2.1 | Contents of the Primer | CHK | Every 2-byte Local Tag used in header metadata sets must be in the Primer. |
+| 9.2.2 | Local Tag values | CHK | 0000h error; 0001h to 00FF reserved for AAF, info only. |
 | 9.3 | HM set coding | PEND | |
 | 9.3.3 | Uniqueness of Instance UID | PEND | |
 | 9.4 | Structural metadata semantics | PEND | |
@@ -90,7 +92,9 @@ Scope: section headings of ST 377-1:2019. Requirements inside a clause are not e
 | Clause | Subject | Status | Notes |
 |---|---|---|---|
 | 11.1 | Interleaving, indexing | PEND | |
-| 11.2 | Index table specification | PART | IndexByteCount against Index Table Segment presence. Segment contents not parsed. |
+| 11.2 | Index table specification | CHK | IndexByteCount against Index Table Segment presence. Segment contents not parsed. |
+| 11.2.2 | Index Table Segment key | CHK | Byte 14 = 10h via prefix, byte 15 = 01h. |
+| 11.2.3 | Index Table Segment items | CHK | Required items, fixed lengths, Index Entry and Delta Entry Array sizes. |
 | 11.3 | Partial and sparse index | PEND | |
 | 11.5 | External essence indexing | PEND | |
 | 11.6 | Index lookup | INFO | |
@@ -136,9 +140,9 @@ Scope: section headings of ST 377-1:2019. Requirements inside a clause are not e
 
 ## Summary
 
-- CHK: 12 clause headings (5.2.1, 6.2.3, 6.2.4, 6.3.3, 7.1 to 7.4, 9.1, 12.1, 12.2, A.2).
-- PART: 10 clause headings.
+- CHK: 18 clause headings (5.2.1, 6.2.3, 6.2.4, 6.3.3, 7.1 to 7.4, 9.1, 9.2, 9.2.1, 9.2.2, 11.2, 11.2.2, 11.2.3, 12.1, 12.2, A.2).
+- PART: 9 clause headings.
 - TST: 8.4 (indirect).
 - INFO: 6.5, 6.7, 11.6, 12.3.
 - PEND: all other headings, including Annex B to H.
-- Next checks by value: 9.2 Primer, 11.2 index segment, Annex H tags, 6.4.1 KLV alignment.
+- Next checks by value: Annex H tags (static tag UL values), 11.1 index interleave, 6.4.1 KLV alignment.
