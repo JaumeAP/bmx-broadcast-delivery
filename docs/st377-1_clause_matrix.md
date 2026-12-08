@@ -124,7 +124,7 @@ Scope: section headings of ST 377-1:2019. Requirements inside a clause are not e
 | B.1 to B.34 | Generic package, tracks, components, DM | PEND | |
 | C, D | Application and DM plug-in sets | PEND | |
 | E | Packages used in MXF | PART | Content Storage Packages must reference Material or Source Packages (E.1, E.2). Preface Primary Package resolved when present (any Package kind; AS-02 uses a Source Package). |
-| F | Descriptors used in MXF | PEND | |
+| F | Descriptors used in MXF | PART | Fixed Item lengths for F.2, F.4.1 to F.4.3 and F.5 properties; File Descriptor Sample Rate and Essence Container required; Multiple Descriptor references resolve. Linked Track ID, Codec UL values and best-effort Items not checked. |
 
 ## Annex G Picture essence descriptor properties
 
@@ -141,8 +141,8 @@ Scope: section headings of ST 377-1:2019. Requirements inside a clause are not e
 ## Summary
 
 - CHK: 25 rows.
-- PART: 11 rows.
+- PART: 13 rows.
 - TST: 1 rows.
-- INFO: 5 rows.
-- PEND: 24 rows.
-- Open: Annex B to G (generic package, descriptors, picture properties), 8.5, 9.4 to 9.9, 10.x, 11.1, 11.3, 11.5, 6.2.8, 6.3.1 to 6.3.2, 6.3.8 to 6.3.9, 7.5.2.
+- INFO: 7 rows.
+- PEND: 20 rows.
+- Open: Annex B to D and G, 8.5, 9.4 to 9.8, 10.x, 11.1, 11.3, 11.5, 6.3.1 to 6.3.2, 6.3.8 to 6.3.9, 7.5.2.

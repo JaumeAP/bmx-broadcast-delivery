@@ -131,6 +131,24 @@ def mutate_operational_pattern_label(data):
     return "8.2", "not in the generic OP label range"
 
 
+def mutate_descriptor_essence_container(data):
+    """First descriptor loses its Essence Container Item (F.2). The header precedes any essence."""
+    pos = data.find(b"\x30\x04\x00\x10")
+    if pos < 0:
+        raise SystemExit("no Essence Container Item in the valid file")
+    data[pos : pos + 2] = b"\xff\xee"
+    return "F.2", "lacks required Essence Container"
+
+
+def mutate_descriptor_sample_rate(data):
+    """First descriptor loses its Sample Rate Item (F.2)."""
+    pos = data.find(b"\x30\x01\x00\x08")
+    if pos < 0:
+        raise SystemExit("no Sample Rate Item in the valid file")
+    data[pos : pos + 2] = b"\xff\xed"
+    return "F.2", "lacks required Sample Rate"
+
+
 def mutate_index_sid(data):
     vpos, length = find_klv(data, CHECKER.INDEX_KEY_PREFIX)
     pos = find_local_tag(data, vpos, length, 0x3F06)
@@ -155,6 +173,8 @@ MUTANTS = {
     "essence_container_data_package": mutate_essence_container_data_package,
     "instance_uid_duplicate": mutate_instance_uid_duplicate,
     "operational_pattern_label": mutate_operational_pattern_label,
+    "descriptor_essence_container": mutate_descriptor_essence_container,
+    "descriptor_sample_rate": mutate_descriptor_sample_rate,
     "index_sid": mutate_index_sid,
     "index_missing_body_sid": mutate_index_missing_body_sid,
 }

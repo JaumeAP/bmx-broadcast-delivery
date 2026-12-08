@@ -33,6 +33,19 @@ PREFACE_KEY = bytes.fromhex("060e2b34025301010d01010101012f00")
 INDEX_KEY_PREFIX = bytes.fromhex("060e2b34025301010d0102010110")
 OP_GENERIC_PREFIX = bytes.fromhex("060e2b34040101")  # Table 9 bytes 1-7
 OP_GENERIC_SUFFIX = bytes.fromhex("0d010201")  # Table 9 bytes 9-12
+# Annex F descriptor Items with a fixed length: static Local Tag -> bytes (Tables F.2, F.4.1, F.4.2, F.4.3, F.5)
+DESCRIPTOR_ITEM_LENGTHS = {
+    0x3006: 4, 0x3001: 8, 0x3002: 8, 0x3004: 16, 0x3005: 16,
+    0x3215: 1, 0x320C: 1, 0x3203: 4, 0x3202: 4, 0x3216: 4, 0x3205: 4, 0x3204: 4, 0x3206: 4, 0x3207: 4, 0x3208: 4,
+    0x3209: 4, 0x320A: 4, 0x320B: 4, 0x3217: 4, 0x320E: 8, 0x3218: 1, 0x320F: 1, 0x3210: 16, 0x3211: 4, 0x3213: 4,
+    0x3214: 4, 0x3212: 1, 0x3201: 16, 0x321A: 16, 0x3219: 16,
+    0x3301: 4, 0x3302: 4, 0x3308: 4, 0x3303: 1, 0x330B: 1, 0x3307: 2, 0x3309: 4, 0x3304: 4, 0x3305: 4, 0x3306: 4,
+    0x3406: 4, 0x3407: 4, 0x3408: 4, 0x3409: 4, 0x3405: 1, 0x3401: 16,
+    0x3D03: 8, 0x3D02: 1, 0x3D04: 1, 0x3D05: 1, 0x3D07: 4, 0x3D01: 4, 0x3D0C: 1, 0x3D06: 16,
+}
+DESCRIPTOR_CLAUSES = {0x30: "F.2", 0x32: "F.4.1", 0x33: "F.4.2", 0x34: "F.4.3", 0x3D: "F.5"}
+# Set kinds of the File Descriptor family defined by ST 377-1 (Table 17): File, Generic Picture, CDCI, RGBA, Generic Sound, Generic Data, Multiple
+FILE_DESCRIPTOR_KINDS = (0x25, 0x27, 0x28, 0x29, 0x42, 0x43, 0x44)
 LOCAL_SET_PREFIX = bytes.fromhex("060e2b3402")  # Local Sets: 06.0E.2B.34.02, byte 6 is 53h or 13h (see parse_set_items)
 ESSENCE_ITEM_DESIGNATOR = bytes.fromhex("0d010301")  # ST 379-1 GC elements and system items
 
@@ -206,7 +219,30 @@ def check_header_metadata(rep, header_hm, data, tag):
     return sets
 
 
+def _check_descriptor_items(rep, kind, items, uids):
+    """Annex F: fixed Item lengths and the required Sample Rate and Essence Container of File Descriptors."""
+    for t, n in DESCRIPTOR_ITEM_LENGTHS.items():
+        if t in items and len(items[t]) != n:
+            rep.error(DESCRIPTOR_CLAUSES[t >> 8], "descriptor Local Tag %04Xh is %d bytes, shall be %d" % (t, len(items[t]), n))
+    in_family = kind in FILE_DESCRIPTOR_KINDS or any(t in items for t in (0x3201, 0x3203, 0x3D07))
+    if in_family:
+        for t, name in ((0x3001, "Sample Rate"), (0x3004, "Essence Container")):
+            if t not in items:
+                rep.error("F.2", "File Descriptor lacks required %s (%04Xh)" % (name, t))
+    if kind == 0x44:
+        if 0x3F01 not in items:
+            rep.error("F.3", "Multiple Descriptor lacks required File Descriptors (3F01h)")
+        else:
+            refs = batch_refs(items[0x3F01])
+            if refs is None:
+                rep.error("F.3", "Multiple Descriptor File Descriptors batch is malformed")
+            for ref in refs or []:
+                if ref not in uids:
+                    rep.error("6.8", "Multiple Descriptor references %s, no such Set in the header" % ref.hex())
+
+
 def _check_set_items(rep, kind, items, uids):
+    _check_descriptor_items(rep, kind, items, uids)
     if kind == 0x30:
         for t, name in ((0x3C01, "Company Name"), (0x3C02, "Product Name"), (0x3C04, "Version String"), (0x3C05, "Product UID"), (0x3C06, "Modification Date")):
             if t not in items:
