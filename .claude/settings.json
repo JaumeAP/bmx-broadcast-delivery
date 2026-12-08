@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "thermos-claude-plugin": {
+      "source": {
+        "source": "github",
+        "repo": "LayZeeDK/thermos-claude-plugin"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "thermos@thermos-claude-plugin": true
+  }
+}
