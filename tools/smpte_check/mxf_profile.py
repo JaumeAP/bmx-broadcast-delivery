@@ -94,9 +94,10 @@ def check_profile(rep, profile, sets, header_op, kags):
             break
 
     if profile["bits24"]:
-        # AES3 descriptors (a track marked as non-audio carries its data word length, 20 for Dolby E in the RTVE
-        # masters) are exempt; Generic Sound and Wave Audio descriptors are PCM and are held to 24 bits.
-        pcm = [items for kind, items in sound if kind in (0x42, 0x48)]
+        # Generic Sound and Wave Audio descriptors are PCM. An AES3 descriptor is PCM unless its first channel status
+        # byte marks non-audio (bit 1, as raw2bmx --aes3-non-audio writes it: Dolby E carries its own word length, 20
+        # bits in the RTVE masters, and is not held to 24).
+        pcm = [items for kind, items in sound if kind in (0x42, 0x48) or (kind == 0x47 and not _non_audio(items))]
         if not pcm:
             rep.info(clause, "no PCM sound descriptor: 24-bit PCM not compared")
         for items in pcm:
@@ -113,3 +114,13 @@ def check_profile(rep, profile, sets, header_op, kags):
         for rate in sorted(rates):
             if rate not in profile["rates"]:
                 rep.error(clause, "edit rate %s, the profile takes %s" % (rate, " or ".join(profile["rates"])))
+
+
+def _non_audio(items):
+    """True when the AES3 descriptor's FixedChannelStatusData (3D11h, ST 382 Table 5: array of 24-byte entries) marks the
+    first channel as non-audio (byte 0, bit 1)."""
+    raw = items.get(0x3D11)
+    if raw is None or len(raw) < 8 + 24:
+        return False
+    count, size = struct.unpack(">II", raw[:8])
+    return count > 0 and size == 24 and bool(raw[8] & 0x02)
