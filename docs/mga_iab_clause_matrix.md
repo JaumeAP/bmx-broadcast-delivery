@@ -24,7 +24,7 @@ The general ST 377-1, ST 378 and ST 379-1 checks still run on MGA and IAB files.
 
 ## SMPTE ST 2067-201:2026 IMF Immersive Audio Bitstream Level 0 Plug-in
 
-Superseded for structure and labels by [st2067-201_clause_matrix.md](st2067-201_clause_matrix.md) (`mxf_iab.py`). The rows below describe the bitstream part, still NOT.
+Superseded for structure and labels by [st2067-201_clause_matrix.md](st2067-201_clause_matrix.md) (`mxf_iab.py`). The rows below are only partly superseded: the IAFrame level of the bitstream is read, Bed, Object and audio content are not.
 
 | Clause | Subject | Status | Notes |
 |---|---|---|---|
@@ -47,7 +47,7 @@ Superseded for structure and labels by [st2067-201_clause_matrix.md](st2067-201_
 
 ## SMPTE ST 429-18:2023 D-Cinema Immersive Audio Track File
 
-Superseded for structure and labels by [st429-18_clause_matrix.md](st429-18_clause_matrix.md) (`mxf_iab.py`). The rows below describe the bitstream part, still NOT.
+Superseded for structure and labels by [st429-18_clause_matrix.md](st429-18_clause_matrix.md) (`mxf_iab.py`). The rows below are only partly superseded: the IAFrame level of the bitstream is read, Bed, Object and audio content are not.
 
 | Clause | Subject | Status | Notes |
 |---|---|---|---|

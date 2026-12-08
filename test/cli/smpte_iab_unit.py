@@ -157,9 +157,14 @@ def dci(mutate):
             hm.append((pos, key, pos + 20, len(blob) - 20))
             pos += len(blob)
         raw = m._raw_sets(hm, data)
-        m._check_dci(rep, raw, UL_TAGS, st["klvs"], st["partitions"])
+        klvs = list(st["klvs"])
+        if "element" in st:
+            klvs = [e for e in klvs if e[1] != m.DCI_ELEMENT_KEY]
+            klvs.append((len(data), m.DCI_ELEMENT_KEY, len(data), len(st["element"])))
+            data += st["element"]
+        m._check_dci(rep, raw, UL_TAGS, klvs, st["partitions"], data)
         # detection and the full entry point
-        m.check_iab(rep, hm, data, [], UL_TAGS, st["partitions"], st["klvs"])
+        m.check_iab(rep, hm, data, [], UL_TAGS, st["partitions"], klvs)
     return run
 
 
@@ -194,6 +199,177 @@ case("DCI no descriptor", dci, dci_set(sets=[(m.DCI_SUBDESCRIPTOR_KEY, {0x3C0A: 
 case("DCI partition label", dci, dci_set(partitions=[{"ecs": [m.IMF_IAB_CONTAINER]}]), "429-18:8", "partition 0 does not list")
 case("DCI no element", dci, dci_set(klvs=[]), "429-18:6.1", "no Immersive Audio Data Element")
 case("DCI element key", dci, dci_set(klvs=[(0, ul("060e2b34.01020105.0e090601.00000002"), 0, 0)]), "429-18:6.1", "shall be")
+
+# IAB bitstream (ST 2098-2): IABitstream frames built by hand
+def plex8(v):
+    if v < 255:
+        return bytes([v])
+    return b"\xff" + (struct.pack(">H", v) if v < 0xFFFF else b"\xff\xff" + struct.pack(">I", v))
+
+
+def bitstring(bits):
+    bits += "0" * (-len(bits) % 8)
+    return bytes(int(bits[i : i + 8], 2) for i in range(0, len(bits), 8))
+
+
+def bed(meta, conditional=False, use_case=0xFF):
+    tail = "1" + format(use_case, "08b") if conditional else "0"
+    return (m.ID_BED, plex8(meta) + bitstring(tail))
+
+
+def obj(meta, conditional=False, use_case=0xFF):
+    tail = "1" + "1" + format(use_case, "08b") if conditional else "0"
+    return (m.ID_OBJECT, plex8(meta) + plex8(1) + bitstring(tail + "0"))
+
+
+def pcm(samples=2000, width=3):
+    return (m.ID_PCM, plex8(1) + b"\x00" * (samples * width))
+
+
+def iaframe(version=1, rate=0, depth=1, frame_rate=0, elements=None, extra=b"", count=None, size_delta=0, element_delta=0):
+    elements = [bed(1), pcm()] if elements is None else elements
+    body = bytes([version, (rate << 6) | (depth << 4) | frame_rate]) + plex8(1) + plex8(len(elements) if count is None else count)
+    body += b"".join(plex8(i) + plex8(len(p) + element_delta) + p for i, p in elements) + extra
+    return plex8(m.ID_FRAME) + plex8(len(body) + size_delta) + body
+
+
+def stream(frame=None, preamble=b"\x11\x22", ptag=1, ftag=2, plen_delta=0, flen_delta=0):
+    frame = iaframe() if frame is None else frame
+    return bytes([ptag]) + struct.pack(">I", len(preamble) + plen_delta) + preamble + bytes([ftag]) + struct.pack(">I", len(frame) + flen_delta) + frame
+
+
+def parsed(value):
+    def run(mutate):
+        def go(rep):
+            data = mutate(value)
+            m._read_frames(rep, [(0, IMF_KEY, 0, len(data))], data)
+        return go
+    return run
+
+
+GOOD = stream()
+good_frames = m.parse_bitstream(GOOD)
+assert len(good_frames) == 1 and good_frames[0]["bit_depth"] == 1 and len(good_frames[0]["elements"]) == 2
+assert len(m.parse_bitstream(GOOD + GOOD)) == 2
+bs = parsed(GOOD)
+for name, fn, text in (
+        ("Preamble tag", lambda v: stream(ptag=3), "PreambleTag is 0x3"),
+        ("IAFrame tag", lambda v: stream(ftag=1), "IAFrameTag is 0x1"),
+        ("Preamble header truncated", lambda v: v[:3], "inside the Preamble header"),
+        ("IAFrame header truncated", lambda v: v[: 5 + 2 + 3], "inside the IAFrame header"),
+        ("Preamble length", lambda v: stream(plen_delta=100000), "PreambleLength"),
+        ("IAFrame length", lambda v: stream(flen_delta=100000), "IAFrameLength"),
+        ("first element", lambda v: stream(iaframe().replace(b"\x08", b"\x10", 1)), "first element is not the IAFrame"),
+        ("frame size", lambda v: stream(iaframe(size_delta=3)), "IAFrame ElementSize"),
+        ("element size", lambda v: stream(iaframe(elements=[pcm()], element_delta=100000)), "runs past the IAFrame"),
+        ("trailing bytes", lambda v: stream(iaframe(extra=b"\x00\x00")), "bytes after the last"),
+        ("missing element", lambda v: stream(iaframe(count=3)), "ends inside"),
+        ("Plex escape", lambda v: stream(plex8(m.ID_FRAME) + plex8(11) + bytes([1, 0x10]) + plex8(1) + plex8(1) + b"\xff" * 7), "Plex(8) value above"),
+        ("short bed", lambda v: stream(iaframe(elements=[(m.ID_BED, b"")])), "element 0x10"),
+        ("short object", lambda v: stream(iaframe(elements=[(m.ID_OBJECT, b"\x01")])), "element 0x40"),
+        ("short pcm", lambda v: stream(iaframe(elements=[(m.ID_PCM, b"")])), "element 0x400")):
+    rep = k.Report()
+    bs(lambda v, fn=fn: fn(v))(rep)
+    expect(rep, "bitstream " + name, "2098-2:8.1", text, True)
+rep = k.Report()
+bs(lambda v: v)(rep)
+expect(rep, "bitstream valid", "2098-2:8.1", "", False)
+
+# rules on parsed frames
+def frames_of(**kw):
+    return [m.parse_iaframe(stream(iaframe(**kw))[5 + 2 + 5:])]
+
+
+def rules(prefix, frames, descriptors=()):
+    def run(rep):
+        m._check_frames(rep, prefix, [(0, frames)], list(descriptors))
+        if prefix == "2067-201":
+            m._imf_frame_rules(rep, frames)
+    return run
+
+
+def two(**kw):
+    return frames_of() + frames_of(**kw)
+
+
+def rate(num, den):
+    return struct.pack(">ii", num, den)
+
+
+for prefix, c_const, c_depth in (("2067-201", "5.6.1", "5.6.2"), ("429-18", "12.2", "7.2.3")):
+    base = rules(prefix, frames_of())
+    for name, kw, clause, text in (
+            ("bit depth changes", {"depth": 0}, prefix + ":" + c_const, "BitDepth changes"),
+            ("frame rate changes", {"frame_rate": 1}, prefix + ":" + c_const, "FrameRate changes"),
+            ("sample rate changes", {"rate": 1}, prefix + ":" + c_const, "SampleRate changes"),
+            ("version changes", {"version": 3}, prefix + ":" + ("5.6.1" if prefix == "2067-201" else "12.2"), "Version changes")):
+        rep = k.Report()
+        base(rep)
+        expect(rep, "%s %s (valid)" % (prefix, name), clause, text, False)
+        rep = k.Report()
+        rules(prefix, two(**kw))(rep)
+        expect(rep, "%s %s" % (prefix, name), clause, text, True)
+    for name, kw, clause, text in (
+            ("version", {"version": 2}, "2098-2:10.2.1", "Version is 2"),
+            ("sample rate reserved", {"rate": 2}, "2098-2:10.2.2", "SampleRate code 2"),
+            ("16 bit", {"depth": 0, "elements": [bed(1), pcm(width=2)]}, prefix + ":" + c_depth, "shall be 24 bits"),
+            ("frame rate reserved", {"frame_rate": 12}, "2098-2:10.2.4", "FrameRate code 12"),
+            ("PCM size", {"elements": [bed(1), pcm(samples=1999)]}, "2098-2:9.7", "AudioDataPCM holds")):
+        rep = k.Report()
+        rules(prefix, frames_of(**kw))(rep)
+        expect(rep, "%s %s" % (prefix, name), clause, text, True)
+    # 96 kHz and 24000/1001 sample counts
+    rep = k.Report()
+    rules(prefix, frames_of(rate=1, frame_rate=9, elements=[bed(1), pcm(samples=4004)]))(rep)
+    expect(rep, prefix + " 96 kHz 24000/1001 PCM", "2098-2:9.7", "AudioDataPCM holds", False)
+    # descriptor rates against the first IAFrame
+    fr = "5.9" if prefix == "2067-201" else "13.2"
+    good = {0x3001: rate(24, 1), 0x3D03: rate(48000, 1)}
+    for name, desc, text in (("edit rate", {**good, 0x3001: rate(25, 1)}, "descriptor Sample Rate 25/1"),
+                             ("edit rate zero denominator", {**good, 0x3001: rate(24, 0)}, "descriptor Sample Rate 24/0"),
+                             ("audio rate", {**good, 0x3D03: rate(96000, 1)}, "descriptor Audio Sampling Rate 96000/1"),
+                             ("audio rate fraction", {**good, 0x3D03: rate(48000, 2)}, "descriptor Audio Sampling Rate 48000/2")):
+        rep = k.Report()
+        rules(prefix, frames_of(), [good])(rep)
+        expect(rep, "%s %s (valid)" % (prefix, name), prefix + ":" + fr, text, False)
+        rep = k.Report()
+        rules(prefix, frames_of(), [desc])(rep)
+        expect(rep, "%s %s" % (prefix, name), prefix + ":" + fr, text, True)
+    rep = k.Report()
+    rules(prefix, frames_of(frame_rate=9), [{0x3001: rate(24000, 1001)}])(rep)
+    expect(rep, prefix + " 24000/1001 descriptor", prefix + ":" + fr, "descriptor Sample Rate", False)
+
+# ST 2067-201 5.6.2 and 5.6.3
+for name, kw, clause, text in (
+        ("DLC", {"elements": [bed(1), (m.ID_DLC, b"\x01"), pcm()]}, "2067-201:5.6.2", "AudioDataDLC"),
+        ("BedRemap", {"elements": [bed(1), (m.ID_BED_REMAP, b"\x01"), pcm()]}, "2067-201:5.6.3.3", "BedRemap"),
+        ("conditional bed", {"elements": [bed(1, True, 0x10), pcm()]}, "2067-201:5.6.3.4", "BedDefinition with UseCase 0x10"),
+        ("conditional object", {"elements": [bed(1), obj(2, True, 0x20), pcm()]}, "2067-201:5.6.3.4", "ObjectDefinition with UseCase 0x20")):
+    rep = k.Report()
+    rules("2067-201", frames_of(elements=[bed(1, True, 0xFF), obj(2, True, 0xFF), pcm()]))(rep)
+    expect(rep, "IMF " + name + " (valid)", clause, text, False)
+    rep = k.Report()
+    rules("2067-201", frames_of(**kw))(rep)
+    expect(rep, "IMF " + name, clause, text, True)
+rep = k.Report()
+rules("2067-201", frames_of() + frames_of(elements=[bed(1), bed(2), pcm()]))(rep)
+expect(rep, "IMF bed count", "2067-201:5.6.3.2", "differ between IAFrames", True)
+rep = k.Report()
+rules("2067-201", frames_of() + frames_of())(rep)
+expect(rep, "IMF bed count (valid)", "2067-201:5.6.3.2", "differ between IAFrames", False)
+rep = k.Report()
+m._check_frames(rep, "2067-201", [], [])
+expect(rep, "no frames", "2067-201:bitstream", "IAFrames read", False)
+
+# ST 429-18: one frame per element, AudioDataDLC only
+DLC_FRAME = stream(iaframe(elements=[bed(1), (m.ID_DLC, b"\x01")]))
+case("DCI two frames in one element", dci, dci_set(element=DLC_FRAME + DLC_FRAME), "429-18:6.3", "holds 2 IABitstream frames")
+rep = k.Report()
+dci(dci_set(element=DLC_FRAME))(rep)
+expect(rep, "DCI one frame", "429-18:6.3", "IABitstream frames", False)
+expect(rep, "DCI one DLC frame", "429-18:7.2.2", "AudioDataPCM", False)
+case("DCI PCM", dci, dci_set(element=GOOD), "429-18:7.2.2", "AudioDataPCM element present")
+case("DCI malformed frame", dci, dci_set(element=stream(ptag=9)), "2098-2:8.1", "PreambleTag is 0x9")
 
 # An encrypted file lists the Encrypted Essence Container label and hides the element key in Encrypted Triplets (ST 429-6)
 rep = k.Report()

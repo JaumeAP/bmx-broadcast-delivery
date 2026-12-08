@@ -6,7 +6,9 @@
 # or sell this file or any part of it.
 """Immersive Audio Bitstream (IAB) checks of mxf_smpte_check.py: ST 2067-201 (IMF, MXF part) and ST 429-18 (D-Cinema).
 
-Structure and labels only. The IAB bitstream itself (ST 2098-2) is not parsed, so bitstream constraints are not checked.
+Structure and labels, plus the IAFrame level of the Immersive Audio Bitstream (ST 2098-2 clauses 8 to 10: tags, lengths,
+Plex fields, frame header, element list, PCM sizes, Bed and Object use case flags). The content of Beds, Objects and
+audio data is not decoded.
 ST 2067-201 applies when the Header Metadata holds an IAB Essence Descriptor (set kind 7Bh) or the file lists the IMF
 IAB Essence Container label. ST 429-18 applies when it holds an Immersive Audio Data Essence Descriptor (key
 060e2b34.0253.0105.0e090603) or lists the Immersive Audio Data Essence Container label.
@@ -35,6 +37,118 @@ DCI_DESCRIPTOR_KEY = _ul("060e2b34.02530105.0e090603.00000000")  # Table 3
 DCI_SUBDESCRIPTOR_KEY = _ul("060e2b34.02530105.0e090606.00000000")  # Table 5
 
 
+FRAME_RATES = {0: (24, 1), 1: (25, 1), 2: (30, 1), 3: (48, 1), 4: (50, 1), 5: (60, 1), 6: (96, 1), 7: (100, 1), 8: (120, 1),
+               9: (24000, 1001)}  # ST 2098-2 Table 17
+SAMPLE_COUNT = {0: 2000, 1: 1920, 2: 1600, 3: 1000, 4: 960, 5: 800, 6: 500, 7: 480, 8: 400, 9: 2002}  # Table 18, at 48 kHz
+SAMPLE_RATES = {0: 48000, 1: 96000}  # Table 15
+ID_FRAME, ID_BED, ID_BED_REMAP, ID_OBJECT, ID_DLC, ID_PCM = 0x08, 0x10, 0x20, 0x40, 0x200, 0x400  # Table 14
+ALWAYS_USE = 0xFF  # Table 1
+
+
+class _Bits:
+    def __init__(self, data):
+        self.data, self.pos = data, 0
+
+    def left(self):
+        return len(self.data) * 8 - self.pos
+
+    def read(self, n):
+        if n > self.left():
+            raise ValueError("ends inside a %d-bit field" % n)
+        value = 0
+        for _ in range(n):
+            value = (value << 1) | ((self.data[self.pos >> 3] >> (7 - (self.pos & 7))) & 1)
+            self.pos += 1
+        return value
+
+    def plex(self, n):
+        """ST 2098-2 5.2: a field of n bits, all ones escapes to a field of twice the size."""
+        size = n
+        while True:
+            value = self.read(size)
+            if value != (1 << size) - 1:
+                return value
+            if size >= 32:
+                raise ValueError("Plex(%d) value above 0xFFFFFFFE" % n)
+            size *= 2
+
+    def align(self):
+        self.pos = (self.pos + 7) & ~7
+
+
+def parse_iaframe(body):
+    """The IAFrame element of one IABitstream frame (Tables 3 and 5): header fields and the list of its sub-elements.
+    Raises ValueError with the reason when the bytes do not follow ST 2098-2."""
+    bits = _Bits(body)
+    if bits.plex(8) != ID_FRAME:
+        raise ValueError("first element is not the IAFrame (ElementID 0x08)")
+    size = bits.plex(8)
+    bits.align()
+    if size != bits.left() // 8:
+        raise ValueError("IAFrame ElementSize %d, %d bytes follow" % (size, bits.left() // 8))
+    frame = {"version": bits.read(8), "sample_rate": bits.read(2), "bit_depth": bits.read(2), "frame_rate": bits.read(4)}
+    bits.plex(8)  # MaxRendered
+    bits.align()
+    count = bits.plex(8)
+    elements = []
+    for _ in range(count):
+        element_id, element_size = bits.plex(8), bits.plex(8)
+        bits.align()
+        start = bits.pos // 8
+        if element_size > bits.left() // 8:
+            raise ValueError("element %#x of %d bytes runs past the IAFrame" % (element_id, element_size))
+        payload = body[start : start + element_size]
+        element = {"id": element_id, "size": element_size}
+        sub = _Bits(payload)
+        try:
+            if element_id == ID_BED:
+                element["meta_id"] = sub.plex(8)
+                element["conditional"] = sub.read(1)
+                element["use_case"] = sub.read(8) if element["conditional"] else None
+            elif element_id == ID_OBJECT:
+                element["meta_id"] = sub.plex(8)
+                sub.plex(8)
+                element["conditional"] = sub.read(1)
+                if element["conditional"]:
+                    sub.read(1)
+                    element["use_case"] = sub.read(8)
+                else:
+                    element["use_case"] = None
+            elif element_id == ID_PCM:
+                sub.plex(8)
+                sub.align()
+                element["pcm_bytes"] = sub.left() // 8
+        except ValueError as e:
+            raise ValueError("element %#x: %s" % (element_id, e))
+        bits.pos += element_size * 8
+        elements.append(element)
+    if bits.left() >= 8:
+        raise ValueError("%d bytes after the last of %d sub-elements" % (bits.left() // 8, count))
+    frame["elements"] = elements
+    return frame
+
+
+def parse_bitstream(value):
+    """Frames of one Generic Container element value: Preamble (tag 1) and IAFrame (tag 2) pairs, Table 2."""
+    frames, pos = [], 0
+    while pos < len(value):
+        for tag, name in ((1, "Preamble"), (2, "IAFrame")):
+            if pos + 5 > len(value):
+                raise ValueError("frame %d ends inside the %s header" % (len(frames) + 1, name))
+            if value[pos] != tag:
+                raise ValueError("frame %d: %sTag is %#x, shall be %#x" % (len(frames) + 1, name, value[pos], tag))
+            length = int.from_bytes(value[pos + 1 : pos + 5], "big")
+            if pos + 5 + length > len(value):
+                raise ValueError("frame %d: %sLength %d runs past the element" % (len(frames) + 1, name, length))
+            body = value[pos + 5 : pos + 5 + length]
+            pos += 5 + length
+        try:
+            frames.append(parse_iaframe(body))
+        except ValueError as e:
+            raise ValueError("frame %d: %s" % (len(frames) + 1, e))
+    return frames
+
+
 def _same(a, b):
     """ULs equal, ignoring byte 8 (registry version)."""
     return a is not None and len(a) == 16 and _ul_key(a) == _ul_key(b)
@@ -53,7 +167,7 @@ def _raw_sets(header_hm, data):
     return out
 
 
-def _check_imf(rep, sets, ul_tags, klvs, partitions):
+def _check_imf(rep, sets, ul_tags, klvs, partitions, data=b""):
     descriptors = [items for kind, items in sets if kind == KIND_IAB_DESCRIPTOR]
     labels = [items for kind, items in sets if kind == KIND_IAB_SOUNDFIELD]
     rep.info("2067-201:5", "IAB Track File: ST 2067-201 applies (no bitstream check)")
@@ -106,9 +220,94 @@ def _check_imf(rep, sets, ul_tags, klvs, partitions):
     for key in {bytes(k) for k in elements}:
         if key[12] != 0x16 or key[14] != 0x0D:
             rep.error("2067-201:5.5", "Essence Element Key %s is not the IMF IAB element key of Table 2 (0d010301.16cc0Dnn)" % key.hex())
+    entries = [e for e in klvs if e[1][:4] == bytes.fromhex("060e2b34") and e[1][4] == 1 and e[1][8:12] == bytes.fromhex("0d010301")
+               and e[1][12] == 0x16 and e[1][14] == 0x0D]
+    element_frames = _read_frames(rep, entries, data)
+    _check_frames(rep, "2067-201", element_frames, descriptors)
+    if element_frames:
+        _imf_frame_rules(rep, [f for _, fs in element_frames for f in fs])
 
 
-def _check_dci(rep, raw_sets, ul_tags, klvs, partitions):
+def _read_frames(rep, entries, data):
+    """Frames of the given (offset, key, value position, length) KLVs: [(klv number, frames)]. Stops at the first malformed one."""
+    out = []
+    for number, (_, _, vpos, length) in enumerate(entries):
+        try:
+            out.append((number, parse_bitstream(data[vpos : vpos + length])))
+        except ValueError as e:
+            rep.error("2098-2:8.1", "element %d of the Essence Container: %s" % (number + 1, e))
+            break
+    return out
+
+
+def _check_frames(rep, prefix, element_frames, descriptors):
+    """Rules shared by ST 2067-201 5.6 and ST 429-18 7.2 and 13: constant header, codes, sizes, descriptor rates."""
+    frames = [f for _, fs in element_frames for f in fs]
+    if not frames:
+        return
+    first = frames[0]
+    rep.info(prefix + ":bitstream", "%d IAFrames read (frame header and element list only)" % len(frames))
+    for key, text, clause in (("bit_depth", "BitDepth", "5.6.1" if prefix == "2067-201" else "12.2"),
+                              ("frame_rate", "FrameRate", "5.6.1" if prefix == "2067-201" else "12.2"),
+                              ("sample_rate", "SampleRate", "5.6.1" if prefix == "2067-201" else "12.2"),
+                              ("version", "Version", "12.2" if prefix == "429-18" else "5.6.1")):
+        other = next((f for f in frames if f[key] != first[key]), None)
+        if other is not None:
+            rep.error(prefix + ":" + clause, "%s changes in the Essence Container: %d, then %d" % (text, first[key], other[key]))
+    if first["version"] != 1:
+        rep.error("2098-2:10.2.1", "Version is %d, shall be 1" % first["version"])
+    if first["sample_rate"] not in SAMPLE_RATES:
+        rep.error("2098-2:10.2.2", "SampleRate code %d is reserved" % first["sample_rate"])
+    if first["bit_depth"] != 1:
+        rep.error(prefix + (":5.6.2" if prefix == "2067-201" else ":7.2.3"), "BitDepth code %d, the bit depth shall be 24 bits (code 1)" % first["bit_depth"])
+    if first["frame_rate"] not in FRAME_RATES:
+        rep.error("2098-2:10.2.4", "FrameRate code %d is reserved" % first["frame_rate"])
+    else:
+        count = SAMPLE_COUNT[first["frame_rate"]] * (2 if first["sample_rate"] == 1 else 1)
+        width = 3 if first["bit_depth"] == 1 else 2
+        for frame in frames:
+            for e in frame["elements"]:
+                if e["id"] == ID_PCM and first["sample_rate"] in SAMPLE_RATES and e["pcm_bytes"] != count * width:
+                    rep.error("2098-2:9.7", "AudioDataPCM holds %d bytes of samples, Table 18 gives %d" % (e["pcm_bytes"], count * width))
+                    break
+            else:
+                continue
+            break
+    for raw in descriptors:
+        rate = raw.get(0x3001)
+        if rate is not None and len(rate) == 8 and first["frame_rate"] in FRAME_RATES:
+            num, den = int.from_bytes(rate[:4], "big", signed=True), int.from_bytes(rate[4:], "big", signed=True)
+            want = FRAME_RATES[first["frame_rate"]]
+            if den == 0 or num * want[1] != want[0] * den:
+                rep.error(prefix + (":5.9" if prefix == "2067-201" else ":13.2"),
+                          "descriptor Sample Rate %d/%d, the IAFrame FrameRate gives %d/%d" % (num, den, want[0], want[1]))
+        audio = raw.get(0x3D03)
+        if audio is not None and len(audio) == 8 and first["sample_rate"] in SAMPLE_RATES:
+            num, den = int.from_bytes(audio[:4], "big", signed=True), int.from_bytes(audio[4:], "big", signed=True)
+            if den != 1 or num != SAMPLE_RATES[first["sample_rate"]]:
+                rep.error(prefix + (":5.9" if prefix == "2067-201" else ":13.2"),
+                          "descriptor Audio Sampling Rate %d/%d, the IAFrame SampleRate gives %d" % (num, den, SAMPLE_RATES[first["sample_rate"]]))
+
+
+def _imf_frame_rules(rep, frames):
+    """ST 2067-201 5.6.2 and 5.6.3: AudioDataPCM only, BedRemap absent, Bed counts, conditional elements Always Use."""
+    kinds = {e["id"] for f in frames for e in f["elements"]}
+    if ID_DLC in kinds:
+        rep.error("2067-201:5.6.2", "AudioDataDLC element present, shall not be")
+    if ID_BED_REMAP in kinds:
+        rep.error("2067-201:5.6.3.3", "BedRemap element present, shall not be")
+    counts = {sorted(e["meta_id"] for e in f["elements"] if e["id"] == ID_BED).__repr__() for f in frames}
+    if len(counts) > 1:
+        rep.error("2067-201:5.6.3.2", "the BedDefinition elements (MetaIDs) differ between IAFrames")
+    for f in frames:
+        for e in f["elements"]:
+            if e["id"] in (ID_BED, ID_OBJECT) and e["conditional"] and e["use_case"] != ALWAYS_USE:
+                rep.error("2067-201:5.6.3.4", "conditional %s with UseCase %#x, shall be 0xFF (Always Use)" % (
+                    "BedDefinition" if e["id"] == ID_BED else "ObjectDefinition", e["use_case"]))
+                return
+
+
+def _check_dci(rep, raw_sets, ul_tags, klvs, partitions, data=b""):
     rep.info("429-18:5", "Immersive Audio Track File: ST 429-18 applies (no bitstream check)")
     descriptors = [(k, i) for k, i in raw_sets if _same(k, DCI_DESCRIPTOR_KEY)]
     subdescriptors = {i.get(0x3C0A): i for k, i in raw_sets if _same(k, DCI_SUBDESCRIPTOR_KEY)}
@@ -137,6 +336,15 @@ def _check_dci(rep, raw_sets, ul_tags, klvs, partitions):
     for key in keys:
         if key != bytes(DCI_ELEMENT_KEY):
             rep.error("429-18:6.1", "Data Element key %s, shall be %s" % (key.hex(), DCI_ELEMENT_KEY.hex()))
+    element_frames = _read_frames(rep, [e for e in klvs if bytes(e[1]) == bytes(DCI_ELEMENT_KEY)], data)
+    for number, frames in element_frames:
+        if len(frames) != 1:
+            rep.error("429-18:6.3", "element %d holds %d IABitstream frames, shall hold one" % (number + 1, len(frames)))
+            break
+    _check_frames(rep, "429-18", element_frames, [i for _, i in raw_sets if _same(_, DCI_DESCRIPTOR_KEY)])
+    frames = [f for _, fs in element_frames for f in fs]
+    if any(e["id"] == ID_PCM for f in frames for e in f["elements"]):
+        rep.error("429-18:7.2.2", "AudioDataPCM element present, AudioDataDLC shall be used for all audio")
 
 
 def check_iab(rep, header_hm, data, sets, ul_tags, partitions, klvs):
@@ -146,6 +354,6 @@ def check_iab(rep, header_hm, data, sets, ul_tags, partitions, klvs):
     dci = any(_same(k, DCI_DESCRIPTOR_KEY) for k, _ in raw_sets) or any(
         _same(e, DCI_CONTAINER) for p in partitions for e in p["ecs"])
     if imf:
-        _check_imf(rep, sets, ul_tags, klvs, partitions)
+        _check_imf(rep, sets, ul_tags, klvs, partitions, data)
     if dci:
-        _check_dci(rep, raw_sets, ul_tags, klvs, partitions)
+        _check_dci(rep, raw_sets, ul_tags, klvs, partitions, data)
