@@ -1,0 +1,65 @@
+# MGA and IAB documents not checked: SMPTE ST 2067-203, ST 2067-201, RDD 60, ST 429-18, ST 429-19
+
+Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). `mxf_smpte_check.py` has no checks for these documents. The reasons are:
+
+- bmx writes neither Metadata Guided Audio (MGA, ST 2127-1) nor Immersive Audio Bitstream (IAB) essence, so there is no positive sample to test a check against. bmx can only read MGA and rewrap it (`bmxtranswrap`), and the test suite has no MGA source file.
+- ST 2127-1 (MGA in MXF) and ST 2127-10 (S-ADM in MGA) are not in the standards library, and ST 2067-203 builds on both. ST 2067-2 is not in the library either.
+- A check written only from the text, with no conforming file, could raise false errors on real files.
+
+The general ST 377-1, ST 378 and ST 379-1 checks still run on MGA and IAB files. ST 377-4 checks run on the MCA labels that `mxf_mca.py` recognises (Table 2 set kinds). MGA and IAB Soundfield Group subclasses use other set kinds, so the ST 377-4 checks do not cover them.
+
+## SMPTE ST 2067-203:2023 IMF Audio with Frame-based S-ADM Metadata Plug-in
+
+| Clause | Subject | Status | Notes |
+|---|---|---|---|
+| 4.1 to 4.3 | MGA S-ADM Signal: one S-ADM Audio Metadata section with index 1, no Audio Metadata Pack identifier, homogeneous essence | NOT | Needs the MGA frame parser of ST 2127-1. |
+| 5.1 | ST 2067-2 Track File, ST 2127-10 content | NOT | Base standards not in the library. |
+| 5.2 | Index Table present, Random Access flag set for every Edit Unit | NOT | ST 377-1 index checks run. |
+| 5.3, 5.4 | Single MGA S-ADM Signal, clip wrapping | NOT | |
+| 5.5.1, Table 1 | MGA Sound Essence Descriptor values | NOT | |
+| 5.5.2, Table 2 | SADMProfileLevelULBatch (should) | NOT | |
+| 5.6, Table 3 | MGA Soundfield Group labels only, Table 3 values | NOT | |
+| 6 | Composition | NOT | CPL XML, outside the MXF file. |
+| 7.2 | Operational Mode A | NOT | |
+
+## SMPTE ST 2067-201:2026 IMF Immersive Audio Bitstream Level 0 Plug-in
+
+| Clause | Subject | Status | Notes |
+|---|---|---|---|
+| 5.1 to 5.5 | IAB Track File: identification, single bitstream, single Sound Essence Track and Element | NOT | No IAB writer in bmx. |
+| 5.6 | Essence Container, bitstream and bitstream element constraints | NOT | Needs the IAB bitstream parser. |
+| 5.7 | Index Table: Index Edit Rate, Stream Offset | NOT | ST 377-1 index checks run. |
+| 5.8, 5.9, Table 6 | IAB Essence Descriptor and its constraints, Coding Label | NOT | |
+| 5.10, 5.11 | IAB Soundfield labels and the descriptor object model | NOT | |
+| 6 | Composition | NOT | CPL XML, outside the MXF file. |
+
+## SMPTE RDD 60:2025 IAB in the MXF Generic Container
+
+| Clause | Subject | Status | Notes |
+|---|---|---|---|
+| 4.1 to 4.4 | Frame, clip and custom wrapping | NOT | ST 379-1 Generic Container checks run. |
+| 4.5 | IAB Sound Element key, length, value | NOT | |
+| 4.6 | IAFrame constraints | NOT | Needs the IAB bitstream parser. |
+| 4.7 | Frame-wrapped IAB Essence Container label | NOT | |
+| 4.8, 4.9 | IAB Essence Descriptor, Immersive Audio Coding label | NOT | |
+
+## SMPTE ST 429-18:2023 D-Cinema Immersive Audio Track File
+
+| Clause | Subject | Status | Notes |
+|---|---|---|---|
+| 5 | Immersive Audio Data in the Generic Container: frame, clip and custom wrapping, element constraints | NOT | ST 379-1 checks run. |
+| 6 | Data Element key, length, value | NOT | |
+| 7 | Bitstream constraints: AudioData, bit depth, maximum frame size, UserData, UseCase and ChannelID codes | NOT | Needs the IAB bitstream parser. |
+| 8 | Essence Container label | NOT | |
+| 9, 10 | Immersive Audio Data Essence Descriptor, Primer version of the Data Essence Coding UL | NOT | |
+| 11 | Immersive Audio Data Essence Coding label | NOT | |
+| 12 | Immersive Audio Data Essence SubDescriptor items | NOT | |
+| 13 | Packaging constraints | NOT | |
+
+## SMPTE ST 429-19:2023 D-Cinema DCP Operational Constraints for Immersive Audio
+
+| Clause | Subject | Status | Notes |
+|---|---|---|---|
+| 5, 6 | DCP and Composition Playlist constraints | NOT | Packaging and CPL XML, outside the MXF file. |
+| 7.1 | Sound Track Files: sync signal, channel layout, audio channel assignment | NOT | The sync signal is in the audio samples. |
+| 7.2 | Immersive Audio Track Files | NOT | See ST 429-18. |
