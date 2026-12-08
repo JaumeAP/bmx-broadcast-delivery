@@ -28,5 +28,14 @@
   "marks": "3-4",
   "commands": {
     "wrap": "meta/dolby_e_delivery/dolby_e_delivery.sh rtve-uhd -o OUT.mxf -v VIDEO.h264 -a audio16.wav -f 50 -t 00:00:00:00 -m 3-4 -b 20 -e 25"
+  },
+  "standardsLayers": {
+    "smpte": "Base layer, always applied: SMPTE ST 377-1 file structure, ST 378 OP1a, ST 382 sound, ST 12-1 timecode. Check: python3 tools/smpte_check/mxf_smpte_check.py OUT.mxf",
+    "ebu": {
+      "loudness": "EBU R 128: -23 LUFS +/-1 LU over the whole programme, measured per EBU Tech 3341, on the PCM stereo mix of tracks 1-2 (Dolby E tracks cannot be measured as PCM)",
+      "maxTruePeak": "-1 dBTP. The RTVE text reads \"1 dBTP\"; EBU R 128 sets -1 dBTP, the stricter value, which also meets +1 dBTP",
+      "check": "bmxtranswrap -t wave --track-map 0-1 -o OUT_mix.wav OUT.mxf && bmxloudness --target -23 --tolerance 1 --max-tp -1 OUT_mix.wav",
+      "build": "bmxloudness is built with -DBMX_BUILD_EBU_R128=ON"
+    }
   }
 }

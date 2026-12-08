@@ -35,8 +35,9 @@ The notice above covers the code of the British Broadcasting Corporation and
 its contributors. It is not changed by this section.
 
 All modifications to that code made by Jaume Puig, as recorded in the git
-history of this repository, and all files created by Jaume Puig, are not
-licensed under the terms above. No licence is granted for them. Without the
+history of this repository, and the files that Jaume Puig added to this
+repository and that contain no code of the British Broadcasting Corporation or
+its contributors, are not licensed under the terms above. No licence is granted for them. Without the
 prior written permission of the copyright holder, no one may use, copy, modify,
 merge, publish, distribute, sublicense or sell these modifications or files, or
 any part of them.

@@ -1,0 +1,366 @@
+#!/usr/bin/env python3
+# Copyright (C) 2026, Jaume Puig. All rights reserved.
+#
+# No licence is granted. Without the prior written permission of the copyright
+# holder, no one may use, copy, modify, merge, publish, distribute, sublicense
+# or sell this file or any part of it.
+"""Check the file structure of an MXF file against SMPTE ST 377-1:2019.
+
+Every finding cites the clause of SMPTE ST 377-1:2019 it comes from.
+"ERROR" means a "shall" in the standard is not met.
+"WARN" means a "should" is not met, or the file uses the older
+SMPTE 377M-2004 in-file version (minor version 2).
+
+Exit status: 0 when there is no ERROR, 1 when there is one or more,
+2 when the file cannot be read as MXF.
+"""
+
+import struct
+import sys
+
+PARTITION_PREFIX = bytes.fromhex("060e2b34020501010d01020101")  # 13 bytes, see 7.2.1
+PRIMER_KEY = bytes.fromhex("060e2b34020501010d01020101050100")
+RIP_KEY = bytes.fromhex("060e2b34020501010d01020101110100")
+FILL_KEYS = (
+    bytes.fromhex("060e2b34010101010301021001000000"),
+    bytes.fromhex("060e2b34010101020301021001000000"),
+)
+PREFACE_KEY = bytes.fromhex("060e2b34025301010d01010101012f00")
+INDEX_KEY_PREFIX = bytes.fromhex("060e2b34025301010d0102010110")
+HEADER_SET_PREFIX = bytes.fromhex("060e2b3402530101")
+ESSENCE_ITEM_DESIGNATOR = bytes.fromhex("0d010301")  # ST 379-1 GC elements and system items
+
+KIND_NAMES = {2: "header", 3: "body", 4: "footer"}
+STATUS_NAMES = {1: "open incomplete", 2: "closed incomplete", 3: "open complete", 4: "closed complete"}
+
+
+class Report:
+    def __init__(self):
+        self.items = []
+
+    def error(self, clause, text):
+        self.items.append(("ERROR", clause, text))
+
+    def warn(self, clause, text):
+        self.items.append(("WARN", clause, text))
+
+    def info(self, clause, text):
+        self.items.append(("INFO", clause, text))
+
+    def errors(self):
+        return sum(1 for i in self.items if i[0] == "ERROR")
+
+
+def read_ber(data, pos):
+    first = data[pos]
+    if first < 0x80:
+        return first, pos + 1
+    n = first & 0x7F
+    if n == 0 or n > 8:
+        raise ValueError("bad BER length at offset %d" % pos)
+    return int.from_bytes(data[pos + 1 : pos + 1 + n], "big"), pos + 1 + n
+
+
+def iter_klv(data, start, end):
+    pos = start
+    while pos + 17 <= end:
+        key = data[pos : pos + 16]
+        length, vpos = read_ber(data, pos + 16)
+        yield pos, key, vpos, length
+        pos = vpos + length
+
+
+def is_fill(key):
+    # Byte 8 (registry version) is ignored for KLV Fill (ST 377-1 6.3.9).
+    return key[:7] == FILL_KEYS[0][:7] and key[8:] == FILL_KEYS[0][8:]
+
+
+def parse_partition(key, value):
+    (major, minor, kag, this_p, prev_p, footer_p, hbc, ibc, index_sid, body_offset, body_sid) = struct.unpack(
+        ">HHIQQQQQIQI", value[:64]
+    )
+    op = value[64:80]
+    count, item_len = struct.unpack(">II", value[80:88])
+    ecs = [value[88 + i * item_len : 88 + (i + 1) * item_len] for i in range(count)]
+    return {
+        "kind": key[13],
+        "status": key[14],
+        "major": major,
+        "minor": minor,
+        "kag": kag,
+        "this": this_p,
+        "prev": prev_p,
+        "footer": footer_p,
+        "hbc": hbc,
+        "ibc": ibc,
+        "index_sid": index_sid,
+        "body_offset": body_offset,
+        "body_sid": body_sid,
+        "op": op,
+        "ec_count": count,
+        "ec_item_len": item_len,
+        "ecs": ecs,
+        "value_len": len(value),
+    }
+
+
+def parse_local_set(value):
+    tags = {}
+    pos = 0
+    while pos + 4 <= len(value):
+        tag, length = struct.unpack(">HH", value[pos : pos + 4])
+        tags[tag] = value[pos + 4 : pos + 4 + length]
+        pos += 4 + length
+    return tags
+
+
+def batch_items(raw):
+    if len(raw) < 8:
+        return []
+    count, item_len = struct.unpack(">II", raw[:8])
+    return [raw[8 + i * item_len : 8 + (i + 1) * item_len] for i in range(count)]
+
+
+def check(path):
+    rep = Report()
+    with open(path, "rb") as f:
+        data = f.read()
+
+    # Run-In: up to 65535 bytes before the Header Partition key (ST 377-1 5.4).
+    base = -1
+    for i in range(0, min(len(data), 65536)):
+        if data[i : i + 13] == PARTITION_PREFIX and data[i + 13] == 0x02:
+            base = i
+            break
+    if base < 0:
+        rep.error("5.4/7.2", "no Header Partition Pack in the first 65536 bytes")
+        return rep, None
+    if base > 0:
+        rep.info("5.4", "Run-In of %d bytes" % base)
+
+    partitions = []
+    preface_seen = []
+    rip = None
+    try:
+        klvs = list(iter_klv(data, base, len(data)))
+    except (ValueError, IndexError) as e:
+        rep.error("6.3", "KLV parse failure: %s" % e)
+        return rep, None
+    end_of_data = klvs[-1][2] + klvs[-1][3] if klvs else base
+    if end_of_data != len(data):
+        rep.error("6.3", "file does not end on a KLV boundary (%d trailing bytes)" % (len(data) - end_of_data))
+
+    for idx, (pos, key, vpos, length) in enumerate(klvs):
+        if key[:13] == PARTITION_PREFIX and key[13] in (2, 3, 4):
+            p = parse_partition(key, data[vpos : vpos + length])
+            p["offset"] = pos - base
+            p["klv_index"] = idx
+            partitions.append(p)
+        elif key == RIP_KEY:
+            rip = (pos - base, data[vpos : vpos + length], vpos + length - pos)
+        elif key == PREFACE_KEY:
+            preface_seen.append((len(partitions) - 1, parse_local_set(data[vpos : vpos + length])))
+
+    if not partitions:
+        rep.error("7", "no Partition Packs")
+        return rep, None
+
+    header = partitions[0]
+    footer = partitions[-1] if partitions[-1]["kind"] == 4 else None
+    file_major, file_minor = header["major"], header["minor"]
+
+    # 5.2.1 / 7.1 versions
+    if file_major != 1:
+        rep.error("7.1", "Major Version is %d, shall be 1" % file_major)
+    if file_minor == 2:
+        rep.warn("5.2.1", "Minor Version 2: SMPTE 377M-2004 in-file version, current is 3")
+    elif file_minor != 3:
+        rep.error("5.2.1", "Minor Version is %d, shall be 3 (or 2 for 377M-2004)" % file_minor)
+
+    offsets = [p["offset"] for p in partitions]
+    for n, p in enumerate(partitions):
+        tag = "%s partition at %d" % (KIND_NAMES[p["kind"]], p["offset"])
+        if (p["major"], p["minor"]) != (file_major, file_minor):
+            rep.error("7.1", "%s: version %d.%d differs from header %d.%d" % (tag, p["major"], p["minor"], file_major, file_minor))
+        if p["status"] not in STATUS_NAMES:
+            rep.error("6.2.3", "%s: status byte %02xh is not 01h..04h" % (tag, p["status"]))
+        if p["this"] != p["offset"]:
+            rep.error("7.1", "%s: ThisPartition is %d, actual offset is %d" % (tag, p["this"], p["offset"]))
+        expected_prev = offsets[n - 1] if n > 0 else 0
+        if p["prev"] != expected_prev:
+            rep.error("7.1/7.2.2/7.3.2/7.4.2", "%s: PreviousPartition is %d, expected %d" % (tag, p["prev"], expected_prev))
+        if footer is not None and p["footer"] not in (0, footer["offset"]):
+            rep.error("7.1", "%s: FooterPartition is %d, footer is at %d" % (tag, p["footer"], footer["offset"]))
+        if footer is None and p["footer"] != 0:
+            rep.error("7.2.2/7.3.2", "%s: FooterPartition is %d but there is no Footer Partition" % (tag, p["footer"]))
+        if p["kag"] > 1048576:
+            rep.error("6.4.1", "%s: KAG %d exceeds 1048576" % (tag, p["kag"]))
+        if p["ec_item_len"] != 16 and p["ec_count"] > 0:
+            rep.error("7.1", "%s: EssenceContainers item length %d, shall be 16" % (tag, p["ec_item_len"]))
+        if p["op"] != header["op"]:
+            rep.error("7.1", "%s: Operational Pattern differs from the header" % tag)
+        if p["ibc"] == 0 and p["index_sid"] != 0:
+            rep.error("7.1", "%s: IndexSID %d with IndexByteCount 0" % (tag, p["index_sid"]))
+        if p["body_sid"] == 0 and p["body_offset"] != 0:
+            rep.error("7.1", "%s: BodyOffset %d with BodySID 0" % (tag, p["body_offset"]))
+
+        # Byte counts: walk the KLVs that belong to this partition.
+        start_i = p["klv_index"] + 1
+        stop_i = partitions[n + 1]["klv_index"] if n + 1 < len(partitions) else len(klvs)
+        part_klvs = klvs[start_i:stop_i]
+        i = 0
+        if i < len(part_klvs) and is_fill(part_klvs[i][1]):
+            i += 1
+        if p["hbc"] > 0:
+            if i >= len(part_klvs) or part_klvs[i][1] != PRIMER_KEY:
+                rep.error("9.1", "%s: Header Metadata does not start with the Primer Pack" % tag)
+            else:
+                hm_start = part_klvs[i][0]
+                hm_end = hm_start + p["hbc"]
+                while i < len(part_klvs) and part_klvs[i][0] < hm_end:
+                    i += 1
+                actual_end = part_klvs[i][0] if i < len(part_klvs) else (klvs[stop_i][0] if stop_i < len(klvs) else len(data))
+                if actual_end != hm_end:
+                    rep.error("7.1", "%s: HeaderByteCount %d does not end on a KLV boundary" % (tag, p["hbc"]))
+        elif i < len(part_klvs) and part_klvs[i][1] == PRIMER_KEY:
+            rep.error("7.1", "%s: Header Metadata present but HeaderByteCount is 0" % tag)
+        if p["ibc"] > 0:
+            if i < len(part_klvs) and is_fill(part_klvs[i][1]) and p["hbc"] == 0:
+                i += 1
+            if i >= len(part_klvs) or part_klvs[i][1][:14] != INDEX_KEY_PREFIX:
+                rep.error("7.1", "%s: IndexByteCount %d but no Index Table Segment follows" % (tag, p["ibc"]))
+            else:
+                ix_end = part_klvs[i][0] + p["ibc"]
+                while i < len(part_klvs) and part_klvs[i][0] < ix_end:
+                    i += 1
+                actual_end = part_klvs[i][0] if i < len(part_klvs) else (klvs[stop_i][0] if stop_i < len(klvs) else len(data))
+                if actual_end != ix_end:
+                    rep.error("7.1", "%s: IndexByteCount %d does not end on a KLV boundary" % (tag, p["ibc"]))
+        else:
+            for k in part_klvs:
+                if k[1][:14] == INDEX_KEY_PREFIX:
+                    rep.error("7.1", "%s: Index Table Segment present but IndexByteCount is 0" % tag)
+                    break
+        has_essence = any(
+            k[1][8:12] == ESSENCE_ITEM_DESIGNATOR or (k[1][4] == 0x01 and not is_fill(k[1]))
+            for k in part_klvs[i:]
+            if k[1] != RIP_KEY
+        )
+        if has_essence and p["body_sid"] == 0:
+            rep.error("7.2.2/7.3.2", "%s: essence present but BodySID is 0" % tag)
+        if not has_essence and p["body_sid"] != 0 and p["kind"] != 4:
+            rep.warn("7.2.2/7.3.2", "%s: BodySID %d but no essence in this partition" % (tag, p["body_sid"]))
+
+    # 7.2.2 header
+    if header["prev"] != 0:
+        rep.error("7.2.2", "header PreviousPartition is not 0")
+    if header["hbc"] == 0:
+        rep.error("7.2.2", "header HeaderByteCount is 0")
+    if header["status"] in (1, 3):
+        rep.info("6.2.3", "header partition is %s" % STATUS_NAMES[header["status"]])
+    if header["status"] in (1, 2):
+        rep.info("6.2.3", "header partition is incomplete; a later closed partition carries the final metadata")
+
+    # 7.4 footer
+    if footer is None:
+        rep.warn("5.3/7.4", "no Footer Partition")
+        if header["status"] in (1, 3):
+            rep.error("6.2.4", "header is open and there is no Footer Partition")
+    else:
+        if footer["status"] not in (2, 4):
+            rep.error("7.4.1", "footer status %02xh: open Footer Partitions are not permitted" % footer["status"])
+        if footer["footer"] != footer["offset"]:
+            rep.error("7.4.2", "footer FooterPartition %d differs from ThisPartition %d" % (footer["footer"], footer["offset"]))
+        if footer["body_offset"] != 0:
+            rep.error("7.4.2", "footer BodyOffset is not 0")
+        if footer["body_sid"] != 0:
+            rep.error("7.4.2", "footer BodySID is not 0")
+        if header["status"] in (1, 3) and footer["hbc"] == 0:
+            rep.error("6.2.4/7.5", "header is open and the footer has no Header Metadata")
+    closed_with_hm = [p for p in partitions if p["status"] in (2, 4) and p["hbc"] > 0]
+    if not closed_with_hm:
+        rep.error("6.2.4", "no closed partition with Header Metadata")
+
+    # 7.1 EssenceContainers batch the same in closed partitions with metadata
+    batches = {tuple(sorted(p["ecs"])) for p in partitions if p["status"] in (2, 4)}
+    if len(batches) > 1:
+        rep.error("7.1", "EssenceContainers batch differs between closed partitions")
+
+    # A.2 Preface
+    if not preface_seen:
+        rep.error("A.2", "no Preface set")
+    for part_index, tags in preface_seen:
+        where = "Preface in %s partition" % KIND_NAMES[partitions[part_index]["kind"]]
+        ver = tags.get(0x3B05)
+        if ver is None or len(ver) != 2:
+            rep.error("A.2", "%s: Version (3B05) missing" % where)
+        else:
+            v = struct.unpack(">H", ver)[0]
+            if v != (file_major << 8 | file_minor):
+                rep.error("5.2.1/A.2", "%s: Version %d.%d does not match partition version %d.%d" % (where, v >> 8, v & 0xFF, file_major, file_minor))
+        omv = tags.get(0x3B07)
+        if omv is not None and struct.unpack(">I", omv)[0] != 1:
+            rep.error("5.2.1/A.2", "%s: ObjectModelVersion is %d, shall be 1" % (where, struct.unpack(">I", omv)[0]))
+        op = tags.get(0x3B09)
+        if op is None:
+            rep.error("A.2", "%s: OperationalPattern (3B09) missing" % where)
+        elif op != header["op"]:
+            rep.error("A.2/7.1", "%s: OperationalPattern differs from the Partition Pack" % where)
+        if 0x3B0A not in tags:
+            rep.error("A.2", "%s: EssenceContainers (3B0A) missing" % where)
+        if 0x3B0B not in tags:
+            rep.error("A.2", "%s: DMSchemes (3B0B) missing" % where)
+
+    # 12 Random Index Pack
+    if rip is None:
+        rep.warn("12", "no Random Index Pack (optional, recommended)")
+    else:
+        rip_off, rip_val, rip_total = rip
+        if rip_off + rip_total + base != len(data):
+            rep.error("12", "Random Index Pack is not the last KLV of the file")
+        pairs = (len(rip_val) - 4) // 12
+        last_len = struct.unpack(">I", rip_val[-4:])[0]
+        if last_len != rip_total:
+            rep.error("12.2", "RIP Length %d differs from the pack length %d" % (last_len, rip_total))
+        entries = [struct.unpack(">IQ", rip_val[i * 12 : i * 12 + 12]) for i in range(pairs)]
+        if len(entries) != len(partitions):
+            rep.error("12.2", "RIP has %d entries, file has %d partitions" % (len(entries), len(partitions)))
+        for (sid, off), p in zip(entries, partitions):
+            if off != p["offset"] or sid != p["body_sid"]:
+                rep.error("12.2", "RIP entry (%d, %d) does not match partition (%d, %d)" % (sid, off, p["body_sid"], p["offset"]))
+
+    summary = {
+        "version": "%d.%d" % (file_major, file_minor),
+        "partitions": ["%s/%s@%d" % (KIND_NAMES[p["kind"]], STATUS_NAMES.get(p["status"], "?"), p["offset"]) for p in partitions],
+        "op": header["op"].hex("."),
+        "kag": sorted({p["kag"] for p in partitions}),
+    }
+    return rep, summary
+
+
+def main(argv):
+    if len(argv) < 2:
+        print("usage: mxf_smpte_check.py FILE.mxf [...]", file=sys.stderr)
+        return 2
+    worst = 0
+    for path in argv[1:]:
+        try:
+            rep, summary = check(path)
+        except OSError as e:
+            print("%s: %s" % (path, e))
+            worst = max(worst, 2)
+            continue
+        print("== %s" % path)
+        if summary:
+            print("   version %s, OP %s, KAG %s" % (summary["version"], summary["op"], summary["kag"]))
+            print("   partitions: %s" % ", ".join(summary["partitions"]))
+        for level, clause, text in rep.items:
+            print("   %-5s ST 377-1 %s: %s" % (level, clause, text))
+        print("   result: %s" % ("PASS" if rep.errors() == 0 else "FAIL (%d errors)" % rep.errors()))
+        if rep.errors():
+            worst = max(worst, 1)
+    return worst
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -23,6 +23,9 @@ add_subdirectory(bmxparse)
 add_subdirectory(bmxtranswrap)
 add_subdirectory(mxf2raw)
 add_subdirectory(raw2bmx)
+if(BMX_BUILD_EBU_R128)
+    add_subdirectory(bmxloudness)
+endif()
 
 
 add_executable(bmxtimecode

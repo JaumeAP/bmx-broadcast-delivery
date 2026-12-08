@@ -1,0 +1,115 @@
+<!--
+Copyright (C) 2026, Jaume Puig. All rights reserved.
+
+No licence is granted. Without the prior written permission of the copyright
+holder, no one may use, copy, modify, merge, publish, distribute, sublicense
+or sell this file or any part of it.
+-->
+
+# Standards layers: SMPTE base, EBU optional
+
+bmx output is built in two layers.
+
+1. **SMPTE (base layer, always applied).** The file structure, operational patterns and essence mappings
+   follow the SMPTE standards. Every flavour that bmx writes for delivery is checked against
+   SMPTE ST 377-1:2019 by `tools/smpte_check/mxf_smpte_check.py`.
+2. **EBU (optional layer).** EBU documents add broadcaster requirements on top of SMPTE: audio
+   interface channel status, Broadcast Wave metadata and programme loudness. They never replace a
+   SMPTE requirement. A file that meets only the SMPTE layer is a valid MXF file; a file that also
+   meets the EBU layer is fit for broadcasters that ask for EBU recommendations, such as RTVE.
+
+The code is the BBC bmx code (BSD-3-Clause, see `COPYING`) with this fork's modifications. It does
+not copy text or code from EBU documents; it follows their published requirements.
+
+## SMPTE layer
+
+| Document | Checked by | Output |
+|---|---|---|
+| SMPTE ST 377-1:2019 MXF File Format | `mxf_smpte_check.py`, test `bmx_cli_smpte_conformance` | partition packs (5.2.1, 7.1-7.4), HeaderByteCount and IndexByteCount (7.1), Primer Pack first (9.1), closed partition with metadata (6.2.4), Preface Version, ObjectModelVersion and OperationalPattern (A.2), KAG range (6.4.1), Random Index Pack (12) |
+| SMPTE ST 378:2004 OP1a | label in every Partition Pack and the Preface | `-t op1a`, `-t as11op1a`, `-t rdd9`, `-t d10` |
+| SMPTE ST 390:2011 OP-Atom | see [Dolby E in MXF deliveries](./dolby_e_delivery.md) | `-t op1a --opatom` |
+| SMPTE ST 379-1/2 Generic Container | essence element keys | all MXF output |
+| SMPTE ST 382:2023 AES3 and BWF in MXF | see [Dolby E in MXF deliveries](./dolby_e_delivery.md) | sound tracks |
+| SMPTE ST 386 D-10 in MXF | in-file version 1.2 (SMPTE 377M-2004) | `-t d10`, `-t as11d10` |
+
+The checker reports `ERROR` for a "shall" that is not met and `WARN` for a "should" or for the
+SMPTE 377M-2004 in-file version. Run it on any file:
+
+```
+python3 tools/smpte_check/mxf_smpte_check.py file.mxf
+```
+
+### Results per flavour
+
+| Flavour | In-file version | Result |
+|---|---|---|
+| `-t op1a` (with `--part`, `--min-part`, `--single-pass`) | 1.3 | pass |
+| `bmxtranswrap -t rdd9` | 1.3 | pass |
+| `-t rdd9` | 1.3 | pass |
+| `-t as11op1a` | 1.3 | pass |
+| `-t as02` | 1.3 | pass |
+| `-t d10`, `-t as11d10` | 1.2 | pass, `WARN` for the 377M-2004 in-file version |
+| `-t avid` | 1.2, Preface 1.1 | exception, see below |
+
+### Exceptions
+
+* **D-10 (`-t d10`, `-t as11d10`).** SMPTE ST 386 and the D-10 (IMX, XDCAM SD) equipment that reads
+  these files use SMPTE 377M-2004. ST 377-1:2019 5.2.1 defines minor version 2 as the in-file
+  version of 377M-2004, so these files are valid SMPTE files of that revision. For a D-10 essence
+  file with the current in-file version, use `-t op1a --d10_50 ...`, which writes 1.3.
+* **Avid OP-Atom (`-t avid`).** The Preface Version is 1.1, the AAF SDK version that Avid
+  applications expect, while the partitions are 1.2. ST 377-1 5.2.1 requires the Preface Version
+  to match (258 for 377M-2004). This flavour is for Avid editing systems, not for delivery; use
+  `-t op1a --opatom` for an SMPTE ST 390 OP-Atom delivery file.
+
+## EBU layer (optional)
+
+| Document | Requirement | How bmx meets it | Default |
+|---|---|---|---|
+| EBU Tech 3250 (AES/EBU interface) | channel status bytes 0 and 2, CRCC | `--aes-3`, `--aes3-non-audio`; see [Dolby E in MXF deliveries](./dolby_e_delivery.md) | off |
+| EBU Tech 3285 (BWF) | `bext` chunk | `-t wave` output | on for WAVE |
+| EBU R 128, EBU Tech 3341 / 3342 | programme loudness -23 LUFS, loudness range, maximum true peak | `bmxloudness`, built with `-DBMX_BUILD_EBU_R128=ON`; AS-11 UK DPP metadata can state `EBU_R_128` | off |
+| EBU Tech 3264 (EBU-STL subtitles) | subtitle file | outside bmx: a separate file in the delivery | n/a |
+
+### bmxloudness
+
+`bmxloudness` measures a 48 kHz PCM WAVE file (16, 24 or 32 bit integer, or 32 bit float), such as
+the audio that `bmxtranswrap -t wave` takes from an MXF file. It is built only with the CMake
+option `BMX_BUILD_EBU_R128` (off by default) and needs no other library.
+
+A file with more tracks than the programme mix (for example stereo, M&E and audio description in
+one delivery) is measured over every channel with a weight above 0: give weight `0` to the channels
+that are not part of the mix, e.g. `--weights 1,1,0,0,0,0,0,0` for a stereo mix on tracks 1 and 2.
+The true peak and sample peak are taken over the channels with a weight above 0.
+
+| Value | Method |
+|---|---|
+| `integrated_lufs` | ITU-R BS.1770-4: K-weighting, 400 ms blocks with 75 % overlap, absolute gate -70 LUFS, relative gate -10 LU |
+| `loudness_range_lu` | EBU Tech 3342: 3 s short-term windows every 100 ms, absolute gate -70 LUFS, relative gate -20 LU, 10th to 95th percentile |
+| `true_peak_dbtp` | 4x oversampling with a Kaiser-windowed sinc interpolator (BS.1770-4 Annex 2 accepts any interpolator of that accuracy) |
+| `sample_peak_dbfs` | largest sample |
+
+Channel weights follow BS.1770-4 Table 3 and are given with `--weights`, in channel order: `1.0`
+for L, R and C, `1.41` for Ls and Rs, `0` for LFE and for channels outside the mix. The default is `1.0` for every channel.
+
+With `--target`, `--tolerance` and `--max-tp` the exit status is `0` when the file meets them and
+`1` when it does not. For RTVE:
+
+```
+bmxtranswrap -t wave --track-map 0-1 -o programme_mix.wav programme.mxf
+bmxloudness --target -23 --tolerance 1 --max-tp -1 programme_mix.wav
+```
+
+The test `bmx_ebu_r128` checks the meter against the EBU Tech 3341 cases 1 to 5 (±0.1 LU), the
+Tech 3342 cases 1 to 3 (±1 LU) and a true peak signal (+0.2 / -0.4 dB).
+
+## RTVE delivery (07-07-2026 specification)
+
+| RTVE requirement | Layer | bmx |
+|---|---|---|
+| MXF OP1a wrapper | SMPTE | `-t op1a` / `-t rdd9` |
+| SMPTE timecode, synchronous with the audio | SMPTE | `-t` start timecode, ST 12-1 |
+| XAVC Intra 300 / XAVC Long GOP 200 | SMPTE (RDD 32) | `uhd` profile of the delivery script |
+| R 128 loudness, -23 LUFS ±1 LU, true peak limit | EBU | `bmxloudness --target -23 --tolerance 1 --max-tp -1` on the stereo mix (tracks 1-2); the RTVE text reads "1 dBTP", R 128 sets -1 dBTP, the stricter value |
+| EBU-STL subtitles (Tech 3264) | EBU | outside bmx |
+| Audio description as BWF | EBU | `-t wave` |

@@ -71,6 +71,7 @@ including the following:
     * [IMF ProRes Image Track Files](./docs/imf_prores_track_files.md)
 * [Audio Definition Model (ADM) & metadata RIFF chunks](./docs/audio_definition_model.md)
 * [Dolby E in MXF deliveries](./docs/dolby_e_delivery.md)
+* [Standards layers: SMPTE base, EBU optional](./docs/standards_layers.md)
 
 ## Standards followed by this fork's additions
 
@@ -83,7 +84,7 @@ details, with the value written for each item, are in [Dolby E in MXF deliveries
 
 | Document | Clauses | What follows it |
 |---|---|---|
-| SMPTE ST 377-1:2019 MXF File Format | partitions, header metadata, index tables | every file written (bmx itself) |
+| SMPTE ST 377-1:2019 MXF File Format | 5.2.1 in-file versions; 6.2.4; 6.4.1 KAG; 7.1-7.4 partition packs; 9.1 Primer Pack; A.2 Preface; 12 Random Index Pack | `-t op1a`, `-t rdd9`, `-t as11op1a`, `-t as02` output, checked by `tools/smpte_check/mxf_smpte_check.py`; `-t d10` writes the SMPTE 377M-2004 in-file version 1.2; `-t avid` is an exception, see [Standards layers](./docs/standards_layers.md) |
 | SMPTE ST 378:2004 MXF Operational Pattern 1a | operational pattern label | `-t op1a` output, the `uhd` profile of the delivery script |
 | SMPTE ST 390:2011 MXF Operational Pattern OP-Atom | 6 constraints; Tables 2 and 3 operational pattern label; 8.2.4 index table in the footer; 9.1 partitioning with a CBR index table | `-t op1a --opatom` output: one clip-wrapped sound track, label `060e2b34.04010102.0d010201.10000000`, header metadata and index table in the closed complete header partition, the essence in one body partition, the index table repeated in the footer partition, the primary package set |
 | SMPTE ST 382:2023 Mapping AES3 and Broadcast Wave Audio into the MXF Generic Container | Table 1 element types; 6.2 audio sample sequences; 7.2.1 Sound Essence Coding; 9.3.5 Tables 4 and 5 channel status; Annex A descriptor items | AES3 elements and AES3 audio descriptor of marked tracks; Channel Status Mode `3` FIXED with 24 bytes per channel; `--sound-coding` (item `3D06`); the split of a sound frame over two edit units |
