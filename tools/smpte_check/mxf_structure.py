@@ -200,14 +200,9 @@ class Model:
         return [_track_view(self.by_uid, self.by_uid[r][1]) for r in refs if r in self.by_uid and self.by_uid[r][0] in TRACK_KINDS]
 
 
-def check_package_hierarchy(rep, sets, op, facts=None):
-    """8.3, 8.5, 9.5.3 to 9.5.7, E.1 to E.5 and ST 378 (OP1a): Package hierarchy and the Operational Pattern axes."""
-    model = Model(sets)
-    by_uid, packages, tracks_of = model.by_uid, model.packages, model.tracks_of
-    mps = [items for kind, items in sets if kind == KIND_MATERIAL_PACKAGE]
-
-    if not mps:
-        rep.error("9.5.7", "no Material Package in the Content Storage")
+def _check_material_packages(rep, model, mps):
+    """9.5.3, 9.5.7, E.5: Material Package Tracks and Source Clips. Returns the Top-Level File Packages and per-MP links."""
+    packages, tracks_of = model.packages, model.tracks_of
     top_level = {}  # Package UID -> Source Package Items
     mp_links = []  # per Material Package: (set of Top-Level Package UIDs, essence track views)
     for mp in mps:
@@ -244,7 +239,12 @@ def check_package_hierarchy(rep, sets, op, facts=None):
                     top_level[pkg] = target[1]
                     linked.add(pkg)
         mp_links.append((linked, [v for v in views if v.role == "essence"], views))
+    return top_level, mp_links
 
+
+def _check_file_packages(rep, model, top_level):
+    """9.5.4, 9.5.5, E.3: Top-Level File Packages. Returns the Essence Track count of each."""
+    by_uid, tracks_of = model.by_uid, model.tracks_of
     track_counts = []
     for pid, sp in top_level.items():
         desc = _strong_ref(sp, 0x4701, by_uid)
@@ -261,7 +261,11 @@ def check_package_hierarchy(rep, sets, op, facts=None):
             rep.error("9.5.5", "Top-Level File Package %s: Essence Tracks have different Origins" % pid.hex())
         if len({_seconds(v.duration, v.rate) for v in essence}) > 1:
             rep.error("9.5.5", "Top-Level File Package %s: Essence Tracks have different Sequence durations" % pid.hex())
+    return track_counts
 
+
+def _check_essence_container_data(rep, sets, packages, top_level):
+    """A.5, 9.5.3, E.5: Essence Container Data sets. Returns the linked Package UIDs."""
     ecd_links = set()
     for kind, items in sets:
         if kind != 0x23 or len(items.get(0x2701, b"")) != 32:
@@ -274,18 +278,17 @@ def check_package_hierarchy(rep, sets, op, facts=None):
             rep.error("9.5.3", "Essence Container Data is linked to a Material Package")
         elif link not in top_level:
             rep.error("E.5", "Essence Container Data is linked to Package %s, which is not a Top-Level File Package" % link.hex())
+    return ecd_links
 
+
+def _check_op_axes(rep, op, model, mps, mp_links, top_level, ecd_links, track_counts):
+    """8.3.1 to 8.3.3: Item and Package complexity and the qualifier bits of Operational Patterns 1 to 3."""
+    packages, tracks_of = model.packages, model.tracks_of
     b13 = op[12]
-    if b13 == 0 or 0x04 <= b13 <= 0x0F or b13 > 0x7F:
-        rep.error("8.3.3", "Operational Pattern byte 13 is %02xh, outside Tables 10 and 12" % b13)
-    if b13 == 0x10 and facts is not None:
-        check_op_atom(rep, op, mps, mp_links, top_level, ecd_links, by_uid, tracks_of, facts)
-    if b13 not in (1, 2, 3):
-        return  # specialized pattern: constraints are in its own specification
     item_cx, package_cx, qual = b13, op[13], op[14]
     if package_cx not in (1, 2, 3):
         rep.error("8.3.3", "Operational Pattern byte 14 is %02xh, shall be 01h to 03h" % package_cx)
-        return
+        return False
     if not qual & 1:
         rep.error("8.3.3", "Operational Pattern qualifier bit 0 (marker) is not set")
     if qual & 0xF0:
@@ -331,25 +334,52 @@ def check_package_hierarchy(rep, sets, op, facts=None):
     if track_counts and bool(qual & 0x08) != (max(track_counts) > 1):
         rep.error("8.3.3", "Operational Pattern qualifier bit 3 is %d, but the largest Top-Level File Package has %d Essence Tracks" % (
             (qual >> 3) & 1, max(track_counts)))
+    return True
 
-    if item_cx == 1 and package_cx == 1:  # ST 378 (OP1a)
-        if len(mps) == 1 and len(top_level) > 1:
-            rep.error("378:5.1", "OP1a has %d Top-Level File Packages, shall have at most one" % len(top_level))
-        if op[15] != 0:
-            rep.error("378:6.3", "OP1a Operational Pattern byte 16 is %02xh, shall be 00h" % op[15])
-        for _, _, views in mp_links:
-            if not any(v.role == "timecode" for v in views):
-                rep.warn("378:6.5", "OP1a minimum implementation lists a Timecode Track, Material Package has none")
-        for pid in top_level:
-            if not any(v.role == "timecode" for v in tracks_of(top_level[pid])):
-                rep.warn("378:6.5", "OP1a minimum implementation lists a Timecode Track, File Package has none")
-        durations = set()
-        for _, _, views in mp_links:
-            durations.update(_seconds(v.duration, v.rate) for v in views if v.role != "other" and v.duration is not None)
-        for pid in top_level:
-            durations.update(_seconds(v.duration, v.rate) for v in tracks_of(top_level[pid]) if v.role != "other" and v.duration is not None)
-        if len(durations) > 1:
-            rep.error("378:6.2", "OP1a: Tracks of the Material Package and File Package have different durations")
+
+def _check_op1a(rep, op, model, mps, mp_links, top_level):
+    """ST 378 5.1, 6.2, 6.3, 6.5: Operational Pattern 1a."""
+    tracks_of = model.tracks_of
+    if len(mps) == 1 and len(top_level) > 1:
+        rep.error("378:5.1", "OP1a has %d Top-Level File Packages, shall have at most one" % len(top_level))
+    if op[15] != 0:
+        rep.error("378:6.3", "OP1a Operational Pattern byte 16 is %02xh, shall be 00h" % op[15])
+    for _, _, views in mp_links:
+        if not any(v.role == "timecode" for v in views):
+            rep.warn("378:6.5", "OP1a minimum implementation lists a Timecode Track, Material Package has none")
+    for pid in top_level:
+        if not any(v.role == "timecode" for v in tracks_of(top_level[pid])):
+            rep.warn("378:6.5", "OP1a minimum implementation lists a Timecode Track, File Package has none")
+    durations = set()
+    for _, _, views in mp_links:
+        durations.update(_seconds(v.duration, v.rate) for v in views if v.role != "other" and v.duration is not None)
+    for pid in top_level:
+        durations.update(_seconds(v.duration, v.rate) for v in tracks_of(top_level[pid]) if v.role != "other" and v.duration is not None)
+    if len(durations) > 1:
+        rep.error("378:6.2", "OP1a: Tracks of the Material Package and File Package have different durations")
+
+
+def check_package_hierarchy(rep, sets, op, facts=None):
+    """8.3, 8.5, 9.5.3 to 9.5.7, E.1 to E.5 and ST 378 (OP1a): Package hierarchy and the Operational Pattern axes."""
+    model = Model(sets)
+    mps = [items for kind, items in sets if kind == KIND_MATERIAL_PACKAGE]
+    if not mps:
+        rep.error("9.5.7", "no Material Package in the Content Storage")
+    top_level, mp_links = _check_material_packages(rep, model, mps)
+    track_counts = _check_file_packages(rep, model, top_level)
+    ecd_links = _check_essence_container_data(rep, sets, model.packages, top_level)
+
+    b13 = op[12]
+    if b13 == 0 or 0x04 <= b13 <= 0x0F or b13 > 0x7F:
+        rep.error("8.3.3", "Operational Pattern byte 13 is %02xh, outside Tables 10 and 12" % b13)
+    if b13 == 0x10 and facts is not None:
+        check_op_atom(rep, op, mps, mp_links, top_level, ecd_links, model.by_uid, model.tracks_of, facts)
+    if b13 not in (1, 2, 3):
+        return  # specialized pattern: constraints are in its own specification
+    if not _check_op_axes(rep, op, model, mps, mp_links, top_level, ecd_links, track_counts):
+        return
+    if b13 == 1 and op[13] == 1:
+        _check_op1a(rep, op, model, mps, mp_links, top_level)
 
 
 def check_op_atom(rep, op, mps, mp_links, top_level, ecd_links, by_uid, tracks_of, facts):
