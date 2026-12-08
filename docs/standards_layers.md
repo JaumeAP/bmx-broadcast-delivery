@@ -32,6 +32,7 @@ not copy text or code from EBU documents; it follows their published requirement
 | SMPTE ST 377-4:2021 Multichannel Audio Labeling | `mxf_mca.py` (required Items, Tag Symbol, links within the File Package, Channel IDs, paired Items); [st377-4_clause_matrix.md](./st377-4_clause_matrix.md) | `--track-mca-labels` |
 | SMPTE ST 381-1:2005 MPEG in the Generic Container | `mxf_mpeg.py` (label, element type and length field, MPEG Video Descriptor, long GOP index flags); [st381-1_clause_matrix.md](./st381-1_clause_matrix.md) | `--mpeg2lg_*`, `-t rdd9`, `-t as10` |
 | SMPTE ST 381-3:2025 AVC in the Generic Container | `mxf_mpeg.py` (label, element type and length field, coding label, AVC Sub Descriptor, Index Entry flags); [st381-3_clause_matrix.md](./st381-3_clause_matrix.md) | `--avc*`, `--avci*` |
+| SMPTE RDD 9:2013 Sony MPEG Long GOP | `mxf_smpte_check.py --rdd9`, `mxf_rdd9.py` (Annex B: KAG, labels, Content Package items, descriptor properties, timecode tracks, RIP, index segmentation); [rdd9_clause_matrix.md](./rdd9_clause_matrix.md) | `-t rdd9` |
 | SMPTE ST 382:2023 AES3 and BWF in MXF | `mxf_smpte_check.py` (key, labels, length fields, Wave descriptor); [st382_clause_matrix.md](./st382_clause_matrix.md); [Dolby E in MXF deliveries](./dolby_e_delivery.md) | sound tracks |
 | SMPTE ST 386 D-10 in MXF | in-file version 1.2 (SMPTE 377M-2004) | `-t d10`, `-t as11d10` |
 

@@ -92,6 +92,7 @@ smpte_check(pass "op1a d10" smpte_op1a_d10.mxf)
 
 run_cli(ok "rdd9" ${RAW2BMX} -t rdd9 -f 25 -o smpte_rdd9.mxf --mpeg2lg_422p_hl_1080i smpte_m2v ${audio})
 smpte_check(pass "rdd9" smpte_rdd9.mxf)
+smpte_check(pass "rdd9 with RDD 9 Annex B constraints" --rdd9 smpte_rdd9.mxf)
 
 run_cli(ok "d10" ${RAW2BMX} -t d10 -f 25 -o smpte_d10.mxf --d10_50 smpte_d10 -q 24 --pcm smpte_audio)
 smpte_check(pass "d10" smpte_d10.mxf)
@@ -109,6 +110,7 @@ smpte_check(pass "as02" ${as02_files})
 
 run_cli(ok "bmxtranswrap op1a to rdd9" ${BMXTRANSWRAP} -t rdd9 -o smpte_rewrap_rdd9.mxf smpte_op1a_part.mxf)
 smpte_check(pass "bmxtranswrap op1a to rdd9" smpte_rewrap_rdd9.mxf)
+smpte_check(pass "bmxtranswrap op1a to rdd9 with RDD 9 Annex B constraints" --rdd9 smpte_rewrap_rdd9.mxf)
 
 run_cli(ok "avid" ${RAW2BMX} -t avid -f 25 -o smpte_avid --vc3 smpte_vc3 -q 24 --pcm smpte_audio)
 smpte_check(fail "avid" smpte_avid_v1.mxf)
@@ -144,7 +146,7 @@ run_cli(ok "avc" ${RAW2BMX} -t op1a -f 25 -o smpte_avc.mxf --avc_high_422_intra 
 smpte_check(pass "avc" smpte_avc.mxf)
 
 # Negative tests: byte-patched copies of smpte_op1a.mxf must each raise the expected ERROR
-execute_process(COMMAND ${PYTHON3} ${SMPTE_MUTANTS} ${SMPTE_CHECK} smpte_op1a.mxf . smpte_op1a_part.mxf smpte_opatom.mxf smpte_mca.mxf smpte_avc.mxf
+execute_process(COMMAND ${PYTHON3} ${SMPTE_MUTANTS} ${SMPTE_CHECK} smpte_op1a.mxf . smpte_op1a_part.mxf smpte_opatom.mxf smpte_mca.mxf smpte_avc.mxf smpte_rdd9.mxf
     OUTPUT_VARIABLE mutant_output
     ERROR_VARIABLE mutant_error
     RESULT_VARIABLE mutant_ret

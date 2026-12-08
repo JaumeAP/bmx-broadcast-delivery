@@ -13,6 +13,8 @@ SMPTE 377M-2004 in-file version (minor version 2).
 
 Exit status: 0 when there is no ERROR, 1 when there is one or more,
 2 when the file cannot be read or is not MXF, 3 on an internal checker error.
+
+--rdd9 adds the SMPTE RDD 9:2013 Annex B constraints (Sony MPEG Long GOP interoperability).
 """
 
 import mmap
@@ -27,6 +29,7 @@ from mxf_structure import *  # noqa: E402,F401,F403
 from mxf_essence import *  # noqa: E402,F401,F403
 from mxf_mca import check_mca, primer_map  # noqa: E402
 from mxf_mpeg import check_mpeg  # noqa: E402
+from mxf_rdd9 import check_rdd9  # noqa: E402
 
 
 
@@ -241,7 +244,7 @@ def check_rip(rep, rip, partitions, base, size):
 
 
 
-def check(path):
+def check(path, rdd9=False):
     """Returns (report, summary). Raises NotMXF when the file cannot be parsed as MXF."""
     rep = Report()
     with open(path, "rb") as f:
@@ -328,6 +331,9 @@ def check(path):
             rep.error("379-1:8", "Essence Container label %s: byte 13 is %02xh (shall be 02h), byte 14 is %02xh" % (ec.hex(), ec[12], ec[13]))
     check_wave_mapping(rep, sets, interleave.stats, all_ecs)
     check_mpeg(rep, sets, all_ecs, interleave.stats, index_segments, primer_map(header_hm, data))
+    if rdd9:
+        check_rdd9(rep, partitions, sets, primer_map(header_hm, data), interleave.state, interleave.stats, all_ecs,
+                   rip is not None, index_segments)
     is_op1a = header["op"][12:14] == b"\x01\x01"
     for kind, items in sets:
         ec = items.get(0x3004)
@@ -347,13 +353,15 @@ def check(path):
 
 
 def main(argv):
-    if len(argv) < 2:
-        print("usage: mxf_smpte_check.py FILE.mxf [...]", file=sys.stderr)
+    rdd9 = "--rdd9" in argv[1:]
+    paths = [a for a in argv[1:] if a != "--rdd9"]
+    if not paths:
+        print("usage: mxf_smpte_check.py [--rdd9] FILE.mxf [...]", file=sys.stderr)
         return 2
     worst = 0
-    for path in argv[1:]:
+    for path in paths:
         try:
-            rep, summary = check(path)
+            rep, summary = check(path, rdd9=rdd9)
         except OSError as e:
             print("%s: %s" % (path, e))
             worst = max(worst, 2)
