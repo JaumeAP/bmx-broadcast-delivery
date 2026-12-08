@@ -76,8 +76,136 @@ class _Bits:
         self.pos = (self.pos + 7) & ~7
 
 
+ID_ZONE19, ID_TOOL, ID_USER = 0x80, 0x100, 0x101
+SUB_BLOCKS = {0: 8, 1: 8, 2: 8, 3: 4, 4: 4, 5: 4, 6: 2, 7: 2, 8: 2, 9: 8}  # Table 23, by FrameRate code
+
+
+def _description(bits):
+    """AudioDescription and its optional NULL-terminated text (Tables 6 and 8)."""
+    bits.align()
+    description = bits.read(8)
+    text = b""
+    if description & 0x80:
+        while True:
+            c = bits.read(8)
+            if c == 0:
+                break
+            text += bytes([c])
+    return description, text
+
+
+def _gain(bits, limit=1):
+    if bits.read(2) > limit:
+        bits.read(10)
+
+
+def _bed(sub, blocks):
+    element = {"meta_id": sub.plex(8), "conditional": sub.read(1)}
+    element["use_case"] = sub.read(8) if element["conditional"] else None
+    for _ in range(sub.plex(4)):
+        sub.plex(4)
+        sub.plex(8)
+        _gain(sub)
+        if sub.read(1):
+            if sub.read(4) != 0:
+                raise ValueError("BedDefinition: reserved ChannelDecor bits are not 0")
+            if sub.read(2) > 1:
+                sub.read(8)
+    if sub.read(10) != 0x180:
+        raise ValueError("BedDefinition: reserved field is not 0x180")
+    element["description"] = _description(sub)
+    return element
+
+
+def _object(sub, blocks):
+    element = {"meta_id": sub.plex(8)}
+    sub.plex(8)
+    element["conditional"] = sub.read(1)
+    if element["conditional"]:
+        if sub.read(1) != 1:
+            raise ValueError("ObjectDefinition: reserved bit after ConditionalObject is not 1")
+        element["use_case"] = sub.read(8)
+    else:
+        element["use_case"] = None
+    if sub.read(1) != 0:
+        raise ValueError("ObjectDefinition: reserved bit is not 0")
+    for number in range(blocks):
+        if number and not sub.read(1):
+            continue
+        _gain(sub)
+        if sub.read(3) != 1:
+            raise ValueError("ObjectDefinition: reserved field is not 0b001")
+        sub.read(48)  # ObjectPosX, Y, Z
+        if sub.read(1):  # ObjectSnap
+            if sub.read(1):
+                sub.read(12)
+            sub.read(1)
+        if sub.read(1):  # ObjectZoneControl: nine zones
+            for _ in range(9):
+                _gain(sub)
+        mode = sub.read(2)
+        if mode == 0:
+            sub.read(8)
+        elif mode == 2:
+            sub.read(12)
+        elif mode == 3:
+            sub.read(36)
+        sub.read(4)
+        if sub.read(2) > 1:
+            sub.read(8)
+    element["description"] = _description(sub)
+    return element
+
+
+def _children(bits, count, blocks, parent):
+    elements = []
+    for _ in range(count):
+        element_id, element_size = bits.plex(8), bits.plex(8)
+        bits.align()
+        start = bits.pos // 8
+        if element_size > bits.left() // 8:
+            raise ValueError("element %#x of %d bytes runs past its parent" % (element_id, element_size))
+        element = {"id": element_id, "size": element_size, "children": []}
+        element.update(_element(element_id, bits.data[start : start + element_size], blocks, parent))
+        bits.pos += element_size * 8
+        elements.append(element)
+    return elements
+
+
+def _element(element_id, payload, blocks, parent):
+    """Fields of one element used by the checks; its own children are read too. ValueError names the element."""
+    sub = _Bits(payload)
+    out = {}
+    try:
+        if element_id == ID_BED_REMAP:
+            if parent != "bed":
+                raise ValueError("BedRemap outside a BedDefinition")
+            out["meta_id"] = sub.plex(8)
+        elif element_id == ID_ZONE19 and parent != "object":
+            raise ValueError("ObjectZoneDefinition19 outside an ObjectDefinition")
+        elif element_id == ID_BED:
+            out.update(_bed(sub, blocks))
+            out["children"] = _children(sub, sub.plex(8), blocks, "bed")
+            if sub.left() >= 8:
+                raise ValueError("%d bytes after the last sub-element" % (sub.left() // 8))
+        elif element_id == ID_OBJECT and blocks is None:  # reserved FrameRate: reported elsewhere, content unreadable
+            out.update({"meta_id": sub.plex(8), "conditional": 0, "use_case": None, "description": (0, b"")})
+        elif element_id == ID_OBJECT:
+            out.update(_object(sub, blocks))
+            out["children"] = _children(sub, sub.plex(8), blocks, "object")
+            if sub.left() >= 8:
+                raise ValueError("%d bytes after the last sub-element" % (sub.left() // 8))
+        elif element_id == ID_PCM:
+            sub.plex(8)
+            sub.align()
+            out["pcm_bytes"] = sub.left() // 8
+    except ValueError as e:
+        raise ValueError("element %#x: %s" % (element_id, e))
+    return out
+
+
 def parse_iaframe(body):
-    """The IAFrame element of one IABitstream frame (Tables 3 and 5): header fields and the list of its sub-elements.
+    """The IAFrame element of one IABitstream frame (Tables 3 and 5): header fields and the tree of its sub-elements.
     Raises ValueError with the reason when the bytes do not follow ST 2098-2."""
     bits = _Bits(body)
     if bits.plex(8) != ID_FRAME:
@@ -90,42 +218,17 @@ def parse_iaframe(body):
     bits.plex(8)  # MaxRendered
     bits.align()
     count = bits.plex(8)
-    elements = []
-    for _ in range(count):
-        element_id, element_size = bits.plex(8), bits.plex(8)
-        bits.align()
-        start = bits.pos // 8
-        if element_size > bits.left() // 8:
-            raise ValueError("element %#x of %d bytes runs past the IAFrame" % (element_id, element_size))
-        payload = body[start : start + element_size]
-        element = {"id": element_id, "size": element_size}
-        sub = _Bits(payload)
-        try:
-            if element_id == ID_BED:
-                element["meta_id"] = sub.plex(8)
-                element["conditional"] = sub.read(1)
-                element["use_case"] = sub.read(8) if element["conditional"] else None
-            elif element_id == ID_OBJECT:
-                element["meta_id"] = sub.plex(8)
-                sub.plex(8)
-                element["conditional"] = sub.read(1)
-                if element["conditional"]:
-                    sub.read(1)
-                    element["use_case"] = sub.read(8)
-                else:
-                    element["use_case"] = None
-            elif element_id == ID_PCM:
-                sub.plex(8)
-                sub.align()
-                element["pcm_bytes"] = sub.left() // 8
-        except ValueError as e:
-            raise ValueError("element %#x: %s" % (element_id, e))
-        bits.pos += element_size * 8
-        elements.append(element)
+    frame["elements"] = _children(bits, count, SUB_BLOCKS.get(frame["frame_rate"]), "frame")
     if bits.left() >= 8:
         raise ValueError("%d bytes after the last of %d sub-elements" % (bits.left() // 8, count))
-    frame["elements"] = elements
     return frame
+
+
+def walk(elements):
+    """Every element of a frame, children included."""
+    for e in elements:
+        yield e
+        yield from walk(e["children"])
 
 
 def parse_bitstream(value):
@@ -225,7 +328,7 @@ def _check_imf(rep, sets, ul_tags, klvs, partitions, data=b""):
     element_frames = _read_frames(rep, entries, data)
     _check_frames(rep, "2067-201", element_frames, descriptors)
     if element_frames:
-        _imf_frame_rules(rep, [f for _, fs in element_frames for f in fs])
+        _imf_frame_rules(rep, [f for _, fs in element_frames for f in fs], descriptors, ul_tags)
 
 
 def _read_frames(rep, entries, data):
@@ -266,7 +369,7 @@ def _check_frames(rep, prefix, element_frames, descriptors):
         count = SAMPLE_COUNT[first["frame_rate"]] * (2 if first["sample_rate"] == 1 else 1)
         width = 3 if first["bit_depth"] == 1 else 2
         for frame in frames:
-            for e in frame["elements"]:
+            for e in walk(frame["elements"]):
                 if e["id"] == ID_PCM and first["sample_rate"] in SAMPLE_RATES and e["pcm_bytes"] != count * width:
                     rep.error("2098-2:9.7", "AudioDataPCM holds %d bytes of samples, Table 18 gives %d" % (e["pcm_bytes"], count * width))
                     break
@@ -289,22 +392,47 @@ def _check_frames(rep, prefix, element_frames, descriptors):
                           "descriptor Audio Sampling Rate %d/%d, the IAFrame SampleRate gives %d" % (num, den, SAMPLE_RATES[first["sample_rate"]]))
 
 
-def _imf_frame_rules(rep, frames):
-    """ST 2067-201 5.6.2 and 5.6.3: AudioDataPCM only, BedRemap absent, Bed counts, conditional elements Always Use."""
-    kinds = {e["id"] for f in frames for e in f["elements"]}
+UL_MAX_OBJECT_COUNT = _ul("060e2b34.0101010e.0402030c.05000000")  # ST 2067-201 Table 3
+
+
+def _imf_frame_rules(rep, frames, descriptors=(), ul_tags=None):
+    """ST 2067-201 5.6.2, 5.6.3 and 5.8.2, ST 2098-2 10.3.1: AudioDataPCM only, BedRemap absent, Bed counts, conditional
+    elements Always Use, same Object attributes per MetaID, Max Object Count."""
+    flat = [list(walk(f["elements"])) for f in frames]
+    kinds = {e["id"] for elements in flat for e in elements}
     if ID_DLC in kinds:
         rep.error("2067-201:5.6.2", "AudioDataDLC element present, shall not be")
     if ID_BED_REMAP in kinds:
         rep.error("2067-201:5.6.3.3", "BedRemap element present, shall not be")
-    counts = {sorted(e["meta_id"] for e in f["elements"] if e["id"] == ID_BED).__repr__() for f in frames}
-    if len(counts) > 1:
+    beds = {tuple(sorted(e["meta_id"] for e in elements if e["id"] == ID_BED)) for elements in flat}
+    if len(beds) > 1:
         rep.error("2067-201:5.6.3.2", "the BedDefinition elements (MetaIDs) differ between IAFrames")
-    for f in frames:
-        for e in f["elements"]:
-            if e["id"] in (ID_BED, ID_OBJECT) and e["conditional"] and e["use_case"] != ALWAYS_USE:
-                rep.error("2067-201:5.6.3.4", "conditional %s with UseCase %#x, shall be 0xFF (Always Use)" % (
-                    "BedDefinition" if e["id"] == ID_BED else "ObjectDefinition", e["use_case"]))
-                return
+    for number, elements in enumerate(flat):
+        seen = set()
+        for e in elements:
+            if "meta_id" in e:
+                if (e["id"], e["meta_id"]) in seen:
+                    rep.error("2098-2:10.3.1", "IAFrame %d: two elements %#x with MetaID %d" % (number + 1, e["id"], e["meta_id"]))
+                    break
+                seen.add((e["id"], e["meta_id"]))
+    flat = [list(walk(f["elements"])) for f in frames if f["frame_rate"] in SUB_BLOCKS]  # reserved rate: Objects unread
+    for elements in flat:
+        bad = next((e for e in elements if e["id"] in (ID_BED, ID_OBJECT) and e["conditional"] and e["use_case"] != ALWAYS_USE), None)
+        if bad is not None:
+            rep.error("2067-201:5.6.3.4", "conditional %s with UseCase %#x, shall be 0xFF (Always Use)" % (
+                "BedDefinition" if bad["id"] == ID_BED else "ObjectDefinition", bad["use_case"]))
+            break
+    signature = {}
+    changed = next((e["meta_id"] for elements in flat for e in elements if e["id"] == ID_OBJECT
+                    and signature.setdefault(e["meta_id"], (e["conditional"], e["use_case"], e["description"]))
+                    != (e["conditional"], e["use_case"], e["description"])), None)
+    if changed is not None:
+        rep.error("2067-201:5.6.3.5", "ObjectDefinition MetaID %d changes ConditionalObject, UseCase or AudioDescription" % changed)
+    most = max((sum(1 for e in elements if e["id"] == ID_OBJECT) for elements in flat), default=0)
+    for raw in descriptors:
+        value = _Items(raw, ul_tags or {}).get(UL_MAX_OBJECT_COUNT)
+        if value is not None and len(value) == 2 and int.from_bytes(value, "big") != most:
+            rep.error("2067-201:5.8.2", "IAB Max Object Count %d, the largest IAFrame holds %d ObjectDefinition elements" % (int.from_bytes(value, "big"), most))
 
 
 def _check_dci(rep, raw_sets, ul_tags, klvs, partitions, data=b""):
@@ -343,7 +471,7 @@ def _check_dci(rep, raw_sets, ul_tags, klvs, partitions, data=b""):
             break
     _check_frames(rep, "429-18", element_frames, [i for _, i in raw_sets if _same(_, DCI_DESCRIPTOR_KEY)])
     frames = [f for _, fs in element_frames for f in fs]
-    if any(e["id"] == ID_PCM for f in frames for e in f["elements"]):
+    if any(e["id"] == ID_PCM for f in frames for e in walk(f["elements"])):
         rep.error("429-18:7.2.2", "AudioDataPCM element present, AudioDataDLC shall be used for all audio")
 
 

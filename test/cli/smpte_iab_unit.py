@@ -212,14 +212,38 @@ def bitstring(bits):
     return bytes(int(bits[i : i + 8], 2) for i in range(0, len(bits), 8))
 
 
-def bed(meta, conditional=False, use_case=0xFF):
-    tail = "1" + format(use_case, "08b") if conditional else "0"
-    return (m.ID_BED, plex8(meta) + bitstring(tail))
+def children(elements):
+    return plex8(len(elements)) + b"".join(plex8(i) + plex8(len(p)) + p for i, p in elements)
 
 
-def obj(meta, conditional=False, use_case=0xFF):
-    tail = "1" + "1" + format(use_case, "08b") if conditional else "0"
-    return (m.ID_OBJECT, plex8(meta) + plex8(1) + bitstring(tail + "0"))
+def description(text=None):
+    return bytes([0x80]) + text + b"\x00" if text is not None else b"\x01"
+
+
+def bed(meta, conditional=False, use_case=0xFF, kids=(), text=None, channels="", reserved="0110000000", count=0):
+    """BedDefinition (Table 6). channels: bit string of the ChannelCount channel entries."""
+    bits = ("1" + format(use_case, "08b") if conditional else "0") + format(count, "04b") + channels + reserved
+    return (m.ID_BED, plex8(meta) + bitstring(bits) + description(text) + children(list(kids)))
+
+
+def pan_block(first, gain=False, snap=None, zones=False, spread="01", spread_bits="", decor=False, reserved="001"):
+    """One ObjectDefinition sub block with PanInfoExists. snap: None, "no tolerance" or "tolerance"."""
+    bits = "" if first else "1"
+    bits += ("10" + "0000000001") if gain else "00"
+    bits += reserved + "0" * 48
+    bits += {None: "0", "no tolerance": "1" + "0" + "0", "tolerance": "1" + "1" + "0" * 12 + "0"}[snap]
+    bits += ("1" + "".join("10" + "0000000001" if n % 2 else "00" for n in range(9))) if zones else "0"
+    bits += spread + spread_bits + "0000"
+    bits += ("10" + "00000001") if decor else "00"
+    return bits
+
+
+def obj(meta, conditional=False, use_case=0xFF, kids=(), text=None, blocks=None, reserved_bit="0", lead="1", frame_blocks=8):
+    """ObjectDefinition (Table 8) for a frame rate with frame_blocks sub blocks."""
+    head = ("1" + lead + format(use_case, "08b") if conditional else "0") + reserved_bit
+    blocks = blocks if blocks is not None else [pan_block(True)] + ["0"] * (frame_blocks - 1)
+    payload = plex8(meta) + plex8(1) + bitstring(head + "".join(blocks))
+    return (m.ID_OBJECT, payload + description(text) + children(list(kids)))
 
 
 def pcm(samples=2000, width=3):
@@ -261,12 +285,22 @@ for name, fn, text in (
         ("IAFrame length", lambda v: stream(flen_delta=100000), "IAFrameLength"),
         ("first element", lambda v: stream(iaframe().replace(b"\x08", b"\x10", 1)), "first element is not the IAFrame"),
         ("frame size", lambda v: stream(iaframe(size_delta=3)), "IAFrame ElementSize"),
-        ("element size", lambda v: stream(iaframe(elements=[pcm()], element_delta=100000)), "runs past the IAFrame"),
+        ("element size", lambda v: stream(iaframe(elements=[pcm()], element_delta=100000)), "runs past its parent"),
         ("trailing bytes", lambda v: stream(iaframe(extra=b"\x00\x00")), "bytes after the last"),
         ("missing element", lambda v: stream(iaframe(count=3)), "ends inside"),
         ("Plex escape", lambda v: stream(plex8(m.ID_FRAME) + plex8(11) + bytes([1, 0x10]) + plex8(1) + plex8(1) + b"\xff" * 7), "Plex(8) value above"),
         ("short bed", lambda v: stream(iaframe(elements=[(m.ID_BED, b"")])), "element 0x10"),
         ("short object", lambda v: stream(iaframe(elements=[(m.ID_OBJECT, b"\x01")])), "element 0x40"),
+        ("bed reserved", lambda v: stream(iaframe(elements=[bed(1, reserved="0110000001")])), "reserved field is not 0x180"),
+        ("bed decor reserved", lambda v: stream(iaframe(elements=[bed(1, count=1, channels="0001" + "00000001" + "00" + "1" + "0001" + "00")])), "reserved ChannelDecor bits"),
+        ("bed trailing", lambda v: stream(iaframe(elements=[(m.ID_BED, bed(1)[1] + b"\x00\x00")])), "bytes after the last sub-element"),
+        ("object reserved 1", lambda v: stream(iaframe(elements=[obj(1, True, lead="0")])), "reserved bit after ConditionalObject"),
+        ("object reserved 0", lambda v: stream(iaframe(elements=[obj(1, reserved_bit="1")])), "reserved bit is not 0"),
+        ("object reserved 001", lambda v: stream(iaframe(elements=[obj(1, blocks=[pan_block(True).replace("001", "010", 1)] + ["0"] * 7)])), "reserved field is not 0b001"),
+        ("object trailing", lambda v: stream(iaframe(elements=[(m.ID_OBJECT, obj(1)[1] + b"\x00\x00")])), "bytes after the last sub-element"),
+        ("BedRemap at frame level", lambda v: stream(iaframe(elements=[(m.ID_BED_REMAP, plex8(1))])), "BedRemap outside a BedDefinition"),
+        ("zone at frame level", lambda v: stream(iaframe(elements=[(m.ID_ZONE19, b"")])), "ObjectZoneDefinition19 outside an ObjectDefinition"),
+        ("child past parent", lambda v: stream(iaframe(elements=[bed(1, kids=[(m.ID_BED, b"")], text=None)[0:1] + (bed(1)[1][:-1] + b"\x01\x10\x7f",)])), "runs past its parent"),
         ("short pcm", lambda v: stream(iaframe(elements=[(m.ID_PCM, b"")])), "element 0x400")):
     rep = k.Report()
     bs(lambda v, fn=fn: fn(v))(rep)
@@ -274,6 +308,22 @@ for name, fn, text in (
 rep = k.Report()
 bs(lambda v: v)(rep)
 expect(rep, "bitstream valid", "2098-2:8.1", "", False)
+
+# Beds and Objects with every optional field present are read to the end
+RICH = iaframe(elements=[
+    bed(1, True, 0xFF, kids=[bed(2, text=b"Nested"), (m.ID_BED_REMAP, plex8(3))], text=b"Dialog",
+        count=2, channels="0001" + "00000001" + "10" + "0000000001" + "1" + "0000" + "10" + "00000001"
+        + "0010" + "00000010" + "00" + "0"),
+    obj(5, True, 0xFF, text=b"Obj", kids=[obj(6), (m.ID_ZONE19, b"")], blocks=[
+        pan_block(True, gain=True, snap="tolerance", zones=True, spread="00", spread_bits="00000001", decor=True),
+        pan_block(False, snap="no tolerance", spread="10", spread_bits="0" * 12),
+        pan_block(False, spread="11", spread_bits="0" * 36)] + ["0"] * 5),
+    pcm()])
+rich_frame = m.parse_bitstream(stream(RICH))[0]
+flat = list(m.walk(rich_frame["elements"]))
+assert [hex(e["id"]) for e in flat] == ["0x10", "0x10", "0x20", "0x40", "0x40", "0x80", "0x400"], [hex(e["id"]) for e in flat]
+assert flat[0]["description"] == (0x80, b"Dialog") and flat[3]["description"] == (0x80, b"Obj") and flat[2]["meta_id"] == 3
+
 
 # rules on parsed frames
 def frames_of(**kw):
@@ -342,7 +392,7 @@ for prefix, c_const, c_depth in (("2067-201", "5.6.1", "5.6.2"), ("429-18", "12.
 # ST 2067-201 5.6.2 and 5.6.3
 for name, kw, clause, text in (
         ("DLC", {"elements": [bed(1), (m.ID_DLC, b"\x01"), pcm()]}, "2067-201:5.6.2", "AudioDataDLC"),
-        ("BedRemap", {"elements": [bed(1), (m.ID_BED_REMAP, b"\x01"), pcm()]}, "2067-201:5.6.3.3", "BedRemap"),
+        ("BedRemap", {"elements": [bed(1, kids=[(m.ID_BED_REMAP, plex8(2))]), pcm()]}, "2067-201:5.6.3.3", "BedRemap"),
         ("conditional bed", {"elements": [bed(1, True, 0x10), pcm()]}, "2067-201:5.6.3.4", "BedDefinition with UseCase 0x10"),
         ("conditional object", {"elements": [bed(1), obj(2, True, 0x20), pcm()]}, "2067-201:5.6.3.4", "ObjectDefinition with UseCase 0x20")):
     rep = k.Report()
@@ -360,6 +410,56 @@ expect(rep, "IMF bed count (valid)", "2067-201:5.6.3.2", "differ between IAFrame
 rep = k.Report()
 m._check_frames(rep, "2067-201", [], [])
 expect(rep, "no frames", "2067-201:bitstream", "IAFrames read", False)
+
+# Nested elements, MetaIDs, Object attributes and Max Object Count
+def imf_rules(frames, descriptors=()):
+    def run(rep):
+        m._imf_frame_rules(rep, frames, list(descriptors), UL_TAGS)
+    return run
+
+
+def check(name, frames, clause, text, valid_frames, descriptors=(), valid_descriptors=None):
+    rep = k.Report()
+    imf_rules(valid_frames, valid_descriptors if valid_descriptors is not None else descriptors)(rep)
+    expect(rep, name + " (valid)", clause, text, False)
+    rep = k.Report()
+    imf_rules(frames, descriptors)(rep)
+    expect(rep, name, clause, text, True)
+
+
+TAG_MAXOBJ = 0x8007
+UL_TAGS[m._ul_key(m.UL_MAX_OBJECT_COUNT)] = TAG_MAXOBJ
+one = frames_of(elements=[bed(1), obj(2), pcm()])
+check("nested BedRemap", frames_of(elements=[bed(1, kids=[(m.ID_BED_REMAP, plex8(9))]), pcm()]), "2067-201:5.6.3.3", "BedRemap", one)
+check("duplicate MetaID", frames_of(elements=[bed(1), bed(1), pcm()]), "2098-2:10.3.1", "two elements 0x10 with MetaID 1", one)
+check("duplicate nested MetaID", frames_of(elements=[bed(1, kids=[bed(1)]), pcm()]), "2098-2:10.3.1", "two elements 0x10 with MetaID 1", one)
+rep = k.Report()
+imf_rules(frames_of(elements=[bed(1), obj(1), pcm()]))(rep)
+expect(rep, "same MetaID, different element", "2098-2:10.3.1", "two elements", False)
+check("nested Bed differs", frames_of(elements=[bed(1, kids=[bed(2)]), pcm()]) + frames_of(elements=[bed(1), pcm()]),
+      "2067-201:5.6.3.2", "differ between IAFrames", frames_of(elements=[bed(1, kids=[bed(2)]), pcm()]) * 2)
+check("nested conditional", frames_of(elements=[bed(1, kids=[bed(2, True, 0x01)]), pcm()]), "2067-201:5.6.3.4", "BedDefinition with UseCase 0x1", one)
+for name, other in (("conditional", obj(2, True, 0xFF)), ("use case", obj(2, True, 0xFF)), ("text", obj(2, text=b"X"))):
+    base = obj(2, True, 0xFF) if name == "use case" else obj(2)
+    if name == "use case":
+        other = (m.ID_OBJECT, obj(2, True, 0xFE)[1])
+    check("Object " + name, frames_of(elements=[base, pcm()]) + frames_of(elements=[other, pcm()]),
+          "2067-201:5.6.3.5", "MetaID 2 changes", frames_of(elements=[base, pcm()]) * 2)
+check("nested Object MetaID", frames_of(elements=[obj(2, kids=[obj(3)]), pcm()]) + frames_of(elements=[obj(2, kids=[obj(3, text=b"X")]), pcm()]),
+      "2067-201:5.6.3.5", "MetaID 3 changes", frames_of(elements=[obj(2, kids=[obj(3)]), pcm()]) * 2)
+objects = frames_of(elements=[obj(1), obj(2, kids=[obj(3)]), pcm()]) + frames_of(elements=[obj(1), pcm()])
+check("Max Object Count", objects, "2067-201:5.8.2", "Max Object Count 2", objects, [{TAG_MAXOBJ: struct.pack(">H", 2)}], [{TAG_MAXOBJ: struct.pack(">H", 3)}])
+rep = k.Report()
+imf_rules(objects, [{}])(rep)
+expect(rep, "Max Object Count absent", "2067-201:5.8.2", "Max Object Count", False)
+imf_rules([], [{TAG_MAXOBJ: struct.pack(">H", 0)}])(k.Report())
+
+# a reserved FrameRate leaves Object content unread, the rules still run and the code is reported
+reserved = frames_of(frame_rate=12, elements=[obj(1), pcm()])
+assert reserved[0]["elements"][0]["meta_id"] == 1
+rep = k.Report()
+rules("2067-201", reserved)(rep)
+expect(rep, "reserved FrameRate with an Object", "2098-2:10.2.4", "FrameRate code 12", True)
 
 # ST 429-18: one frame per element, AudioDataDLC only
 DLC_FRAME = stream(iaframe(elements=[bed(1), (m.ID_DLC, b"\x01")]))
