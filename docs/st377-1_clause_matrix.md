@@ -123,7 +123,7 @@ Scope: section headings of ST 377-1:2019. Requirements inside a clause are not e
 |---|---|---|---|
 | B.1 to B.34 | Generic package, tracks, components, DM | PEND | |
 | C, D | Application and DM plug-in sets | PEND | |
-| E | Packages used in MXF | PART | Content Storage Packages must reference Material or Source Packages (E.1, E.2). Preface Primary Package checked when present; not exercised by bmx outputs. |
+| E | Packages used in MXF | PART | Content Storage Packages must reference Material or Source Packages (E.1, E.2). Preface Primary Package resolved when present (any Package kind; AS-02 uses a Source Package). |
 | F | Descriptors used in MXF | PEND | |
 
 ## Annex G Picture essence descriptor properties

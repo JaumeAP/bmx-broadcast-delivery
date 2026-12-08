@@ -233,10 +233,9 @@ def _check_set_items(rep, kind, items, uids):
             rep.error("6.8", "Preface Content Storage reference %s, no such Set in the header" % cs.hex())
         primary = items.get(0x3B08)
         if primary is not None and len(primary) == 16:
+            # Any Package may be the default one (AS-02 uses a Source Package); only resolution is checked.
             if primary not in uids:
                 rep.error("6.8", "Preface Primary Package reference %s, no such Set in the header" % primary.hex())
-            elif uids[primary] != 0x36:
-                rep.error("E.1", "Preface Primary Package reference %s is not a Material Package" % primary.hex())
 
 
 def batch_refs(value):
