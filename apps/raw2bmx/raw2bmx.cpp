@@ -326,7 +326,7 @@ static bool open_raw_reader(RawInput *input)
     } else {
         input->raw_reader = new RawEssenceReader(essence_source);
     }
-    if (input->ess_max_length > 0)
+    if (input->ess_max_length > 0 && input->raw_reader)
         input->raw_reader->SetMaxReadLength(input->ess_max_length);
 
     return true;

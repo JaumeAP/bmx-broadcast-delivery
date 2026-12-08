@@ -288,7 +288,7 @@ string URI::ToString() const
         return "";
 
     URIStr uri_str;
-    uri_str.Allocate((size_t)(uri_str_len + 1));
+    uri_str.Allocate((size_t)uri_str_len + 1);
 
     result = uriToStringA(uri_str.GetStr(), mUriUri, uri_str_len + 1, 0);
     if (result)

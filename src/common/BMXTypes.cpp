@@ -102,6 +102,7 @@ void Timecode::Init(uint16_t rounded_rate, bool drop_frame)
         mFramesPerMin = (uint32_t)(mRoundedTCBase * 60 - mDropCount);
         mFramesPer10Min = mFramesPerMin * 10 + (uint32_t)mDropCount;
     } else {
+        mDropCount = 0;
         mFramesPerMin = mRoundedTCBase * 60;
         mFramesPer10Min = mFramesPerMin * 10;
     }
