@@ -146,18 +146,9 @@ endif()
 run_cli(ok "avc" ${RAW2BMX} -t op1a -f 25 -o smpte_avc.mxf --avc_high_422_intra smpte_avc422)
 smpte_check(pass "avc" smpte_avc.mxf)
 
-# SMPTE ST 2019-4 VC-3 thin raster: bmx writes Sampled and Display Width 1920 with Stored Width 1440.
-# ST 2019-4 Table 5 and ST 377-1 G.1.2 want Sampled Width equal to (not above) Stored Width. Known deviation:
-# the test checks that the checker reports these errors and no others.
+# SMPTE ST 2019-4 VC-3 thin raster 1244: Sampled and Display Width equal the Stored Width 1440 (Table 5, ST 377-1 G.1.2)
 run_cli(ok "vc3 thin raster" ${RAW2BMX} -t op1a -f 25 -o smpte_vc3_1244.mxf --vc3_1080i_1244 smpte_vc3_1244)
-smpte_check(fail "vc3 thin raster" smpte_vc3_1244.mxf)
-string(REGEX MATCHALL "ERROR[^\n]*" vc3_errors "${smpte_output}")
-list(LENGTH vc3_errors vc3_error_count)
-if(NOT vc3_error_count EQUAL 3 OR NOT smpte_output MATCHES "Sampled Width is 1920, shall be 1440"
-        OR NOT smpte_output MATCHES "Display Width is 1920, shall be 1440"
-        OR NOT smpte_output MATCHES "Sampled Width 1920 is greater than Stored Width 1440")
-    message(FATAL_ERROR "vc3 thin raster: expected only the Sampled and Display Width errors\n${smpte_output}")
-endif()
+smpte_check(pass "vc3 thin raster" smpte_vc3_1244.mxf)
 
 # SMPTE ST 2131 Wave+ADM: an <axml> RIFF Chunk in a Generic Stream Partition, ADM_CHNASubDescriptors and
 # ADM Soundfield Groups (test/wave_adm/mca_1.txt)
@@ -170,17 +161,11 @@ if(NOT smpte_output MATCHES "ST 2131 applies")
 endif()
 
 # SMPTE RDD 32 XAVC Intra CBG (Class 200 1920x1080, Table C.2) with a CP System Item, AES3 audio and KAG 512.
-# bmx writes no Container Constraints Sub Descriptor, which RDD 32 B.3 lists. Known deviation: the test checks
-# that --rdd32 reports this error and no other, and that the file passes without --rdd32.
+# --xavc-intra-cbg adds the ST 379-2 Container Constraints Sub Descriptor that RDD 32 B.3 lists.
 run_cli(ok "xavc" ${RAW2BMX} -t op1a -f 25 --kag-size-512 --system-item --aes-3 --xavc-intra-cbg 943104
     -o smpte_xavc.mxf --avc_high_422_intra smpte_avc422 -q 24 --pcm smpte_audio -q 24 --pcm smpte_audio)
 smpte_check(pass "xavc" smpte_xavc.mxf)
-smpte_check(fail "xavc with RDD 32 constraints" --rdd32 smpte_xavc.mxf)
-string(REGEX MATCHALL "ERROR[^\n]*" xavc_errors "${smpte_output}")
-list(LENGTH xavc_errors xavc_error_count)
-if(NOT xavc_error_count EQUAL 1 OR NOT smpte_output MATCHES "no Container Constraints Sub Descriptor")
-    message(FATAL_ERROR "xavc: expected only the Container Constraints Sub Descriptor error\n${smpte_output}")
-endif()
+smpte_check(pass "xavc with RDD 32 constraints" --rdd32 smpte_xavc.mxf)
 
 # SMPTE ST 2067-204 ADM Audio Track File: IMF Wave+ADM with one ADM Soundfield Group for the one audioProgramme
 # (smpte_imf_adm_mca.txt carries the Table 2 properties)

@@ -2,7 +2,7 @@
 
 Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). Checker clause ids `2019-4:x`, module `tools/smpte_check/mxf_vc3.py`. The checks apply when an Essence Container label has byte 13 = 02h and byte 14 = 11h (Table 2). Positive tests: bmx `--vc3*` output for 1235, 1237, 1238, 1241, 1242, 1243, 1250, 1251, 1252 and 1253, frame and clip wrapped. Negative tests: mutants `vc3_*`. No official validator exists; this page does not certify conformance.
 
-Known bmx deviation: for the thin rasters 1244, 1258, 1259 and 1260 bmx writes Sampled Width and Display Width 1920 (1280 for 1258) with Stored Width 1440 (960). Table 5 gives the same value for all three, and ST 377-1 G.1.2 does not allow Sampled Width above Stored Width. The conformance test expects exactly these errors for 1244.
+Thin rasters 1244, 1258, 1259 and 1260: bmx used to write Sampled Width and Display Width 1920 (1280 for 1258) with Stored Width 1440 (960). It now writes the Stored Width in both, as Table 5 and ST 377-1 G.1.2 require. The Avid flavour keeps the full raster width. The conformance test checks that 1244 passes.
 
 | Clause | Subject | Status | Notes |
 |---|---|---|---|

@@ -426,7 +426,12 @@ void VC3MXFDescriptorHelper::UpdateFileDescriptor()
     SetCodingEquationsMod(ITUR_BT709_CODING_EQ);
     cdci_descriptor->setStoredWidth(SUPPORTED_ESSENCE[mEssenceIndex].stored_width);
     cdci_descriptor->setStoredHeight(SUPPORTED_ESSENCE[mEssenceIndex].stored_height);
-    cdci_descriptor->setDisplayWidth(SUPPORTED_ESSENCE[mEssenceIndex].display_width);
+    // SMPTE ST 2019-4 Table 5 and ST 377-1 G.1.2: for HD, Sampled and Display Width equal the Stored Width, also
+    // for the thin rasters (1244, 1258, 1259, 1260). The Avid flavour keeps the full raster width Avid expects.
+    if ((mFlavour & MXFDESC_AVID_FLAVOUR))
+        cdci_descriptor->setDisplayWidth(SUPPORTED_ESSENCE[mEssenceIndex].display_width);
+    else
+        cdci_descriptor->setDisplayWidth(SUPPORTED_ESSENCE[mEssenceIndex].stored_width);
     cdci_descriptor->setDisplayHeight(SUPPORTED_ESSENCE[mEssenceIndex].display_height);
     cdci_descriptor->setSampledWidth(cdci_descriptor->getDisplayWidth());
     cdci_descriptor->setSampledHeight(cdci_descriptor->getDisplayHeight());
