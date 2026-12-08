@@ -181,6 +181,26 @@ if(smpte_output MATCHES "WARN  ST 2067-204" OR NOT smpte_output MATCHES "ST 2067
     message(FATAL_ERROR "imf adm: ST 2067-204 checks did not run cleanly\n${smpte_output}")
 endif()
 
+# --profile NAME reads the table the delivery script shares (meta/dolby_e_delivery/profiles.tsv): the clip type, audio
+# track count, edit rate, sample rate, 24-bit PCM and KAG the profile states. The result is never a certificate.
+smpte_check(pass "profile hd" --profile hd smpte_rdd9.mxf)
+if(NOT smpte_output MATCHES "profile hd: consistent as the checker reads it \\(not a certificate\\)")
+    message(FATAL_ERROR "profile hd: result line missing\n${smpte_output}")
+endif()
+smpte_check(fail "profile uhd needs KAG 512" --profile uhd smpte_op1a.mxf)
+if(NOT smpte_output MATCHES "profile:uhd: KAG size 1, the profile states 512")
+    message(FATAL_ERROR "profile uhd: KAG finding missing\n${smpte_output}")
+endif()
+smpte_check(fail "profile ard-hdf takes 8 or 16 tracks" --profile ard-hdf smpte_rdd9.mxf)
+if(NOT smpte_output MATCHES "profile:ard-hdf: [0-9]+ audio channels, the profile takes 8 or 16")
+    message(FATAL_ERROR "profile ard-hdf: track count finding missing\n${smpte_output}")
+endif()
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK} --profile no-such-profile smpte_rdd9.mxf
+    RESULT_VARIABLE ret ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "2" OR NOT error_output MATCHES "unknown profile")
+    message(FATAL_ERROR "unknown profile: exit status '${ret}'\n${error_output}")
+endif()
+
 # Negative tests: byte-patched copies of smpte_op1a.mxf must each raise the expected ERROR
 execute_process(COMMAND ${PYTHON3} ${SMPTE_MUTANTS} ${SMPTE_CHECK} smpte_op1a.mxf . smpte_op1a_part.mxf smpte_opatom.mxf smpte_mca.mxf smpte_avc.mxf smpte_rdd9.mxf smpte_op1a_min.mxf smpte_adm.mxf smpte_xavc.mxf smpte_imf_adm.mxf
     OUTPUT_VARIABLE mutant_output

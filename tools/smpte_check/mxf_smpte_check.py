@@ -36,6 +36,7 @@ from mxf_rdd9 import check_rdd9  # noqa: E402
 from mxf_rdd32 import check_rdd32  # noqa: E402
 from mxf_imf_adm import check_imf_adm  # noqa: E402
 from mxf_vc3 import check_vc3  # noqa: E402
+from mxf_profile import check_profile, load_profile, wants_rdd9  # noqa: E402
 
 
 
@@ -252,7 +253,7 @@ def check_rip(rep, rip, partitions, base, size):
 
 
 
-def check(path, rdd9=False, rdd32=False, imf_adm=False):
+def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None):
     """Returns (report, summary). Raises NotMXF when the file cannot be parsed as MXF."""
     rep = Report()
     with open(path, "rb") as f:
@@ -344,6 +345,8 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False):
     check_wave_mapping(rep, sets, interleave.stats, all_ecs)
     check_mpeg(rep, sets, all_ecs, interleave.stats, index_segments, ul_tags)
     check_vc3(rep, sets, all_ecs, interleave.stats, index_segments)
+    if profile is not None:
+        rdd9 = rdd9 or wants_rdd9(profile)
     if rdd9:
         check_rdd9(rep, partitions, sets, ul_tags, interleave.state, interleave.stats, all_ecs,
                    rip is not None, index_segments)
@@ -355,6 +358,9 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False):
         ec = items.get(0x3004)
         if is_op1a and ec is not None and len(ec) == 16 and ec not in all_ecs:
             rep.error("378:7.1", "Descriptor Essence Container label %s is not in the Partition Pack EssenceContainers" % ec.hex())
+
+    if profile is not None:
+        check_profile(rep, profile, sets, header["op"], sorted({p["kag"] for p in partitions}))
 
     check_prefaces(rep, preface_seen, partitions, header, is_op1a)
     check_rip(rep, rip, partitions, base, len(data))
@@ -369,17 +375,30 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False):
 
 
 def main(argv):
-    rdd9 = "--rdd9" in argv[1:]
-    rdd32 = "--rdd32" in argv[1:]
-    imf_adm = "--imf-adm" in argv[1:]
-    paths = [a for a in argv[1:] if a not in ("--rdd9", "--rdd32", "--imf-adm")]
+    args = argv[1:]
+    profile = None
+    if "--profile" in args:
+        at = args.index("--profile")
+        if at + 1 >= len(args):
+            print("--profile takes a profile name", file=sys.stderr)
+            return 2
+        try:
+            profile = load_profile(args[at + 1])
+        except (OSError, ValueError) as e:
+            print("--profile: %s" % e, file=sys.stderr)
+            return 2
+        del args[at : at + 2]
+    rdd9 = "--rdd9" in args
+    rdd32 = "--rdd32" in args
+    imf_adm = "--imf-adm" in args
+    paths = [a for a in args if a not in ("--rdd9", "--rdd32", "--imf-adm")]
     if not paths:
-        print("usage: mxf_smpte_check.py [--rdd9] [--rdd32] [--imf-adm] FILE.mxf [...]", file=sys.stderr)
+        print("usage: mxf_smpte_check.py [--rdd9] [--rdd32] [--imf-adm] [--profile NAME] FILE.mxf [...]", file=sys.stderr)
         return 2
     worst = 0
     for path in paths:
         try:
-            rep, summary = check(path, rdd9=rdd9, rdd32=rdd32, imf_adm=imf_adm)
+            rep, summary = check(path, rdd9=rdd9, rdd32=rdd32, imf_adm=imf_adm, profile=profile)
         except OSError as e:
             print("%s: %s" % (path, e))
             worst = max(worst, 2)
@@ -398,6 +417,8 @@ def main(argv):
             print("   partitions: %s" % ", ".join(summary["partitions"]))
         for level, clause, text in rep.items:
             print("   %-5s %s %s: %s" % (level, standard_of(clause), clause, text))
+        if profile is not None:
+            print("   profile %s: %s" % (profile["profile"], "consistent as the checker reads it (not a certificate)" if rep.errors() == 0 else "not consistent"))
         print("   result: %s" % ("PASS" if rep.errors() == 0 else "FAIL (%d errors)" % rep.errors()))
         if rep.errors():
             worst = max(worst, 1)

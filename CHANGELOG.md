@@ -12,6 +12,7 @@
 
 ### Features
 
+* `meta/dolby_e_delivery/profiles.tsv`: one table of delivery profiles (clip type, audio track count, edit rates, 24-bit PCM, KAG) read by `dolby_e_delivery.sh` and by `tools/smpte_check/mxf_smpte_check.py --profile NAME`. The script's track count, rate and 24-bit guards now come from the table; error texts read "PROFILE takes N audio tracks" and "PROFILE runs at R fps". The checker reports consistency with the profile, never a certificate.
 * Added `tools/smpte_check/mxf_smpte_check.py`, a check of the MXF file structure against SMPTE ST 377-1:2019 (partition packs, byte counts, Primer Pack, Preface versions, Footer Partition, Random Index Pack), and the test `bmx_cli_smpte_conformance` that runs it on the OP-1A, RDD 9, D-10, AS-11 and AS-02 output. See docs/standards_layers.md
 * Added `bmxloudness`, an EBU R 128 loudness meter (ITU-R BS.1770-4 integrated loudness, EBU Tech 3342 loudness range, true peak) for the optional EBU layer, built with `-DBMX_BUILD_EBU_R128=ON` (off by default) and tested against the EBU Tech 3341 and 3342 test cases
 * Updated documentation for working with ADM (https://github.com/ebu/bmx/pull/33)

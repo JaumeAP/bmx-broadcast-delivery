@@ -121,6 +121,21 @@ rational() {
     esac
 }
 
+# One field of the shared profile table (meta/dolby_e_delivery/profiles.tsv, also read by the checker's --profile).
+case $0 in */*) scriptDir=${0%/*} ;; *) scriptDir=. ;; esac
+profilesFile=${DOLBY_E_PROFILES:-${scriptDir}/profiles.tsv}
+profileField() {
+    awk -F'\t' -v name="$1" -v column="$2" '$1 == name { print $column }' "${profilesFile}"
+}
+# "a,b,c" as "a, b or c", dropping "/1" from whole rates.
+listText() {
+    echo "$1" | sed -e 's#/1\(,\|$\)#\1#g' -e 's#,#, #g' -e 's#\(.*\), #\1 or #'
+}
+# Succeeds when $2 is in the comma separated list $1 or the list is "*".
+inList() {
+    case ,$1, in '*' | ,\*,) return 0 ;; *",$2,"*) return 0 ;; *) return 1 ;; esac
+}
+
 [ $# -ge 1 ] || usage
 profile=$1
 shift
@@ -280,20 +295,11 @@ if [ "${profile}" != ed2 ]; then
     videoNumerator=${videoRational% *}
     videoDenominator=${videoRational#* }
     rate="${videoNumerator}/${videoDenominator}"
-    # RDD 9 Annex C lists HD422 1920x1080 at 23.98p, 25p, 29.97p, 50i and 59.94i, but the profile writes the 1080i
+    # RDD 9 Annex C lists HD422 1920x1080 at 23.98p, 25p, 29.97p, 50i and 59.94i, but the hd profile writes the 1080i
     # picture type, which raw2bmx takes at 25 and 30000/1001 only (a 23.98p file would need the 1080p type).
-    if [ "${profile}" = hd ]; then
-        case ${rate} in 25/1 | 30000/1001) ;;
-            *) fail "RDD 9 HD422 1080i runs at 25 or 30000/1001 (25p/50i, 29.97p/59.94i) in this profile, not ${rate}" ;;
-        esac
-    fi
-    # ARD_ZDF_HDF01a/b: 1080i/25. ARD_ZDF_XDF01: 1080p50.
-    [ "${profile}" != ard-hdf ] || [ "${rate}" = 25/1 ] || fail "ard-hdf runs at 25 fps (1080i/25), not ${rate}"
-    [ "${profile}" != ard-xdf ] || [ "${rate}" = 50/1 ] || fail "ard-xdf runs at 50 fps (1080p50), not ${rate}"
-    [ "${profile}" != as11-dpp ] || [ "${rate}" = 25/1 ] || fail "as11-dpp runs at 25 fps (1080i, 50 fields), not ${rate}"
-    # RTVE 1.2: 1080 lines at 25 frames, interlaced. RTVE 2.1: 2160 lines at 50 frames.
-    [ "${profile}" != rtve-hd ] || [ "${rate}" = 25/1 ] || fail "rtve-hd runs at 25 fps (1080i/25, RTVE 1.2), not ${rate}"
-    [ "${profile}" != rtve-uhd ] || [ "${rate}" = 50/1 ] || fail "rtve-uhd runs at 50 fps (RTVE 2.1), not ${rate}"
+    # ARD_ZDF_HDF01a/b 1080i/25, ARD_ZDF_XDF01 1080p50, AS-11 UK DPP 1080i/25, RTVE 1.2 1080i/25, RTVE 2.1 2160p50.
+    profileRates=$(profileField "${profile}" 4)
+    inList "${profileRates}" "${rate}" || fail "${profile} runs at $(listText "${profileRates}") fps, not ${rate}"
     if [ -n "${dataRate}" ]; then
         [ -n "${tracks}" ] || fail "-e applies only with -m"
         dataRational=$(rational "${dataRate}")
@@ -322,8 +328,7 @@ fi
 
 # 24-bit audio: RTVE (-R) and the broadcaster profiles op1a-hd (BSkyB), xavc-hd (TV 2 Denmark) and ard-hdf
 # (ARD_ZDF_HDF01a quantization bits 24) state it; ard-xdf follows ard-hdf.
-need24=0
-case ${profile} in op1a-hd | xavc-hd | ard-hdf | ard-xdf | as11-dpp) need24=1 ;; *) ;; esac
+need24=$(profileField "${profile}" 5)
 [ "${rtve}" -eq 0 ] || need24=1
 
 # WAVE header, found by walking the chunk headers of a RIFF, RF64 or BW64 file: the fmt chunk gives the channel count
@@ -350,35 +355,18 @@ if [ "${need24}" -eq 1 ]; then
     [ "${bitsPerSample}" = 24 ] || fail "${profile} needs a 24-bit WAVE; ${audio} has ${bitsPerSample:-no fmt chunk} bits"
 fi
 case ${channels} in '' | *[!0-9]* | 0) fail "invalid channel count: ${channels}" ;; *) ;; esac
-if [ "${profile}" = hd ]; then
-    case ${channels} in 2 | 4 | 8) ;; *) fail "RDD 9 takes 2, 4 or 8 audio tracks, not ${channels}" ;; esac
+# Audio track counts: RDD 9 takes 2, 4 or 8; ARD_ZDF_HDF01a 8 and HDF01b 16, ARD_ZDF_XDF01 16; AS-11 UK DPP 4 or 16;
+# RTVE 1.3 "a structure of 8 audios, even if some are empty" and 2.3 16; TV 2 Denmark 5.2 10.
+if [ "${profile}" != ed2 ]; then
+    profileChannels=$(profileField "${profile}" 3)
+    inList "${profileChannels}" "${channels}" ||
+        fail "${profile} takes $(listText "${profileChannels}") audio tracks, not ${channels}"
 fi
-# ARD_ZDF_HDF01a 8 tracks, HDF01b 16 tracks; ARD_ZDF_XDF01 16 tracks.
-if [ "${profile}" = ard-hdf ]; then
-    case ${channels} in 8 | 16) ;; *) fail "ard-hdf takes 8 (HDF01a) or 16 (HDF01b) audio tracks, not ${channels}" ;; esac
-fi
-if [ "${profile}" = ard-xdf ]; then
-    [ "${channels}" -eq 16 ] || fail "ard-xdf takes 16 audio tracks, not ${channels}"
-fi
-# AS-11 UK DPP HD: exactly 4 or exactly 16 audio channels, one per sound track.
-if [ "${profile}" = as11-dpp ]; then
-    case ${channels} in 4 | 16) ;; *) fail "as11-dpp takes 4 or 16 audio tracks, not ${channels}" ;; esac
-fi
-# RTVE 1.3: "a structure of 8 audios, even if some are empty". RTVE 2.3: 16 tracks.
-[ "${profile}" != rtve-hd ] || [ "${channels}" -eq 8 ] || fail "rtve-hd takes 8 audio tracks (RTVE 1.3), not ${channels}"
-[ "${profile}" != rtve-uhd ] || [ "${channels}" -eq 16 ] ||
-    fail "rtve-uhd takes 16 audio tracks (RTVE 2.3), not ${channels}"
 # ED2: two AES3 pairs, AES1 (channels 1-2) and AES2 (channels 3-4). The data words must fit the WAVE word length.
 if [ "${profile}" = ed2 ]; then
     [ "${channels}" -eq 4 ] || fail "ed2 takes a 4-channel WAVE (AES1 and AES2 pairs), not ${channels} channels"
     [ "${bitsPerSample}" -ge "${bits}" ] || fail "ed2 -b ${bits} does not fit the ${bitsPerSample}-bit WAVE ${audio}"
 fi
-# TV 2 Denmark 5.2: 10 tracks (stereo, 5.1 or silence, M&E or silence), 50 fps preferred, 25 possible.
-if [ "${profile}" = xavc-hd ]; then
-    [ "${channels}" -eq 10 ] || fail "xavc-hd takes 10 audio tracks (TV 2 Denmark 5.2), not ${channels}"
-    case ${rate} in 25/1 | 50/1) ;; *) fail "xavc-hd runs at 25 or 50 fps (TV 2 Denmark 5.2), not ${rate}" ;; esac
-fi
-
 # The marked tracks: each must exist and appear once.
 marked=" "
 for item in $(echo "${tracks}" | tr ',' ' '); do

@@ -21,6 +21,23 @@ bmx output is built in two layers.
 The code is the BBC bmx code (BSD-3-Clause, see `COPYING`) with this fork's modifications. It does
 not copy text or code from EBU documents; it follows their published requirements.
 
+## Three levels: reading, writing, profile
+
+1. **Reading (relaxed).** bmx reads what real files hold: deviations the SMPTE documents forbid are tolerated or
+   reported, not refused, so that broken masters can still be rewrapped.
+2. **Writing (strict, per flavour).** Each flavour (`op1a`, `rdd9`, `as11op1a`, XAVC, ...) writes what its SMPTE
+   document states. Nothing in the writer depends on a broadcaster.
+3. **Profile (broadcaster delivery).** A profile fixes the choices a broadcaster adds on top of a flavour: audio track
+   count, edit rates, 24-bit PCM, KAG. The writer (`meta/dolby_e_delivery/dolby_e_delivery.sh`) and the checker
+   (`mxf_smpte_check.py --profile NAME`) read one table, `meta/dolby_e_delivery/profiles.tsv`, so they cannot drift
+   apart: a file the script writes for a profile is consistent with that profile in the checker.
+
+The checker never certifies. No official validator exists for these standards, and the profile table holds only what
+the checker can read from the MXF metadata. `--profile` says "consistent as the checker reads it (not a certificate)".
+Rules the table does not hold (Dolby E tracks, colour metadata, timecode, loudness, AS-11 framework files) stay in the
+script and are not checked from the file. Tracks marked as AES3 non-audio are not held to 24 bits; only Wave Audio
+descriptors are.
+
 ## SMPTE layer
 
 | Document | Checked by | Output |
