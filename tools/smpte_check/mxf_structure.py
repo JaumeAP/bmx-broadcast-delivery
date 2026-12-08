@@ -187,15 +187,24 @@ def _seconds(count, rate):
     return Fraction(count) / rate if count is not None and rate else None
 
 
+class Model:
+    """Header Metadata sets indexed once: by Instance UID, Packages by Package UID, Tracks of a Package."""
+
+    def __init__(self, sets):
+        self.by_uid = {items[0x3C0A]: (kind, items) for kind, items in sets if 0x3C0A in items}
+        self.packages = {items[0x4401]: (kind, items) for kind, items in sets
+                         if kind in (KIND_MATERIAL_PACKAGE, KIND_SOURCE_PACKAGE) and 0x4401 in items}
+
+    def tracks_of(self, items):
+        refs = batch_refs(items.get(0x4403, b"")) or []
+        return [_track_view(self.by_uid, self.by_uid[r][1]) for r in refs if r in self.by_uid and self.by_uid[r][0] in TRACK_KINDS]
+
+
 def check_package_hierarchy(rep, sets, op, facts=None):
     """8.3, 8.5, 9.5.3 to 9.5.7, E.1 to E.5 and ST 378 (OP1a): Package hierarchy and the Operational Pattern axes."""
-    by_uid = {items[0x3C0A]: (kind, items) for kind, items in sets if 0x3C0A in items}
-    packages = {items[0x4401]: (kind, items) for kind, items in sets if kind in (KIND_MATERIAL_PACKAGE, KIND_SOURCE_PACKAGE) and 0x4401 in items}
+    model = Model(sets)
+    by_uid, packages, tracks_of = model.by_uid, model.packages, model.tracks_of
     mps = [items for kind, items in sets if kind == KIND_MATERIAL_PACKAGE]
-
-    def tracks_of(items):
-        refs = batch_refs(items.get(0x4403, b"")) or []
-        return [_track_view(by_uid, by_uid[r][1]) for r in refs if r in by_uid and by_uid[r][0] in TRACK_KINDS]
 
     if not mps:
         rep.error("9.5.7", "no Material Package in the Content Storage")

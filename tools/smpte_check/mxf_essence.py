@@ -10,7 +10,7 @@ import struct
 from fractions import Fraction
 
 from mxf_klv import *  # noqa: F401,F403
-from mxf_structure import _int_item, _strong_ref, _track_view, batch_refs
+from mxf_structure import Model, _int_item, _strong_ref, _track_view, batch_refs
 
 
 
@@ -57,8 +57,8 @@ def check_gc_layout(rep, body_sid, template, constrained):
 
 def check_track_numbers(rep, sets, state):
     """ST 379-1 6.3 and 7.3, 377-1 9.5.7: File Package Essence Track Numbers equal bytes 13 to 16 of the Element keys."""
-    packages = {items[0x4401]: items for kind, items in sets if kind == KIND_SOURCE_PACKAGE and 0x4401 in items}
-    by_uid = {items[0x3C0A]: (kind, items) for kind, items in sets if 0x3C0A in items}
+    model = Model(sets)
+    packages = {uid: items for uid, (kind, items) in model.packages.items() if kind == KIND_SOURCE_PACKAGE}
     for kind, items in sets:
         if kind != 0x23 or len(items.get(0x3F07, b"")) != 4 or len(items.get(0x2701, b"")) != 32:
             continue
@@ -68,8 +68,7 @@ def check_track_numbers(rep, sets, state):
             continue
         template = state[body_sid]["template"]
         elements = {int.from_bytes(k[12:16], "big") for k in template if k[12] not in GC_SYSTEM_ITEMS}
-        refs = batch_refs(package.get(0x4403, b"")) or []
-        views = [_track_view(by_uid, by_uid[r][1]) for r in refs if r in by_uid and by_uid[r][0] in TRACK_KINDS]
+        views = model.tracks_of(package)
         numbers = [_int_item(v.items, 0x4804, ">I", 4) for v in views if v.role == "essence"]
         numbers = [n for n in numbers if n is not None]
         if len(set(numbers)) != len(numbers):
