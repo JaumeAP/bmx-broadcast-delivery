@@ -33,7 +33,7 @@ not copy text or code from EBU documents; it follows their published requirement
 | SMPTE ST 386 D-10 in MXF | in-file version 1.2 (SMPTE 377M-2004) | `-t d10`, `-t as11d10` |
 
 The checker reports `ERROR` for a "shall" that is not met and `WARN` for a "should" or for the
-SMPTE 377M-2004 in-file version. The file is memory-mapped, so its size does not matter. Not checked by the test: OP-Atom (`--opatom`), AS-10 and IMF output. Run it on any file:
+SMPTE 377M-2004 in-file version. The file is memory-mapped, so its size does not matter. Not checked by the test: OP-Atom (`--opatom`), AS-10 and IMF output. Checked by hand only, with no error: AS-10 (HIGH_HD_2014, CNN_HD_2012, NRK_HD_2012 shims) and single-sound-track OP-Atom. Run it on any file:
 
 ```
 python3 tools/smpte_check/mxf_smpte_check.py file.mxf
