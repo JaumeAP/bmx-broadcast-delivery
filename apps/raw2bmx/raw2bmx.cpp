@@ -646,6 +646,7 @@ static void usage(const char *cmd)
     printf("                            <size> is the coded frame size of the operating point (RDD 32 Tables C.2, "
            "C.3),\n");
     printf("                            e.g. 1250304 for 4K Class 300 or 1999872 for 4K Class 480\n");
+    printf("                            It also adds the ST 379-2 ContainerConstraintsSubDescriptor (RDD 32 B.3)\n");
     printf("    --primary-package       Set the header metadata set primary package property to the top-level file "
            "source package\n");
     printf(
@@ -4684,7 +4685,8 @@ int main(int argc, const char **argv)
                 op1a_clip->ForceWriteEmptyIndexEntryArray(true);
             }
 
-            if (st379_2)
+            // XAVC (SMPTE RDD 32 B.3) lists the ST 379-2 Container Constraints Sub Descriptor
+            if (st379_2 || xavc_intra_cbg_size > 0)
                 op1a_clip->SetSignalST3792(true);
 
             if (mp_uid_set)

@@ -2,7 +2,7 @@
 
 Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). Checker clause ids `rdd32:x`, module `tools/smpte_check/mxf_rdd32.py`. RDD 32 is a Registered Disclosure Document and a file does not declare that it follows it, so the checks run only with `mxf_smpte_check.py --rdd32`. The ST 381-3 AVC and ST 382 AES3 checks run in any case. Positive test: `smpte_xavc.mxf` in `test/cli/test_smpte_conformance.cmake`, written by `raw2bmx -t op1a --kag-size-512 --system-item --aes-3 --xavc-intra-cbg 943104`. Negative tests: mutants `rdd32_*`. No official validator exists; this page does not certify conformance.
 
-Known bmx deviation: bmx writes no Container Constraints Sub Descriptor (ST 379-2), which B.3 lists. The conformance test expects exactly this error. bmx also leaves out several Table B.1 properties (Image Alignment Offset, Image End Offset, Color Siting and the reference levels, Reversed Byte Order, and the Sound Descriptor Locked, Audio Ref Level and Sound Essence Coding); Table B.1 says these should be present, so they are WARN.
+`--xavc-intra-cbg` makes bmx write the ST 379-2 Container Constraints Sub Descriptor that B.3 lists, and the conformance test checks that the XAVC sample passes with `--rdd32`. Known bmx deviation: bmx leaves out several Table B.1 properties (Image Alignment Offset, Image End Offset, Color Siting and the reference levels, Reversed Byte Order, and the Sound Descriptor Locked, Audio Ref Level and Sound Essence Coding). Table B.1 says these should be present, so they are WARN.
 
 | Clause | Subject | Status | Notes |
 |---|---|---|---|
