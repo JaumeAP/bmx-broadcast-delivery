@@ -81,6 +81,18 @@ def mutate_primer_item_length(data):
     return "9.2"
 
 
+def mutate_primer_static_ul(data):
+    """Instance UID (static 3C0A) mapped to a wrong UL in the Primer (Annex H)."""
+    vpos, length = find_klv(data, PRIMER_KEY)
+    count = struct.unpack(">I", data[vpos : vpos + 4])[0]
+    for i in range(count):
+        pos = vpos + 8 + i * 18
+        if data[pos : pos + 2] == b"\x3c\x0a":
+            data[pos + 17] ^= 0x01
+            return "9.2.2"
+    raise SystemExit("static Local Tag 3C0Ah not in the Primer")
+
+
 def mutate_index_sid(data):
     vpos, length = find_klv(data, INDEX_KEY_PREFIX)
     pos = find_local_tag(data, vpos, length, 0x3F06)
@@ -99,6 +111,7 @@ MUTANTS = {
     "primer_duplicate": mutate_primer_duplicate,
     "primer_missing": mutate_primer_missing,
     "primer_item_length": mutate_primer_item_length,
+    "primer_static_ul": mutate_primer_static_ul,
     "index_sid": mutate_index_sid,
     "index_missing_body_sid": mutate_index_missing_body_sid,
 }

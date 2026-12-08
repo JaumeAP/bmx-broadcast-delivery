@@ -16,6 +16,7 @@ Exit status: 0 when there is no ERROR, 1 when there is one or more,
 """
 
 import mmap
+import os
 import struct
 import sys
 
@@ -142,30 +143,45 @@ def parse_set_items(key, value):
 
 
 def parse_primer(value):
-    """Returns (item_length, [local tags]). Raises ValueError when the batch does not fit its pack."""
+    """Returns (item_length, [(local tag, UL bytes)]). Raises ValueError when the batch does not fit its pack."""
     if len(value) < 8:
         raise ValueError("Primer Pack shorter than its batch header")
     count, item_len = struct.unpack(">II", value[:8])
     if len(value) != 8 + count * item_len:
         raise ValueError("Primer Pack is %d bytes, %d items of %d bytes need %d" % (len(value), count, item_len, 8 + count * item_len))
-    tags = []
+    entries = []
     if item_len == 18:
         for i in range(count):
-            tags.append(struct.unpack(">H", value[8 + i * 18 : 10 + i * 18])[0])
-    return item_len, tags
+            pos = 8 + i * 18
+            entries.append((struct.unpack(">H", value[pos : pos + 2])[0], value[pos + 2 : pos + 18]))
+    return item_len, entries
+
+
+def load_annex_h():
+    """Static Local Tag to UL map from Annex H, Table H.1 (tools/smpte_check/annex_h_static_tags.tsv)."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "annex_h_static_tags.tsv")
+    table = {}
+    with open(path) as f:
+        for line in f:
+            if line.startswith("#") or not line.strip():
+                continue
+            tag, ul = line.split()
+            table[int(tag, 16)] = bytes.fromhex(ul)
+    return table
 
 
 def check_primer(rep, tag, value, used_tags):
-    """9.2: unique Local Tags, reserved ranges, and every 2-byte tag of the Header Metadata listed (9.2.1)."""
+    """9.2: unique Local Tags, reserved ranges, Annex H static assignments, and every 2-byte tag of the Header Metadata listed (9.2.1)."""
     try:
-        item_len, tags = parse_primer(value)
+        item_len, entries = parse_primer(value)
     except ValueError as e:
         rep.error("9.2", "%s: %s" % (tag, e))
         return
     if item_len != 18:
         rep.error("9.2", "%s: Primer item length %d, shall be 18" % (tag, item_len))
+    annex = load_annex_h()
     seen = set()
-    for t in tags:
+    for t, ul in entries:
         if t in seen:
             rep.error("9.2", "%s: Local Tag %04Xh listed twice" % (tag, t))
         seen.add(t)
@@ -173,6 +189,11 @@ def check_primer(rep, tag, value, used_tags):
             rep.error("9.2.2", "%s: Local Tag 0000h shall not be used" % tag)
         elif t < 0x0100:
             rep.info("9.2.2", "%s: Local Tag %04Xh is in the AAF-reserved range" % (tag, t))
+        if t < 0x8000:
+            if t not in annex:
+                rep.error("9.2.2", "%s: static Local Tag %04Xh is not assigned in Annex H" % (tag, t))
+            elif ul != annex[t]:
+                rep.error("9.2.2", "%s: static Local Tag %04Xh maps to %s, Annex H says %s" % (tag, t, ul.hex(), annex[t].hex()))
     for t in sorted(used_tags - seen):
         rep.error("9.2.1", "%s: Local Tag %04Xh used in Header Metadata is not in the Primer" % (tag, t))
 

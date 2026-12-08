@@ -136,13 +136,13 @@ Scope: section headings of ST 377-1:2019. Requirements inside a clause are not e
 
 | Clause | Subject | Status | Notes |
 |---|---|---|---|
-| H | Static local tag assignments | PEND | Candidate check: Primer tag values against Annex H. |
+| H | Static local tag assignments | CHK | Primer static tags (below 8000h) must be in Table H.1 with the same UL (9.2.2). Table in `annex_h_static_tags.tsv`. |
 
 ## Summary
 
-- CHK: 18 clause headings (5.2.1, 6.2.3, 6.2.4, 6.3.3, 7.1 to 7.4, 9.1, 9.2, 9.2.1, 9.2.2, 11.2, 11.2.2, 11.2.3, 12.1, 12.2, A.2).
+- CHK: 19 clause headings (H, 5.2.1, 6.2.3, 6.2.4, 6.3.3, 7.1 to 7.4, 9.1, 9.2, 9.2.1, 9.2.2, 11.2, 11.2.2, 11.2.3, 12.1, 12.2, A.2).
 - PART: 9 clause headings.
 - TST: 8.4 (indirect).
 - INFO: 6.5, 6.7, 11.6, 12.3.
 - PEND: all other headings, including Annex B to H.
-- Next checks by value: Annex H tags (static tag UL values), 11.1 index interleave, 6.4.1 KLV alignment.
+- Next checks by value: 11.1 index interleave, 6.4.1 KLV alignment, 9.3 set coding.
