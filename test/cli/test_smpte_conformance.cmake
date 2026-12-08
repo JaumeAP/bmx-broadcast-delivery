@@ -182,8 +182,18 @@ if(NOT xavc_error_count EQUAL 1 OR NOT smpte_output MATCHES "no Container Constr
     message(FATAL_ERROR "xavc: expected only the Container Constraints Sub Descriptor error\n${smpte_output}")
 endif()
 
+# SMPTE ST 2067-204 ADM Audio Track File: IMF Wave+ADM with one ADM Soundfield Group for the one audioProgramme
+# (smpte_imf_adm_mca.txt carries the Table 2 properties)
+run_cli(ok "imf adm" ${RAW2BMX} -t imf -f 25 -o smpte_imf_adm.mxf --track-map "0-3"
+    --track-mca-labels x "${TEST_SOURCE_DIR}/smpte_imf_adm_mca.txt" --audio-layout adm
+    --adm-wave-chunk axml,adm_itu2076 --wave "${TEST_SOURCE_DIR}/../wave_adm/adm_1.wav")
+smpte_check(pass "imf adm" --imf-adm smpte_imf_adm.mxf)
+if(smpte_output MATCHES "WARN  ST 2067-204" OR NOT smpte_output MATCHES "ST 2067-204 ADM Audio Track File constraints requested")
+    message(FATAL_ERROR "imf adm: ST 2067-204 checks did not run cleanly\n${smpte_output}")
+endif()
+
 # Negative tests: byte-patched copies of smpte_op1a.mxf must each raise the expected ERROR
-execute_process(COMMAND ${PYTHON3} ${SMPTE_MUTANTS} ${SMPTE_CHECK} smpte_op1a.mxf . smpte_op1a_part.mxf smpte_opatom.mxf smpte_mca.mxf smpte_avc.mxf smpte_rdd9.mxf smpte_op1a_min.mxf smpte_adm.mxf smpte_xavc.mxf
+execute_process(COMMAND ${PYTHON3} ${SMPTE_MUTANTS} ${SMPTE_CHECK} smpte_op1a.mxf . smpte_op1a_part.mxf smpte_opatom.mxf smpte_mca.mxf smpte_avc.mxf smpte_rdd9.mxf smpte_op1a_min.mxf smpte_adm.mxf smpte_xavc.mxf smpte_imf_adm.mxf
     OUTPUT_VARIABLE mutant_output
     ERROR_VARIABLE mutant_error
     RESULT_VARIABLE mutant_ret

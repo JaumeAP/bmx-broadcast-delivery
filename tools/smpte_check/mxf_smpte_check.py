@@ -16,6 +16,7 @@ Exit status: 0 when there is no ERROR, 1 when there is one or more,
 
 --rdd9 adds the SMPTE RDD 9:2013 Annex B constraints (Sony MPEG Long GOP interoperability).
 --rdd32 adds the SMPTE RDD 32:2017 constraints (XAVC MXF mapping).
+--imf-adm adds the SMPTE ST 2067-204:2026 ADM Audio Track File constraints (IMF Audio with ADM Metadata).
 """
 
 import mmap
@@ -33,6 +34,7 @@ from mxf_adm import check_adm  # noqa: E402
 from mxf_mpeg import check_mpeg  # noqa: E402
 from mxf_rdd9 import check_rdd9  # noqa: E402
 from mxf_rdd32 import check_rdd32  # noqa: E402
+from mxf_imf_adm import check_imf_adm  # noqa: E402
 from mxf_vc3 import check_vc3  # noqa: E402
 
 
@@ -250,7 +252,7 @@ def check_rip(rep, rip, partitions, base, size):
 
 
 
-def check(path, rdd9=False, rdd32=False):
+def check(path, rdd9=False, rdd32=False, imf_adm=False):
     """Returns (report, summary). Raises NotMXF when the file cannot be parsed as MXF."""
     rep = Report()
     with open(path, "rb") as f:
@@ -318,6 +320,8 @@ def check(path, rdd9=False, rdd32=False):
     ul_tags = primer_map(header_hm, data)
     check_mca(rep, sets, ul_tags)
     check_adm(rep, sets, ul_tags, partitions, klvs, data, index_segments)
+    if imf_adm:
+        check_imf_adm(rep, sets, ul_tags, partitions, klvs, data)
     first_preface = preface_seen[0][1] if preface_seen else None
     check_package_hierarchy(rep, sets, header["op"], (partitions, index_segments, first_preface, base, rip is not None))
 
@@ -367,14 +371,15 @@ def check(path, rdd9=False, rdd32=False):
 def main(argv):
     rdd9 = "--rdd9" in argv[1:]
     rdd32 = "--rdd32" in argv[1:]
-    paths = [a for a in argv[1:] if a not in ("--rdd9", "--rdd32")]
+    imf_adm = "--imf-adm" in argv[1:]
+    paths = [a for a in argv[1:] if a not in ("--rdd9", "--rdd32", "--imf-adm")]
     if not paths:
-        print("usage: mxf_smpte_check.py [--rdd9] [--rdd32] FILE.mxf [...]", file=sys.stderr)
+        print("usage: mxf_smpte_check.py [--rdd9] [--rdd32] [--imf-adm] FILE.mxf [...]", file=sys.stderr)
         return 2
     worst = 0
     for path in paths:
         try:
-            rep, summary = check(path, rdd9=rdd9, rdd32=rdd32)
+            rep, summary = check(path, rdd9=rdd9, rdd32=rdd32, imf_adm=imf_adm)
         except OSError as e:
             print("%s: %s" % (path, e))
             worst = max(worst, 2)

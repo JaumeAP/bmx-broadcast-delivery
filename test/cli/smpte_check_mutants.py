@@ -7,7 +7,7 @@
 
 """Negative tests for tools/smpte_check/mxf_smpte_check.py.
 
-Usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf [ATOM.mxf [MCA.mxf [AVC.mxf [RDD9.mxf [VC3.mxf [ADM.mxf [XAVC.mxf]]]]]]]]
+Usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf [ATOM.mxf [MCA.mxf [AVC.mxf [RDD9.mxf [VC3.mxf [ADM.mxf [XAVC.mxf [IMFADM.mxf]]]]]]]]]
 
 Writes byte-patched copies of VALID.mxf (a conforming OP1a file) into WORKDIR and
 checks that the checker reports an ERROR for the expected clause. Mutants that need variable-size
@@ -17,7 +17,8 @@ ATOM_MUTANTS use ATOM.mxf, a conforming OP-Atom file. MCA_MUTANTS use MCA.mxf, a
 with an AVC Sub Descriptor and an Index Entry Array. RDD9_MUTANTS use RDD9.mxf, an RDD 9 file,
 and run the checker with the RDD 9 constraints. VC3_MUTANTS use VC3.mxf, HD VC-3 in a CDCI descriptor.
 ADM_MUTANTS use ADM.mxf, Wave+ADM with ST 2131 sets, a Generic Stream and ADM Soundfield Groups.
-RDD32_MUTANTS use XAVC.mxf, XAVC Intra CBG with a System Item and AES3 audio, checked with the RDD 32 constraints. Each mutant
+RDD32_MUTANTS use XAVC.mxf, XAVC Intra CBG with a System Item and AES3 audio, checked with the RDD 32 constraints.
+IMFADM_MUTANTS use IMFADM.mxf, an ST 2067-204 ADM Audio Track File, checked with the ST 2067-204 constraints. Each mutant
 changes exactly one thing and names the clause and message it must raise.
 primer_item_length changes only the item length, so it exercises the Primer size check (9.2).
 """
@@ -642,6 +643,37 @@ def mutate_rdd32_picture_coding(data):
     return "rdd32:6.1", "not a label of Tables 2 to 5"
 
 
+def mutate_imfadm_channel_assignment(data):
+    """The Wave descriptor's Channel Assignment leaves the ST 2131 framework label (ST 2067-204 5.1)."""
+    vpos, length = find_klv(data, structure_key(0x48))
+    pos = find_local_tag(data, vpos, length, 0x3D32)
+    data[pos + 4 + 13] ^= 0x01
+    return "2067-204:5.1", "AudioLabelingFrameworkADMContent"
+
+
+def mutate_imfadm_content_id(data):
+    """The Primer turns ADMAudioProgrammeID_ST2131 into ADMAudioContentID_ST2131 (ST 2067-204 7.2.2)."""
+    pos, _ = mca_primer_entry(data, ADM_UL_PROGRAMME_ID)
+    data[pos + 12] = 0x03
+    return "2067-204:7.2.2", "ADMAudioContentID_ST2131 shall not be present"
+
+
+def mutate_imfadm_programme(data):
+    """The ADM Soundfield Group names audioProgramme APR_1009, which the <axml> metadata lacks (ST 2067-204 7.2.2)."""
+    pos = adm_set_item(data, 0x12, ADM_UL_PROGRAMME_ID)
+    data[pos + 15] = ord("9")
+    return "2067-204:7.2.2", "no audioProgramme with this ID"
+
+
+def mutate_imfadm_audio_metadata(data):
+    """The ADMAudioMetadataSubDescriptor points to another Stream ID (ST 2067-204 5.2)."""
+    pos = adm_set_item(data, 0x11, ADM_UL_STREAM_ID_LINK1)
+    data[pos : pos + 4] = struct.pack(">I", 0x6363)
+    return "2067-204:5.2", "has no ADMAudioMetadataSubDescriptor"
+
+
+ADM_UL_PROGRAMME_ID = bytes.fromhex("060e2b340101010e0402030b02000000")
+ADM_UL_STREAM_ID_LINK1 = bytes.fromhex("060e2b340101010e0402030a01000000")
 ADM_UL_RIFF_CHUNK_ID = bytes.fromhex("060e2b340101010e0402030802000000")
 ADM_UL_RIFF_STREAM_IDS = bytes.fromhex("060e2b340101010e0402030806000000")
 ADM_UL_TRACK_UID = bytes.fromhex("060e2b340101010e0402030905000000")
@@ -714,6 +746,10 @@ MUTANTS = {
     "rdd32_sound_number": mutate_rdd32_sound_number,
     "rdd32_slice_count": mutate_rdd32_slice_count,
     "rdd32_picture_coding": mutate_rdd32_picture_coding,
+    "imfadm_channel_assignment": mutate_imfadm_channel_assignment,
+    "imfadm_content_id": mutate_imfadm_content_id,
+    "imfadm_programme": mutate_imfadm_programme,
+    "imfadm_audio_metadata": mutate_imfadm_audio_metadata,
 }
 
 
@@ -725,25 +761,26 @@ VC3_MUTANTS = ("vc3_label_kind", "vc3_frame_layout")  # run on VC3.mxf, HD VC-3 
 MCA_MUTANTS = ("mca_tag_symbol", "mca_soundfield_link", "mca_partition_pair")  # run on MCA.mxf, ST 377-4 labels
 ADM_MUTANTS = tuple(name for name in MUTANTS if name.startswith("adm_"))  # run on ADM.mxf, ST 2131 Wave+ADM
 RDD32_MUTANTS = tuple(name for name in MUTANTS if name.startswith("rdd32_"))  # run on XAVC.mxf with --rdd32
+IMFADM_MUTANTS = tuple(name for name in MUTANTS if name.startswith("imfadm_"))  # run on IMFADM.mxf with --imf-adm
 
 
 def main(argv):
-    if len(argv) not in (4, 5, 6, 7, 8, 9, 10, 11, 12):
-        print("usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf [ATOM.mxf [MCA.mxf [AVC.mxf [RDD9.mxf [VC3.mxf [ADM.mxf [XAVC.mxf]]]]]]]]", file=sys.stderr)
+    if len(argv) not in range(4, 14):
+        print("usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf [ATOM.mxf [MCA.mxf [AVC.mxf [RDD9.mxf [VC3.mxf [ADM.mxf [XAVC.mxf [IMFADM.mxf]]]]]]]]]", file=sys.stderr)
         return 2
     checker_path, workdir = argv[1], argv[3]
     global CHECKER
     checker = load_checker(checker_path)
     CHECKER = checker
     originals = {}
-    for key, index in (("valid", 2), ("vbe", 4), ("atom", 5), ("mca", 6), ("avc", 7), ("rdd9", 8), ("vc3", 9), ("adm", 10), ("rdd32", 11)):
+    for key, index in (("valid", 2), ("vbe", 4), ("atom", 5), ("mca", 6), ("avc", 7), ("rdd9", 8), ("vc3", 9), ("adm", 10), ("rdd32", 11), ("imfadm", 12)):
         if index < len(argv):
             with open(argv[index], "rb") as f:
                 originals[key] = bytearray(f.read())
 
     failures = []
     for name, mutate in MUTANTS.items():
-        source = "vbe" if name in VBE_MUTANTS else "atom" if name in ATOM_MUTANTS else "mca" if name in MCA_MUTANTS else "avc" if name in AVC_MUTANTS else "rdd9" if name in RDD9_MUTANTS else "vc3" if name in VC3_MUTANTS else "adm" if name in ADM_MUTANTS else "rdd32" if name in RDD32_MUTANTS else "valid"
+        source = "vbe" if name in VBE_MUTANTS else "atom" if name in ATOM_MUTANTS else "mca" if name in MCA_MUTANTS else "avc" if name in AVC_MUTANTS else "rdd9" if name in RDD9_MUTANTS else "vc3" if name in VC3_MUTANTS else "adm" if name in ADM_MUTANTS else "rdd32" if name in RDD32_MUTANTS else "imfadm" if name in IMFADM_MUTANTS else "valid"
         if source not in originals:
             continue
         data = bytearray(originals[source])
@@ -751,7 +788,7 @@ def main(argv):
         out = os.path.join(workdir, "mutant_%s.mxf" % name)
         with open(out, "wb") as f:
             f.write(data)
-        rep, _ = checker.check(out, rdd9=source == "rdd9", rdd32=source == "rdd32")
+        rep, _ = checker.check(out, rdd9=source == "rdd9", rdd32=source == "rdd32", imf_adm=source == "imfadm")
         errors = [(c, text) for level, c, text in rep.items if level == "ERROR"]
         if not any(clause in c.split("/") and fragment in text for c, text in errors):
             failures.append("%s: no ERROR for clause %s containing %r, got %s" % (name, clause, fragment, errors))
