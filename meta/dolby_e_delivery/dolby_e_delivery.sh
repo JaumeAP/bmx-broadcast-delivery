@@ -122,14 +122,17 @@ rational() {
 }
 
 # One field of the shared profile table (meta/dolby_e_delivery/profiles.tsv, also read by the checker's --profile).
-case $0 in */*) scriptDir=${0%/*} ;; *) scriptDir=. ;; esac
+case $0 in
+    */*) scriptDir=${0%/*} ;;
+    *) scriptDir=$(dirname "$(command -v -- "$0" || echo ./"$0")") ;;
+esac
 profilesFile=${DOLBY_E_PROFILES:-${scriptDir}/profiles.tsv}
 profileField() {
-    awk -F'\t' -v name="$1" -v column="$2" '$1 == name { print $column }' "${profilesFile}"
+    awk -F'\t' -v name="$1" -v column="$2" '{ sub(/\r$/, "") } $1 == name { print $column }' "${profilesFile}"
 }
 # "a,b,c" as "a, b or c", dropping "/1" from whole rates.
 listText() {
-    echo "$1" | sed -e 's#/1\(,\|$\)#\1#g' -e 's#,#, #g' -e 's#\(.*\), #\1 or #'
+    echo "$1" | sed -e 's#/1,#,#g' -e 's#/1$##' -e 's#,#, #g' -e 's#\(.*\), #\1 or #'
 }
 # Succeeds when $2 is in the comma separated list $1 or the list is "*".
 inList() {
@@ -162,6 +165,8 @@ case ${profile} in
     -h | --help) usage ;;
     *) fail "profile must be hd, op1a-hd, uhd, xavc-hd, ard-hdf, ard-xdf, as11-dpp, rtve-hd, rtve-uhd, audio or ed2" ;;
 esac
+[ -r "${profilesFile}" ] || fail "no profile table: ${profilesFile}"
+[ -n "$(profileField "${profile}" 1)" ] || fail "profile ${profile} is not in the profile table ${profilesFile}"
 
 output=
 video=

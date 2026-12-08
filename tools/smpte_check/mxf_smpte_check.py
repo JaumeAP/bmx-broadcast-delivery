@@ -377,6 +377,9 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None):
 def main(argv):
     args = argv[1:]
     profile = None
+    if args.count("--profile") > 1:
+        print("--profile is given once", file=sys.stderr)
+        return 2
     if "--profile" in args:
         at = args.index("--profile")
         if at + 1 >= len(args):
@@ -418,7 +421,9 @@ def main(argv):
         for level, clause, text in rep.items:
             print("   %-5s %s %s: %s" % (level, standard_of(clause), clause, text))
         if profile is not None:
-            print("   profile %s: %s" % (profile["profile"], "consistent as the checker reads it (not a certificate)" if rep.errors() == 0 else "not consistent"))
+            mismatches = sum(1 for level, clause, _ in rep.items if level == "ERROR" and clause == "profile:%s" % profile["profile"])
+            print("   profile %s: %s" % (profile["profile"], "%d mismatches against the table" % mismatches if mismatches
+                                        else "no mismatch found against the table (not a certificate)"))
         print("   result: %s" % ("PASS" if rep.errors() == 0 else "FAIL (%d errors)" % rep.errors()))
         if rep.errors():
             worst = max(worst, 1)
