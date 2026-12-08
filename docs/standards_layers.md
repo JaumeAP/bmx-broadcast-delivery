@@ -29,6 +29,7 @@ not copy text or code from EBU documents; it follows their published requirement
 | SMPTE ST 378:2004 OP1a | `mxf_smpte_check.py` (label, packages, durations, Essence Container labels); [st378_clause_matrix.md](./st378_clause_matrix.md) | `-t op1a`, `-t as11op1a`, `-t rdd9`, `-t d10` |
 | SMPTE ST 390:2011 OP-Atom | `mxf_smpte_check.py` (label complexity, one Top-Level File Package and Essence Track, Primary Package, partitions, footer index); [st390_clause_matrix.md](./st390_clause_matrix.md); [Dolby E in MXF deliveries](./dolby_e_delivery.md) | `-t op1a --opatom` |
 | SMPTE ST 379-1/2 Generic Container | `mxf_smpte_check.py` (element keys, grouping, Track Numbers, label); [st379_clause_matrix.md](./st379_clause_matrix.md) | all MXF output |
+| SMPTE ST 377-4:2021 Multichannel Audio Labeling | `mxf_mca.py` (required Items, Tag Symbol, links within the File Package, Channel IDs, paired Items); [st377-4_clause_matrix.md](./st377-4_clause_matrix.md) | `--track-mca-labels` |
 | SMPTE ST 382:2023 AES3 and BWF in MXF | `mxf_smpte_check.py` (key, labels, length fields, Wave descriptor); [st382_clause_matrix.md](./st382_clause_matrix.md); [Dolby E in MXF deliveries](./dolby_e_delivery.md) | sound tracks |
 | SMPTE ST 386 D-10 in MXF | in-file version 1.2 (SMPTE 377M-2004) | `-t d10`, `-t as11d10` |
 

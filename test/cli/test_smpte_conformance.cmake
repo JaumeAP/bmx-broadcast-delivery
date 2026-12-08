@@ -125,8 +125,21 @@ endif()
 run_cli(ok "op-atom" ${RAW2BMX} -f 25 --opatom -o smpte_opatom.mxf -q 24 --pcm smpte_audio)
 smpte_check(pass "op-atom" smpte_opatom.mxf)
 
+# SMPTE ST 377-4 Multichannel Audio Labels: a stereo track with a Soundfield Group carrying every
+# optional property, and a 5.1 track (test/mca/properties.txt)
+set(mca_audio)
+foreach(i RANGE 7)
+    list(APPEND mca_audio -q 24 --pcm smpte_audio)
+endforeach()
+run_cli(ok "mca labels" ${RAW2BMX} -t op1a -f 25 -o smpte_mca.mxf --track-map "0,1\\;2-7"
+    --track-mca-labels any "${TEST_SOURCE_DIR}/../mca/properties.txt" --avci100_1080i smpte_avci ${mca_audio})
+smpte_check(pass "mca labels" smpte_mca.mxf)
+if(NOT smpte_output MATCHES "ST 377-4 applies")
+    message(FATAL_ERROR "mca labels: ST 377-4 checks did not run\n${smpte_output}")
+endif()
+
 # Negative tests: byte-patched copies of smpte_op1a.mxf must each raise the expected ERROR
-execute_process(COMMAND ${PYTHON3} ${SMPTE_MUTANTS} ${SMPTE_CHECK} smpte_op1a.mxf . smpte_op1a_part.mxf smpte_opatom.mxf
+execute_process(COMMAND ${PYTHON3} ${SMPTE_MUTANTS} ${SMPTE_CHECK} smpte_op1a.mxf . smpte_op1a_part.mxf smpte_opatom.mxf smpte_mca.mxf
     OUTPUT_VARIABLE mutant_output
     ERROR_VARIABLE mutant_error
     RESULT_VARIABLE mutant_ret

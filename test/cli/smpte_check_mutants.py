@@ -7,12 +7,13 @@
 
 """Negative tests for tools/smpte_check/mxf_smpte_check.py.
 
-Usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf [ATOM.mxf]]
+Usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf [ATOM.mxf [MCA.mxf]]]
 
 Writes byte-patched copies of VALID.mxf (a conforming OP1a file) into WORKDIR and
 checks that the checker reports an ERROR for the expected clause. Mutants that need variable-size
 Index Table Segments (VBE_MUTANTS) use VBE.mxf, a conforming file with variable-size frames (e.g. MPEG-2).
-ATOM_MUTANTS use ATOM.mxf, a conforming OP-Atom file. Each mutant
+ATOM_MUTANTS use ATOM.mxf, a conforming OP-Atom file. MCA_MUTANTS use MCA.mxf, a conforming file with ST 377-4 labels
+(a Soundfield Group with MCA Partition Kind and Number, Tag Symbol sgST). Each mutant
 changes exactly one thing and names the clause and message it must raise.
 primer_item_length changes only the item length, so it exercises the Primer size check (9.2).
 """
@@ -408,6 +409,47 @@ def mutate_wave_label_content_kind(data):
         raise SystemExit("no frame-wrapped AES-BWF label in the valid file")
     return "382:10", "Content Kind"
 
+def mca_primer_entry(data, ul):
+    """Offset of the 16-byte UL of the Primer entry for ul (registry version byte ignored), and its Local Tag."""
+    vpos, _ = find_klv(data, CHECKER.PRIMER_KEY)
+    count = struct.unpack(">I", data[vpos : vpos + 4])[0]
+    for i in range(count):
+        pos = vpos + 8 + i * 18
+        entry = data[pos + 2 : pos + 18]
+        if entry[:7] == ul[:7] and entry[8:] == ul[8:]:
+            return pos + 2, struct.unpack(">H", data[pos : pos + 2])[0]
+    raise SystemExit("no Primer entry for %s" % ul.hex())
+
+
+def mca_set_item(data, kind, ul):
+    """Offset of the value of the Item ul in the first MCA label set of the given kind."""
+    _, tag = mca_primer_entry(data, ul)
+    vpos, length = find_klv(data, structure_key(kind))
+    return find_local_tag(data, vpos, length, tag) + 4
+
+
+def mutate_mca_tag_symbol(data):
+    pos = data.find("sgST".encode("utf-16-be"))
+    data[pos + 1] = ord("_")  # "_gST" does not start with a letter
+    return "377-4:6.3.3", "MCA Tag Symbol"
+
+
+def mutate_mca_soundfield_link(data):
+    pos = mca_set_item(data, 0x6C, MCA_UL_LINK_ID)
+    data[pos] ^= 0xFF  # the Audio Channel labels now link to no Soundfield Group
+    return "377-4:6.4.1", "matches no SoundfieldGroupLabelSubDescriptor"
+
+
+def mutate_mca_partition_pair(data):
+    pos, _ = mca_primer_entry(data, MCA_UL_PARTITION_NUMBER)
+    data[pos + 15] = 0x7F  # the Partition Number Item becomes an unknown Item
+    return "377-4:6.3.12", "MCA Partition Number"
+
+
+MCA_UL_LINK_ID = bytes.fromhex("060e2b340101010e0103070105000000")
+MCA_UL_PARTITION_NUMBER = bytes.fromhex("060e2b340101010e0104010600000000")
+
+
 MUTANTS = {
     "primer_duplicate": mutate_primer_duplicate,
     "primer_missing": mutate_primer_missing,
@@ -448,30 +490,34 @@ MUTANTS = {
     "wave_block_align": mutate_wave_block_align,
     "wave_average_bytes": mutate_wave_average_bytes,
     "wave_label_content_kind": mutate_wave_label_content_kind,
+    "mca_tag_symbol": mutate_mca_tag_symbol,
+    "mca_soundfield_link": mutate_mca_soundfield_link,
+    "mca_partition_pair": mutate_mca_partition_pair,
 }
 
 
 VBE_MUTANTS = ("index_duration",)
 ATOM_MUTANTS = ("atom_complexity", "atom_primary_package", "atom_run_in")  # run on ATOM.mxf, an OP-Atom file
+MCA_MUTANTS = ("mca_tag_symbol", "mca_soundfield_link", "mca_partition_pair")  # run on MCA.mxf, ST 377-4 labels
 
 
 def main(argv):
-    if len(argv) not in (4, 5, 6):
-        print("usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf [ATOM.mxf]]", file=sys.stderr)
+    if len(argv) not in (4, 5, 6, 7):
+        print("usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf [ATOM.mxf [MCA.mxf]]]", file=sys.stderr)
         return 2
     checker_path, workdir = argv[1], argv[3]
     global CHECKER
     checker = load_checker(checker_path)
     CHECKER = checker
     originals = {}
-    for key, index in (("valid", 2), ("vbe", 4), ("atom", 5)):
+    for key, index in (("valid", 2), ("vbe", 4), ("atom", 5), ("mca", 6)):
         if index < len(argv):
             with open(argv[index], "rb") as f:
                 originals[key] = bytearray(f.read())
 
     failures = []
     for name, mutate in MUTANTS.items():
-        source = "vbe" if name in VBE_MUTANTS else "atom" if name in ATOM_MUTANTS else "valid"
+        source = "vbe" if name in VBE_MUTANTS else "atom" if name in ATOM_MUTANTS else "mca" if name in MCA_MUTANTS else "valid"
         if source not in originals:
             continue
         data = bytearray(originals[source])

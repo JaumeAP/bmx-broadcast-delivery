@@ -25,6 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mxf_klv import *  # noqa: E402,F401,F403
 from mxf_structure import *  # noqa: E402,F401,F403
 from mxf_essence import *  # noqa: E402,F401,F403
+from mxf_mca import check_mca, primer_map  # noqa: E402
 
 
 
@@ -304,6 +305,7 @@ def check(path):
 
     # 9.2 to A.5 and 6.8: Header Metadata of the header partition
     sets = check_header_metadata(rep, header_hm, data, "header partition at %d" % header["offset"])
+    check_mca(rep, sets, primer_map(header_hm, data))
     first_preface = preface_seen[0][1] if preface_seen else None
     check_package_hierarchy(rep, sets, header["op"], (partitions, index_segments, first_preface, base, rip is not None))
 

@@ -15,7 +15,7 @@ Complements [st377-1_clause_matrix.md](st377-1_clause_matrix.md). Status codes a
 | 7.2 | Constraints on the packages | CHK | See 5. |
 | 7.3, Tables 2 and 3 | OP label | CHK | Bytes 15 and 16 zero; byte 14 bits 0 and 1 against the Material Package; bits 2 to 7 zero; Registry Version 2 (WARN). |
 | 7.3.1 | Minimum implementation | PART | Timecode Track in the Material Package not checked here. |
-| 8.1 | Essence Container identification | CHK | One entry per Partition Pack batch (390:8.1). Preface batch under 378:7.1 applies to OP1a only. |
+| 8.1 | Essence Container identification | CHK | One entry per Partition Pack batch and in the Preface EssenceContainers batch (390:8.1). |
 | 8.2.1 | Continuity | PART | Single Descriptor only; constant values not checked. |
 | 8.2.3 | Number of essence elements | INFO | Minority of unreferenced elements not measurable. |
 | 8.2.4 | Index Tables | CHK | See 5. WARN when FooterPartition is 0 and there is no Random Index Pack. |
