@@ -7,11 +7,12 @@
 
 """Negative tests for tools/smpte_check/mxf_smpte_check.py.
 
-Usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf]
+Usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf [ATOM.mxf]]
 
 Writes byte-patched copies of VALID.mxf (a conforming OP1a file) into WORKDIR and
 checks that the checker reports an ERROR for the expected clause. Mutants that need variable-size
-Index Table Segments (VBE_MUTANTS) use VBE.mxf, a conforming file with variable-size frames (e.g. MPEG-2). Each mutant
+Index Table Segments (VBE_MUTANTS) use VBE.mxf, a conforming file with variable-size frames (e.g. MPEG-2).
+ATOM_MUTANTS use ATOM.mxf, a conforming OP-Atom file. Each mutant
 changes exactly one thing and names the clause and message it must raise.
 primer_item_length changes only the item length, so it exercises the Primer size check (9.2).
 """
@@ -227,6 +228,186 @@ def mutate_index_missing_body_sid(data):
     return "11.2.3", "lacks required Local Tag"
 
 
+HEADER_PARTITION_KEY = bytes.fromhex("060e2b34020501010d01020101") + b"\x02"
+
+
+def patch_op_byte(data, index, value):
+    """Operational Pattern label byte (0-based index in the label) of the Header Partition Pack."""
+    vpos, _ = find_klv(data, HEADER_PARTITION_KEY)
+    data[vpos + 64 + index] = value
+
+
+def mutate_op_alternate_packages(data):
+    patch_op_byte(data, 13, 0x03)
+    return "8.3.2", "Alternate Packages signalled with one Material Package"
+
+
+def mutate_op_external_bit(data):
+    vpos, _ = find_klv(data, HEADER_PARTITION_KEY)
+    data[vpos + 64 + 14] ^= 0x02
+    return "8.3.3", "qualifier bit 1"
+
+
+def mutate_op_multi_track_bit(data):
+    vpos, _ = find_klv(data, HEADER_PARTITION_KEY)
+    data[vpos + 64 + 14] ^= 0x08
+    return "8.3.3", "qualifier bit 3"
+
+
+def mutate_op_marker_bit(data):
+    vpos, _ = find_klv(data, HEADER_PARTITION_KEY)
+    data[vpos + 64 + 14] &= 0xFE
+    return "8.3.3", "marker"
+
+
+def mutate_op1a_reserved_byte(data):
+    patch_op_byte(data, 15, 0x01)
+    return "378:6.3", "byte 16"
+
+
+def mutate_ecd_linked_material(data):
+    """Essence Container Data linked to the Material Package (9.5.3 item 9)."""
+    vpos, length = find_klv(data, structure_key(0x36))
+    package_uid = bytes(data[find_local_tag(data, vpos, length, 0x4401) + 4 :][:32])
+    vpos, length = find_klv(data, ESSENCE_CONTAINER_DATA_KEY)
+    pos = find_local_tag(data, vpos, length, 0x2701)
+    data[pos + 4 : pos + 36] = package_uid
+    return "9.5.3", "linked to a Material Package"
+
+
+def mutate_material_track_origin(data):
+    """First Timeline Track (Material Package, written first) gets Origin 1 (9.5.3 item 7)."""
+    vpos, length = find_klv(data, structure_key(0x3B))
+    pos = find_local_tag(data, vpos, length, 0x4B02)
+    data[pos + 4 + 7] = 1
+    return "9.5.3", "shall be 0"
+
+
+def mutate_sequence_duration(data):
+    """First Sequence one Edit Unit longer than the others (ST 378 6.2 item 3)."""
+    vpos, length = find_klv(data, structure_key(0x0F))
+    pos = find_local_tag(data, vpos, length, 0x0202)
+    data[pos + 4 + 7] += 1
+    return "378:6.2", "different durations"
+
+
+def mutate_interleave_key(data):
+    """Fifth essence KLV of the Generic Container gets another element number (10.6)."""
+    seen = 0
+    for pos, key, vpos, length in CHECKER.iter_klv(data, 0, len(data)):
+        if key[8:12] == CHECKER.ESSENCE_ITEM_DESIGNATOR and not CHECKER.is_fill(key):
+            seen += 1
+            if seen == 5:
+                data[pos + 15] ^= 0x40
+                return "10.6", "Essence Element grouping"
+    raise SystemExit("fewer than five essence KLVs in the valid file")
+
+
+def mutate_generation_uid(data):
+    """A 16-byte Item (the first Sequence Data Definition, 0201h) becomes a Generation UID (0102h) that matches no Identification (7.5.2). bmx writes no Generation UID."""
+    vpos, length = find_klv(data, structure_key(0x0F))
+    pos = find_local_tag(data, vpos, length, 0x0201)
+    data[pos : pos + 2] = b"\x01\x02"
+    return "7.5.2", "references no Identification"
+
+def mutate_essence_container_label_forbidden(data):
+    """First Essence Container label of the Header Partition Pack gets byte 13 = 01h, forbidden for the Generic Container (ST 379-1 section 8)."""
+    vpos, _ = find_klv(data, HEADER_PARTITION_KEY)
+    data[vpos + 88 + 12] = 0x01
+    return "379-1:8", "byte 13"
+
+
+def mutate_track_number(data):
+    """A non-zero Track Number (a File Package Essence Track) no longer matches an essence element key (ST 379-1 7.3)."""
+    for pos, key, vpos, length in CHECKER.iter_klv(data, 0, len(data)):
+        if key == structure_key(0x3B):
+            tag = find_local_tag(data, vpos, length, 0x4804)
+            if struct.unpack(">I", data[tag + 4 : tag + 8])[0] != 0:
+                data[tag + 7] ^= 0x01
+                return "379-1:7.3", "matches no essence element key"
+    raise SystemExit("no Track with a Track Number in the valid file")
+
+
+def mutate_preface_essence_containers(data):
+    """Preface EssenceContainers differs from the Partition Pack (ST 378 7.1)."""
+    vpos, length = find_klv(data, bytes.fromhex("060e2b34025301010d01010101012f00"))
+    pos = find_local_tag(data, vpos, length, 0x3B0A)
+    data[pos + 4 + 8 + 15] ^= 0x01
+    return "378:7.1", "EssenceContainers differs"
+
+
+def mutate_container_constraints_duplicate_key(data):
+    """A Container Constraints SubDescriptor (set kind 67h, ST 379-2 section 7) is signalled and two Elements of the first
+    Content Package get the same key (ST 379-2 8.5.1). The first Timecode Component set is re-keyed to carry the signal."""
+    pos = data.find(structure_key(0x14))
+    if pos < 0:
+        raise SystemExit("no Timecode Component set in the valid file")
+    data[pos + 14] = 0x67
+    seen = []
+    for kpos, key, vpos, length in CHECKER.iter_klv(data, 0, len(data)):
+        if key[8:12] == CHECKER.ESSENCE_ITEM_DESIGNATOR and not CHECKER.is_fill(key):
+            seen.append(kpos)
+            if len(seen) == 3:
+                data[seen[2] : seen[2] + 16] = data[seen[1] : seen[1] + 16]
+                return "379-2:8.5.1", "identical keys"
+    raise SystemExit("fewer than three essence KLVs in the valid file")
+
+
+def mutate_atom_complexity(data):
+    """OP-Atom label byte 14 claims two Material Package Essence Tracks that the file does not have (ST 390 Table 3)."""
+    vpos, _ = find_klv(data, HEADER_PARTITION_KEY)
+    data[vpos + 64 + 13] ^= 0x02
+    return "390:7.3", "Material Package complexity"
+
+
+def mutate_atom_primary_package(data):
+    """Preface Primary Package no longer references the Top-Level File Package (ST 390 7.2)."""
+    vpos, length = find_klv(data, bytes.fromhex("060e2b34025301010d01010101012f00"))
+    pos = find_local_tag(data, vpos, length, 0x3B08)
+    data[pos + 4 + 15] ^= 0x01
+    return "390:7.2", "Primary Package"
+
+
+def mutate_atom_run_in(data):
+    """Eight bytes of run-in before the Header Partition (ST 390 section 5)."""
+    data[0:0] = bytes(8)
+    return "390:5", "run-in"
+
+
+def mutate_wave_block_align(data):
+    """First Wave Audio Essence Descriptor gets a Block Align that does not fit its channels and bits (ST 382 7.2)."""
+    pos = data.find(b"\x3d\x0a\x00\x02")
+    if pos < 0:
+        raise SystemExit("no Block Align Item in the valid file")
+    data[pos + 5] += 1
+    return "382:7.2", "Block Align"
+
+
+def mutate_wave_average_bytes(data):
+    """First Wave Audio Essence Descriptor gets another Average Bytes Per Second (ST 382 7.2)."""
+    pos = data.find(b"\x3d\x09\x00\x04")
+    if pos < 0:
+        raise SystemExit("no Average Bytes Per Second Item in the valid file")
+    data[pos + 7] ^= 0x01
+    return "382:7.2", "Average Bytes Per Second"
+
+
+def mutate_wave_label_content_kind(data):
+    """The AES-BWF Essence Container label of every Partition Pack gets Content Kind 02h instead of 01h (ST 382 section 10)."""
+    changed = False
+    for pos, key, vpos, length in CHECKER.iter_klv(data, 0, len(data)):
+        if key[:13] != CHECKER.PARTITION_PREFIX or key[13] not in (2, 3, 4):
+            continue
+        count = struct.unpack(">I", data[vpos + 80 : vpos + 84])[0]
+        for i in range(count):
+            label = vpos + 88 + 16 * i
+            if data[label + 12 : label + 14] == b"\x02\x06" and data[label + 14] == 0x01:
+                data[label + 14] = 0x02
+                changed = True
+    if not changed:
+        raise SystemExit("no frame-wrapped AES-BWF label in the valid file")
+    return "382:10", "Content Kind"
+
 MUTANTS = {
     "primer_duplicate": mutate_primer_duplicate,
     "primer_missing": mutate_primer_missing,
@@ -247,36 +428,53 @@ MUTANTS = {
     "index_duration": mutate_index_duration,
     "index_sid": mutate_index_sid,
     "index_missing_body_sid": mutate_index_missing_body_sid,
+    "op_alternate_packages": mutate_op_alternate_packages,
+    "op_external_bit": mutate_op_external_bit,
+    "op_multi_track_bit": mutate_op_multi_track_bit,
+    "op_marker_bit": mutate_op_marker_bit,
+    "op1a_reserved_byte": mutate_op1a_reserved_byte,
+    "ecd_linked_material": mutate_ecd_linked_material,
+    "material_track_origin": mutate_material_track_origin,
+    "sequence_duration": mutate_sequence_duration,
+    "interleave_key": mutate_interleave_key,
+    "generation_uid": mutate_generation_uid,
+    "essence_container_label_forbidden": mutate_essence_container_label_forbidden,
+    "track_number": mutate_track_number,
+    "preface_essence_containers": mutate_preface_essence_containers,
+    "container_constraints_duplicate_key": mutate_container_constraints_duplicate_key,
+    "atom_complexity": mutate_atom_complexity,
+    "atom_primary_package": mutate_atom_primary_package,
+    "atom_run_in": mutate_atom_run_in,
+    "wave_block_align": mutate_wave_block_align,
+    "wave_average_bytes": mutate_wave_average_bytes,
+    "wave_label_content_kind": mutate_wave_label_content_kind,
 }
 
 
 VBE_MUTANTS = ("index_duration",)
+ATOM_MUTANTS = ("atom_complexity", "atom_primary_package", "atom_run_in")  # run on ATOM.mxf, an OP-Atom file
 
 
 def main(argv):
-    if len(argv) not in (4, 5):
-        print("usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf]", file=sys.stderr)
+    if len(argv) not in (4, 5, 6):
+        print("usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf [ATOM.mxf]]", file=sys.stderr)
         return 2
-    checker_path, valid, workdir = argv[1], argv[2], argv[3]
-    vbe = argv[4] if len(argv) == 5 else None
+    checker_path, workdir = argv[1], argv[3]
     global CHECKER
     checker = load_checker(checker_path)
     CHECKER = checker
-    with open(valid, "rb") as f:
-        original = bytearray(f.read())
-    vbe_original = None
-    if vbe is not None:
-        with open(vbe, "rb") as f:
-            vbe_original = bytearray(f.read())
+    originals = {}
+    for key, index in (("valid", 2), ("vbe", 4), ("atom", 5)):
+        if index < len(argv):
+            with open(argv[index], "rb") as f:
+                originals[key] = bytearray(f.read())
 
     failures = []
     for name, mutate in MUTANTS.items():
-        if name in VBE_MUTANTS:
-            if vbe_original is None:
-                continue
-            data = bytearray(vbe_original)
-        else:
-            data = bytearray(original)
+        source = "vbe" if name in VBE_MUTANTS else "atom" if name in ATOM_MUTANTS else "valid"
+        if source not in originals:
+            continue
+        data = bytearray(originals[source])
         clause, fragment = mutate(data)
         out = os.path.join(workdir, "mutant_%s.mxf" % name)
         with open(out, "wb") as f:

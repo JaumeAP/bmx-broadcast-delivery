@@ -25,11 +25,11 @@ not copy text or code from EBU documents; it follows their published requirement
 
 | Document | Checked by | Output |
 |---|---|---|
-| SMPTE ST 377-1:2019 MXF File Format | `mxf_smpte_check.py`, test `bmx_cli_smpte_conformance` | partition packs (5.2.1, 7.1-7.4), HeaderByteCount and IndexByteCount (7.1), Primer Pack first (9.1), closed partition with metadata (6.2.4), Preface Version, ObjectModelVersion and OperationalPattern (A.2), KAG range (6.4.1), Random Index Pack (12) |
-| SMPTE ST 378:2004 OP1a | label in every Partition Pack and the Preface | `-t op1a`, `-t as11op1a`, `-t rdd9`, `-t d10` |
-| SMPTE ST 390:2011 OP-Atom | see [Dolby E in MXF deliveries](./dolby_e_delivery.md) | `-t op1a --opatom` |
-| SMPTE ST 379-1/2 Generic Container | essence element keys | all MXF output |
-| SMPTE ST 382:2023 AES3 and BWF in MXF | see [Dolby E in MXF deliveries](./dolby_e_delivery.md) | sound tracks |
+| SMPTE ST 377-1:2019 MXF File Format | `mxf_smpte_check.py`, test `bmx_cli_smpte_conformance`; clause list in [st377-1_clause_matrix.md](./st377-1_clause_matrix.md) | partition packs (5.2.1, 7.1-7.4), HeaderByteCount and IndexByteCount (7.1), Primer Pack first (9.1), closed partition with metadata (6.2.4), Preface Version, ObjectModelVersion and OperationalPattern (A.2), KAG range (6.4.1), Random Index Pack (12) |
+| SMPTE ST 378:2004 OP1a | `mxf_smpte_check.py` (label, packages, durations, Essence Container labels); [st378_clause_matrix.md](./st378_clause_matrix.md) | `-t op1a`, `-t as11op1a`, `-t rdd9`, `-t d10` |
+| SMPTE ST 390:2011 OP-Atom | `mxf_smpte_check.py` (label complexity, one Top-Level File Package and Essence Track, Primary Package, partitions, footer index); [st390_clause_matrix.md](./st390_clause_matrix.md); [Dolby E in MXF deliveries](./dolby_e_delivery.md) | `-t op1a --opatom` |
+| SMPTE ST 379-1/2 Generic Container | `mxf_smpte_check.py` (element keys, grouping, Track Numbers, label); [st379_clause_matrix.md](./st379_clause_matrix.md) | all MXF output |
+| SMPTE ST 382:2023 AES3 and BWF in MXF | `mxf_smpte_check.py` (key, labels, length fields, Wave descriptor); [st382_clause_matrix.md](./st382_clause_matrix.md); [Dolby E in MXF deliveries](./dolby_e_delivery.md) | sound tracks |
 | SMPTE ST 386 D-10 in MXF | in-file version 1.2 (SMPTE 377M-2004) | `-t d10`, `-t as11d10` |
 
 The checker reports `ERROR` for a "shall" that is not met and `WARN` for a "should" or for the
@@ -59,8 +59,10 @@ python3 tools/smpte_check/mxf_smpte_check.py file.mxf
   file with the current in-file version, use `-t op1a --d10_50 ...`, which writes 1.3.
 * **Avid OP-Atom (`-t avid`).** The Preface Version is 1.1, the AAF SDK version that Avid
   applications expect, while the partitions are 1.2. ST 377-1 5.2.1 requires the Preface Version
-  to match (258 for 377M-2004). This flavour is for Avid editing systems, not for delivery; use
-  `-t op1a --opatom` for an SMPTE ST 390 OP-Atom delivery file.
+  to match (258 for 377M-2004). The label byte 14 is 03h, the Preface has no Primary
+  Package (ST 390 7.2), and clip-wrapped audio uses a 9-byte BER length (ST 382 6.5.5). This flavour
+  is for Avid editing systems, not for delivery; use `-t op1a --opatom` for an SMPTE ST 390
+  OP-Atom delivery file.
 
 ## EBU layer (optional)
 

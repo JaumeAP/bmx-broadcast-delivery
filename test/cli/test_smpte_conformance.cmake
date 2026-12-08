@@ -111,14 +111,22 @@ smpte_check(pass "bmxtranswrap op1a to rdd9" smpte_rewrap_rdd9.mxf)
 
 run_cli(ok "avid" ${RAW2BMX} -t avid -f 25 -o smpte_avid --vc3 smpte_vc3 -q 24 --pcm smpte_audio)
 smpte_check(fail "avid" smpte_avid_v1.mxf)
+# Avid files written by bmx deviate from ST 377-1, ST 390 and ST 382: Preface 1.1, OP-Atom label byte 14 of 03h, no Primary Package
 string(REGEX MATCHALL "ERROR[^\n]*" avid_errors "${smpte_output}")
 list(LENGTH avid_errors avid_error_count)
-if(NOT avid_error_count EQUAL 1 OR NOT avid_errors MATCHES "Preface in header partition: Version 1.1")
-    message(FATAL_ERROR "avid: expected only the Preface Version 1.1 error\n${smpte_output}")
+if(NOT avid_error_count EQUAL 3
+        OR NOT avid_errors MATCHES "Preface in header partition: Version 1.1"
+        OR NOT avid_errors MATCHES "OP-Atom label byte 14 is 03h"
+        OR NOT avid_errors MATCHES "OP-Atom Primary Package is not set")
+    message(FATAL_ERROR "avid: expected only the Preface Version 1.1, label byte 14 and Primary Package errors\n${smpte_output}")
 endif()
 
+# SMPTE ST 390 OP-Atom
+run_cli(ok "op-atom" ${RAW2BMX} -f 25 --opatom -o smpte_opatom.mxf -q 24 --pcm smpte_audio)
+smpte_check(pass "op-atom" smpte_opatom.mxf)
+
 # Negative tests: byte-patched copies of smpte_op1a.mxf must each raise the expected ERROR
-execute_process(COMMAND ${PYTHON3} ${SMPTE_MUTANTS} ${SMPTE_CHECK} smpte_op1a.mxf . smpte_op1a_part.mxf
+execute_process(COMMAND ${PYTHON3} ${SMPTE_MUTANTS} ${SMPTE_CHECK} smpte_op1a.mxf . smpte_op1a_part.mxf smpte_opatom.mxf
     OUTPUT_VARIABLE mutant_output
     ERROR_VARIABLE mutant_error
     RESULT_VARIABLE mutant_ret
