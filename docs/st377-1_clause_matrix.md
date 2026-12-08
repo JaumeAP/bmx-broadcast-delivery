@@ -91,12 +91,12 @@ Scope: section headings of ST 377-1:2019. Requirements inside a clause are not e
 
 | Clause | Subject | Status | Notes |
 |---|---|---|---|
-| 11.1 | Interleaving, indexing | PEND | |
-| 11.2 | Index table specification | CHK | IndexByteCount against Index Table Segment presence. Segment contents not parsed. |
+| 11.1 | Interleaving, indexing | PART | Index Entry length against Slice Count and PosTable Count; Entry count equals Index Duration when Edit Unit Byte Count is 0; Delta Entry slice numbers within Slice Count. Stream offsets against essence keys not checked. |
+| 11.2 | Index table specification | CHK | IndexByteCount against segment presence. Key version, required Items, fixed Item lengths, IndexSID against partition, array sizes, same BodySID, Slice Count, Delta Entry Array and Edit Rate within an IndexSID, non-overlapping segments in a partition. |
 | 11.2.2 | Index Table Segment key | CHK | Byte 14 = 10h via prefix, byte 15 = 01h. |
 | 11.2.3 | Index Table Segment items | CHK | Required items, fixed lengths, Index Entry and Delta Entry Array sizes. |
-| 11.3 | Partial and sparse index | PEND | |
-| 11.5 | External essence indexing | PEND | |
+| 11.3 | Partial and sparse index | INFO | Partial and sparse tables are allowed; only a note about PosTableIndex -1, which is not checked. |
+| 11.5 | External essence indexing | PEND | External essence indexing (BodySID 0) not checked; bmx writes none. |
 | 11.6 | Index lookup | INFO | |
 
 ## 12 Random Index Pack
@@ -141,8 +141,8 @@ Scope: section headings of ST 377-1:2019. Requirements inside a clause are not e
 ## Summary
 
 - CHK: 25 rows.
-- PART: 16 rows.
+- PART: 17 rows.
 - TST: 1 rows.
-- INFO: 7 rows.
-- PEND: 17 rows.
-- Open: Annex C and D, 8.5, 9.4, 9.6 to 9.8, 10.x, 11.1, 11.3, 11.5, 6.3.1 to 6.3.2, 6.3.8 to 6.3.9, 7.5.2.
+- INFO: 8 rows.
+- PEND: 15 rows.
+- Open: Annex C and D, 8.5, 9.4, 9.6 to 9.8, 10.x, 11.5, 6.3.1 to 6.3.2, 6.3.8 to 6.3.9, 7.5.2.

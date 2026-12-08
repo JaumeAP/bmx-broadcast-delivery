@@ -54,17 +54,6 @@ endfunction()
 run_cli(ok "op1a" ${RAW2BMX} -t op1a -f 25 -o smpte_op1a.mxf --avci100_1080i smpte_avci ${audio})
 smpte_check(pass "op1a" smpte_op1a.mxf)
 
-# Negative tests: byte-patched copies of smpte_op1a.mxf must each raise the expected ERROR
-execute_process(COMMAND ${PYTHON3} ${SMPTE_MUTANTS} ${SMPTE_CHECK} smpte_op1a.mxf .
-    OUTPUT_VARIABLE mutant_output
-    ERROR_VARIABLE mutant_error
-    RESULT_VARIABLE mutant_ret
-)
-if(NOT mutant_ret EQUAL 0)
-    message(FATAL_ERROR "smpte_check_mutants.py: ${mutant_output}${mutant_error}")
-endif()
-message(STATUS "smpte_check_mutants.py:\n${mutant_output}")
-
 run_cli(ok "op1a body partitions" ${RAW2BMX} -t op1a -f 25 --part 10 -o smpte_op1a_part.mxf
     --mpeg2lg_422p_hl_1080i smpte_m2v ${audio})
 smpte_check(pass "op1a body partitions" smpte_op1a_part.mxf)
@@ -127,3 +116,14 @@ list(LENGTH avid_errors avid_error_count)
 if(NOT avid_error_count EQUAL 1 OR NOT avid_errors MATCHES "Preface in header partition: Version 1.1")
     message(FATAL_ERROR "avid: expected only the Preface Version 1.1 error\n${smpte_output}")
 endif()
+
+# Negative tests: byte-patched copies of smpte_op1a.mxf must each raise the expected ERROR
+execute_process(COMMAND ${PYTHON3} ${SMPTE_MUTANTS} ${SMPTE_CHECK} smpte_op1a.mxf . smpte_op1a_part.mxf
+    OUTPUT_VARIABLE mutant_output
+    ERROR_VARIABLE mutant_error
+    RESULT_VARIABLE mutant_ret
+)
+if(NOT mutant_ret EQUAL 0)
+    message(FATAL_ERROR "smpte_check_mutants.py: ${mutant_output}${mutant_error}")
+endif()
+message(STATUS "smpte_check_mutants.py:\n${mutant_output}")

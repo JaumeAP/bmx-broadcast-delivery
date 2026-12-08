@@ -467,7 +467,7 @@ def check_index_segment(rep, tag, partition_index_sid, key, value):
         items = parse_set_items(key, value)
     except ValueError as e:
         rep.error("11.2.3", "%s: Index Table Segment: %s" % (tag, e))
-        return
+        return None
     d = {}
     for t, v in items:
         if t in d:
@@ -487,6 +487,11 @@ def check_index_segment(rep, tag, partition_index_sid, key, value):
     eubc = struct.unpack(">I", d[0x3F05])[0] if 0x3F05 in d and len(d[0x3F05]) == 4 else 0
     if eubc == 0 and 0x3F0A not in d:
         rep.error("11.2.3", "%s: Index Entry Array missing although Edit Unit Byte Count is 0" % tag)
+    slice_count = d[0x3F08][0] if 0x3F08 in d and len(d[0x3F08]) == 1 else 0
+    pos_count = d[0x3F0E][0] if 0x3F0E in d and len(d[0x3F0E]) == 1 else 0
+    start = struct.unpack(">q", d[0x3F0C])[0] if 0x3F0C in d and len(d[0x3F0C]) == 8 else None
+    duration = struct.unpack(">q", d[0x3F0D])[0] if 0x3F0D in d and len(d[0x3F0D]) == 8 else None
+    nie = None
     if 0x3F0A in d:
         a = d[0x3F0A]
         if len(a) < 8:
@@ -495,6 +500,9 @@ def check_index_segment(rep, tag, partition_index_sid, key, value):
             nie, elen = struct.unpack(">II", a[:8])
             if len(a) != 8 + nie * elen:
                 rep.error("11.2.3", "%s: Index Entry Array is %d bytes, %d entries of %d need %d" % (tag, len(a), nie, elen, 8 + nie * elen))
+            elif nie > 0 and elen != 11 + 4 * slice_count + 8 * pos_count:
+                rep.error("11.2.3", "%s: Index Entry length %d, Slice Count %d and PosTable Count %d need %d" % (tag, elen, slice_count, pos_count, 11 + 4 * slice_count + 8 * pos_count))
+    delta = None
     if 0x3F09 in d:
         a = d[0x3F09]
         if len(a) < 8:
@@ -505,6 +513,47 @@ def check_index_segment(rep, tag, partition_index_sid, key, value):
                 rep.error("11.2.3", "%s: Delta Entry length %d, shall be 6" % (tag, dlen))
             if len(a) != 8 + nde * dlen:
                 rep.error("11.2.3", "%s: Delta Entry Array is %d bytes, %d entries of %d need %d" % (tag, len(a), nde, dlen, 8 + nde * dlen))
+            elif dlen == 6:
+                delta = a
+                for i in range(nde):
+                    if a[8 + i * 6 + 1] > slice_count:
+                        rep.error("11.2.3", "%s: Delta Entry %d names Slice %d, Slice Count is %d" % (tag, i, a[8 + i * 6 + 1], slice_count))
+    if eubc == 0 and duration is not None and duration <= 0:
+        rep.error("11.2.3", "%s: Index Duration %d, shall be non-zero when Edit Unit Byte Count is 0" % (tag, duration))
+    if eubc == 0 and nie is not None and duration is not None and nie != duration:
+        rep.error("11.1.4", "%s: %d Index Entries for an Index Duration of %d Edit Units" % (tag, nie, duration))
+    return {
+        "tag": tag,
+        "index_sid": struct.unpack(">I", d[0x3F06])[0] if 0x3F06 in d and len(d[0x3F06]) == 4 else None,
+        "body_sid": struct.unpack(">I", d[0x3F07])[0] if 0x3F07 in d and len(d[0x3F07]) == 4 else None,
+        "edit_rate": d.get(0x3F0B),
+        "slice_count": slice_count,
+        "delta": delta,
+        "start": start,
+        "duration": duration,
+    }
+
+
+def check_index_streams(rep, segments):
+    """11.2.3 conditions 3, 4 and 7, and 11.2.1 rule 5. segments: [(partition number, record)] in file order."""
+    streams = {}
+    for _, seg in segments:
+        streams.setdefault(seg["index_sid"], []).append(seg)
+    for sid, segs in streams.items():
+        first = segs[0]
+        for seg in segs[1:]:
+            for field, name in (("body_sid", "BodySID"), ("slice_count", "Slice Count"), ("delta", "Delta Entry Array"), ("edit_rate", "Index Edit Rate")):
+                if seg[field] != first[field]:
+                    rep.error("11.2.3", "IndexSID %s: %s differs between %s and %s" % (sid, name, first["tag"], seg["tag"]))
+    per_partition = {}
+    for n, seg in segments:
+        per_partition.setdefault((n, seg["index_sid"]), []).append(seg)
+    for (n, sid), segs in per_partition.items():
+        for a, b in zip(segs, segs[1:]):
+            if None in (a["start"], a["duration"], b["start"]):
+                continue
+            if b["start"] < a["start"] + a["duration"]:
+                rep.error("11.2.1", "%s: Index Table Segments of IndexSID %s overlap or are out of order (start %d after start %d with duration %d)" % (b["tag"], sid, b["start"], a["start"], a["duration"]))
 
 
 
@@ -533,6 +582,7 @@ def check(path):
     partitions = []
     preface_seen = []
     header_hm = []
+    index_segments = []
     rip = None
     try:
         klvs = list(iter_klv(data, base, len(data)))
@@ -650,7 +700,9 @@ def check(path):
                     break
         for k in part_klvs:
             if k[1][:14] == INDEX_KEY_PREFIX:
-                check_index_segment(rep, tag, p["index_sid"], k[1], data[k[2] : k[2] + k[3]])
+                seg = check_index_segment(rep, tag, p["index_sid"], k[1], data[k[2] : k[2] + k[3]])
+                if seg is not None:
+                    index_segments.append((n, seg))
         has_essence = any(
             k[1][8:12] == ESSENCE_ITEM_DESIGNATOR or (k[1][4] == 0x01 and not is_fill(k[1]))
             for k in part_klvs[i:]
@@ -663,6 +715,8 @@ def check(path):
 
     # 9.2 to A.5 and 6.8: Header Metadata of the header partition
     check_header_metadata(rep, header_hm, data, "header partition at %d" % header["offset"])
+
+    check_index_streams(rep, index_segments)
 
     # 8.2 Generic UL for all Operational Patterns: bytes 1 to 7 and 9 to 12 are fixed, byte 8 is the version
     op = header["op"]

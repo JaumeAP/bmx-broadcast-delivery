@@ -7,10 +7,11 @@
 
 """Negative tests for tools/smpte_check/mxf_smpte_check.py.
 
-Usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR
+Usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf]
 
 Writes byte-patched copies of VALID.mxf (a conforming OP1a file) into WORKDIR and
-checks that the checker reports an ERROR for the expected clause. Each mutant
+checks that the checker reports an ERROR for the expected clause. Mutants that need variable-size
+Index Table Segments (VBE_MUTANTS) use VBE.mxf, a conforming file with variable-size frames (e.g. MPEG-2). Each mutant
 changes exactly one thing and names the clause and message it must raise.
 primer_item_length changes only the item length, so it exercises the Primer size check (9.2).
 """
@@ -196,6 +197,22 @@ def mutate_aspect_ratio_denominator(data):
     return "G.2.4", "zero denominator"
 
 
+def mutate_index_duration(data):
+    """Index Duration one longer than the Index Entry Array (11.1.4); needs a segment with Edit Unit Byte Count 0."""
+    pos = 0
+    while True:
+        pos = data.find(CHECKER.INDEX_KEY_PREFIX, pos)
+        if pos < 0:
+            raise SystemExit("no variable-size Index Table Segment in the valid file")
+        length, vpos = CHECKER.read_ber(data, pos + 16)
+        eubc = find_local_tag(data, vpos, length, 0x3F05)
+        if struct.unpack(">I", data[eubc + 4 : eubc + 8])[0] == 0:
+            dpos = find_local_tag(data, vpos, length, 0x3F0D)
+            data[dpos + 11] += 1
+            return "11.1.4", "Index Entries for an Index Duration"
+        pos += 16
+
+
 def mutate_index_sid(data):
     vpos, length = find_klv(data, CHECKER.INDEX_KEY_PREFIX)
     pos = find_local_tag(data, vpos, length, 0x3F06)
@@ -227,25 +244,39 @@ MUTANTS = {
     "source_clip_track": mutate_source_clip_track,
     "frame_layout": mutate_frame_layout,
     "aspect_ratio_denominator": mutate_aspect_ratio_denominator,
+    "index_duration": mutate_index_duration,
     "index_sid": mutate_index_sid,
     "index_missing_body_sid": mutate_index_missing_body_sid,
 }
 
 
+VBE_MUTANTS = ("index_duration",)
+
+
 def main(argv):
-    if len(argv) != 4:
-        print("usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR", file=sys.stderr)
+    if len(argv) not in (4, 5):
+        print("usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf]", file=sys.stderr)
         return 2
     checker_path, valid, workdir = argv[1], argv[2], argv[3]
+    vbe = argv[4] if len(argv) == 5 else None
     global CHECKER
     checker = load_checker(checker_path)
     CHECKER = checker
     with open(valid, "rb") as f:
         original = bytearray(f.read())
+    vbe_original = None
+    if vbe is not None:
+        with open(vbe, "rb") as f:
+            vbe_original = bytearray(f.read())
 
     failures = []
     for name, mutate in MUTANTS.items():
-        data = bytearray(original)
+        if name in VBE_MUTANTS:
+            if vbe_original is None:
+                continue
+            data = bytearray(vbe_original)
+        else:
+            data = bytearray(original)
         clause, fragment = mutate(data)
         out = os.path.join(workdir, "mutant_%s.mxf" % name)
         with open(out, "wb") as f:
