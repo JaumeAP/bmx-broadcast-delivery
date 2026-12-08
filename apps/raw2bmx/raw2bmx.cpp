@@ -3897,19 +3897,19 @@ int main(int argc, const char **argv)
 
                     if (input->essence_type_group == DV_ESSENCE_GROUP) {
                         switch (dv_parser->GetEssenceType()) {
-                            case DVEssenceParser::IEC_DV25:
+                            case DVEssenceParser::PARSED_IEC_DV25:
                                 input->essence_type = IEC_DV25;
                                 break;
-                            case DVEssenceParser::DVBASED_DV25:
+                            case DVEssenceParser::PARSED_DVBASED_DV25:
                                 input->essence_type = DVBASED_DV25;
                                 break;
-                            case DVEssenceParser::DV50:
+                            case DVEssenceParser::PARSED_DV50:
                                 input->essence_type = DV50;
                                 break;
-                            case DVEssenceParser::DV100_1080I:
+                            case DVEssenceParser::PARSED_DV100_1080I:
                                 input->essence_type = DV100_1080I;
                                 break;
-                            case DVEssenceParser::DV100_720P:
+                            case DVEssenceParser::PARSED_DV100_720P:
                                 input->essence_type = DV100_720P;
                                 break;
                             case DVEssenceParser::UNKNOWN_DV:

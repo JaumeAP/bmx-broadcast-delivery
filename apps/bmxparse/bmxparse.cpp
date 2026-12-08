@@ -381,19 +381,19 @@ static void print_dv_frame_info(AppInfoWriter *info_writer, EssenceParser *parse
 
     info_writer->WriteIntegerItem("size", frame_size.GetSize());
     switch (dv_parser->GetEssenceType()) {
-        case DVEssenceParser::IEC_DV25:
+        case DVEssenceParser::PARSED_IEC_DV25:
             info_writer->WriteStringItem("type", "IEC_DV25");
             break;
-        case DVEssenceParser::DVBASED_DV25:
+        case DVEssenceParser::PARSED_DVBASED_DV25:
             info_writer->WriteStringItem("type", "DVBASED_DV25");
             break;
-        case DVEssenceParser::DV50:
+        case DVEssenceParser::PARSED_DV50:
             info_writer->WriteStringItem("type", "DV50");
             break;
-        case DVEssenceParser::DV100_1080I:
+        case DVEssenceParser::PARSED_DV100_1080I:
             info_writer->WriteStringItem("type", "DV100_1080I");
             break;
-        case DVEssenceParser::DV100_720P:
+        case DVEssenceParser::PARSED_DV100_720P:
             info_writer->WriteStringItem("type", "DV100_720P");
             break;
         default:

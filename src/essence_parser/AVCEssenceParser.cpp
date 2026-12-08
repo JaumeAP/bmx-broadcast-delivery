@@ -351,11 +351,17 @@ AVCCodedPictureEssenceParser::SPSExtra::~SPSExtra()
 
 AVCCodedPictureEssenceParser::POCInfo::POCInfo()
 {
+    memset(&active_sps, 0, sizeof(active_sps));
+    memset(&prim_pic_slice_header, 0, sizeof(prim_pic_slice_header));
+    have_active_sps = false;
     active_sps_extra = 0;
+    is_idr_frame = false;
+    have_mmco5 = false;
 }
 
 AVCCodedPictureEssenceParser::POCInfo::POCInfo(AVCCodedPictureEssenceParser *parser)
 {
+    memset(&active_sps, 0, sizeof(active_sps));
     if (parser->mSPS.count(parser->mActiveSPSId)) {
         active_sps = parser->mSPS[parser->mActiveSPSId];
         have_active_sps = true;
