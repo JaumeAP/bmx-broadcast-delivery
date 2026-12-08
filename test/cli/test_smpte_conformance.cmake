@@ -260,6 +260,21 @@ execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK} --profile hd --profile uhd smp
 if(NOT ret STREQUAL "2")
     message(FATAL_ERROR "repeated --profile: exit status '${ret}', expected 2")
 endif()
+# Colour column: a test table with one row that wants BT.709 colour metadata.
+file(WRITE colour_profiles.tsv "colour709\top1a\t*\t*\t0\t*\tbt709\n")
+run_cli(ok "op1a with BT.709 colour" ${RAW2BMX} -t op1a -f 25 -o smpte_colour.mxf --color-prim bt709 --coding-eq bt709 --transfer-ch bt709 --avci100_1080i smpte_avci ${audio})
+set(ENV{DOLBY_E_PROFILES} ${CMAKE_CURRENT_BINARY_DIR}/colour_profiles.tsv)
+smpte_check(pass "profile colour709 on BT.709 colour metadata" --profile colour709 smpte_colour.mxf)
+smpte_check(fail "profile colour709 without colour metadata" --profile colour709 smpte_rdd9.mxf)
+if(NOT smpte_output MATCHES "profile:colour709: picture descriptor has no Color Primaries")
+    message(FATAL_ERROR "profile colour709: colour finding missing\n${smpte_output}")
+endif()
+unset(ENV{DOLBY_E_PROFILES})
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_profile_unit.py ${SMPTE_CHECK_DIR}
+    RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "profile unit test: exit status '${ret}'\n${output}${error_output}")
+endif()
 smpte_check(fail "profile hd on an OP-Atom file" --profile hd smpte_opatom.mxf)
 smpte_check(fail "profile ed2 on an OP1a file" --profile ed2 smpte_op1a.mxf)
 execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK} --profile no-such-profile smpte_rdd9.mxf

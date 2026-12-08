@@ -2,8 +2,8 @@
 
 The profile table meta/dolby_e_delivery/profiles.tsv is shared with the writer (dolby_e_delivery.sh). The checker
 reads from the MXF metadata what the table states: clip type, audio track count, edit rate, sample rate, quantization
-bits and KAG. A profile result means "consistent with the profile as the checker reads it", never a certificate of
-the broadcaster's specification: rules the table does not hold (Dolby E tracks, colour, timecode, loudness) are not
+bits, KAG and colour (primaries, transfer characteristic, coding equations). A profile result means "consistent with the profile as the checker reads it", never a certificate of
+the broadcaster's specification: rules the table does not hold (Dolby E tracks, timecode, loudness) are not
 checked.
 """
 
@@ -14,7 +14,14 @@ import struct
 SOUND_KINDS = (0x42, 0x47, 0x48)
 PICTURE_KINDS = (0x28, 0x29, 0x51)
 OP1A_PREFIX = b"\x01\x01"
-COLUMNS = ("profile", "clip", "channels", "rates", "bits24", "kag")
+COLUMNS = ("profile", "clip", "channels", "rates", "bits24", "kag", "colour")
+# Picture descriptor Items 3219h Color Primaries, 3210h Transfer Characteristic, 321Ah Coding Equations: bytes 9 to 16 of the UL
+COLOURS = {
+    "bt709": {0x3219: ("Color Primaries", "0401010103030000"), 0x3210: ("Transfer Characteristic", "0401010101020000"),
+              0x321A: ("Coding Equations", "0401010102020000")},
+    "bt2020-hlg": {0x3219: ("Color Primaries", "0401010103040000"), 0x3210: ("Transfer Characteristic", "04010101010b0000"),
+                   0x321A: ("Coding Equations", "0401010102060000")},
+}
 DEFAULT_TABLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "meta", "dolby_e_delivery", "profiles.tsv")
 
 
@@ -32,6 +39,8 @@ def load_profile(name, path=None):
                 raise ValueError("%s: row with %d columns, expected %d: %r" % (path, len(fields), len(COLUMNS), line))
             if fields[4] not in ("0", "1"):
                 raise ValueError("%s: 24-bit column of %s is %r, expected 0 or 1" % (path, fields[0], fields[4]))
+            if fields[6] != "*" and fields[6] not in COLOURS:
+                raise ValueError("%s: colour column of %s is %r, expected * or one of %s" % (path, fields[0], fields[6], ", ".join(COLOURS)))
             if fields[0] in rows:
                 raise ValueError("%s: profile %s twice" % (path, fields[0]))
             rows[fields[0]] = fields
@@ -41,6 +50,7 @@ def load_profile(name, path=None):
     for key in ("channels", "rates", "kag"):
         row[key] = None if row[key] == "*" else row[key].split(",")
     row["bits24"] = row["bits24"] == "1"
+    row["colour"] = None if row["colour"] == "*" else row["colour"]
     return row
 
 
@@ -114,6 +124,15 @@ def check_profile(rep, profile, sets, header_op, kags):
         for rate in sorted(rates):
             if rate not in profile["rates"]:
                 rep.error(clause, "edit rate %s, the profile takes %s" % (rate, " or ".join(profile["rates"])))
+
+    if profile["colour"] is not None:
+        for items in pictures:
+            for tag, (what, expected) in COLOURS[profile["colour"]].items():
+                value = items.get(tag)
+                if value is None or len(value) != 16:
+                    rep.error(clause, "picture descriptor has no %s (%04Xh), the profile needs %s" % (what, tag, profile["colour"]))
+                elif bytes(value[8:]).hex() != expected:
+                    rep.error(clause, "%s %s, the profile needs %s (%s)" % (what, bytes(value).hex(), profile["colour"], expected))
 
 
 def _non_audio(items):

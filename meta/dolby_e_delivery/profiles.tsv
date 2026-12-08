@@ -1,16 +1,17 @@
 # Delivery profiles shared by dolby_e_delivery.sh (writer) and tools/smpte_check/mxf_smpte_check.py --profile (checker).
 # Tab separated. Lists are comma separated, "*" means no constraint.
-# profile  clip (raw2bmx -t)  audio tracks  edit rates (num/den)  24-bit WAVE (1 = required)  KAG size
+# profile  clip (raw2bmx -t)  audio tracks  edit rates (num/den)  24-bit WAVE (1 = required)  KAG size  colour (bt709, bt2020-hlg)
 # ed2: per output file (OP-Atom, one 2-channel track); the script checks the 4-channel input WAVE itself.
-# Rules the script keeps itself (Dolby E tracks, data rate, colour, timecode, AS-11 framework files) are not here.
-hd	rdd9	2,4,8	25/1,30000/1001	0	*
-op1a-hd	op1a	*	*	1	*
-uhd	op1a	*	*	0	512
-xavc-hd	op1a	10	25/1,50/1	1	*
-ard-hdf	rdd9	8,16	25/1	1	512
-ard-xdf	op1a	16	50/1	1	*
-as11-dpp	as11op1a	4,16	25/1	1	1
-rtve-hd	rdd9	8	25/1	1	*
-rtve-uhd	op1a	16	50/1	1	512
-audio	op1a	*	*	0	*
-ed2	op1a	1	*	0	*
+# colour: the picture descriptor carries Color Primaries, Transfer Characteristic and Coding Equations of that kind.
+# Rules the script keeps itself (Dolby E tracks, data rate, timecode, AS-11 framework files) are not here.
+hd	rdd9	2,4,8	25/1,30000/1001	0	*	*
+op1a-hd	op1a	*	*	1	*	*
+uhd	op1a	*	*	0	512	*
+xavc-hd	op1a	10	25/1,50/1	1	*	bt709
+ard-hdf	rdd9	8,16	25/1	1	512	bt709
+ard-xdf	op1a	16	50/1	1	*	*
+as11-dpp	as11op1a	4,16	25/1	1	1	*
+rtve-hd	rdd9	8	25/1	1	*	bt709
+rtve-uhd	op1a	16	50/1	1	512	bt2020-hlg
+audio	op1a	*	*	0	*	*
+ed2	op1a	1	*	0	*	*

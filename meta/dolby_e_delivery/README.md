@@ -22,6 +22,8 @@ calls it.
 `op1a-hd`, `xavc-hd`, `ard-hdf`, `ard-xdf`, `as11-dpp`, `rtve-hd` and `rtve-uhd` need a 24-bit WAVE; so does any
 profile with `-R`.
 
+The audio track count, edit rates, 24-bit WAVE, KAG size and colour of each profile are in `profiles.tsv`, one table that the script and `tools/smpte_check/mxf_smpte_check.py --profile NAME` both read (`DOLBY_E_PROFILES` names another table). The checker reads those values from the MXF metadata and reports consistency with the table, never a certificate of the broadcaster's specification. Dolby E tracks, data rate, timecode and the AS-11 framework files are kept by the script alone.
+
 ## RTVE
 
 ```sh
