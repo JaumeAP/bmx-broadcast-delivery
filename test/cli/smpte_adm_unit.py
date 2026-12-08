@@ -9,18 +9,21 @@
 
 The Header Metadata sets, Partition Packs and KLVs of a valid Wave+ADM sample are copied, broken in memory and checked
 again; each case names the clause and the message start the checker must raise, and the unbroken input must not raise it.
-Usage: smpte_adm_unit.py CHECKER_DIR ADM_SAMPLE
+The same is done to the ST 2067-204 checks (mxf_imf_adm.py) on an ADM Audio Track File sample.
+Usage: smpte_adm_unit.py CHECKER_DIR ADM_SAMPLE IMFADM_SAMPLE
 """
 
 import copy
 import struct
 import sys
 
-checker_dir, sample = sys.argv[1:3]
+checker_dir, sample, imf_sample = sys.argv[1:4]
 sys.path.insert(0, checker_dir)
 import mxf_adm as a  # noqa: E402
+import mxf_imf_adm as imf  # noqa: E402
 import mxf_smpte_check as c  # noqa: E402
-from mxf_mca import UL_SUB_DESCRIPTORS, _ul_key  # noqa: E402
+from mxf_mca import UL_CHANNEL_ID, UL_SPOKEN_LANGUAGE, UL_SUB_DESCRIPTORS, UL_TAG_SYMBOL, _ul_key, _utf16  # noqa: E402
+from mxf_imf_adm import UL_PROGRAMME_ID, UL_TITLE  # noqa: E402
 
 failures = []
 count = 0
@@ -37,6 +40,17 @@ c.check_adm = spy
 c.check(sample)
 c.check_adm = original
 BASE = seen["args"]
+original_imf = c.check_imf_adm
+
+
+def spy_imf(rep, *args):
+    seen["imf"] = args
+    return original_imf(rep, *args)
+
+
+c.check_imf_adm = spy_imf
+c.check(imf_sample, imf_adm=True)
+c.check_imf_adm = original_imf
 
 
 def expect(rep, name, clause, text, present):
@@ -49,8 +63,14 @@ def expect(rep, name, clause, text, present):
 
 
 class State:
+    imf = False
+
     def __init__(self):
-        sets, tags, partitions, klvs, data, segments = BASE
+        if self.imf:
+            sets, tags, partitions, klvs, data = seen["imf"]
+            segments = []
+        else:
+            sets, tags, partitions, klvs, data, segments = BASE
         self.sets = copy.deepcopy(sets)
         self.tags = dict(tags)
         self.partitions = copy.deepcopy(partitions)
@@ -101,6 +121,9 @@ class State:
 
     def run(self):
         rep = c.Report()
+        if self.imf:
+            imf.check_imf_adm(rep, self.sets, self.tags, self.partitions, self.klvs, bytes(self.data))
+            return rep
         a.check_adm(rep, self.sets, self.tags, self.partitions, self.klvs, bytes(self.data), self.segments)
         return rep
 
@@ -114,9 +137,13 @@ def utf16(text):
     return text.encode("utf-16-be") + b"\x00\x00"
 
 
-def case(name, mutate, clause, text):
-    expect(State().run(), name + " (valid)", clause, text, False)
-    st = State()
+class ImfState(State):
+    imf = True
+
+
+def case(name, mutate, clause, text, cls=State):
+    expect(cls().run(), name + " (valid)", clause, text, False)
+    st = cls()
     mutate(st)
     expect(st.run(), name, clause, text, True)
 
@@ -337,6 +364,16 @@ def second_metadata(st):
 
 
 case("second ADMAudioMetadataSubDescriptor for one chunk", second_metadata, "2131:9.1", "a second ADMAudioMetadataSubDescriptor")
+def metadata_on_other_descriptor(st):
+    meta = st.of(META)
+    owner = st.descriptor_of(meta)[1]
+    other = next(items for kind, items in st.sets if kind == 0x48 and items is not owner)
+    st.remove_reference(owner, meta)
+    st.add_reference(other, meta)
+
+
+case("ADMAudioMetadata on another File Descriptor than its chunk definition", metadata_on_other_descriptor, "2131:9.2",
+     "is not referenced by the File Descriptor that references its RIFFChunkDefinitionSubDescriptor")
 case("ADMAudioMetadata without a definition", put(META, a.UL_STREAM_ID_LINK1, struct.pack(">I", 4242)), "2131:9.2", "matches no RIFFChunkDefinitionSubDescriptor")
 
 # --- ADMSoundfieldGroupLabelSubDescriptor and framework label
@@ -352,6 +389,111 @@ def framework_without_groups(st):
 
 
 case("framework label without Soundfield Groups", framework_without_groups, "2131:10.2", "Channel Assignment is the AudioLabelingFrameworkADMContent label")
+
+# --- ST 2067-204 ADM Audio Track File
+real_programmes = imf._programmes
+
+
+def imf_case(name, mutate, clause, text):
+    imf._programmes = real_programmes
+    case(name, mutate, clause, text, ImfState)
+    imf._programmes = real_programmes
+
+
+def with_programmes(programmes):
+    def f(st):
+        imf._programmes = lambda rep, payload: programmes
+    return f
+
+
+GROUP_ID = None
+for _kind, _items in seen["imf"][0]:
+    if _kind == GROUP:
+        GROUP_ID = True
+
+
+def xml_payload(text):
+    return lambda rep: real_programmes(rep, text)
+
+
+def run_xml(text):
+    rep = c.Report()
+    real_programmes(rep, text)
+    return rep
+
+
+imf._programmes = real_programmes
+expect(run_xml(b"<a/>"), "XML with no audioFormatExtended", "2067-204:5.2", "0 audioFormatExtended", True)
+expect(run_xml(b"<a><audioFormatExtended/></a>"), "XML with one audioFormatExtended (valid)", "2067-204:5.2", "audioFormatExtended elements", False)
+expect(run_xml(b"<a><audioFormatExtended/><audioFormatExtended/></a>"), "XML with two audioFormatExtended", "2067-204:5.2", "2 audioFormatExtended", True)
+expect(run_xml(b"<<<"), "XML not well-formed", "2067-204:5.2", "not well-formed", True)
+expect(run_xml(b"<a><audioFormatExtended/></a>"), "well-formed XML (valid)", "2067-204:5.2", "not well-formed", False)
+
+
+def meta_chunk(chunk):
+    def f(st):
+        for kind, items in st.sets:
+            if kind == DEF:
+                st.put(items, a.UL_RIFF_CHUNK_ID, chunk)
+    return f
+
+
+imf_case("no <axml> Chunk", meta_chunk(b"bxml"), "2067-204:5.2", "references 0 <axml> Chunks")
+imf_case("ADMAudioMetadata without profile levels", pop(META, a.UL_PROFILE_LEVELS), "2067-204:5.3", "without ADMProfileLevelULBatch")
+
+
+def group_change(change):
+    def f(st):
+        change(st, st.of(GROUP))
+    return f
+
+
+imf_case("Soundfield Group without MCA Tag Symbol", lambda st: st.pop(st.of(GROUP), UL_TAG_SYMBOL), "2067-204:5.4.2", "MCA Tag Symbol shall be present")
+imf_case("Soundfield Group with MCA Channel ID", lambda st: st.put(st.of(GROUP), UL_CHANNEL_ID, struct.pack(">I", 1)), "2067-204:5.4.2", "MCA Channel ID shall not be present")
+
+
+def second_group(st):
+    items = st.of(GROUP)
+    st.add_reference(st.descriptor_of(items)[1], st.add_copy(GROUP, items))
+
+
+imf_case("second Soundfield Group for one audioProgramme", second_group, "2067-204:7.2.2", "a second ADMSoundfieldGroupLabelSubDescriptor")
+PROGRAMME = "APR_1001"
+
+
+def programme_of_group(st):
+    return _utf16(st.of(GROUP)[st.tag(UL_PROGRAMME_ID)])
+
+
+def labelled(st):
+    st.put(st.of(GROUP), UL_TITLE, utf16("other"))
+    imf._programmes = lambda rep, payload: {programme_of_group(st): ("The label", "Test Example 1", "eng")}
+
+
+imf_case("MCA Title differs from the audioProgrammeLabel", labelled, "2067-204:7.2.2", "shall be the first audioProgrammeLabel")
+
+
+def named(st):
+    st.put(st.of(GROUP), UL_TITLE, utf16("other"))
+    imf._programmes = lambda rep, payload: {programme_of_group(st): (None, "Test Example 1", "eng")}
+
+
+imf_case("MCA Title differs from the audioProgrammeName", named, "2067-204:7.2.2", "should be the audioProgrammeName")
+
+
+def language(st):
+    imf._programmes = lambda rep, payload: {programme_of_group(st): (None, None, "eng" if not st.of(GROUP).get(st.tag(UL_SPOKEN_LANGUAGE)) else None)}
+
+
+imf_case("audioProgramme language differs from the Spoken Language", language, "2067-204:5.4.2", "the audioProgramme language is")
+
+
+def no_programme(st):
+    imf._programmes = lambda rep, payload: {}
+
+
+imf_case("ADM metadata without audioProgramme", no_programme, "2067-204:7.2.2", "defines no audioProgramme")
+imf._programmes = real_programmes
 
 if failures:
     print("\n".join(failures))

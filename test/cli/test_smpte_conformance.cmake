@@ -235,7 +235,7 @@ if(NOT ret STREQUAL "0")
 endif()
 
 # ST 2131 sets and Generic Streams of the Wave+ADM sample, broken in memory.
-execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_adm_unit.py ${SMPTE_CHECK_DIR} smpte_adm.mxf
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_adm_unit.py ${SMPTE_CHECK_DIR} smpte_adm.mxf smpte_imf_adm.mxf
     RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
 if(NOT ret STREQUAL "0")
     message(FATAL_ERROR "ADM unit test: exit status '${ret}'\n${output}${error_output}")
@@ -278,3 +278,12 @@ if(NOT mutant_ret EQUAL 0)
     message(FATAL_ERROR "smpte_check_mutants.py: ${mutant_output}${mutant_error}")
 endif()
 message(STATUS "smpte_check_mutants.py:\n${mutant_output}")
+
+# Coverage gate: every rep.error and rep.warn call of tools/smpte_check is reached by a negative test (mutants and unit tests above).
+# A new check without a test fails here. The tool lists the calls no test reaches.
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_check_coverage.py ${SMPTE_CHECK_DIR} . coverage_work --max-missing 0
+    OUTPUT_VARIABLE coverage_output ERROR_VARIABLE coverage_error RESULT_VARIABLE coverage_ret)
+if(NOT coverage_ret EQUAL 0)
+    message(FATAL_ERROR "smpte_check_coverage.py: some checks have no negative test\n${coverage_output}${coverage_error}")
+endif()
+message(STATUS "smpte_check_coverage.py: ${coverage_output}")

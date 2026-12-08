@@ -31,7 +31,7 @@ def triplet(link=bytes(range(16)), offset=0, source_length=100, key=bytes.fromhe
     return b"".join(ber(len(i)) + i for i in items)
 
 
-def run(triplets, malformed=(), context_id=bytes(range(16)), contexts=1, labels=True):
+def run(triplets, malformed=(), context_id=bytes(range(16)), contexts=1, labels=True, mutate=None, descriptor_label=False):
     rep = c.Report()
     ul_tags = {_ul_key(ul): 0x8000 + n for n, ul in enumerate(t.CONTEXT_ITEM_ULS.values())}
     sets = []
@@ -40,9 +40,13 @@ def run(triplets, malformed=(), context_id=bytes(range(16)), contexts=1, labels=
         for (name, ul), tag in zip(t.CONTEXT_ITEM_ULS.items(), range(0x8000, 0x8010)):
             items[tag] = (context_id if name == "context_id" else bytes.fromhex("060e2b34040101070d010301020b0300") if name == "source_label" else
                           t.CIPHER_AES_CBC if name == "cipher" else bytes(16) if name == "mic" else bytes([5]) * 16)
+        if mutate is not None:
+            mutate(items, {name: tag for (name, ul), tag in zip(t.CONTEXT_ITEM_ULS.items(), range(0x8000, 0x8010))})
         sets.append((KIND_CONTEXT, items))
     enc = bytes.fromhex("060e2b34040101070d010301020b0300")
     sets.append((0x2F, {0x3B0A: (b"\x00\x00\x00\x01\x00\x00\x00\x10" + enc) if labels else b"\x00\x00\x00\x00\x00\x00\x00\x10"}))
+    if descriptor_label:
+        sets.append((0x28, {0x3004: enc}))
     partitions = [{"body_sid": 1, "ecs": [enc] if labels else []}]
     parsed = []
     for raw in triplets:
@@ -76,5 +80,10 @@ results = [
     expect("triplet cut short", run([triplet()[:-10]]), "429-6:9.1"),
     expect("source key of 15 bytes", run([triplet(key=bytes(15))]), "429-6:9.1"),
     expect("no encrypted label in Preface and partition", run([triplet()], labels=False), "429-6:6"),
+    expect("context lacks the cipher", run([triplet()], mutate=lambda items, tags: items.pop(tags["cipher"])), "429-6:8.1"),
+    expect("context item of 15 bytes", run([triplet()], mutate=lambda items, tags: items.__setitem__(tags["mic"], bytes(15))), "429-6:8.1"),
+    expect("context cipher not AES-CBC", run([triplet()], mutate=lambda items, tags: items.__setitem__(tags["cipher"], bytes([7]) * 16)), "429-6:8.6"),
+    expect("context MIC not HMAC-SHA1", run([triplet()], mutate=lambda items, tags: items.__setitem__(tags["mic"], bytes([7]) * 16)), "429-6:8.7"),
+    expect("File Descriptor with the encrypted label", run([triplet()], descriptor_label=True), "429-6:6"),
 ]
 sys.exit(0 if all(results) else 1)
