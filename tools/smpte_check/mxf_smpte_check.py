@@ -76,7 +76,6 @@ def iter_klv(data, start, end):
 
 def is_fill(key):
     # Byte 8 (registry version) is ignored for KLV Fill (ST 377-1 6.3.9).
-    # Byte 8 is the registry version and is ignored for KLV Fill (ST 377-1 6.3.9).
     return key[:7] == FILL_KEY[:7] and key[8:] == FILL_KEY[8:]
 
 
@@ -249,6 +248,7 @@ def check_primer(rep, tag, value, used_tags):
         return
     if item_len != 18:
         rep.error("9.2", "%s: Primer item length %d, shall be 18" % (tag, item_len))
+        return
     annex = load_annex_h()
     seen = set()
     for t, ul in entries:
@@ -262,7 +262,7 @@ def check_primer(rep, tag, value, used_tags):
         if t < 0x8000:
             if t not in annex:
                 rep.error("9.2.2", "%s: static Local Tag %04Xh is not assigned in Annex H" % (tag, t))
-            elif ul != annex[t]:
+            elif ul[:7] + ul[8:] != annex[t][:7] + annex[t][8:]:  # byte 8 is the registry version
                 rep.error("9.2.2", "%s: static Local Tag %04Xh maps to %s, Annex H says %s" % (tag, t, ul.hex(), annex[t].hex()))
     for t in sorted(used_tags - seen):
         rep.error("9.2.1", "%s: Local Tag %04Xh used in Header Metadata is not in the Primer" % (tag, t))
@@ -331,7 +331,7 @@ def check(path):
     # Run-In: up to 65535 bytes before the Header Partition key (ST 377-1 5.4).
     base = -1
     for i in range(0, min(len(data), 65536)):
-        if data[i : i + 13] == PARTITION_PREFIX and data[i + 13] == 0x02:
+        if data[i : i + 13] == PARTITION_PREFIX and i + 13 < len(data) and data[i + 13] == 0x02:
             base = i
             break
     if base < 0:
@@ -521,7 +521,9 @@ def check(path):
             if v != (file_major << 8 | file_minor):
                 rep.error("5.2.1/A.2", "%s: Version %d.%d does not match partition version %d.%d" % (where, v >> 8, v & 0xFF, file_major, file_minor))
         omv = tags.get(0x3B07)
-        if omv is not None and struct.unpack(">I", omv)[0] != 1:
+        if omv is not None and len(omv) != 4:
+            rep.error("A.2", "%s: ObjectModelVersion is %d bytes, shall be 4" % (where, len(omv)))
+        elif omv is not None and struct.unpack(">I", omv)[0] != 1:
             rep.error("5.2.1/A.2", "%s: ObjectModelVersion is %d, shall be 1" % (where, struct.unpack(">I", omv)[0]))
         op = tags.get(0x3B09)
         if op is None:

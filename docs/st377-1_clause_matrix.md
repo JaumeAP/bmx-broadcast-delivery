@@ -69,7 +69,7 @@ Scope: section headings of ST 377-1:2019. Requirements inside a clause are not e
 | 9.1 | HM KLV sequence | CHK | Primer Pack first. |
 | 9.2 | Primer Pack | CHK | Batch length, item length 18, unique tags, 0000h not used, every 2-byte tag of header metadata listed. |
 | 9.2.1 | Contents of the Primer | CHK | Every 2-byte Local Tag used in header metadata sets must be in the Primer. |
-| 9.2.2 | Local Tag values | CHK | 0000h error; 0001h to 00FF reserved for AAF, info only. |
+| 9.2.2 | Local Tag values | CHK | 0000h error; 0001h to 0022h listed in Annex H (info); unlisted 0023h to 00FFh and other unlisted static tags error. |
 | 9.3 | HM set coding | PART | Local Set keys and 2-byte tags parsed; set Items per Annex A/B not checked. |
 | 9.3.3 | Uniqueness of Instance UID | CHK | Instance UID (3C0A) unique across header sets. |
 | 9.4 | Structural metadata semantics | PEND | |
