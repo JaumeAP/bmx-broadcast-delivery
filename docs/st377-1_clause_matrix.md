@@ -1,0 +1,144 @@
+# SMPTE ST 377-1:2019 clause matrix
+
+Complements [requirements-matrix.md](requirements-matrix.md), which is organised by delivery requirement. This page is organised by ST 377-1 clause heading.
+
+Status codes:
+
+- CHK: checked by `tools/smpte_check/mxf_smpte_check.py`.
+- PART: partly checked; other requirements of the clause are not checked.
+- TST: exercised indirectly by `test/cli/test_smpte_conformance.cmake` on bmx output.
+- PEND: not checked yet.
+- INFO: informative, or no testable requirement.
+
+Scope: section headings of ST 377-1:2019. Requirements inside a clause are not expanded. The status is the best status that applies to the clause. This page does not certify conformance; no official SMPTE validator is available.
+
+## 5 Structure, versions
+
+| Clause | Subject | Status | Notes |
+|---|---|---|---|
+| 5.2.1 | In-file version numbers | CHK | Minor 3, or 2 for 377M-2004 (WARN). Partition and Preface versions must match. |
+| 5.3 | The MXF file | PART | Header, body, footer order checked. |
+
+## 6 File structure
+
+| Clause | Subject | Status | Notes |
+|---|---|---|---|
+| 6.1 | Overall data structure | PART | Header, body, footer present and ordered. |
+| 6.2.1 | Partition rules overview | PART | ThisPartition, PreviousPartition, FooterPartition checked. |
+| 6.2.3 | Partition status | CHK | Status 01h to 04h. |
+| 6.2.4 | Status of the file | CHK | Open header needs footer; closed header needs Header Metadata. |
+| 6.2.5 to 6.2.7 | Header, body, footer partition | PART | Per-kind fields checked; essence and BodySID rules partly. |
+| 6.2.8 | Multiplexed essence and index | PEND | |
+| 6.3.1 to 6.3.2 | KLV coding, dark components | PEND | |
+| 6.3.3 | KLV Fill items | CHK | Skipped before HM and before index. |
+| 6.3.4 to 6.3.7 | KLV lengths | PART | Trailing bytes and HM/index run boundaries checked. |
+| 6.3.8 to 6.3.9 | Universal labels, recursion | PEND | |
+| 6.3.10 | Primer Pack, dark metadata | PART | Primer must be first HM item (9.1). |
+| 6.4.1 | KLV Alignment Grid | PART | KAG value at most 1048576 only. KLV alignment not checked. |
+| 6.4.2 | Byte order | PEND | |
+| 6.4.3 | Encoding constraints | PEND | |
+| 6.5 | Other revisions | INFO | |
+| 6.6 | Run-in sequence | PEND | |
+| 6.7 | Minimum decoder | INFO | |
+| 6.8 | Reference integrity | PEND | |
+
+## 7 Partitions
+
+| Clause | Subject | Status | Notes |
+|---|---|---|---|
+| 7.1 | Partition pack | CHK | Batch length, version, status, ThisPartition, Prev/Footer, KAG, OP, IndexSID/BodyOffset rules. |
+| 7.2 | Header partition pack | CHK | PreviousPartition 0, HeaderByteCount non-zero. |
+| 7.3 | Body partition pack | CHK | BodySID against essence presence. |
+| 7.4 | Footer partition pack | CHK | Closed status, FooterPartition, BodyOffset 0, BodySID 0. |
+| 7.5 | HM repetition in body and footer | PART | Footer needs HM when header is open. |
+| 7.5.2 | Generation UID | PEND | |
+
+## 8 Operational patterns
+
+| Clause | Subject | Status | Notes |
+|---|---|---|---|
+| 8.2 | Generic UL for OPs | PEND | |
+| 8.3 | Generalized OPs | PART | OP in partition equals OP in Preface. Label value not validated. |
+| 8.4 | Specialized OPs | TST | OP1a, OP1a partial, RDD 9, D-10, AS-11, AS-02 via bmx tests. |
+| 8.5 | Package hierarchy in OPs | PEND | |
+
+## 9 Header metadata
+
+| Clause | Subject | Status | Notes |
+|---|---|---|---|
+| 9.1 | HM KLV sequence | CHK | Primer Pack first. |
+| 9.2 | Primer Pack | PEND | Tag table and uniqueness not parsed. |
+| 9.3 | HM set coding | PEND | |
+| 9.3.3 | Uniqueness of Instance UID | PEND | |
+| 9.4 | Structural metadata semantics | PEND | |
+| 9.5 | Packages, tracks, BodySID/IndexSID | PEND | Indirect coverage through bmx output. |
+| 9.6 | Structural keys and labels | PEND | |
+| 9.7 | Application metadata plug-ins | PEND | |
+| 9.8 | Descriptive metadata plug-ins | PEND | |
+| 9.9 | Start timecode | PEND | |
+
+## 10 Essence containers
+
+| Clause | Subject | Status | Notes |
+|---|---|---|---|
+| 10.2 | Technical requirements for essence containers | PEND | |
+| 10.5 | Descriptors | PEND | |
+| 10.6 | Interleaved essence containers | PEND | |
+
+## 11 Index tables
+
+| Clause | Subject | Status | Notes |
+|---|---|---|---|
+| 11.1 | Interleaving, indexing | PEND | |
+| 11.2 | Index table specification | PART | IndexByteCount against Index Table Segment presence. Segment contents not parsed. |
+| 11.3 | Partial and sparse index | PEND | |
+| 11.5 | External essence indexing | PEND | |
+| 11.6 | Index lookup | INFO | |
+
+## 12 Random Index Pack
+
+| Clause | Subject | Status | Notes |
+|---|---|---|---|
+| 12.1 | RIP key | CHK | Key match. |
+| 12.2 | RIP value | CHK | Last KLV, length, entry count equal to partitions, offsets match. |
+| 12.3 | RIP usage | INFO | |
+
+## Annex A Root metadata
+
+| Clause | Subject | Status | Notes |
+|---|---|---|---|
+| A.1 | Interchange object | PEND | |
+| A.2 | Preface | CHK | Version 3B05, ObjectModelVersion 3B07 = 1, OP 3B09, EssenceContainers 3B0A, DMSchemes 3B0B. Avid (Preface 1.1) is an exception, see standards_layers.md. |
+| A.3 | Identification | PEND | |
+| A.4 | Content storage | PEND | |
+| A.5 | Essence container data | PEND | |
+
+## Annex B to F Generic package, plug-ins, descriptors
+
+| Clause | Subject | Status | Notes |
+|---|---|---|---|
+| B.1 to B.34 | Generic package, tracks, components, DM | PEND | |
+| C, D | Application and DM plug-in sets | PEND | |
+| E | Packages used in MXF | PEND | |
+| F | Descriptors used in MXF | PEND | |
+
+## Annex G Picture essence descriptor properties
+
+| Clause | Subject | Status | Notes |
+|---|---|---|---|
+| G.1 to G.2.40 | Picture descriptor properties | PEND | |
+
+## Annex H Static local tags
+
+| Clause | Subject | Status | Notes |
+|---|---|---|---|
+| H | Static local tag assignments | PEND | Candidate check: Primer tag values against Annex H. |
+
+## Summary
+
+- CHK: 12 clause headings (5.2.1, 6.2.3, 6.2.4, 6.3.3, 7.1 to 7.4, 9.1, 12.1, 12.2, A.2).
+- PART: 10 clause headings.
+- TST: 8.4 (indirect).
+- INFO: 6.5, 6.7, 11.6, 12.3.
+- PEND: all other headings, including Annex B to H.
+- Next checks by value: 9.2 Primer, 11.2 index segment, Annex H tags, 6.4.1 KLV alignment.
