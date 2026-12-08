@@ -102,7 +102,8 @@ def _gain(bits, limit=1):
 def _bed(sub):
     element = {"meta_id": sub.plex(8), "conditional": sub.read(1)}
     element["use_case"] = sub.read(8) if element["conditional"] else None
-    for _ in range(sub.plex(4)):
+    element["channels"] = sub.plex(4)
+    for _ in range(element["channels"]):
         sub.plex(4)
         sub.plex(8)
         _gain(sub)
@@ -435,7 +436,12 @@ def _imf_frame_rules(rep, frames, descriptors=(), ul_tags=None):
             rep.error("2067-201:5.8.2", "IAB Max Object Count %d, the largest IAFrame holds %d ObjectDefinition elements" % (int.from_bytes(value, "big"), most))
 
 
+UL_IA_VERSION = _ul("060e2b34.01010105.0e090506.00000000")  # ST 429-18 Table 5
+UL_MAX_CHANNEL_COUNT = _ul("060e2b34.01010105.0e090507.00000000")
+
+
 def _check_dci(rep, raw_sets, ul_tags, klvs, partitions, data=b""):
+    """Checks of an ST 429-18 file. Returns what the cinema profiles read: the frames and the SubDescriptor items."""
     rep.info("429-18:5", "Immersive Audio Track File: ST 429-18 applies (audio samples not decoded)")
     descriptors = [(k, i) for k, i in raw_sets if _same(k, DCI_DESCRIPTOR_KEY)]
     subdescriptors = {i.get(0x3C0A): i for k, i in raw_sets if _same(k, DCI_SUBDESCRIPTOR_KEY)}
@@ -474,6 +480,7 @@ def _check_dci(rep, raw_sets, ul_tags, klvs, partitions, data=b""):
     frames = [f for _, fs in element_frames for f in fs]
     if any(e["id"] == ID_PCM for f in frames for e in walk(f["elements"])):
         rep.error("429-18:7.2.2", "AudioDataPCM element present, AudioDataDLC shall be used for all audio")
+    return {"frames": frames, "sub": _Items(next(iter(subdescriptors.values())), ul_tags) if len(subdescriptors) == 1 else None}
 
 
 def check_iab(rep, header_hm, data, sets, ul_tags, partitions, klvs):
@@ -484,6 +491,7 @@ def check_iab(rep, header_hm, data, sets, ul_tags, partitions, klvs):
         _same(e, DCI_CONTAINER) for p in partitions for e in p["ecs"])
     if imf:
         _check_imf(rep, sets, ul_tags, klvs, partitions, data)
+    facts = {"dci": dci, "imf": imf, "frames": [], "sub": None}
     if dci:
-        _check_dci(rep, raw_sets, ul_tags, klvs, partitions, data)
-    return dci
+        facts.update(_check_dci(rep, raw_sets, ul_tags, klvs, partitions, data))
+    return facts

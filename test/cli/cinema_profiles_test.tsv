@@ -1,0 +1,4 @@
+# Test copy of the layout of Cinema-MXF mxf/profiles/cinema_profiles.tsv (the real table lives in that repository).
+iab-cinema	24/1,25/1,30/1,48/1,50/1,60/1	48000	24	1	1	10	128	1
+dolby-cinema	24/1,25/1,30/1,48/1,50/1,60/1	48000	24	1	*	10	128	1
+open	*	*	*	*	*	*	*	*

@@ -246,6 +246,41 @@ if(NOT smpte_output MATCHES "429-3:6.3.6: Index Table Segments outside the Foote
     message(FATAL_ERROR "dcinema: ST 429-3 checks did not run\n${smpte_output}")
 endif()
 
+# Cinema profiles (--cinema-profile, table of Cinema-MXF mxf/profiles/cinema_profiles.tsv; test copy of its layout).
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_cinema_profile_unit.py ${SMPTE_CHECK_DIR}
+    ${SMPTE_CHECK_DIR}/../../test/cli/cinema_profiles_test.tsv
+    RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "cinema profile unit test: exit status '${ret}'\n${output}${error_output}")
+endif()
+set(CINEMA_TABLE ${SMPTE_CHECK_DIR}/../../test/cli/cinema_profiles_test.tsv)
+smpte_check(fail "cinema profile on an OP1a file" --cinema-profile iab-cinema --cinema-table ${CINEMA_TABLE} smpte_op1a.mxf)
+if(NOT smpte_output MATCHES "not an ST 429-18 Immersive Audio Track File" OR NOT smpte_output MATCHES "cinema profile iab-cinema: 1 mismatches")
+    message(FATAL_ERROR "cinema profile: ST 429-18 refusal missing\n${smpte_output}")
+endif()
+foreach(args
+        "--cinema-profile;no-such;--cinema-table;${CINEMA_TABLE}|unknown cinema profile"
+        "--cinema-profile;iab-cinema|no cinema profile table"
+        "--cinema-table;${CINEMA_TABLE}|--cinema-table needs --cinema-profile"
+        "--cinema-profile;a;--cinema-profile;b|--cinema-profile is given once"
+        "--cinema-table;a;--cinema-table;b|--cinema-table is given once"
+        "--cinema-profile;iab-cinema;--cinema-table;/no/such/table.tsv|No such file")
+    string(REPLACE "|" ";" parts "${args}")
+    list(GET parts -1 expected_text)
+    list(REMOVE_AT parts -1)
+    execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK} ${parts} smpte_op1a.mxf
+        OUTPUT_VARIABLE output ERROR_VARIABLE error_output RESULT_VARIABLE ret)
+    if(NOT ret STREQUAL "2" OR NOT error_output MATCHES "${expected_text}")
+        message(FATAL_ERROR "cinema profile usage '${parts}': exit status '${ret}', expected 2 with '${expected_text}'\n${error_output}")
+    endif()
+endforeach()
+
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK} smpte_op1a.mxf --cinema-profile
+    OUTPUT_VARIABLE output ERROR_VARIABLE error_output RESULT_VARIABLE ret)
+if(NOT ret STREQUAL "2" OR NOT error_output MATCHES "--cinema-profile takes a value")
+    message(FATAL_ERROR "cinema profile without a value: exit status '${ret}'\n${error_output}")
+endif()
+
 # ST 377-4 MCA labels of the MCA sample, broken in memory.
 execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_mca_unit.py ${SMPTE_CHECK_DIR} smpte_mca.mxf
     RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)

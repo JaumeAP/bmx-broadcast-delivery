@@ -17,6 +17,7 @@ Exit status: 0 when there is no ERROR, 1 when there is one or more,
 --rdd9 adds the SMPTE RDD 9:2013 Annex B constraints (Sony MPEG Long GOP interoperability).
 --rdd32 adds the SMPTE RDD 32:2017 constraints (XAVC MXF mapping).
 --imf-adm adds the SMPTE ST 2067-204:2026 ADM Audio Track File constraints (IMF Audio with ADM Metadata).
+--cinema-profile NAME --cinema-table FILE checks an ST 429-18 file against a row of a cinema profile table (see mxf_cinema_profile.py).
 --dcinema adds the SMPTE ST 429-3 D-Cinema Track File constraints (also run for ST 429-18 files).
 """
 
@@ -40,6 +41,7 @@ from mxf_vc3 import check_vc3  # noqa: E402
 from mxf_iab import check_iab  # noqa: E402
 from mxf_st429_3 import check_st429_3  # noqa: E402
 from mxf_st429_6 import check_st429_6, is_encrypted_triplet, read_triplet  # noqa: E402
+from mxf_cinema_profile import check_cinema_profile, load_cinema_profile  # noqa: E402
 from mxf_profile import check_profile, load_profile, wants_rdd9  # noqa: E402
 
 
@@ -268,7 +270,7 @@ def check_rip(rep, rip, partitions, base, size):
 
 
 
-def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=False):
+def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=False, cinema_profile=None):
     """Returns (report, summary). Raises NotMXF when the file cannot be parsed as MXF."""
     rep = Report()
     with open(path, "rb") as f:
@@ -336,8 +338,8 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=Fa
     ul_tags = primer_map(header_hm, data)
     check_mca(rep, sets, ul_tags)
     check_adm(rep, sets, ul_tags, partitions, klvs, data, index_segments)
-    iab_dcinema = check_iab(rep, header_hm, data, sets, ul_tags, partitions, klvs)
-    if dcinema or iab_dcinema:
+    iab = check_iab(rep, header_hm, data, sets, ul_tags, partitions, klvs)
+    if dcinema or iab["dci"]:
         check_st429_3(rep, partitions, sets, klvs, rip is not None)
     check_st429_6(rep, interleave.encrypted, interleave.encrypted_bad, sets, ul_tags, partitions)
     if imf_adm:
@@ -380,6 +382,8 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=Fa
 
     if profile is not None:
         check_profile(rep, profile, sets, header["op"], sorted({p["kag"] for p in partitions}))
+    if cinema_profile is not None:
+        check_cinema_profile(rep, cinema_profile, iab, sorted({p["kag"] for p in partitions}))
 
     check_prefaces(rep, preface_seen, partitions, header, is_op1a)
     check_rip(rep, rip, partitions, base, len(data))
@@ -410,18 +414,43 @@ def main(argv):
             print("--profile: %s" % e, file=sys.stderr)
             return 2
         del args[at : at + 2]
+    cinema_profile = None
+    table = None
+    for flag in ("--cinema-profile", "--cinema-table"):
+        if args.count(flag) > 1:
+            print("%s is given once" % flag, file=sys.stderr)
+            return 2
+        if flag in args:
+            at = args.index(flag)
+            if at + 1 >= len(args):
+                print("%s takes a value" % flag, file=sys.stderr)
+                return 2
+            if flag == "--cinema-table":
+                table = args[at + 1]
+            else:
+                cinema_profile = args[at + 1]
+            del args[at : at + 2]
+    if cinema_profile is not None:
+        try:
+            cinema_profile = load_cinema_profile(cinema_profile, table)
+        except (OSError, ValueError) as e:
+            print("--cinema-profile: %s" % e, file=sys.stderr)
+            return 2
+    elif table is not None:
+        print("--cinema-table needs --cinema-profile", file=sys.stderr)
+        return 2
     rdd9 = "--rdd9" in args
     rdd32 = "--rdd32" in args
     imf_adm = "--imf-adm" in args
     dcinema = "--dcinema" in args
     paths = [a for a in args if a not in ("--rdd9", "--rdd32", "--imf-adm", "--dcinema")]
     if not paths:
-        print("usage: mxf_smpte_check.py [--rdd9] [--rdd32] [--imf-adm] [--dcinema] [--profile NAME] FILE.mxf [...]", file=sys.stderr)
+        print("usage: mxf_smpte_check.py [--rdd9] [--rdd32] [--imf-adm] [--dcinema] [--profile NAME] [--cinema-profile NAME --cinema-table FILE] FILE.mxf [...]", file=sys.stderr)
         return 2
     worst = 0
     for path in paths:
         try:
-            rep, summary = check(path, rdd9=rdd9, rdd32=rdd32, imf_adm=imf_adm, profile=profile, dcinema=dcinema)
+            rep, summary = check(path, rdd9=rdd9, rdd32=rdd32, imf_adm=imf_adm, profile=profile, dcinema=dcinema, cinema_profile=cinema_profile)
         except OSError as e:
             print("%s: %s" % (path, e))
             worst = max(worst, 2)
@@ -444,6 +473,11 @@ def main(argv):
             mismatches = sum(1 for level, clause, _ in rep.items if level == "ERROR" and clause == "profile:%s" % profile["profile"])
             print("   profile %s: %s" % (profile["profile"], "%d mismatches against the table" % mismatches if mismatches
                                         else "no mismatch found against the table (not a certificate)"))
+        if cinema_profile is not None:
+            clause = "profile:%s" % cinema_profile["profile"]
+            mismatches = sum(1 for level, c, _ in rep.items if level == "ERROR" and c == clause)
+            print("   cinema profile %s: %s" % (cinema_profile["profile"], "%d mismatches against the table" % mismatches if mismatches
+                                                else "no mismatch found against the table (not a certificate)"))
         print("   result: %s" % ("PASS" if rep.errors() == 0 else "FAIL (%d errors)" % rep.errors()))
         if rep.errors():
             worst = max(worst, 1)
