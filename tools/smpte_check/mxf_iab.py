@@ -99,7 +99,7 @@ def _gain(bits, limit=1):
         bits.read(10)
 
 
-def _bed(sub, blocks):
+def _bed(sub):
     element = {"meta_id": sub.plex(8), "conditional": sub.read(1)}
     element["use_case"] = sub.read(8) if element["conditional"] else None
     for _ in range(sub.plex(4)):
@@ -184,7 +184,7 @@ def _element(element_id, payload, blocks, parent):
         elif element_id == ID_ZONE19 and parent != "object":
             raise ValueError("ObjectZoneDefinition19 outside an ObjectDefinition")
         elif element_id == ID_BED:
-            out.update(_bed(sub, blocks))
+            out.update(_bed(sub))
             out["children"] = _children(sub, sub.plex(8), blocks, "bed")
             if sub.left() >= 8:
                 raise ValueError("%d bytes after the last sub-element" % (sub.left() // 8))
@@ -273,7 +273,7 @@ def _raw_sets(header_hm, data):
 def _check_imf(rep, sets, ul_tags, klvs, partitions, data=b""):
     descriptors = [items for kind, items in sets if kind == KIND_IAB_DESCRIPTOR]
     labels = [items for kind, items in sets if kind == KIND_IAB_SOUNDFIELD]
-    rep.info("2067-201:5", "IAB Track File: ST 2067-201 applies (no bitstream check)")
+    rep.info("2067-201:5", "IAB Track File: ST 2067-201 applies (audio samples not decoded)")
     if len(descriptors) != 1:
         rep.error("2067-201:5.9", "%d IAB Essence Descriptors, shall be 1" % len(descriptors))
     for raw in descriptors:
@@ -349,7 +349,7 @@ def _check_frames(rep, prefix, element_frames, descriptors):
     if not frames:
         return
     first = frames[0]
-    rep.info(prefix + ":bitstream", "%d IAFrames read (frame header and element list only)" % len(frames))
+    rep.info(prefix + ":bitstream", "%d IAFrames read down to Bed and Object metadata" % len(frames))
     for key, text, clause in (("bit_depth", "BitDepth", "5.6.1" if prefix == "2067-201" else "12.2"),
                               ("frame_rate", "FrameRate", "5.6.1" if prefix == "2067-201" else "12.2"),
                               ("sample_rate", "SampleRate", "5.6.1" if prefix == "2067-201" else "12.2"),
@@ -436,7 +436,7 @@ def _imf_frame_rules(rep, frames, descriptors=(), ul_tags=None):
 
 
 def _check_dci(rep, raw_sets, ul_tags, klvs, partitions, data=b""):
-    rep.info("429-18:5", "Immersive Audio Track File: ST 429-18 applies (no bitstream check)")
+    rep.info("429-18:5", "Immersive Audio Track File: ST 429-18 applies (audio samples not decoded)")
     descriptors = [(k, i) for k, i in raw_sets if _same(k, DCI_DESCRIPTOR_KEY)]
     subdescriptors = {i.get(0x3C0A): i for k, i in raw_sets if _same(k, DCI_SUBDESCRIPTOR_KEY)}
     if len(descriptors) != 1:
@@ -457,8 +457,9 @@ def _check_dci(rep, raw_sets, ul_tags, klvs, partitions, data=b""):
         # ST 429-6 6: an encrypted file lists the Encrypted Essence Container label instead (the descriptor keeps ours)
         if not any(_same(e, DCI_CONTAINER) or is_encrypted_label(e) for e in part["ecs"]):
             rep.error("429-18:8", "partition %d does not list the Immersive Audio Data Essence Container label" % number)
-    prefix = bytes(DCI_ELEMENT_KEY[:4]) + bytes(DCI_ELEMENT_KEY[4:6]) + b"\x01\x05" + bytes(DCI_ELEMENT_KEY[8:12])
-    keys = {bytes(k) for _, k, _, _ in klvs if bytes(k[:4]) == prefix[:4] and bytes(k[8:12]) == prefix[8:12] and k[4] == 1}
+    # every KLV under the Immersive Audio Data Element key family (060e2b34.0102.0105.0e09.....) must use the exact key
+    keys = {bytes(k) for _, k, _, _ in klvs if bytes(k[:4]) == bytes(DCI_ELEMENT_KEY[:4]) and bytes(k[8:12]) == bytes(DCI_ELEMENT_KEY[8:12])
+            and k[4] == 1}
     if not keys and not any(is_encrypted_triplet(k) for _, k, _, _ in klvs):
         rep.error("429-18:6.1", "no Immersive Audio Data Element (key %s)" % DCI_ELEMENT_KEY.hex())
     for key in keys:
