@@ -312,11 +312,64 @@ def check_structure(rep, sets, by_uid):
             _require(rep, "B.11", "Filler", items, ((0x0201, "Data Definition"),))
 
 
+def _check_picture_geometry(rep, items):
+    """Annex G: Frame Layout, Stored, Sampled and Display rectangles, field offsets, Field Dominance, Video Line Map,
+    and non-zero denominators of Aspect Ratio and Sample Rate."""
+    def u32(tag):
+        v = items.get(tag)
+        return struct.unpack(">I", v)[0] if v is not None and len(v) == 4 else None
+
+    def s32(tag):
+        v = items.get(tag)
+        return struct.unpack(">i", v)[0] if v is not None and len(v) == 4 else None
+
+    layout = items[0x320C][0] if 0x320C in items and len(items[0x320C]) == 1 else None
+    if layout is not None and layout not in (0, 1, 2, 3, 4, 255):
+        rep.error("G.2.1", "Frame Layout %d is not 0 to 4 or 255 (unknown)" % layout)
+    stored_w, stored_h = u32(0x3203), u32(0x3202)
+    sampled_w = u32(0x3205) if u32(0x3205) is not None else stored_w
+    sampled_h = u32(0x3204) if u32(0x3204) is not None else stored_h
+    if None not in (u32(0x3205), stored_w) and u32(0x3205) > stored_w:
+        rep.error("G.1.2", "Sampled Width %d is greater than Stored Width %d" % (u32(0x3205), stored_w))
+    if None not in (u32(0x3204), stored_h) and u32(0x3204) > stored_h:
+        rep.error("G.1.2", "Sampled Height %d is greater than Stored Height %d" % (u32(0x3204), stored_h))
+    for tag, name, clause in ((0x3206, "SampledXOffset", "G.2.10"), (0x3207, "SampledYOffset", "G.2.11")):
+        if s32(tag) is not None and s32(tag) < 0:
+            rep.error(clause, "%s is %d, shall be non-negative" % (name, s32(tag)))
+    dx = s32(0x320A) or 0
+    dy = s32(0x320B) or 0
+    if None not in (u32(0x3209), sampled_w) and u32(0x3209) + dx > sampled_w:
+        rep.error("G.1.3", "Display Width %d with X offset %d exceeds Sampled Width %d" % (u32(0x3209), dx, sampled_w))
+    if None not in (u32(0x3208), sampled_h) and u32(0x3208) + dy > sampled_h:
+        rep.error("G.1.3", "Display Height %d with Y offset %d exceeds Sampled Height %d" % (u32(0x3208), dy, sampled_h))
+    for tag, name, clause in ((0x3217, "DisplayF2Offset", "G.2.17"), (0x3216, "StoredF2Offset", "G.2.18")):
+        if s32(tag) is not None and s32(tag) not in (0, -1):
+            rep.error(clause, "%s is %d, shall be 0 or -1" % (name, s32(tag)))
+        if tag in items and layout in (0, 4):
+            rep.warn(clause, "%s present with Frame Layout %d, where it has no meaning" % (name, layout))
+    if 0x3212 in items and len(items[0x3212]) == 1 and items[0x3212][0] not in (1, 2):
+        rep.error("G.2.19", "Field Dominance %d, shall be 1 or 2" % items[0x3212][0])
+    for tag, name, clause in ((0x320E, "Aspect Ratio", "G.2.4"), (0x3001, "Sample Rate", "G.2.2")):
+        v = items.get(tag)
+        if v is not None and len(v) == 8:
+            num, den = struct.unpack(">ii", v)
+            if den == 0:
+                rep.error(clause, "%s has a zero denominator" % name)
+    lm = items.get(0x320D)
+    if lm is not None and len(lm) >= 8:
+        count, elen = struct.unpack(">II", lm[:8])
+        if elen == 4 and len(lm) == 8 + 4 * count and count >= 2 and layout == 0:
+            second = struct.unpack(">i", lm[12:16])[0]
+            if second != 0:
+                rep.error("G.2.12", "Video Line Map second value is %d, shall be 0 for FULL_FRAME" % second)
+
+
 def _check_descriptor_items(rep, kind, items, uids):
     """Annex F: fixed Item lengths and the required Sample Rate and Essence Container of File Descriptors."""
     for t, n in DESCRIPTOR_ITEM_LENGTHS.items():
         if t in items and len(items[t]) != n:
             rep.error(DESCRIPTOR_CLAUSES[t >> 8], "descriptor Local Tag %04Xh is %d bytes, shall be %d" % (t, len(items[t]), n))
+    _check_picture_geometry(rep, items)
     in_family = kind in FILE_DESCRIPTOR_KINDS or any(t in items for t in (0x3201, 0x3203, 0x3D07))
     if in_family:
         for t, name in ((0x3001, "Sample Rate"), (0x3004, "Essence Container")):

@@ -130,7 +130,7 @@ Scope: section headings of ST 377-1:2019. Requirements inside a clause are not e
 
 | Clause | Subject | Status | Notes |
 |---|---|---|---|
-| G.1 to G.2.40 | Picture descriptor properties | PEND | |
+| G.1 to G.2.40 | Picture descriptor properties | PART | Frame Layout range, Sampled within Stored, non-negative Sampled offsets, Display within Sampled, F2 offsets 0 or -1, Field Dominance, zero denominators, FULL_FRAME Video Line Map. Picture Essence Coding ULs, component depth, subsampling, RGBA layout not checked. |
 
 ## Annex H Static local tags
 
@@ -141,8 +141,8 @@ Scope: section headings of ST 377-1:2019. Requirements inside a clause are not e
 ## Summary
 
 - CHK: 25 rows.
-- PART: 15 rows.
+- PART: 16 rows.
 - TST: 1 rows.
 - INFO: 7 rows.
-- PEND: 18 rows.
-- Open: Annex C, D and G, 8.5, 9.4, 9.6 to 9.8, 10.x, 11.1, 11.3, 11.5, 6.3.1 to 6.3.2, 6.3.8 to 6.3.9, 7.5.2.
+- PEND: 17 rows.
+- Open: Annex C and D, 8.5, 9.4, 9.6 to 9.8, 10.x, 11.1, 11.3, 11.5, 6.3.1 to 6.3.2, 6.3.8 to 6.3.9, 7.5.2.

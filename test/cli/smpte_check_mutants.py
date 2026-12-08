@@ -178,6 +178,24 @@ def mutate_source_clip_track(data):
     return "B.10", "not a Track of Package"
 
 
+def mutate_frame_layout(data):
+    """First picture descriptor gets Frame Layout 9 (G.2.1)."""
+    pos = data.find(b"\x32\x0c\x00\x01")
+    if pos < 0:
+        raise SystemExit("no Frame Layout Item in the valid file")
+    data[pos + 4] = 9
+    return "G.2.1", "Frame Layout 9"
+
+
+def mutate_aspect_ratio_denominator(data):
+    """First picture descriptor gets an Aspect Ratio with zero denominator (G.2.4)."""
+    pos = data.find(b"\x32\x0e\x00\x08")
+    if pos < 0:
+        raise SystemExit("no Aspect Ratio Item in the valid file")
+    data[pos + 8 : pos + 12] = bytes(4)
+    return "G.2.4", "zero denominator"
+
+
 def mutate_index_sid(data):
     vpos, length = find_klv(data, CHECKER.INDEX_KEY_PREFIX)
     pos = find_local_tag(data, vpos, length, 0x3F06)
@@ -207,6 +225,8 @@ MUTANTS = {
     "track_sequence_ref": mutate_track_sequence_ref,
     "sequence_data_definition": mutate_sequence_data_definition,
     "source_clip_track": mutate_source_clip_track,
+    "frame_layout": mutate_frame_layout,
+    "aspect_ratio_denominator": mutate_aspect_ratio_denominator,
     "index_sid": mutate_index_sid,
     "index_missing_body_sid": mutate_index_missing_body_sid,
 }
