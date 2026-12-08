@@ -7,7 +7,7 @@
 
 """Negative tests for tools/smpte_check/mxf_smpte_check.py.
 
-Usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf [ATOM.mxf [MCA.mxf [AVC.mxf [RDD9.mxf [VC3.mxf [ADM.mxf]]]]]]]
+Usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf [ATOM.mxf [MCA.mxf [AVC.mxf [RDD9.mxf [VC3.mxf [ADM.mxf [XAVC.mxf]]]]]]]]
 
 Writes byte-patched copies of VALID.mxf (a conforming OP1a file) into WORKDIR and
 checks that the checker reports an ERROR for the expected clause. Mutants that need variable-size
@@ -16,7 +16,8 @@ ATOM_MUTANTS use ATOM.mxf, a conforming OP-Atom file. MCA_MUTANTS use MCA.mxf, a
 (a Soundfield Group with MCA Partition Kind and Number, Tag Symbol sgST). AVC_MUTANTS use AVC.mxf, AVC video
 with an AVC Sub Descriptor and an Index Entry Array. RDD9_MUTANTS use RDD9.mxf, an RDD 9 file,
 and run the checker with the RDD 9 constraints. VC3_MUTANTS use VC3.mxf, HD VC-3 in a CDCI descriptor.
-ADM_MUTANTS use ADM.mxf, Wave+ADM with ST 2131 sets, a Generic Stream and ADM Soundfield Groups. Each mutant
+ADM_MUTANTS use ADM.mxf, Wave+ADM with ST 2131 sets, a Generic Stream and ADM Soundfield Groups.
+RDD32_MUTANTS use XAVC.mxf, XAVC Intra CBG with a System Item and AES3 audio, checked with the RDD 32 constraints. Each mutant
 changes exactly one thing and names the clause and message it must raise.
 primer_item_length changes only the item length, so it exercises the Primer size check (9.2).
 """
@@ -599,6 +600,48 @@ def mutate_adm_label_name(data):
     return "2131:10.4", "'ADM'"
 
 
+RDD32_SYSTEM_PACK_KEY = bytes.fromhex("060e2b34020501010d01030104010100")
+
+
+def mutate_rdd32_system_label(data):
+    """The first System Metadata Pack names another Essence Container (RDD 32 5.3.3, value offset 7)."""
+    vpos, _ = find_klv(data, RDD32_SYSTEM_PACK_KEY)
+    data[vpos + 7 + 13] ^= 0x40
+    return "rdd32:5.3.3", "differs from the Multiple Descriptor"
+
+
+def mutate_rdd32_continuity(data):
+    """The second System Metadata Pack repeats the Continuity Count of the first (value offset 5)."""
+    vpos, _ = find_klv(data, RDD32_SYSTEM_PACK_KEY)
+    second = data.find(RDD32_SYSTEM_PACK_KEY, vpos)
+    length, vpos2 = CHECKER.read_ber(data, second + 16)
+    data[vpos2 + 5 : vpos2 + 7] = data[vpos + 5 : vpos + 7]
+    return "rdd32:5.3.3", "Continuity Count"
+
+
+def mutate_rdd32_sound_number(data):
+    """Every first AES3 Sound Element is renumbered 05h (RDD 32 5.5.2: numbers from 0)."""
+    key = bytes.fromhex("060e2b34010201010d01030116020300")
+    data[:] = data.replace(key, key[:15] + b"\x05")
+    return "rdd32:5.5.2", "AES3 Sound Element numbers"
+
+
+def mutate_rdd32_slice_count(data):
+    """The CBE Index Table Segment gets Slice Count 1 (RDD 32 7.4.2)."""
+    vpos, length = find_klv(data, bytes.fromhex("060e2b34025301010d01020101100100"))
+    pos = find_local_tag(data, vpos, length, 0x3F08)
+    data[pos + 4] = 1
+    return "rdd32:7.4.2", "CBE Slice Count"
+
+
+def mutate_rdd32_picture_coding(data):
+    """The CDCI descriptor's Picture Essence Coding byte 15 leaves Tables 2 to 5."""
+    vpos, length = find_klv(data, structure_key(0x28))
+    pos = find_local_tag(data, vpos, length, 0x3201)
+    data[pos + 4 + 14] ^= 0x0F
+    return "rdd32:6.1", "not a label of Tables 2 to 5"
+
+
 ADM_UL_RIFF_CHUNK_ID = bytes.fromhex("060e2b340101010e0402030802000000")
 ADM_UL_RIFF_STREAM_IDS = bytes.fromhex("060e2b340101010e0402030806000000")
 ADM_UL_TRACK_UID = bytes.fromhex("060e2b340101010e0402030905000000")
@@ -666,6 +709,11 @@ MUTANTS = {
     "adm_num_uids": mutate_adm_num_uids,
     "adm_stream_partition": mutate_adm_stream_partition,
     "adm_label_name": mutate_adm_label_name,
+    "rdd32_system_label": mutate_rdd32_system_label,
+    "rdd32_continuity": mutate_rdd32_continuity,
+    "rdd32_sound_number": mutate_rdd32_sound_number,
+    "rdd32_slice_count": mutate_rdd32_slice_count,
+    "rdd32_picture_coding": mutate_rdd32_picture_coding,
 }
 
 
@@ -676,25 +724,26 @@ RDD9_MUTANTS = ("rdd9_kag", "rdd9_audio_ref_level")  # run on RDD9.mxf with --rd
 VC3_MUTANTS = ("vc3_label_kind", "vc3_frame_layout")  # run on VC3.mxf, HD VC-3 in a CDCI descriptor
 MCA_MUTANTS = ("mca_tag_symbol", "mca_soundfield_link", "mca_partition_pair")  # run on MCA.mxf, ST 377-4 labels
 ADM_MUTANTS = tuple(name for name in MUTANTS if name.startswith("adm_"))  # run on ADM.mxf, ST 2131 Wave+ADM
+RDD32_MUTANTS = tuple(name for name in MUTANTS if name.startswith("rdd32_"))  # run on XAVC.mxf with --rdd32
 
 
 def main(argv):
-    if len(argv) not in (4, 5, 6, 7, 8, 9, 10, 11):
-        print("usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf [ATOM.mxf [MCA.mxf [AVC.mxf [RDD9.mxf [VC3.mxf [ADM.mxf]]]]]]]", file=sys.stderr)
+    if len(argv) not in (4, 5, 6, 7, 8, 9, 10, 11, 12):
+        print("usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf [ATOM.mxf [MCA.mxf [AVC.mxf [RDD9.mxf [VC3.mxf [ADM.mxf [XAVC.mxf]]]]]]]]", file=sys.stderr)
         return 2
     checker_path, workdir = argv[1], argv[3]
     global CHECKER
     checker = load_checker(checker_path)
     CHECKER = checker
     originals = {}
-    for key, index in (("valid", 2), ("vbe", 4), ("atom", 5), ("mca", 6), ("avc", 7), ("rdd9", 8), ("vc3", 9), ("adm", 10)):
+    for key, index in (("valid", 2), ("vbe", 4), ("atom", 5), ("mca", 6), ("avc", 7), ("rdd9", 8), ("vc3", 9), ("adm", 10), ("rdd32", 11)):
         if index < len(argv):
             with open(argv[index], "rb") as f:
                 originals[key] = bytearray(f.read())
 
     failures = []
     for name, mutate in MUTANTS.items():
-        source = "vbe" if name in VBE_MUTANTS else "atom" if name in ATOM_MUTANTS else "mca" if name in MCA_MUTANTS else "avc" if name in AVC_MUTANTS else "rdd9" if name in RDD9_MUTANTS else "vc3" if name in VC3_MUTANTS else "adm" if name in ADM_MUTANTS else "valid"
+        source = "vbe" if name in VBE_MUTANTS else "atom" if name in ATOM_MUTANTS else "mca" if name in MCA_MUTANTS else "avc" if name in AVC_MUTANTS else "rdd9" if name in RDD9_MUTANTS else "vc3" if name in VC3_MUTANTS else "adm" if name in ADM_MUTANTS else "rdd32" if name in RDD32_MUTANTS else "valid"
         if source not in originals:
             continue
         data = bytearray(originals[source])
@@ -702,7 +751,7 @@ def main(argv):
         out = os.path.join(workdir, "mutant_%s.mxf" % name)
         with open(out, "wb") as f:
             f.write(data)
-        rep, _ = checker.check(out, rdd9=True) if source == "rdd9" else checker.check(out)
+        rep, _ = checker.check(out, rdd9=source == "rdd9", rdd32=source == "rdd32")
         errors = [(c, text) for level, c, text in rep.items if level == "ERROR"]
         if not any(clause in c.split("/") and fragment in text for c, text in errors):
             failures.append("%s: no ERROR for clause %s containing %r, got %s" % (name, clause, fragment, errors))

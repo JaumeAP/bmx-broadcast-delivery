@@ -169,8 +169,21 @@ if(NOT smpte_output MATCHES "ST 2131 applies")
     message(FATAL_ERROR "adm: ST 2131 checks did not run\n${smpte_output}")
 endif()
 
+# SMPTE RDD 32 XAVC Intra CBG (Class 200 1920x1080, Table C.2) with a CP System Item, AES3 audio and KAG 512.
+# bmx writes no Container Constraints Sub Descriptor, which RDD 32 B.3 lists. Known deviation: the test checks
+# that --rdd32 reports this error and no other, and that the file passes without --rdd32.
+run_cli(ok "xavc" ${RAW2BMX} -t op1a -f 25 --kag-size-512 --system-item --aes-3 --xavc-intra-cbg 943104
+    -o smpte_xavc.mxf --avc_high_422_intra smpte_avc422 -q 24 --pcm smpte_audio -q 24 --pcm smpte_audio)
+smpte_check(pass "xavc" smpte_xavc.mxf)
+smpte_check(fail "xavc with RDD 32 constraints" --rdd32 smpte_xavc.mxf)
+string(REGEX MATCHALL "ERROR[^\n]*" xavc_errors "${smpte_output}")
+list(LENGTH xavc_errors xavc_error_count)
+if(NOT xavc_error_count EQUAL 1 OR NOT smpte_output MATCHES "no Container Constraints Sub Descriptor")
+    message(FATAL_ERROR "xavc: expected only the Container Constraints Sub Descriptor error\n${smpte_output}")
+endif()
+
 # Negative tests: byte-patched copies of smpte_op1a.mxf must each raise the expected ERROR
-execute_process(COMMAND ${PYTHON3} ${SMPTE_MUTANTS} ${SMPTE_CHECK} smpte_op1a.mxf . smpte_op1a_part.mxf smpte_opatom.mxf smpte_mca.mxf smpte_avc.mxf smpte_rdd9.mxf smpte_op1a_min.mxf smpte_adm.mxf
+execute_process(COMMAND ${PYTHON3} ${SMPTE_MUTANTS} ${SMPTE_CHECK} smpte_op1a.mxf . smpte_op1a_part.mxf smpte_opatom.mxf smpte_mca.mxf smpte_avc.mxf smpte_rdd9.mxf smpte_op1a_min.mxf smpte_adm.mxf smpte_xavc.mxf
     OUTPUT_VARIABLE mutant_output
     ERROR_VARIABLE mutant_error
     RESULT_VARIABLE mutant_ret

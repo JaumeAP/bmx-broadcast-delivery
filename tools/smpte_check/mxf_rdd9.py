@@ -120,8 +120,8 @@ def _check_descriptors(rep, sets, ul_tags):
         rep.error("rdd9:B.3", "no MPEG Video Descriptor (01.51h)")
 
 
-def _check_timecode_tracks(rep, sets):
-    """B.5: one continuous Timecode Track in the Material Package and in the File Package."""
+def _check_timecode_tracks(rep, sets, prefix="rdd9"):
+    """B.5: one continuous Timecode Track in the Material Package and in the File Package (RDD 9 and RDD 32 B.5)."""
     model = Model(sets)
     for kind, items in sets:
         if kind not in (KIND_MATERIAL_PACKAGE, KIND_SOURCE_PACKAGE):
@@ -131,23 +131,24 @@ def _check_timecode_tracks(rep, sets):
         name = "Material Package" if kind == KIND_MATERIAL_PACKAGE else "File Package"
         timecode = [v for v in model.tracks_of(items) if v.role == "timecode"]
         if len(timecode) != 1:
-            rep.error("rdd9:B.5", "%s has %d Timecode Tracks, shall have one" % (name, len(timecode)))
+            rep.error(prefix + ":B.5", "%s has %d Timecode Tracks, shall have one" % (name, len(timecode)))
         elif sum(1 for k, _ in timecode[0].comps if k == KIND_TIMECODE) != 1:
-            rep.error("rdd9:B.5", "%s Timecode Track is not one continuous Timecode Component" % name)
+            rep.error(prefix + ":B.5", "%s Timecode Track is not one continuous Timecode Component" % name)
 
 
-def _check_index_segmentation(rep, partitions, index_segments):
-    """B.6 (should): Index Duration and Index Byte Count of every index partition but the last, Table B.2."""
+def _check_index_segmentation(rep, partitions, index_segments, prefix="rdd9", table=INDEX_SEGMENTATION):
+    """B.6 (should): Index Duration and Index Byte Count of every index partition but the last, Table B.2
+    (RDD 9 and RDD 32 B.6). A table entry gives the Index Duration and one or more allowed Index Byte Counts."""
     index_parts = [(n, seg) for n, seg in index_segments if seg["eubc"] == 0]
     for n, seg in index_parts[:-1]:
         rate = seg["edit_rate"]
         if rate is None or len(rate) != 8:
             continue
         num, den = int.from_bytes(rate[:4], "big"), int.from_bytes(rate[4:], "big")
-        expected = INDEX_SEGMENTATION.get((num, den))
+        expected = table.get((num, den))
         if expected is None:
             continue
-        duration, byte_count = expected
-        if seg["duration"] != duration or partitions[n]["ibc"] != byte_count:
-            rep.warn("rdd9:B.6", "%s: Index Duration %s and Index Byte Count %d, Table B.2 gives %d and %d" % (
-                seg["tag"], seg["duration"], partitions[n]["ibc"], duration, byte_count))
+        duration, byte_counts = expected[0], expected[1:]
+        if seg["duration"] != duration or partitions[n]["ibc"] not in byte_counts:
+            rep.warn(prefix + ":B.6", "%s: Index Duration %s and Index Byte Count %d, Table B.2 gives %d and %s" % (
+                seg["tag"], seg["duration"], partitions[n]["ibc"], duration, " or ".join(str(b) for b in byte_counts)))

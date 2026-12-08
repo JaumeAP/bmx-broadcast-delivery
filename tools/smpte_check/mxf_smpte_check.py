@@ -15,6 +15,7 @@ Exit status: 0 when there is no ERROR, 1 when there is one or more,
 2 when the file cannot be read or is not MXF, 3 on an internal checker error.
 
 --rdd9 adds the SMPTE RDD 9:2013 Annex B constraints (Sony MPEG Long GOP interoperability).
+--rdd32 adds the SMPTE RDD 32:2017 constraints (XAVC MXF mapping).
 """
 
 import mmap
@@ -31,6 +32,7 @@ from mxf_mca import check_mca, primer_map  # noqa: E402
 from mxf_adm import check_adm  # noqa: E402
 from mxf_mpeg import check_mpeg  # noqa: E402
 from mxf_rdd9 import check_rdd9  # noqa: E402
+from mxf_rdd32 import check_rdd32  # noqa: E402
 from mxf_vc3 import check_vc3  # noqa: E402
 
 
@@ -248,7 +250,7 @@ def check_rip(rep, rip, partitions, base, size):
 
 
 
-def check(path, rdd9=False):
+def check(path, rdd9=False, rdd32=False):
     """Returns (report, summary). Raises NotMXF when the file cannot be parsed as MXF."""
     rep = Report()
     with open(path, "rb") as f:
@@ -341,6 +343,9 @@ def check(path, rdd9=False):
     if rdd9:
         check_rdd9(rep, partitions, sets, ul_tags, interleave.state, interleave.stats, all_ecs,
                    rip is not None, index_segments)
+    if rdd32:
+        check_rdd32(rep, partitions, sets, interleave.state, interleave.stats, all_ecs, rip is not None,
+                    index_segments, klvs, data, base)
     is_op1a = header["op"][12:14] == b"\x01\x01"
     for kind, items in sets:
         ec = items.get(0x3004)
@@ -361,14 +366,15 @@ def check(path, rdd9=False):
 
 def main(argv):
     rdd9 = "--rdd9" in argv[1:]
-    paths = [a for a in argv[1:] if a != "--rdd9"]
+    rdd32 = "--rdd32" in argv[1:]
+    paths = [a for a in argv[1:] if a not in ("--rdd9", "--rdd32")]
     if not paths:
-        print("usage: mxf_smpte_check.py [--rdd9] FILE.mxf [...]", file=sys.stderr)
+        print("usage: mxf_smpte_check.py [--rdd9] [--rdd32] FILE.mxf [...]", file=sys.stderr)
         return 2
     worst = 0
     for path in paths:
         try:
-            rep, summary = check(path, rdd9=rdd9)
+            rep, summary = check(path, rdd9=rdd9, rdd32=rdd32)
         except OSError as e:
             print("%s: %s" % (path, e))
             worst = max(worst, 2)
