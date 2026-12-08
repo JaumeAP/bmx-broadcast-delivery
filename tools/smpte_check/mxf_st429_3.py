@@ -9,13 +9,16 @@
 Runs on request (--dcinema) and for every file that holds an ST 429-18 Immersive Audio Data Essence Descriptor.
 bmx writes no D-Cinema Track File and OP-Atom files of other uses do not follow these rules, so there is no automatic
 detection by label: the clauses are partitions (6.3.5), KAG (6.3.7), index (6.3.6), interleaving and System Items
-(6.3.2, 6.3.3), edit rate (6.3.9), synthetic Time Code (9.2) and the Package UID of the Top-Level File Package (9.3.2).
+(6.3.2, 6.3.3), edit rate (6.3.9), synthetic Time Code (9.2), essence kinds (6.3.8), the Package UID of the Top-Level File Package (9.3.2) and the DM Label (10).
 """
 
 from mxf_klv import *  # noqa: F401,F403
 
 TAG_PACKAGE_UID, TAG_TRACKS, TAG_DESCRIPTOR, TAG_EDIT_RATE, TAG_COMPONENTS = 0x4401, 0x4403, 0x4701, 0x4B01, 0x1001
 TAG_SEQUENCE = 0x4803
+PICTURE_DESCRIPTORS, SOUND_DESCRIPTORS = (0x28, 0x29, 0x51), (0x42, 0x47, 0x48)  # CDCI, RGBA, MPEG video; generic sound, AES3, Wave
+TAG_PICTURE_CODING, TAG_SOUND_CODING, TAG_DM_SCHEMES = 0x3201, 0x3D06, 0x3B0B
+KIND_DM_SEGMENT, KIND_PREFACE = 0x41, 0x2F
 GC_ELEMENT_TYPES = (0x15, 0x16, 0x17, 0x18)  # picture, sound, data, compound essence element
 GC_SYSTEM_ITEMS = (0x04, 0x14)
 
@@ -68,6 +71,15 @@ def check_st429_3(rep, partitions, sets, klvs, has_rip):
         if len(tracks) > 1:
             rep.error("429-3:6.3.2", "the Body Partition interleaves %d essence tracks" % len(tracks))
 
+    for name, kinds, tag in (("Picture", PICTURE_DESCRIPTORS, TAG_PICTURE_CODING), ("Sound", SOUND_DESCRIPTORS, TAG_SOUND_CODING)):
+        codings = {bytes(items[tag]) for kind, items in sets if kind in kinds and tag in items}
+        if len(codings) > 1:
+            rep.error("429-3:6.3.8", "%s essence of %d different types in one Track File" % (name, len(codings)))
+    if any(kind == KIND_DM_SEGMENT for kind, _ in sets):
+        prefaces = [items for kind, items in sets if kind == KIND_PREFACE]
+        if not prefaces or not _batch(prefaces[0].get(TAG_DM_SCHEMES)):
+            rep.error("429-3:10", "descriptive metadata without a DM Label in the Preface (DM Schemes)")
+
     by_uid = {items[0x3C0A]: (kind, items) for kind, items in sets if 0x3C0A in items}
     for kind, items in sets:
         if kind in (KIND_MATERIAL_PACKAGE, KIND_SOURCE_PACKAGE):
@@ -84,6 +96,9 @@ def check_st429_3(rep, partitions, sets, klvs, has_rip):
             uid = items.get(TAG_PACKAGE_UID)
             if descriptor is None or descriptor[0] not in FILE_DESCRIPTOR_KINDS or uid is None or len(uid) != 32:
                 continue
+            if bytes(uid[:7]) != bytes.fromhex("060a2b34010101") or bytes(uid[8:10]) != b"\x01\x01" or uid[12] != 0x13:
+                rep.error("429-3:9.3.2", "Package UID %s is not a basic UMID (06.0a.2b.34.01.01.01.xx.01.01.0f.20.13)" % bytes(uid[:16]).hex(".")
+                          )
             if uid[10] != 0x0F or uid[11] != 0x20:
                 rep.error("429-3:9.3.2", "Package UID UL bytes 11 and 12 are %02x %02x, shall be 0f 20" % (uid[10], uid[11]))
             if any(uid[13:16]):

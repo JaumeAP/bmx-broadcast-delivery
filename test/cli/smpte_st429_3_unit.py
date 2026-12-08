@@ -117,6 +117,25 @@ case("Package UID byte 11", edit(lambda st: source(st).update({0x4401: UMID[:10]
 case("Package UID byte 12", edit(lambda st: source(st).update({0x4401: UMID[:11] + b"\x21" + UMID[12:]})), "429-3:9.3.2", "bytes 11 and 12 are 0f 21")
 case("Package UID instance", edit(lambda st: source(st).update({0x4401: UMID[:14] + b"\x01" + UMID[15:]})), "429-3:9.3.2", "instance number is not 0")
 
+case("Package UID prefix", edit(lambda st: source(st).update({0x4401: b"\x07" + UMID[1:]})), "429-3:9.3.2", "is not a basic UMID")
+case("Package UID byte 9", edit(lambda st: source(st).update({0x4401: UMID[:8] + b"\x02" + UMID[9:]})), "429-3:9.3.2", "is not a basic UMID")
+case("Package UID length byte", edit(lambda st: source(st).update({0x4401: UMID[:12] + b"\x33" + UMID[13:]})), "429-3:9.3.2", "is not a basic UMID")
+CODING_A, CODING_B = uid(0x61), uid(0x62)
+case("two picture types", edit(lambda st: st["sets"].extend([(0x28, {0x3C0A: uid(21), 0x3201: CODING_A}), (0x29, {0x3C0A: uid(22), 0x3201: CODING_B})])),
+     "429-3:6.3.8", "Picture essence of 2 different types")
+case("two sound types", edit(lambda st: st["sets"].extend([(0x42, {0x3C0A: uid(21), 0x3D06: CODING_A}), (0x48, {0x3C0A: uid(22), 0x3D06: CODING_B})])),
+     "429-3:6.3.8", "Sound essence of 2 different types")
+rep = k.Report()
+run(edit(lambda st: st["sets"].extend([(0x28, {0x3C0A: uid(21), 0x3201: CODING_A}), (0x29, {0x3C0A: uid(22), 0x3201: CODING_A}),
+                                       (0x42, {0x3C0A: uid(23), 0x3D06: CODING_B})])))(rep)
+expect(rep, "same types", "429-3:6.3.8", "different types", False)
+DM = (m.KIND_DM_SEGMENT, {0x3C0A: uid(30)})
+case("DM without label", edit(lambda st: st["sets"].extend([(m.KIND_PREFACE, {0x3C0A: uid(31)}), DM])), "429-3:10", "without a DM Label")
+case("DM without Preface", edit(lambda st: st["sets"].append(DM)), "429-3:10", "without a DM Label")
+rep = k.Report()
+run(edit(lambda st: st["sets"].extend([(m.KIND_PREFACE, {0x3C0A: uid(31), 0x3B0B: batch([uid(32)])}), DM])))(rep)
+expect(rep, "DM with label", "429-3:10", "without a DM Label", False)
+
 # Packages that are not Top-Level File Packages, and malformed batches, are left alone
 for name, fn in (("no descriptor", lambda st: source(st).pop(0x4701)),
                  ("tape descriptor", lambda st: st["sets"].__setitem__(4, (0x2E, {0x3C0A: uid(4)}))),
