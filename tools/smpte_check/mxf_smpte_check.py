@@ -36,6 +36,7 @@ from mxf_rdd9 import check_rdd9  # noqa: E402
 from mxf_rdd32 import check_rdd32  # noqa: E402
 from mxf_imf_adm import check_imf_adm  # noqa: E402
 from mxf_vc3 import check_vc3  # noqa: E402
+from mxf_st429_6 import check_st429_6, is_encrypted_triplet, read_triplet  # noqa: E402
 from mxf_profile import check_profile, load_profile, wants_rdd9  # noqa: E402
 
 
@@ -141,7 +142,18 @@ def check_partition_packs(rep, partitions, klvs, data, interleave):
         )
         for k in part_klvs[i:]:
             if k[1][8:12] == ESSENCE_ITEM_DESIGNATOR and not is_fill(k[1]) and p["body_sid"] != 0:
-                interleave.feed(p["body_sid"], bytes(k[1]), k[3], k[2] - k[0] - 16)
+                key = bytes(k[1])
+                if is_encrypted_triplet(key):
+                    # ST 429-6: the Triplet wraps one Element; its Source Key is the Element key the checks below use.
+                    triplet, reason = read_triplet(data[k[2] : k[2] + k[3]])
+                    if triplet is None:
+                        interleave.encrypted_bad.append((p["body_sid"], reason))
+                    else:
+                        interleave.encrypted.append((p["body_sid"], triplet))
+                        key = triplet["source_key"]
+                if key[8:12] == ESSENCE_ITEM_DESIGNATOR and not is_encrypted_triplet(key):
+                    # a Triplet whose Source Key is not a Generic Container element (ST 429-18 data) is not fed
+                    interleave.feed(p["body_sid"], key, k[3], k[2] - k[0] - 16)
         p["has_essence"] = has_essence
         if has_essence and p["body_sid"] == 0:
             rep.error("7.2.2/7.3.2", "%s: essence present but BodySID is 0" % tag)
@@ -321,6 +333,7 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None):
     ul_tags = primer_map(header_hm, data)
     check_mca(rep, sets, ul_tags)
     check_adm(rep, sets, ul_tags, partitions, klvs, data, index_segments)
+    check_st429_6(rep, interleave.encrypted, interleave.encrypted_bad, sets, ul_tags, partitions)
     if imf_adm:
         check_imf_adm(rep, sets, ul_tags, partitions, klvs, data)
     first_preface = preface_seen[0][1] if preface_seen else None

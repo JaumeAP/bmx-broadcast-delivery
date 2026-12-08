@@ -35,6 +35,7 @@ DESCRIPTOR_ITEM_LENGTHS = {
 }
 DESCRIPTOR_CLAUSES = {0x30: "F.2", 0x32: "F.4.1", 0x33: "F.4.2", 0x34: "F.4.3", 0x3D: "F.5"}
 # Set kinds of the File Descriptor family defined by ST 377-1 (Table 17): File, Generic Picture, CDCI, RGBA, Generic Sound, Generic Data, Multiple
+KIND_CRYPTO_CONTEXT = -2  # ST 429-6 Cryptographic Context Set (key 060e2b34.02530101.0d010401.02020000)
 KIND_EXTENSION = -1  # set kind of a Local Set outside the structural metadata registry (private or extension key)
 FILE_DESCRIPTOR_KINDS = (0x25, 0x27, 0x28, 0x29, 0x42, 0x43, 0x44)
 # Annex B structural metadata Items with a fixed length: static Local Tag -> bytes
@@ -79,7 +80,7 @@ def standard_of(clause):
     """Standard a clause string belongs to: 'NNN:x' and '379-2:x' prefixes, ST 377-1 otherwise."""
     if ":" in clause:
         head = clause.split(":")[0]
-        return {"377-4": "ST 377-4", "378": "ST 378", "381-1": "ST 381-1", "381-3": "ST 381-3", "379-1": "ST 379-1", "379-2": "ST 379-2", "382": "ST 382", "rdd9": "RDD 9", "rdd32": "RDD 32", "2019-4": "ST 2019-4", "2131": "ST 2131", "2067-204": "ST 2067-204", "390": "ST 390", "profile": "profile table"}.get(head, "ST 377-1")
+        return {"377-4": "ST 377-4", "378": "ST 378", "381-1": "ST 381-1", "381-3": "ST 381-3", "379-1": "ST 379-1", "379-2": "ST 379-2", "382": "ST 382", "rdd9": "RDD 9", "rdd32": "RDD 32", "2019-4": "ST 2019-4", "2131": "ST 2131", "2067-204": "ST 2067-204", "390": "ST 390", "429-6": "ST 429-6", "profile": "profile table"}.get(head, "ST 377-1")
     return "ST 377-1"
 
 

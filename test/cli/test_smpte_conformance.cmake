@@ -183,6 +183,14 @@ if(smpte_output MATCHES "WARN  ST 2067-204" OR NOT smpte_output MATCHES "ST 2067
     message(FATAL_ERROR "imf adm: ST 2067-204 checks did not run cleanly\n${smpte_output}")
 endif()
 
+# ST 429-6 Encrypted Triplets: bmx writes no encrypted file, so the unit test builds Triplets and sets itself.
+get_filename_component(SMPTE_CHECK_DIR ${SMPTE_CHECK} DIRECTORY)
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_st429_6_unit.py ${SMPTE_CHECK_DIR}
+    RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "ST 429-6 unit test: exit status '${ret}'\n${output}${error_output}")
+endif()
+
 # --profile NAME reads the table the delivery script shares (meta/dolby_e_delivery/profiles.tsv): the clip type, audio
 # track count, edit rate, sample rate, 24-bit PCM and KAG the profile states. The result is never a certificate.
 smpte_check(pass "profile hd" --profile hd smpte_rdd9.mxf)
