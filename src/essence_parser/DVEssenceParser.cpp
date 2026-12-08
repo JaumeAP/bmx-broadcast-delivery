@@ -114,13 +114,13 @@ void DVEssenceParser::ParseFrameInfo(const unsigned char *data, uint32_t data_si
     byte = data[VAUX_SECTION_VS0_OFFSET + 3];
     byte &= 0x1f;
     if (byte == 0x00)
-        mEssenceType = (is_dvbased ? DVBASED_DV25 : IEC_DV25);
+        mEssenceType = (is_dvbased ? PARSED_DVBASED_DV25 : PARSED_IEC_DV25);
     else if (byte == 0x04)
-        mEssenceType = DV50;
+        mEssenceType = PARSED_DV50;
     else if (byte == 0x14)
-        mEssenceType = DV100_1080I;
+        mEssenceType = PARSED_DV100_1080I;
     else if (byte == 0x18)
-        mEssenceType = DV100_720P;
+        mEssenceType = PARSED_DV100_720P;
     else
         // unknown type - shouldn't be here if ParseFrameSize called
         BMX_CHECK(false);

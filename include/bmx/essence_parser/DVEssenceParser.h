@@ -45,11 +45,11 @@ public:
     typedef enum
     {
         UNKNOWN_DV = 0,
-        IEC_DV25,
-        DVBASED_DV25,
-        DV50,
-        DV100_1080I,
-        DV100_720P,
+        PARSED_IEC_DV25,
+        PARSED_DVBASED_DV25,
+        PARSED_DV50,
+        PARSED_DV100_1080I,
+        PARSED_DV100_720P,
     } EssenceType;
 
 public:
