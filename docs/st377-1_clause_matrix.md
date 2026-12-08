@@ -28,7 +28,7 @@ Scope: section headings of ST 377-1:2019. Requirements inside a clause are not e
 | 6.2.3 | Partition status | CHK | Status 01h to 04h. |
 | 6.2.4 | Status of the file | CHK | Open header needs footer; closed header needs Header Metadata. |
 | 6.2.5 to 6.2.7 | Header, body, footer partition | PART | Per-kind fields checked; essence and BodySID rules partly. |
-| 6.2.8 | Multiplexed essence and index | PEND | |
+| 6.2.8 | Multiplexed essence and index | INFO | Informative section. |
 | 6.3.1 to 6.3.2 | KLV coding, dark components | PEND | |
 | 6.3.3 | KLV Fill items | CHK | Skipped before HM and before index. |
 | 6.3.4 to 6.3.7 | KLV lengths | PART | Trailing bytes and HM/index run boundaries checked. BER length 80h (unspecified) not accepted; unparsable BER makes the file NotMXF. |
@@ -77,7 +77,7 @@ Scope: section headings of ST 377-1:2019. Requirements inside a clause are not e
 | 9.6 | Structural keys and labels | PEND | |
 | 9.7 | Application metadata plug-ins | PEND | |
 | 9.8 | Descriptive metadata plug-ins | PEND | |
-| 9.9 | Start timecode | PEND | |
+| 9.9 | Start timecode | INFO | Recommendation. Start Timecode depends on timecode in essence System Elements; not decoded. |
 
 ## 10 Essence containers
 
