@@ -36,6 +36,7 @@ from mxf_rdd9 import check_rdd9  # noqa: E402
 from mxf_rdd32 import check_rdd32  # noqa: E402
 from mxf_imf_adm import check_imf_adm  # noqa: E402
 from mxf_vc3 import check_vc3  # noqa: E402
+from mxf_iab import check_iab  # noqa: E402
 from mxf_st429_6 import check_st429_6, is_encrypted_triplet, read_triplet  # noqa: E402
 from mxf_profile import check_profile, load_profile, wants_rdd9  # noqa: E402
 
@@ -333,6 +334,7 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None):
     ul_tags = primer_map(header_hm, data)
     check_mca(rep, sets, ul_tags)
     check_adm(rep, sets, ul_tags, partitions, klvs, data, index_segments)
+    check_iab(rep, header_hm, data, sets, ul_tags, partitions, klvs)
     check_st429_6(rep, interleave.encrypted, interleave.encrypted_bad, sets, ul_tags, partitions)
     if imf_adm:
         check_imf_adm(rep, sets, ul_tags, partitions, klvs, data)

@@ -227,6 +227,13 @@ if(NOT ret STREQUAL "0")
     message(FATAL_ERROR "codec unit test: exit status '${ret}'\n${output}${error_output}")
 endif()
 
+# ST 2067-201 and ST 429-18 IAB structure and labels on synthetic input.
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_iab_unit.py ${SMPTE_CHECK_DIR}
+    RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "iab unit test: exit status '${ret}'\n${output}${error_output}")
+endif()
+
 # ST 377-4 MCA labels of the MCA sample, broken in memory.
 execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_mca_unit.py ${SMPTE_CHECK_DIR} smpte_mca.mxf
     RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)

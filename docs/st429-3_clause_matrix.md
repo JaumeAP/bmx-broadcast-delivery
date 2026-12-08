@@ -2,7 +2,7 @@
 
 Checker: no dedicated module. Generic layers (ST 377-1, ST 378, ST 379-1, ST 390 OP-Atom) run on a Track File. Result is "no mismatch found", never a certificate. The standard text is in `mxf/docs/specs/ST429-3_2023_Sound_and_Picture_Track_File.md` of Cinema-MXF.
 
-Samples (Cinema-MXF `validadors/data`, read-only, asdcplib output): `aux-timeline/iab_no_subdescriptor.mxf`, `aux-timeline/iab_encrypted.mxf`. Both are ST 429-3 style Track Files with IAB data essence. Observed: header, one body and footer partition (3 partitions), KAG 1, Random Index Pack at the end, closed and complete, index segment in a footer-side index partition. Both fail only `390:8.1` (2 Essence Container labels in the Partition Packs and Preface).
+Samples (Cinema-MXF `validadors/data`, read-only, asdcplib output): `aux-timeline/iab_no_subdescriptor.mxf`, `aux-timeline/iab_encrypted.mxf`. Both are ST 429-3 style Track Files with IAB data essence. Observed: header, one body and footer partition (3 partitions), KAG 1, Random Index Pack at the end, closed and complete, index segment in a footer-side index partition. `iab_encrypted.mxf` fails only `390:8.1` (2 Essence Container labels in the Partition Packs and Preface). `iab_no_subdescriptor.mxf` also raises `429-18:12.1`.
 
 | Clause | Requirement | Checker | Test |
 |---|---|---|---|
