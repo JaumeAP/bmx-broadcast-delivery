@@ -28,67 +28,13 @@ from mxf_essence import *  # noqa: E402,F401,F403
 
 
 
-def check(path):
-    """Returns (report, summary). Raises NotMXF when the file cannot be parsed as MXF."""
-    rep = Report()
-    with open(path, "rb") as f:
-        if f.seek(0, 2) == 0:
-            raise NotMXF("empty file")
-        f.seek(0)
-        # Memory-mapped: the file is not read into memory, only the parts that are looked at.
-        data = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
-
-    # Run-In: up to 65535 bytes before the Header Partition key (ST 377-1 5.4).
-    base = -1
-    for i in range(0, min(len(data), 65536)):
-        if data[i : i + 13] == PARTITION_PREFIX and i + 13 < len(data) and data[i + 13] == 0x02:
-            base = i
-            break
-    if base < 0:
-        raise NotMXF("no Header Partition Pack in the first 65536 bytes")
-    if base > 0:
-        rep.info("5.4", "Run-In of %d bytes" % base)
-
-    interleave = InterleaveCheck(rep)
-    partitions = []
-    preface_seen = []
-    header_hm = []
-    index_segments = []
-    rip = None
-    try:
-        klvs = list(iter_klv(data, base, len(data)))
-    except (ValueError, IndexError, struct.error) as e:
-        raise NotMXF("KLV parse failure: %s" % e)
-    end_of_data = klvs[-1][2] + klvs[-1][3] if klvs else base
-    if end_of_data != len(data):
-        rep.error("6.3", "file does not end on a KLV boundary (%d trailing bytes)" % (len(data) - end_of_data))
-
-    for idx, (pos, key, vpos, length) in enumerate(klvs):
-        if key[:13] == PARTITION_PREFIX and key[13] in (2, 3, 4):
-            try:
-                p = parse_partition(key, data[vpos : vpos + length])
-            except struct.error as e:
-                raise NotMXF("Partition Pack: %s" % e)
-            p["offset"] = pos - base
-            p["klv_index"] = idx
-            partitions.append(p)
-        elif key == RIP_KEY:
-            if length < 4:
-                raise NotMXF("Random Index Pack of %d bytes" % length)
-            rip = (pos - base, data[vpos : vpos + length], vpos + length - pos)
-        elif key == PREFACE_KEY:
-            try:
-                preface_seen.append((len(partitions) - 1, dict(parse_set_items(key, data[vpos : vpos + length]))))
-            except ValueError as e:
-                rep.error("A.2", "Preface in %s partition: %s" % (KIND_NAMES[partitions[-1]["kind"]], e))
-
-    if not partitions:
-        raise NotMXF("no Partition Packs")
-
+def check_partition_packs(rep, partitions, klvs, data, interleave):
+    """Per-partition checks (ST 377-1 5, 6, 7, 9.1, 12): versions, byte counts, Primer, Index Table, BodySID. Returns the header Header Metadata KLVs and the Index Table Segments."""
     header = partitions[0]
     footer = partitions[-1] if partitions[-1]["kind"] == 4 else None
     file_major, file_minor = header["major"], header["minor"]
-
+    header_hm = []
+    index_segments = []
     # 5.2.1 / 7.1 versions
     if file_major != 1:
         rep.error("7.1", "Major Version is %d, shall be 1" % file_major)
@@ -188,18 +134,11 @@ def check(path):
         if not has_essence and p["body_sid"] != 0 and p["kind"] != 4:
             rep.warn("7.2.2/7.3.2", "%s: BodySID %d but no essence in this partition" % (tag, p["body_sid"]))
 
-    # 9.2 to A.5 and 6.8: Header Metadata of the header partition
-    sets = check_header_metadata(rep, header_hm, data, "header partition at %d" % header["offset"])
-    first_preface = preface_seen[0][1] if preface_seen else None
-    check_package_hierarchy(rep, sets, header["op"], (partitions, index_segments, first_preface, base, rip is not None))
+    return header_hm, index_segments
 
-    check_index_streams(rep, index_segments)
-    constrained = any(kind == KIND_CONTAINER_CONSTRAINTS for kind, _ in sets)  # ST 379-2 section 7
-    if constrained:
-        rep.info("379-2:7", "Container Constraints SubDescriptor present: ST 379-2 constraints apply")
-    interleave.finish(constrained)
-    check_track_numbers(rep, sets, interleave.state)
 
+def check_partition_roles(rep, partitions, header, footer):
+    """Header and Footer Partition rules, closed Header Metadata and the EssenceContainers batch (ST 377-1 6.2.4, 7.1, 7.2.2, 7.4, 8.2)."""
     # 8.2 Generic UL for all Operational Patterns: bytes 1 to 7 and 9 to 12 are fixed, byte 8 is the version
     op = header["op"]
     if op[:7] != OP_GENERIC_PREFIX or op[8:12] != OP_GENERIC_SUFFIX:
@@ -240,20 +179,11 @@ def check(path):
     if len(batches) > 1:
         rep.error("7.1", "EssenceContainers batch differs between closed partitions")
 
-    # 379-1 section 8 and ST 378 7.1: Essence Container labels
-    all_ecs = set()
-    for p in partitions:
-        all_ecs.update(p["ecs"])
-    for ec in sorted(e for e in all_ecs if len(e) == 16):
-        if ec[8:12] == ESSENCE_ITEM_DESIGNATOR and (ec[12] != 0x02 or not 1 <= ec[13] <= 0x7F):
-            rep.error("379-1:8", "Essence Container label %s: byte 13 is %02xh (shall be 02h), byte 14 is %02xh" % (ec.hex(), ec[12], ec[13]))
-    check_wave_mapping(rep, sets, interleave.stats, all_ecs)
-    is_op1a = header["op"][12:14] == b"\x01\x01"
-    for kind, items in sets:
-        ec = items.get(0x3004)
-        if is_op1a and ec is not None and len(ec) == 16 and ec not in all_ecs:
-            rep.error("378:7.1", "Descriptor Essence Container label %s is not in the Partition Pack EssenceContainers" % ec.hex())
 
+
+def check_prefaces(rep, preface_seen, partitions, header, is_op1a):
+    """Preface set checks (ST 377-1 A.2, 5.2.1, ST 378 7.1)."""
+    file_major, file_minor = header["major"], header["minor"]
     # A.2 Preface
     if not preface_seen:
         rep.error("A.2", "no Preface set")
@@ -285,12 +215,16 @@ def check(path):
         if 0x3B0B not in tags:
             rep.error("A.2", "%s: DMSchemes (3B0B) missing" % where)
 
+
+
+def check_rip(rep, rip, partitions, base, size):
+    """Random Index Pack (ST 377-1 12)."""
     # 12 Random Index Pack
     if rip is None:
         rep.warn("12", "no Random Index Pack (optional, recommended)")
     else:
         rip_off, rip_val, rip_total = rip
-        if rip_off + rip_total + base != len(data):
+        if rip_off + rip_total + base != size:
             rep.error("12", "Random Index Pack is not the last KLV of the file")
         pairs = (len(rip_val) - 4) // 12
         last_len = struct.unpack(">I", rip_val[-4:])[0]
@@ -302,6 +236,102 @@ def check(path):
         for (sid, off), p in zip(entries, partitions):
             if off != p["offset"] or sid != p["body_sid"]:
                 rep.error("12.2", "RIP entry (%d, %d) does not match partition (%d, %d)" % (sid, off, p["body_sid"], p["offset"]))
+
+
+
+def check(path):
+    """Returns (report, summary). Raises NotMXF when the file cannot be parsed as MXF."""
+    rep = Report()
+    with open(path, "rb") as f:
+        if f.seek(0, 2) == 0:
+            raise NotMXF("empty file")
+        f.seek(0)
+        # Memory-mapped: the file is not read into memory, only the parts that are looked at.
+        data = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
+
+    # Run-In: up to 65535 bytes before the Header Partition key (ST 377-1 5.4).
+    base = -1
+    for i in range(0, min(len(data), 65536)):
+        if data[i : i + 13] == PARTITION_PREFIX and i + 13 < len(data) and data[i + 13] == 0x02:
+            base = i
+            break
+    if base < 0:
+        raise NotMXF("no Header Partition Pack in the first 65536 bytes")
+    if base > 0:
+        rep.info("5.4", "Run-In of %d bytes" % base)
+
+    interleave = InterleaveCheck(rep)
+    partitions = []
+    preface_seen = []
+    header_hm = []
+    index_segments = []
+    rip = None
+    try:
+        klvs = list(iter_klv(data, base, len(data)))
+    except (ValueError, IndexError, struct.error) as e:
+        raise NotMXF("KLV parse failure: %s" % e)
+    end_of_data = klvs[-1][2] + klvs[-1][3] if klvs else base
+    if end_of_data != len(data):
+        rep.error("6.3", "file does not end on a KLV boundary (%d trailing bytes)" % (len(data) - end_of_data))
+
+    for idx, (pos, key, vpos, length) in enumerate(klvs):
+        if key[:13] == PARTITION_PREFIX and key[13] in (2, 3, 4):
+            try:
+                p = parse_partition(key, data[vpos : vpos + length])
+            except struct.error as e:
+                raise NotMXF("Partition Pack: %s" % e)
+            p["offset"] = pos - base
+            p["klv_index"] = idx
+            partitions.append(p)
+        elif key == RIP_KEY:
+            if length < 4:
+                raise NotMXF("Random Index Pack of %d bytes" % length)
+            rip = (pos - base, data[vpos : vpos + length], vpos + length - pos)
+        elif key == PREFACE_KEY:
+            try:
+                preface_seen.append((len(partitions) - 1, dict(parse_set_items(key, data[vpos : vpos + length]))))
+            except ValueError as e:
+                rep.error("A.2", "Preface in %s partition: %s" % (KIND_NAMES[partitions[-1]["kind"]], e))
+
+    if not partitions:
+        raise NotMXF("no Partition Packs")
+
+    header = partitions[0]
+    footer = partitions[-1] if partitions[-1]["kind"] == 4 else None
+    file_major, file_minor = header["major"], header["minor"]
+
+    header_hm, index_segments = check_partition_packs(rep, partitions, klvs, data, interleave)
+
+    # 9.2 to A.5 and 6.8: Header Metadata of the header partition
+    sets = check_header_metadata(rep, header_hm, data, "header partition at %d" % header["offset"])
+    first_preface = preface_seen[0][1] if preface_seen else None
+    check_package_hierarchy(rep, sets, header["op"], (partitions, index_segments, first_preface, base, rip is not None))
+
+    check_index_streams(rep, index_segments)
+    constrained = any(kind == KIND_CONTAINER_CONSTRAINTS for kind, _ in sets)  # ST 379-2 section 7
+    if constrained:
+        rep.info("379-2:7", "Container Constraints SubDescriptor present: ST 379-2 constraints apply")
+    interleave.finish(constrained)
+    check_track_numbers(rep, sets, interleave.state)
+
+    check_partition_roles(rep, partitions, header, footer)
+
+    # 379-1 section 8 and ST 378 7.1: Essence Container labels
+    all_ecs = set()
+    for p in partitions:
+        all_ecs.update(p["ecs"])
+    for ec in sorted(e for e in all_ecs if len(e) == 16):
+        if ec[8:12] == ESSENCE_ITEM_DESIGNATOR and (ec[12] != 0x02 or not 1 <= ec[13] <= 0x7F):
+            rep.error("379-1:8", "Essence Container label %s: byte 13 is %02xh (shall be 02h), byte 14 is %02xh" % (ec.hex(), ec[12], ec[13]))
+    check_wave_mapping(rep, sets, interleave.stats, all_ecs)
+    is_op1a = header["op"][12:14] == b"\x01\x01"
+    for kind, items in sets:
+        ec = items.get(0x3004)
+        if is_op1a and ec is not None and len(ec) == 16 and ec not in all_ecs:
+            rep.error("378:7.1", "Descriptor Essence Container label %s is not in the Partition Pack EssenceContainers" % ec.hex())
+
+    check_prefaces(rep, preface_seen, partitions, header, is_op1a)
+    check_rip(rep, rip, partitions, base, len(data))
 
     summary = {
         "version": "%d.%d" % (file_major, file_minor),
