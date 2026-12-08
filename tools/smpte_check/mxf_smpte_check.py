@@ -173,7 +173,7 @@ def check_header_metadata(rep, header_hm, data, tag):
     primer = None
     used = set()
     sets = []
-    uids = set()
+    uids = {}  # Instance UID -> set kind
     for _, key, vpos, length in header_hm:
         value = data[vpos : vpos + length]
         if key == PRIMER_KEY:
@@ -198,7 +198,7 @@ def check_header_metadata(rep, header_hm, data, tag):
         if uid is not None:
             if uid in uids:
                 rep.error("9.3.3", "Instance UID %s used by more than one Header Metadata Set" % uid.hex())
-            uids.add(uid)
+            uids[uid] = key[14]
     if primer is not None:
         check_primer(rep, tag, primer, used)
     for kind, items in sets:
@@ -221,6 +221,8 @@ def _check_set_items(rep, kind, items, uids):
             for ref in refs or []:
                 if ref not in uids:
                     rep.error("6.8", "Content Storage Packages reference %s, no such Set in the header" % ref.hex())
+                elif uids[ref] not in (0x36, 0x37):
+                    rep.error("E.1", "Content Storage Packages reference %s, which is not a Package Set" % ref.hex())
     elif kind == 0x23:
         for t, name in ((0x2701, "Linked Package UID"), (0x3F07, "BodySID")):
             if t not in items:
@@ -229,6 +231,12 @@ def _check_set_items(rep, kind, items, uids):
         cs = items.get(0x3B03)
         if cs is not None and len(cs) == 16 and cs not in uids:
             rep.error("6.8", "Preface Content Storage reference %s, no such Set in the header" % cs.hex())
+        primary = items.get(0x3B08)
+        if primary is not None and len(primary) == 16:
+            if primary not in uids:
+                rep.error("6.8", "Preface Primary Package reference %s, no such Set in the header" % primary.hex())
+            elif uids[primary] != 0x36:
+                rep.error("E.1", "Preface Primary Package reference %s is not a Material Package" % primary.hex())
 
 
 def batch_refs(value):
