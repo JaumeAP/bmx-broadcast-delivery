@@ -76,7 +76,7 @@ def standard_of(clause):
     """Standard a clause string belongs to: 'NNN:x' and '379-2:x' prefixes, ST 377-1 otherwise."""
     if ":" in clause:
         head = clause.split(":")[0]
-        return {"377-4": "ST 377-4", "378": "ST 378", "379-1": "ST 379-1", "379-2": "ST 379-2", "382": "ST 382", "390": "ST 390"}.get(head, "ST 377-1")
+        return {"377-4": "ST 377-4", "378": "ST 378", "381-1": "ST 381-1", "379-1": "ST 379-1", "379-2": "ST 379-2", "382": "ST 382", "390": "ST 390"}.get(head, "ST 377-1")
     return "ST 377-1"
 
 

@@ -630,6 +630,7 @@ def check_index_segment(rep, tag, partition_index_sid, key, value):
     start = struct.unpack(">q", d[0x3F0C])[0] if 0x3F0C in d and len(d[0x3F0C]) == 8 else None
     duration = struct.unpack(">q", d[0x3F0D])[0] if 0x3F0D in d and len(d[0x3F0D]) == 8 else None
     nie = None
+    elen = 0
     if 0x3F0A in d:
         a = d[0x3F0A]
         if len(a) < 8:
@@ -670,6 +671,8 @@ def check_index_segment(rep, tag, partition_index_sid, key, value):
         "start": start,
         "duration": duration,
         "eubc": eubc,
+        "entries": d[0x3F0A][8:] if nie and 0x3F0A in d and len(d[0x3F0A]) == 8 + nie * elen else b"",
+        "entry_len": elen if nie else 0,
     }
 
 

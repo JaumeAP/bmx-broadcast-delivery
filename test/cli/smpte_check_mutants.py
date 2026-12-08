@@ -409,6 +409,38 @@ def mutate_wave_label_content_kind(data):
         raise SystemExit("no frame-wrapped AES-BWF label in the valid file")
     return "382:10", "Content Kind"
 
+def mutate_mpeg_random_access(data):
+    """The first Index Entry with Random Access (bit 7) loses its Sequence Header bit 6 (ST 381-1 A.2)."""
+    pos = data.find(CHECKER.INDEX_KEY_PREFIX)
+    length, vpos = CHECKER.read_ber(data, pos + 16)
+    array = find_local_tag(data, vpos, length, 0x3F0A) + 4
+    count, size = struct.unpack(">II", data[array : array + 8])
+    for n in range(count):
+        flags = array + 8 + n * size + 2
+        if data[flags] & 0xC0 == 0xC0:
+            data[flags] &= 0xBF
+            return "381-1:A.2", "Random Access set but not Sequence Header"
+    raise SystemExit("no Random Access Index Entry in the valid file")
+
+
+def mutate_mpeg_label_wrapping(data):
+    """Every MPEG frame wrapping label (byte 16 01h) becomes clip wrapping (02h): the frame-wrapped
+    elements (type 05h) then have no matching label (ST 381-1 6.1.2)."""
+    changed = False
+    for pos, key, vpos, length in CHECKER.iter_klv(data, 0, len(data)):
+        if key[:13] != CHECKER.PARTITION_PREFIX or key[13] not in (2, 3, 4):
+            continue
+        count = struct.unpack(">I", data[vpos + 80 : vpos + 84])[0]
+        for i in range(count):
+            label = vpos + 88 + 16 * i
+            if data[label + 12 : label + 14] == b"\x02\x04" and data[label + 15] == 0x01:
+                data[label + 15] = 0x02
+                changed = True
+    if not changed:
+        raise SystemExit("no frame-wrapped MPEG ES label in the valid file")
+    return "381-1:6.1.2", "no MPEG Essence Container label"
+
+
 def mca_primer_entry(data, ul):
     """Offset of the 16-byte UL of the Primer entry for ul (registry version byte ignored), and its Local Tag."""
     vpos, _ = find_klv(data, CHECKER.PRIMER_KEY)
@@ -490,13 +522,15 @@ MUTANTS = {
     "wave_block_align": mutate_wave_block_align,
     "wave_average_bytes": mutate_wave_average_bytes,
     "wave_label_content_kind": mutate_wave_label_content_kind,
+    "mpeg_random_access": mutate_mpeg_random_access,
+    "mpeg_label_wrapping": mutate_mpeg_label_wrapping,
     "mca_tag_symbol": mutate_mca_tag_symbol,
     "mca_soundfield_link": mutate_mca_soundfield_link,
     "mca_partition_pair": mutate_mca_partition_pair,
 }
 
 
-VBE_MUTANTS = ("index_duration",)
+VBE_MUTANTS = ("index_duration", "mpeg_random_access", "mpeg_label_wrapping")  # VBE.mxf is MPEG-2 long GOP
 ATOM_MUTANTS = ("atom_complexity", "atom_primary_package", "atom_run_in")  # run on ATOM.mxf, an OP-Atom file
 MCA_MUTANTS = ("mca_tag_symbol", "mca_soundfield_link", "mca_partition_pair")  # run on MCA.mxf, ST 377-4 labels
 
