@@ -7,14 +7,14 @@
 
 """Negative tests for tools/smpte_check/mxf_smpte_check.py.
 
-Usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf [ATOM.mxf [MCA.mxf [AVC.mxf [RDD9.mxf [VC3.mxf [ADM.mxf [XAVC.mxf [IMFADM.mxf]]]]]]]]]
+Usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf [ATOM.mxf [MCA.mxf [AVC.mxf [RDD9.mxf [VC3.mxf [ADM.mxf [XAVC.mxf [IMFADM.mxf [PCM24.mxf]]]]]]]]]
 
 Writes byte-patched copies of VALID.mxf (a conforming OP1a file) into WORKDIR and
 checks that the checker reports an ERROR for the expected clause. Mutants that need variable-size
 Index Table Segments (VBE_MUTANTS) use VBE.mxf, a conforming file with variable-size frames (e.g. MPEG-2).
 ATOM_MUTANTS use ATOM.mxf, a conforming OP-Atom file. MCA_MUTANTS use MCA.mxf, a conforming file with ST 377-4 labels
 (a Soundfield Group with MCA Partition Kind and Number, Tag Symbol sgST). AVC_MUTANTS use AVC.mxf, AVC video
-with an AVC Sub Descriptor and an Index Entry Array. PROFILE_MUTANTS use RDD9.mxf with the hd profile of meta/dolby_e_delivery/profiles.tsv. RDD9_MUTANTS use RDD9.mxf, an RDD 9 file,
+with an AVC Sub Descriptor and an Index Entry Array. PROFILE_MUTANTS use RDD9.mxf with the hd profile (profile_kag: uhd) of meta/dolby_e_delivery/profiles.tsv; profile_pcm_bits uses PCM24.mxf, an OP1a file whose PCM tracks are all 24-bit, with op1a-hd. RDD9_MUTANTS use RDD9.mxf, an RDD 9 file,
 and run the checker with the RDD 9 constraints. VC3_MUTANTS use VC3.mxf, HD VC-3 in a CDCI descriptor.
 ADM_MUTANTS use ADM.mxf, Wave+ADM with ST 2131 sets, a Generic Stream and ADM Soundfield Groups.
 RDD32_MUTANTS use XAVC.mxf, XAVC Intra CBG with a System Item and AES3 audio, checked with the RDD 32 constraints.
@@ -721,6 +721,21 @@ def mutate_profile_operational_pattern(data):
     return "profile:hd", "hd writes OP1a"
 
 
+def mutate_profile_kag(data):
+    """The Header Partition KAG becomes 256; the profile uhd states 512."""
+    vpos, _ = find_klv(data, CHECKER.PARTITION_PREFIX)
+    data[vpos + 4 : vpos + 8] = struct.pack(">I", 256)
+    return "profile:uhd", "KAG size 256,512, the profile states 512"
+
+
+def mutate_profile_pcm_bits(data):
+    """The first Wave Audio descriptor reports 16 bits; the profile op1a-hd needs 24 in every PCM track."""
+    vpos, length = find_klv(data, structure_key(0x48))
+    pos = find_local_tag(data, vpos, length, 0x3D01)
+    data[pos + 4 : pos + 8] = struct.pack(">I", 16)
+    return "profile:op1a-hd", "Quantization Bits 16 in a PCM track, the profile needs 24"
+
+
 ADM_UL_PROGRAMME_ID = bytes.fromhex("060e2b340101010e0402030b02000000")
 ADM_UL_STREAM_ID_LINK1 = bytes.fromhex("060e2b340101010e0402030a01000000")
 ADM_UL_RIFF_CHUNK_ID = bytes.fromhex("060e2b340101010e0402030802000000")
@@ -804,7 +819,10 @@ MUTANTS = {
     "profile_channel_count": mutate_profile_channel_count,
     "profile_track_count": mutate_profile_track_count,
     "profile_operational_pattern": mutate_profile_operational_pattern,
+    "profile_kag": mutate_profile_kag,
+    "profile_pcm_bits": mutate_profile_pcm_bits,
 }
+PROFILE_OF = {"profile_kag": "uhd", "profile_pcm_bits": "op1a-hd"}  # every other profile_ mutant uses hd
 
 
 VBE_MUTANTS = ("index_duration", "mpeg_random_access", "mpeg_label_wrapping")  # VBE.mxf is MPEG-2 long GOP
@@ -816,12 +834,13 @@ MCA_MUTANTS = ("mca_tag_symbol", "mca_soundfield_link", "mca_partition_pair")  #
 ADM_MUTANTS = tuple(name for name in MUTANTS if name.startswith("adm_"))  # run on ADM.mxf, ST 2131 Wave+ADM
 RDD32_MUTANTS = tuple(name for name in MUTANTS if name.startswith("rdd32_"))  # run on XAVC.mxf with --rdd32
 IMFADM_MUTANTS = tuple(name for name in MUTANTS if name.startswith("imfadm_"))  # run on IMFADM.mxf with --imf-adm
-PROFILE_MUTANTS = tuple(name for name in MUTANTS if name.startswith("profile_"))  # run on RDD9.mxf with --profile hd
+PROFILE_MUTANTS = tuple(name for name in MUTANTS if name.startswith("profile_"))  # RDD9.mxf; profile_pcm_bits uses PCM24.mxf
+PCM24_MUTANTS = ("profile_pcm_bits",)
 
 
 def main(argv):
-    if len(argv) not in range(4, 14):
-        print("usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf [ATOM.mxf [MCA.mxf [AVC.mxf [RDD9.mxf [VC3.mxf [ADM.mxf [XAVC.mxf [IMFADM.mxf]]]]]]]]]", file=sys.stderr)
+    if len(argv) not in range(4, 15):
+        print("usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf [ATOM.mxf [MCA.mxf [AVC.mxf [RDD9.mxf [VC3.mxf [ADM.mxf [XAVC.mxf [IMFADM.mxf [PCM24.mxf]]]]]]]]]", file=sys.stderr)
         return 2
     checker_path, workdir = argv[1], argv[3]
     global CHECKER
@@ -829,14 +848,14 @@ def main(argv):
     CHECKER = checker
     load_profile = checker.load_profile
     originals = {}
-    for key, index in (("valid", 2), ("vbe", 4), ("atom", 5), ("mca", 6), ("avc", 7), ("rdd9", 8), ("vc3", 9), ("adm", 10), ("rdd32", 11), ("imfadm", 12)):
+    for key, index in (("valid", 2), ("vbe", 4), ("atom", 5), ("mca", 6), ("avc", 7), ("rdd9", 8), ("vc3", 9), ("adm", 10), ("rdd32", 11), ("imfadm", 12), ("pcm24", 13)):
         if index < len(argv):
             with open(argv[index], "rb") as f:
                 originals[key] = bytearray(f.read())
 
     failures = []
     for name, mutate in MUTANTS.items():
-        source = "vbe" if name in VBE_MUTANTS else "atom" if name in ATOM_MUTANTS else "mca" if name in MCA_MUTANTS else "avc" if name in AVC_MUTANTS else "rdd9" if name in RDD9_MUTANTS else "vc3" if name in VC3_MUTANTS else "adm" if name in ADM_MUTANTS else "rdd32" if name in RDD32_MUTANTS else "imfadm" if name in IMFADM_MUTANTS else "rdd9" if name in PROFILE_MUTANTS else "valid"
+        source = "vbe" if name in VBE_MUTANTS else "atom" if name in ATOM_MUTANTS else "mca" if name in MCA_MUTANTS else "avc" if name in AVC_MUTANTS else "rdd9" if name in RDD9_MUTANTS else "vc3" if name in VC3_MUTANTS else "adm" if name in ADM_MUTANTS else "rdd32" if name in RDD32_MUTANTS else "imfadm" if name in IMFADM_MUTANTS else "pcm24" if name in PCM24_MUTANTS else "rdd9" if name in PROFILE_MUTANTS else "valid"
         if source not in originals:
             continue
         data = bytearray(originals[source])
@@ -844,7 +863,7 @@ def main(argv):
         out = os.path.join(workdir, "mutant_%s.mxf" % name)
         with open(out, "wb") as f:
             f.write(data)
-        rep, _ = checker.check(out, rdd9=source == "rdd9", rdd32=source == "rdd32", imf_adm=source == "imfadm", profile=load_profile("hd") if name in PROFILE_MUTANTS else None)
+        rep, _ = checker.check(out, rdd9=source == "rdd9", rdd32=source == "rdd32", imf_adm=source == "imfadm", profile=load_profile(PROFILE_OF.get(name, "hd")) if name in PROFILE_MUTANTS else None)
         errors = [(c, text) for level, c, text in rep.items if level == "ERROR"]
         if not any(clause in c.split("/") and fragment in text for c, text in errors):
             failures.append("%s: no ERROR for clause %s containing %r, got %s" % (name, clause, fragment, errors))

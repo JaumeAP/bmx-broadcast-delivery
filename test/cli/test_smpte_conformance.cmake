@@ -55,6 +55,8 @@ endfunction()
 
 run_cli(ok "op1a" ${RAW2BMX} -t op1a -f 25 -o smpte_op1a.mxf --avci100_1080i smpte_avci ${audio})
 smpte_check(pass "op1a" smpte_op1a.mxf)
+run_cli(ok "op1a 24-bit" ${RAW2BMX} -t op1a -f 25 -o smpte_op1a_24.mxf --avci100_1080i smpte_avci -q 24 --pcm smpte_audio -q 24 --pcm smpte_audio)
+smpte_check(pass "profile op1a-hd" --profile op1a-hd smpte_op1a_24.mxf)
 
 run_cli(ok "op1a body partitions" ${RAW2BMX} -t op1a -f 25 --part 10 -o smpte_op1a_part.mxf
     --mpeg2lg_422p_hl_1080i smpte_m2v ${audio})
@@ -209,7 +211,7 @@ if(NOT ret STREQUAL "2" OR NOT error_output MATCHES "unknown profile")
 endif()
 
 # Negative tests: byte-patched copies of smpte_op1a.mxf must each raise the expected ERROR
-execute_process(COMMAND ${PYTHON3} ${SMPTE_MUTANTS} ${SMPTE_CHECK} smpte_op1a.mxf . smpte_op1a_part.mxf smpte_opatom.mxf smpte_mca.mxf smpte_avc.mxf smpte_rdd9.mxf smpte_op1a_min.mxf smpte_adm.mxf smpte_xavc.mxf smpte_imf_adm.mxf
+execute_process(COMMAND ${PYTHON3} ${SMPTE_MUTANTS} ${SMPTE_CHECK} smpte_op1a.mxf . smpte_op1a_part.mxf smpte_opatom.mxf smpte_mca.mxf smpte_avc.mxf smpte_rdd9.mxf smpte_op1a_min.mxf smpte_adm.mxf smpte_xavc.mxf smpte_imf_adm.mxf smpte_op1a_24.mxf
     OUTPUT_VARIABLE mutant_output
     ERROR_VARIABLE mutant_error
     RESULT_VARIABLE mutant_ret
