@@ -48,6 +48,7 @@ if(Python3_Interpreter_FOUND)
         "${common_args}"
         -D PYTHON3=${Python3_EXECUTABLE}
         -D SMPTE_CHECK=${PROJECT_SOURCE_DIR}/tools/smpte_check/mxf_smpte_check.py
+        -D SMPTE_MUTANTS=${CMAKE_CURRENT_SOURCE_DIR}/smpte_check_mutants.py
         -P "${CMAKE_CURRENT_SOURCE_DIR}/test_smpte_conformance.cmake"
     )
     setup_test("cli" "bmx_cli_smpte_conformance" "${args}")
