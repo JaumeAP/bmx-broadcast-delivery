@@ -7,13 +7,16 @@
 
 """Negative tests for tools/smpte_check/mxf_smpte_check.py.
 
-Usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf [ATOM.mxf [MCA.mxf [AVC.mxf [RDD9.mxf [VC3.mxf]]]]]]
+Usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf [ATOM.mxf [MCA.mxf [AVC.mxf [RDD9.mxf [VC3.mxf [ADM.mxf]]]]]]]
 
 Writes byte-patched copies of VALID.mxf (a conforming OP1a file) into WORKDIR and
 checks that the checker reports an ERROR for the expected clause. Mutants that need variable-size
 Index Table Segments (VBE_MUTANTS) use VBE.mxf, a conforming file with variable-size frames (e.g. MPEG-2).
 ATOM_MUTANTS use ATOM.mxf, a conforming OP-Atom file. MCA_MUTANTS use MCA.mxf, a conforming file with ST 377-4 labels
-(a Soundfield Group with MCA Partition Kind and Number, Tag Symbol sgST). AVC_MUTANTS use AVC.mxf, AVC video\nwith an AVC Sub Descriptor and an Index Entry Array. RDD9_MUTANTS use RDD9.mxf, an RDD 9 file,\nand run the checker with the RDD 9 constraints. VC3_MUTANTS use VC3.mxf, HD VC-3 in a CDCI descriptor. Each mutant
+(a Soundfield Group with MCA Partition Kind and Number, Tag Symbol sgST). AVC_MUTANTS use AVC.mxf, AVC video
+with an AVC Sub Descriptor and an Index Entry Array. RDD9_MUTANTS use RDD9.mxf, an RDD 9 file,
+and run the checker with the RDD 9 constraints. VC3_MUTANTS use VC3.mxf, HD VC-3 in a CDCI descriptor.
+ADM_MUTANTS use ADM.mxf, Wave+ADM with ST 2131 sets, a Generic Stream and ADM Soundfield Groups. Each mutant
 changes exactly one thing and names the clause and message it must raise.
 primer_item_length changes only the item length, so it exercises the Primer size check (9.2).
 """
@@ -547,6 +550,60 @@ def mutate_mca_partition_pair(data):
     return "377-4:6.3.12", "MCA Partition Number"
 
 
+def adm_key(kind):
+    """Key of an ST 2131 set: 06.0E.2B.34.02.53.01.01.0D.01.01.01.01.01.81, byte 16 = kind (Tables 2 to 15)."""
+    return bytes.fromhex("060e2b34025301010d0101010101") + bytes([0x81, kind])
+
+
+def adm_set_item(data, kind, ul):
+    """Offset of the value of the Item ul in the first ST 2131 set of the given kind."""
+    _, tag = mca_primer_entry(data, ul)
+    vpos, length = find_klv(data, adm_key(kind))
+    return find_local_tag(data, vpos, length, tag) + 4
+
+
+def mutate_adm_chunk_id(data):
+    pos = adm_set_item(data, 0x0D, ADM_UL_RIFF_CHUNK_ID)
+    data[pos : pos + 4] = b"chna"  # the RIFF Chunk becomes the BW64 <chna> Chunk
+    return "2131:7.2", "shall not be mapped"
+
+
+def mutate_adm_stream_reference(data):
+    pos = adm_set_item(data, 0x10, ADM_UL_RIFF_STREAM_IDS)
+    data[pos + 8 : pos + 12] = struct.pack(">I", 0x6363)  # Stream ID of no RIFFChunkDefinitionSubDescriptor
+    return "2131:6.4", "matches no RIFFChunkDefinitionSubDescriptor"
+
+
+def mutate_adm_track_uid(data):
+    pos = adm_set_item(data, 0x0F, ADM_UL_TRACK_UID)
+    data[pos + 1] = ord("X")  # "XTU_..." is not a chna UID
+    return "2131:8.3", "formatted as the chna UID"
+
+
+def mutate_adm_num_uids(data):
+    pos = adm_set_item(data, 0x0E, ADM_UL_NUM_TRACK_UIDS)
+    data[pos : pos + 2] = struct.pack(">H", struct.unpack(">H", data[pos : pos + 2])[0] + 1)
+    return "2131:8.4", "NumADMAudioTrackUIDs"
+
+
+def mutate_adm_stream_partition(data):
+    """The Generic Stream Partition Pack (byte 15 = 11h) gets another BodySID (value offset 60)."""
+    vpos, _ = find_klv(data, bytes.fromhex("060e2b34020501010d01020101031100"))
+    data[vpos + 60 : vpos + 64] = struct.pack(">I", 0x6363)
+    return "2131:6.2", "no Generic Stream Partition"
+
+
+def mutate_adm_label_name(data):
+    pos = adm_set_item(data, 0x12, ADM_UL_TAG_NAME)
+    data[pos + 5] = ord("X")  # MCA Tag Name "ADX" with the ADMSoundfield label
+    return "2131:10.4", "'ADM'"
+
+
+ADM_UL_RIFF_CHUNK_ID = bytes.fromhex("060e2b340101010e0402030802000000")
+ADM_UL_RIFF_STREAM_IDS = bytes.fromhex("060e2b340101010e0402030806000000")
+ADM_UL_TRACK_UID = bytes.fromhex("060e2b340101010e0402030905000000")
+ADM_UL_NUM_TRACK_UIDS = bytes.fromhex("060e2b340101010e0402030902000000")
+ADM_UL_TAG_NAME = bytes.fromhex("060e2b340101010e0103070103000000")
 MCA_UL_LINK_ID = bytes.fromhex("060e2b340101010e0103070105000000")
 MCA_UL_PARTITION_NUMBER = bytes.fromhex("060e2b340101010e0104010600000000")
 
@@ -603,6 +660,12 @@ MUTANTS = {
     "mca_tag_symbol": mutate_mca_tag_symbol,
     "mca_soundfield_link": mutate_mca_soundfield_link,
     "mca_partition_pair": mutate_mca_partition_pair,
+    "adm_chunk_id": mutate_adm_chunk_id,
+    "adm_stream_reference": mutate_adm_stream_reference,
+    "adm_track_uid": mutate_adm_track_uid,
+    "adm_num_uids": mutate_adm_num_uids,
+    "adm_stream_partition": mutate_adm_stream_partition,
+    "adm_label_name": mutate_adm_label_name,
 }
 
 
@@ -612,25 +675,26 @@ AVC_MUTANTS = ("avc_picture_type", "avc_coding_byte14", "avc_decoding_delay")  #
 RDD9_MUTANTS = ("rdd9_kag", "rdd9_audio_ref_level")  # run on RDD9.mxf with --rdd9
 VC3_MUTANTS = ("vc3_label_kind", "vc3_frame_layout")  # run on VC3.mxf, HD VC-3 in a CDCI descriptor
 MCA_MUTANTS = ("mca_tag_symbol", "mca_soundfield_link", "mca_partition_pair")  # run on MCA.mxf, ST 377-4 labels
+ADM_MUTANTS = tuple(name for name in MUTANTS if name.startswith("adm_"))  # run on ADM.mxf, ST 2131 Wave+ADM
 
 
 def main(argv):
-    if len(argv) not in (4, 5, 6, 7, 8, 9, 10):
-        print("usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf [ATOM.mxf [MCA.mxf [AVC.mxf [RDD9.mxf [VC3.mxf]]]]]]", file=sys.stderr)
+    if len(argv) not in (4, 5, 6, 7, 8, 9, 10, 11):
+        print("usage: smpte_check_mutants.py CHECKER VALID.mxf WORKDIR [VBE.mxf [ATOM.mxf [MCA.mxf [AVC.mxf [RDD9.mxf [VC3.mxf [ADM.mxf]]]]]]]", file=sys.stderr)
         return 2
     checker_path, workdir = argv[1], argv[3]
     global CHECKER
     checker = load_checker(checker_path)
     CHECKER = checker
     originals = {}
-    for key, index in (("valid", 2), ("vbe", 4), ("atom", 5), ("mca", 6), ("avc", 7), ("rdd9", 8), ("vc3", 9)):
+    for key, index in (("valid", 2), ("vbe", 4), ("atom", 5), ("mca", 6), ("avc", 7), ("rdd9", 8), ("vc3", 9), ("adm", 10)):
         if index < len(argv):
             with open(argv[index], "rb") as f:
                 originals[key] = bytearray(f.read())
 
     failures = []
     for name, mutate in MUTANTS.items():
-        source = "vbe" if name in VBE_MUTANTS else "atom" if name in ATOM_MUTANTS else "mca" if name in MCA_MUTANTS else "avc" if name in AVC_MUTANTS else "rdd9" if name in RDD9_MUTANTS else "vc3" if name in VC3_MUTANTS else "valid"
+        source = "vbe" if name in VBE_MUTANTS else "atom" if name in ATOM_MUTANTS else "mca" if name in MCA_MUTANTS else "avc" if name in AVC_MUTANTS else "rdd9" if name in RDD9_MUTANTS else "vc3" if name in VC3_MUTANTS else "adm" if name in ADM_MUTANTS else "valid"
         if source not in originals:
             continue
         data = bytearray(originals[source])

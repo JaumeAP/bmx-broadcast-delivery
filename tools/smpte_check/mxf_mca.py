@@ -16,11 +16,13 @@ from mxf_structure import batch_refs
 KIND_AUDIO_CHANNEL = 0x6B  # Table 2
 KIND_SOUNDFIELD_GROUP = 0x6C
 KIND_GROUP_OF_SOUNDFIELD_GROUPS = 0x6D
+KIND_ADM_SOUNDFIELD_GROUP = 0x8112  # ST 2131 10.3: subclass of SoundfieldGroupLabelSubDescriptor
 MCA_KINDS = {
     0x6A: "MCALabelSubDescriptor",
     KIND_AUDIO_CHANNEL: "AudioChannelLabelSubDescriptor",
     KIND_SOUNDFIELD_GROUP: "SoundfieldGroupLabelSubDescriptor",
     KIND_GROUP_OF_SOUNDFIELD_GROUPS: "GroupOfSoundfieldGroupsLabelSubDescriptor",
+    KIND_ADM_SOUNDFIELD_GROUP: "ADMSoundfieldGroupLabelSubDescriptor",
 }
 
 
@@ -124,8 +126,10 @@ def check_mca(rep, sets, ul_tags):
 
     by_link = {}  # (kind, MCA Link ID) -> set of Package UIDs
     parsed = []
-    for kind, raw in labels:
-        name = MCA_KINDS[kind]
+    for set_kind, raw in labels:
+        name = MCA_KINDS[set_kind]
+        # ST 2131 10.3: an ADM Soundfield Group follows the Soundfield Group provisions of ST 377-4
+        kind = KIND_SOUNDFIELD_GROUP if set_kind == KIND_ADM_SOUNDFIELD_GROUP else set_kind
         items = _Items(raw, ul_tags)
         uid = raw.get(0x3C0A)
         owner = owners.get(uid, [])
@@ -148,7 +152,7 @@ def check_mca(rep, sets, ul_tags):
         _check_pairs(rep, where, items)
         if link is not None and len(link) == 16:
             by_link.setdefault((kind, bytes(link)), set()).update(packages)
-        parsed.append((kind, where, items, raw, packages))
+        parsed.append((kind, where, items, raw, packages, set_kind))
 
     _check_links(rep, parsed, by_link)
     _check_channel_ids(rep, parsed, owners)
@@ -189,7 +193,7 @@ def _uuid_array(value):
 def _check_links(rep, parsed, by_link):
     """5.1.1.1, 5.1.2.1, 5.1.3.1, 6.1, 6.4.1, 6.5.1: links between labels resolve within the same File Package."""
     referenced = set()  # (kind, link) referenced by a label of the level below
-    for kind, where, items, _, packages in parsed:
+    for kind, where, items, _, packages, _ in parsed:
         if kind == KIND_AUDIO_CHANNEL:
             value = items.get(UL_SOUNDFIELD_GROUP_LINK)
             targets = [bytes(value)] if value is not None else []
@@ -210,8 +214,10 @@ def _check_links(rep, parsed, by_link):
                 rep.error("377-4:" + clause, "%s: link %s matches no %s MCA Link ID" % (where, target.hex(), MCA_KINDS[target_kind]))
             elif packages and found and not packages & found:
                 rep.error("377-4:6.1", "%s: linked %s is in another File Package" % (where, MCA_KINDS[target_kind]))
-    for kind, where, items, _, _ in parsed:
+    for kind, where, items, _, _, set_kind in parsed:
         link = items.get(UL_LINK_ID)
+        if set_kind == KIND_ADM_SOUNDFIELD_GROUP:
+            continue  # ST 2131 10.3: referenced by zero or more Audio Channel labels
         if kind in (KIND_SOUNDFIELD_GROUP, KIND_GROUP_OF_SOUNDFIELD_GROUPS) and link is not None and (kind, bytes(link)) not in referenced:
             below = "AudioChannelLabelSubDescriptor" if kind == KIND_SOUNDFIELD_GROUP else "SoundfieldGroupLabelSubDescriptor"
             clause = "5.1.2.1" if kind == KIND_SOUNDFIELD_GROUP else "5.1.3.1"
@@ -221,7 +227,7 @@ def _check_links(rep, parsed, by_link):
 def _check_channel_ids(rep, parsed, owners):
     """5.1.1.1 and 6.3.5: each Audio Channel label is associated with one channel, by MCA Channel ID."""
     per_descriptor = {}
-    for kind, where, items, raw, _ in parsed:
+    for kind, where, items, raw, _, _ in parsed:
         if kind != KIND_AUDIO_CHANNEL:
             continue
         value = items.get(UL_CHANNEL_ID)

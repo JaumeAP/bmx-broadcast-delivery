@@ -40,13 +40,15 @@ def check_header_metadata(rep, header_hm, data, tag):
         used.update(items)
         if key[13] != 0x01:
             continue
-        sets.append((key[14], items))
+        # Sets registered under byte 15 = 81h (e.g. ST 2131 0d010101.0101810d) are told apart by byte 16
+        kind = 0x8100 | key[15] if key[14] == 0x81 else key[14]
+        sets.append((kind, items))
         uid = items.get(0x3C0A)
         if uid is not None:
             if uid in uids:
                 rep.error("9.3.3", "Instance UID %s used by more than one Header Metadata Set" % uid.hex())
-            uids[uid] = key[14]
-            by_uid[uid] = (key[14], items)
+            uids[uid] = kind
+            by_uid[uid] = (kind, items)
     if primer is not None:
         check_primer(rep, tag, primer, used)
     for kind, items in sets:

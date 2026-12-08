@@ -159,8 +159,18 @@ if(NOT vc3_error_count EQUAL 3 OR NOT smpte_output MATCHES "Sampled Width is 192
     message(FATAL_ERROR "vc3 thin raster: expected only the Sampled and Display Width errors\n${smpte_output}")
 endif()
 
+# SMPTE ST 2131 Wave+ADM: an <axml> RIFF Chunk in a Generic Stream Partition, ADM_CHNASubDescriptors and
+# ADM Soundfield Groups (test/wave_adm/mca_1.txt)
+run_cli(ok "adm" ${RAW2BMX} -t op1a -f 25 -o smpte_adm.mxf --track-map "0,1\\;2,3"
+    --track-mca-labels x "${TEST_SOURCE_DIR}/../wave_adm/mca_1.txt" --audio-layout adm --avci100_1080i smpte_avci
+    --adm-wave-chunk axml,adm_itu2076 --wave "${TEST_SOURCE_DIR}/../wave_adm/adm_1.wav")
+smpte_check(pass "adm" smpte_adm.mxf)
+if(NOT smpte_output MATCHES "ST 2131 applies")
+    message(FATAL_ERROR "adm: ST 2131 checks did not run\n${smpte_output}")
+endif()
+
 # Negative tests: byte-patched copies of smpte_op1a.mxf must each raise the expected ERROR
-execute_process(COMMAND ${PYTHON3} ${SMPTE_MUTANTS} ${SMPTE_CHECK} smpte_op1a.mxf . smpte_op1a_part.mxf smpte_opatom.mxf smpte_mca.mxf smpte_avc.mxf smpte_rdd9.mxf smpte_op1a_min.mxf
+execute_process(COMMAND ${PYTHON3} ${SMPTE_MUTANTS} ${SMPTE_CHECK} smpte_op1a.mxf . smpte_op1a_part.mxf smpte_opatom.mxf smpte_mca.mxf smpte_avc.mxf smpte_rdd9.mxf smpte_op1a_min.mxf smpte_adm.mxf
     OUTPUT_VARIABLE mutant_output
     ERROR_VARIABLE mutant_error
     RESULT_VARIABLE mutant_ret

@@ -34,6 +34,7 @@ not copy text or code from EBU documents; it follows their published requirement
 | SMPTE ST 381-3:2025 AVC in the Generic Container | `mxf_mpeg.py` (label, element type and length field, coding label, AVC Sub Descriptor, Index Entry flags); [st381-3_clause_matrix.md](./st381-3_clause_matrix.md) | `--avc*`, `--avci*` |
 | SMPTE RDD 9:2013 Sony MPEG Long GOP | `mxf_smpte_check.py --rdd9`, `mxf_rdd9.py` (Annex B: KAG, labels, Content Package items, descriptor properties, timecode tracks, RIP, index segmentation); [rdd9_clause_matrix.md](./rdd9_clause_matrix.md) | `-t rdd9` |
 | SMPTE ST 2019-4:2016 VC-3 in the Generic Container | `mxf_vc3.py` (label, element type, compression label, descriptor raster values, index); [st2019-4_clause_matrix.md](./st2019-4_clause_matrix.md); thin rasters 1244, 1258, 1259 and 1260 deviate (Sampled and Display Width) | `--vc3*` |
+| SMPTE ST 2131:2026 RIFF Chunks and ADM in MXF | `mxf_adm.py` (RIFF Chunk definitions and references, Generic Stream Partitions, ADM_CHNA mappings, ADM Audio Metadata, ADM Soundfield Groups); [st2131_clause_matrix.md](./st2131_clause_matrix.md) | `--adm-wave-chunk`, `--audio-layout adm` |
 | SMPTE ST 382:2023 AES3 and BWF in MXF | `mxf_smpte_check.py` (key, labels, length fields, Wave descriptor); [st382_clause_matrix.md](./st382_clause_matrix.md); [Dolby E in MXF deliveries](./dolby_e_delivery.md) | sound tracks |
 | SMPTE ST 386 D-10 in MXF | in-file version 1.2 (SMPTE 377M-2004) | `-t d10`, `-t as11d10` |
 

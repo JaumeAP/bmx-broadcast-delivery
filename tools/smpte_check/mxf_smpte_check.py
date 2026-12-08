@@ -28,6 +28,7 @@ from mxf_klv import *  # noqa: E402,F401,F403
 from mxf_structure import *  # noqa: E402,F401,F403
 from mxf_essence import *  # noqa: E402,F401,F403
 from mxf_mca import check_mca, primer_map  # noqa: E402
+from mxf_adm import check_adm  # noqa: E402
 from mxf_mpeg import check_mpeg  # noqa: E402
 from mxf_rdd9 import check_rdd9  # noqa: E402
 from mxf_vc3 import check_vc3  # noqa: E402
@@ -54,7 +55,9 @@ def check_partition_packs(rep, partitions, klvs, data, interleave):
         tag = "%s partition at %d" % (KIND_NAMES[p["kind"]], p["offset"])
         if (p["major"], p["minor"]) != (file_major, file_minor):
             rep.error("7.1", "%s: version %d.%d differs from header %d.%d" % (tag, p["major"], p["minor"], file_major, file_minor))
-        if p["status"] not in STATUS_NAMES:
+        if p["kind"] == 3 and p["status"] == GENERIC_STREAM_STATUS:
+            pass  # ST 410 Generic Stream Partition
+        elif p["status"] not in STATUS_NAMES:
             rep.error("6.2.3", "%s: status byte %02xh is not 01h..04h" % (tag, p["status"]))
         if p["this"] != p["offset"]:
             rep.error("7.1", "%s: ThisPartition is %d, actual offset is %d" % (tag, p["this"], p["offset"]))
@@ -310,7 +313,9 @@ def check(path, rdd9=False):
 
     # 9.2 to A.5 and 6.8: Header Metadata of the header partition
     sets = check_header_metadata(rep, header_hm, data, "header partition at %d" % header["offset"])
-    check_mca(rep, sets, primer_map(header_hm, data))
+    ul_tags = primer_map(header_hm, data)
+    check_mca(rep, sets, ul_tags)
+    check_adm(rep, sets, ul_tags, partitions, klvs, data, index_segments)
     first_preface = preface_seen[0][1] if preface_seen else None
     check_package_hierarchy(rep, sets, header["op"], (partitions, index_segments, first_preface, base, rip is not None))
 
@@ -331,10 +336,10 @@ def check(path, rdd9=False):
         if ec[8:12] == ESSENCE_ITEM_DESIGNATOR and (ec[12] != 0x02 or not 1 <= ec[13] <= 0x7F):
             rep.error("379-1:8", "Essence Container label %s: byte 13 is %02xh (shall be 02h), byte 14 is %02xh" % (ec.hex(), ec[12], ec[13]))
     check_wave_mapping(rep, sets, interleave.stats, all_ecs)
-    check_mpeg(rep, sets, all_ecs, interleave.stats, index_segments, primer_map(header_hm, data))
+    check_mpeg(rep, sets, all_ecs, interleave.stats, index_segments, ul_tags)
     check_vc3(rep, sets, all_ecs, interleave.stats, index_segments)
     if rdd9:
-        check_rdd9(rep, partitions, sets, primer_map(header_hm, data), interleave.state, interleave.stats, all_ecs,
+        check_rdd9(rep, partitions, sets, ul_tags, interleave.state, interleave.stats, all_ecs,
                    rip is not None, index_segments)
     is_op1a = header["op"][12:14] == b"\x01\x01"
     for kind, items in sets:
@@ -347,7 +352,7 @@ def check(path, rdd9=False):
 
     summary = {
         "version": "%d.%d" % (file_major, file_minor),
-        "partitions": ["%s/%s@%d" % (KIND_NAMES[p["kind"]], STATUS_NAMES.get(p["status"], "?"), p["offset"]) for p in partitions],
+        "partitions": ["%s/%s@%d" % (KIND_NAMES[p["kind"]], STATUS_NAMES.get(p["status"], "generic stream" if p["status"] == GENERIC_STREAM_STATUS else "?"), p["offset"]) for p in partitions],
         "op": header["op"].hex("."),
         "kag": sorted({p["kag"] for p in partitions}),
     }

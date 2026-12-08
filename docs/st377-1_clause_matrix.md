@@ -25,7 +25,7 @@ Scope: section headings of ST 377-1:2019. Requirements inside a clause are not e
 |---|---|---|---|
 | 6.1 | Overall data structure | PART | Header, body, footer present and ordered. |
 | 6.2.1 | Partition rules overview | PART | ThisPartition, PreviousPartition, FooterPartition checked. |
-| 6.2.3 | Partition status | CHK | Status 01h to 04h. |
+| 6.2.3 | Partition status | CHK | Status 01h to 04h. A Body Partition key with byte 15 = 11h is an ST 410 Generic Stream Partition and is accepted. |
 | 6.2.4 | Status of the file | CHK | Open header needs footer; closed header needs Header Metadata. |
 | 6.2.5 to 6.2.7 | Header, body, footer partition | PART | Per-kind fields checked; essence and BodySID rules partly. |
 | 6.2.8 | Multiplexed essence and index | INFO | Informative section. |
