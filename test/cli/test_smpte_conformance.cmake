@@ -25,6 +25,7 @@ create_essence(7 25 smpte_avci)      # AVC-Intra 100 1080i
 create_essence(14 25 smpte_m2v)      # MPEG-2 Long GOP 422P@HL 1080i
 create_essence(11 25 smpte_d10)      # D10 50Mbps
 create_essence(33 25 smpte_vc3)      # VC-3 1238
+create_essence(49 25 smpte_vc3_1244) # VC-3 1244, 1440x1080 thin raster
 create_essence(2 25 smpte_dv25)      # IEC DV 25
 create_essence(18 25 smpte_unc)      # uncompressed HD 1080i
 create_essence(54 25 smpte_vc2)      # VC-2
@@ -145,8 +146,21 @@ endif()
 run_cli(ok "avc" ${RAW2BMX} -t op1a -f 25 -o smpte_avc.mxf --avc_high_422_intra smpte_avc422)
 smpte_check(pass "avc" smpte_avc.mxf)
 
+# SMPTE ST 2019-4 VC-3 thin raster: bmx writes Sampled and Display Width 1920 with Stored Width 1440.
+# ST 2019-4 Table 5 and ST 377-1 G.1.2 want Sampled Width equal to (not above) Stored Width. Known deviation:
+# the test checks that the checker reports these errors and no others.
+run_cli(ok "vc3 thin raster" ${RAW2BMX} -t op1a -f 25 -o smpte_vc3_1244.mxf --vc3_1080i_1244 smpte_vc3_1244)
+smpte_check(fail "vc3 thin raster" smpte_vc3_1244.mxf)
+string(REGEX MATCHALL "ERROR[^\n]*" vc3_errors "${smpte_output}")
+list(LENGTH vc3_errors vc3_error_count)
+if(NOT vc3_error_count EQUAL 3 OR NOT smpte_output MATCHES "Sampled Width is 1920, shall be 1440"
+        OR NOT smpte_output MATCHES "Display Width is 1920, shall be 1440"
+        OR NOT smpte_output MATCHES "Sampled Width 1920 is greater than Stored Width 1440")
+    message(FATAL_ERROR "vc3 thin raster: expected only the Sampled and Display Width errors\n${smpte_output}")
+endif()
+
 # Negative tests: byte-patched copies of smpte_op1a.mxf must each raise the expected ERROR
-execute_process(COMMAND ${PYTHON3} ${SMPTE_MUTANTS} ${SMPTE_CHECK} smpte_op1a.mxf . smpte_op1a_part.mxf smpte_opatom.mxf smpte_mca.mxf smpte_avc.mxf smpte_rdd9.mxf
+execute_process(COMMAND ${PYTHON3} ${SMPTE_MUTANTS} ${SMPTE_CHECK} smpte_op1a.mxf . smpte_op1a_part.mxf smpte_opatom.mxf smpte_mca.mxf smpte_avc.mxf smpte_rdd9.mxf smpte_op1a_min.mxf
     OUTPUT_VARIABLE mutant_output
     ERROR_VARIABLE mutant_error
     RESULT_VARIABLE mutant_ret

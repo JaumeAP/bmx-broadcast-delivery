@@ -30,6 +30,7 @@ from mxf_essence import *  # noqa: E402,F401,F403
 from mxf_mca import check_mca, primer_map  # noqa: E402
 from mxf_mpeg import check_mpeg  # noqa: E402
 from mxf_rdd9 import check_rdd9  # noqa: E402
+from mxf_vc3 import check_vc3  # noqa: E402
 
 
 
@@ -331,6 +332,7 @@ def check(path, rdd9=False):
             rep.error("379-1:8", "Essence Container label %s: byte 13 is %02xh (shall be 02h), byte 14 is %02xh" % (ec.hex(), ec[12], ec[13]))
     check_wave_mapping(rep, sets, interleave.stats, all_ecs)
     check_mpeg(rep, sets, all_ecs, interleave.stats, index_segments, primer_map(header_hm, data))
+    check_vc3(rep, sets, all_ecs, interleave.stats, index_segments)
     if rdd9:
         check_rdd9(rep, partitions, sets, primer_map(header_hm, data), interleave.state, interleave.stats, all_ecs,
                    rip is not None, index_segments)
