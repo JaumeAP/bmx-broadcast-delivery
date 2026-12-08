@@ -14,7 +14,7 @@ checks that the checker reports an ERROR for the expected clause. Mutants that n
 Index Table Segments (VBE_MUTANTS) use VBE.mxf, a conforming file with variable-size frames (e.g. MPEG-2).
 ATOM_MUTANTS use ATOM.mxf, a conforming OP-Atom file. MCA_MUTANTS use MCA.mxf, a conforming file with ST 377-4 labels
 (a Soundfield Group with MCA Partition Kind and Number, Tag Symbol sgST). AVC_MUTANTS use AVC.mxf, AVC video
-with an AVC Sub Descriptor and an Index Entry Array. RDD9_MUTANTS use RDD9.mxf, an RDD 9 file,
+with an AVC Sub Descriptor and an Index Entry Array. PROFILE_MUTANTS use RDD9.mxf with the hd profile of meta/dolby_e_delivery/profiles.tsv. RDD9_MUTANTS use RDD9.mxf, an RDD 9 file,
 and run the checker with the RDD 9 constraints. VC3_MUTANTS use VC3.mxf, HD VC-3 in a CDCI descriptor.
 ADM_MUTANTS use ADM.mxf, Wave+ADM with ST 2131 sets, a Generic Stream and ADM Soundfield Groups.
 RDD32_MUTANTS use XAVC.mxf, XAVC Intra CBG with a System Item and AES3 audio, checked with the RDD 32 constraints.
@@ -672,6 +672,55 @@ def mutate_imfadm_audio_metadata(data):
     return "2067-204:5.2", "has no ADMAudioMetadataSubDescriptor"
 
 
+def sound_descriptor_item(data, tag):
+    """Offset of a Local Tag in the first sound descriptor (Wave Audio 48h, AES3 47h or Generic Sound 42h)."""
+    for kind in (0x48, 0x47, 0x42):
+        pos = data.find(structure_key(kind))
+        if pos >= 0:
+            vpos, length = find_klv(data, structure_key(kind))
+            return find_local_tag(data, vpos, length, tag)
+    raise SystemExit("no sound descriptor in the valid file")
+
+
+def mutate_profile_edit_rate(data):
+    """The MPEG Video Descriptor runs at 24/1; the profile hd takes 25/1 or 30000/1001."""
+    vpos, length = find_klv(data, structure_key(0x51))
+    pos = find_local_tag(data, vpos, length, 0x3001)
+    data[pos + 4 : pos + 12] = struct.pack(">ii", 24, 1)
+    return "profile:hd", "edit rate 24/1"
+
+
+def mutate_profile_sampling_rate(data):
+    """The sound descriptor runs at 44100 Hz; every profile takes 48 kHz."""
+    pos = sound_descriptor_item(data, 0x3D03)
+    data[pos + 4 : pos + 12] = struct.pack(">ii", 44100, 1)
+    return "profile:hd", "Audio Sampling Rate 44100/1"
+
+
+def mutate_profile_channel_count(data):
+    """A sound descriptor holds two channels; the profile writes one channel per track."""
+    pos = sound_descriptor_item(data, 0x3D07)
+    data[pos + 4 : pos + 8] = struct.pack(">I", 2)
+    return "profile:hd", "Channel Count 2"
+
+
+def mutate_profile_track_count(data):
+    """A sound descriptor loses its kind: three of the four tracks remain, hd takes 2, 4 or 8."""
+    for kind in (0x48, 0x47, 0x42):
+        pos = data.find(structure_key(kind))
+        if pos >= 0:
+            data[pos + 14] = 0x5F  # a kind the checker does not count as sound (byte 14 of the key is the set kind)
+            return "profile:hd", "audio tracks, the profile takes 2 or 4 or 8"
+    raise SystemExit("no sound descriptor in the valid file")
+
+
+def mutate_profile_operational_pattern(data):
+    """The Operational Pattern label is OP-Atom (byte 12 = 10h); hd writes OP1a."""
+    patch_op_byte(data, 12, 0x10)
+    patch_op_byte(data, 13, 0x00)
+    return "profile:hd", "hd writes OP1a"
+
+
 ADM_UL_PROGRAMME_ID = bytes.fromhex("060e2b340101010e0402030b02000000")
 ADM_UL_STREAM_ID_LINK1 = bytes.fromhex("060e2b340101010e0402030a01000000")
 ADM_UL_RIFF_CHUNK_ID = bytes.fromhex("060e2b340101010e0402030802000000")
@@ -750,6 +799,11 @@ MUTANTS = {
     "imfadm_content_id": mutate_imfadm_content_id,
     "imfadm_programme": mutate_imfadm_programme,
     "imfadm_audio_metadata": mutate_imfadm_audio_metadata,
+    "profile_edit_rate": mutate_profile_edit_rate,
+    "profile_sampling_rate": mutate_profile_sampling_rate,
+    "profile_channel_count": mutate_profile_channel_count,
+    "profile_track_count": mutate_profile_track_count,
+    "profile_operational_pattern": mutate_profile_operational_pattern,
 }
 
 
@@ -762,6 +816,7 @@ MCA_MUTANTS = ("mca_tag_symbol", "mca_soundfield_link", "mca_partition_pair")  #
 ADM_MUTANTS = tuple(name for name in MUTANTS if name.startswith("adm_"))  # run on ADM.mxf, ST 2131 Wave+ADM
 RDD32_MUTANTS = tuple(name for name in MUTANTS if name.startswith("rdd32_"))  # run on XAVC.mxf with --rdd32
 IMFADM_MUTANTS = tuple(name for name in MUTANTS if name.startswith("imfadm_"))  # run on IMFADM.mxf with --imf-adm
+PROFILE_MUTANTS = tuple(name for name in MUTANTS if name.startswith("profile_"))  # run on RDD9.mxf with --profile hd
 
 
 def main(argv):
@@ -772,6 +827,7 @@ def main(argv):
     global CHECKER
     checker = load_checker(checker_path)
     CHECKER = checker
+    load_profile = checker.load_profile
     originals = {}
     for key, index in (("valid", 2), ("vbe", 4), ("atom", 5), ("mca", 6), ("avc", 7), ("rdd9", 8), ("vc3", 9), ("adm", 10), ("rdd32", 11), ("imfadm", 12)):
         if index < len(argv):
@@ -780,7 +836,7 @@ def main(argv):
 
     failures = []
     for name, mutate in MUTANTS.items():
-        source = "vbe" if name in VBE_MUTANTS else "atom" if name in ATOM_MUTANTS else "mca" if name in MCA_MUTANTS else "avc" if name in AVC_MUTANTS else "rdd9" if name in RDD9_MUTANTS else "vc3" if name in VC3_MUTANTS else "adm" if name in ADM_MUTANTS else "rdd32" if name in RDD32_MUTANTS else "imfadm" if name in IMFADM_MUTANTS else "valid"
+        source = "vbe" if name in VBE_MUTANTS else "atom" if name in ATOM_MUTANTS else "mca" if name in MCA_MUTANTS else "avc" if name in AVC_MUTANTS else "rdd9" if name in RDD9_MUTANTS else "vc3" if name in VC3_MUTANTS else "adm" if name in ADM_MUTANTS else "rdd32" if name in RDD32_MUTANTS else "imfadm" if name in IMFADM_MUTANTS else "rdd9" if name in PROFILE_MUTANTS else "valid"
         if source not in originals:
             continue
         data = bytearray(originals[source])
@@ -788,7 +844,7 @@ def main(argv):
         out = os.path.join(workdir, "mutant_%s.mxf" % name)
         with open(out, "wb") as f:
             f.write(data)
-        rep, _ = checker.check(out, rdd9=source == "rdd9", rdd32=source == "rdd32", imf_adm=source == "imfadm")
+        rep, _ = checker.check(out, rdd9=source == "rdd9", rdd32=source == "rdd32", imf_adm=source == "imfadm", profile=load_profile("hd") if name in PROFILE_MUTANTS else None)
         errors = [(c, text) for level, c, text in rep.items if level == "ERROR"]
         if not any(clause in c.split("/") and fragment in text for c, text in errors):
             failures.append("%s: no ERROR for clause %s containing %r, got %s" % (name, clause, fragment, errors))
