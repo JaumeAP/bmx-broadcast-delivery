@@ -220,6 +220,20 @@ if(NOT ret STREQUAL "0")
     message(FATAL_ERROR "essence unit test: exit status '${ret}'\n${output}${error_output}")
 endif()
 
+# ST 2019-4 (VC-3) and ST 381-1 / ST 381-3 (MPEG, AVC) labels, elements and descriptors on synthetic input.
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_codec_unit.py ${SMPTE_CHECK_DIR}
+    RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "codec unit test: exit status '${ret}'\n${output}${error_output}")
+endif()
+
+# ST 377-4 MCA labels of the MCA sample, broken in memory.
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_mca_unit.py ${SMPTE_CHECK_DIR} smpte_mca.mxf
+    RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "MCA unit test: exit status '${ret}'\n${output}${error_output}")
+endif()
+
 # --profile NAME reads the table the delivery script shares (meta/dolby_e_delivery/profiles.tsv): the clip type, audio
 # track count, edit rate, sample rate, 24-bit PCM and KAG the profile states. The result is never a certificate.
 smpte_check(pass "profile hd" --profile hd smpte_rdd9.mxf)
