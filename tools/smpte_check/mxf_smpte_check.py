@@ -17,6 +17,7 @@ Exit status: 0 when there is no ERROR, 1 when there is one or more,
 --rdd9 adds the SMPTE RDD 9:2013 Annex B constraints (Sony MPEG Long GOP interoperability).
 --rdd32 adds the SMPTE RDD 32:2017 constraints (XAVC MXF mapping).
 --imf-adm adds the SMPTE ST 2067-204:2026 ADM Audio Track File constraints (IMF Audio with ADM Metadata).
+--dcinema adds the SMPTE ST 429-3 D-Cinema Track File constraints (also run for ST 429-18 files).
 """
 
 import mmap
@@ -37,6 +38,7 @@ from mxf_rdd32 import check_rdd32  # noqa: E402
 from mxf_imf_adm import check_imf_adm  # noqa: E402
 from mxf_vc3 import check_vc3  # noqa: E402
 from mxf_iab import check_iab  # noqa: E402
+from mxf_st429_3 import check_st429_3  # noqa: E402
 from mxf_st429_6 import check_st429_6, is_encrypted_triplet, read_triplet  # noqa: E402
 from mxf_profile import check_profile, load_profile, wants_rdd9  # noqa: E402
 
@@ -266,7 +268,7 @@ def check_rip(rep, rip, partitions, base, size):
 
 
 
-def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None):
+def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=False):
     """Returns (report, summary). Raises NotMXF when the file cannot be parsed as MXF."""
     rep = Report()
     with open(path, "rb") as f:
@@ -334,7 +336,9 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None):
     ul_tags = primer_map(header_hm, data)
     check_mca(rep, sets, ul_tags)
     check_adm(rep, sets, ul_tags, partitions, klvs, data, index_segments)
-    check_iab(rep, header_hm, data, sets, ul_tags, partitions, klvs)
+    iab_dcinema = check_iab(rep, header_hm, data, sets, ul_tags, partitions, klvs)
+    if dcinema or iab_dcinema:
+        check_st429_3(rep, partitions, sets, klvs, rip is not None)
     check_st429_6(rep, interleave.encrypted, interleave.encrypted_bad, sets, ul_tags, partitions)
     if imf_adm:
         check_imf_adm(rep, sets, ul_tags, partitions, klvs, data)
@@ -409,14 +413,15 @@ def main(argv):
     rdd9 = "--rdd9" in args
     rdd32 = "--rdd32" in args
     imf_adm = "--imf-adm" in args
-    paths = [a for a in args if a not in ("--rdd9", "--rdd32", "--imf-adm")]
+    dcinema = "--dcinema" in args
+    paths = [a for a in args if a not in ("--rdd9", "--rdd32", "--imf-adm", "--dcinema")]
     if not paths:
-        print("usage: mxf_smpte_check.py [--rdd9] [--rdd32] [--imf-adm] [--profile NAME] FILE.mxf [...]", file=sys.stderr)
+        print("usage: mxf_smpte_check.py [--rdd9] [--rdd32] [--imf-adm] [--dcinema] [--profile NAME] FILE.mxf [...]", file=sys.stderr)
         return 2
     worst = 0
     for path in paths:
         try:
-            rep, summary = check(path, rdd9=rdd9, rdd32=rdd32, imf_adm=imf_adm, profile=profile)
+            rep, summary = check(path, rdd9=rdd9, rdd32=rdd32, imf_adm=imf_adm, profile=profile, dcinema=dcinema)
         except OSError as e:
             print("%s: %s" % (path, e))
             worst = max(worst, 2)

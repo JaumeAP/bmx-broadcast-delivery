@@ -71,6 +71,7 @@ def run():
                          ("smpte_mca_unit.py", [checker_dir, sample("smpte_mca.mxf")]),
                          ("smpte_codec_unit.py", [checker_dir]),
                          ("smpte_iab_unit.py", [checker_dir]),
+                         ("smpte_st429_3_unit.py", [checker_dir]),
                          ("smpte_essence_unit.py", [checker_dir, sample("smpte_op1a.mxf")]),
                          ("smpte_rdd_unit.py", [checker_dir, sample("smpte_op1a.mxf")]),
                          ("smpte_container_unit.py", [checker_dir, sample("smpte_op1a.mxf")]),

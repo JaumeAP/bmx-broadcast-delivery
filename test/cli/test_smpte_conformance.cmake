@@ -234,6 +234,18 @@ if(NOT ret STREQUAL "0")
     message(FATAL_ERROR "iab unit test: exit status '${ret}'\n${output}${error_output}")
 endif()
 
+# ST 429-3 D-Cinema Track File constraints on synthetic input, and refused by an OP-Atom file that is no Track File.
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_st429_3_unit.py ${SMPTE_CHECK_DIR}
+    RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "st429-3 unit test: exit status '${ret}'\n${output}${error_output}")
+endif()
+
+smpte_check(fail "dcinema on an OP-Atom file" --dcinema smpte_opatom.mxf)
+if(NOT smpte_output MATCHES "429-3:6.3.6: Index Table Segments outside the Footer Partition")
+    message(FATAL_ERROR "dcinema: ST 429-3 checks did not run\n${smpte_output}")
+endif()
+
 # ST 377-4 MCA labels of the MCA sample, broken in memory.
 execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_mca_unit.py ${SMPTE_CHECK_DIR} smpte_mca.mxf
     RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)

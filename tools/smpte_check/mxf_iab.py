@@ -486,3 +486,4 @@ def check_iab(rep, header_hm, data, sets, ul_tags, partitions, klvs):
         _check_imf(rep, sets, ul_tags, klvs, partitions, data)
     if dci:
         _check_dci(rep, raw_sets, ul_tags, klvs, partitions, data)
+    return dci
