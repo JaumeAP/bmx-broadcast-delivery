@@ -46,6 +46,17 @@ DESCRIPTOR_ITEM_LENGTHS = {
 DESCRIPTOR_CLAUSES = {0x30: "F.2", 0x32: "F.4.1", 0x33: "F.4.2", 0x34: "F.4.3", 0x3D: "F.5"}
 # Set kinds of the File Descriptor family defined by ST 377-1 (Table 17): File, Generic Picture, CDCI, RGBA, Generic Sound, Generic Data, Multiple
 FILE_DESCRIPTOR_KINDS = (0x25, 0x27, 0x28, 0x29, 0x42, 0x43, 0x44)
+# Annex B structural metadata Items with a fixed length: static Local Tag -> bytes
+STRUCTURE_ITEM_LENGTHS = {
+    0x4401: 32, 0x4405: 8, 0x4404: 8, 0x4801: 4, 0x4804: 4, 0x4803: 16, 0x4B01: 8, 0x4B02: 8, 0x4901: 8, 0x4902: 8,
+    0x0201: 16, 0x0202: 8, 0x1201: 8, 0x1101: 32, 0x1102: 4, 0x1501: 8, 0x1502: 2, 0x1503: 1,
+}
+STRUCTURE_CLAUSES = {0x44: "B.1", 0x48: "B.6", 0x4B: "B.12", 0x49: "B.13", 0x02: "B.8", 0x12: "B.10", 0x11: "B.10", 0x15: "B.17"}
+# Set kinds (Table 17)
+KIND_MATERIAL_PACKAGE, KIND_SOURCE_PACKAGE = 0x36, 0x37
+KIND_TIMELINE_TRACK, KIND_EVENT_TRACK, KIND_STATIC_TRACK = 0x3B, 0x39, 0x3A
+KIND_SEQUENCE, KIND_SOURCE_CLIP, KIND_TIMECODE, KIND_FILLER = 0x0F, 0x11, 0x14, 0x09
+TRACK_KINDS = (KIND_TIMELINE_TRACK, KIND_EVENT_TRACK, KIND_STATIC_TRACK)
 LOCAL_SET_PREFIX = bytes.fromhex("060e2b3402")  # Local Sets: 06.0E.2B.34.02, byte 6 is 53h or 13h (see parse_set_items)
 ESSENCE_ITEM_DESIGNATOR = bytes.fromhex("0d010301")  # ST 379-1 GC elements and system items
 
@@ -187,6 +198,7 @@ def check_header_metadata(rep, header_hm, data, tag):
     used = set()
     sets = []
     uids = {}  # Instance UID -> set kind
+    by_uid = {}
     for _, key, vpos, length in header_hm:
         value = data[vpos : vpos + length]
         if key == PRIMER_KEY:
@@ -212,11 +224,92 @@ def check_header_metadata(rep, header_hm, data, tag):
             if uid in uids:
                 rep.error("9.3.3", "Instance UID %s used by more than one Header Metadata Set" % uid.hex())
             uids[uid] = key[14]
+            by_uid[uid] = (key[14], items)
     if primer is not None:
         check_primer(rep, tag, primer, used)
     for kind, items in sets:
         _check_set_items(rep, kind, items, uids)
+    check_structure(rep, sets, by_uid)
     return sets
+
+
+def _require(rep, clause, what, items, required):
+    for t, name in required:
+        if t not in items:
+            rep.error(clause, "%s lacks required %s (%04Xh)" % (what, name, t))
+
+
+def check_structure(rep, sets, by_uid):
+    """Annex B and E: Package, Track, Sequence, Source Clip, Timecode and Filler Sets: fixed Item lengths,
+    required Items, resolving references, unique Package UIDs and Track IDs, Source Clip targets."""
+    for kind, items in sets:
+        for t, n in STRUCTURE_ITEM_LENGTHS.items():
+            if t in items and len(items[t]) != n:
+                rep.error(STRUCTURE_CLAUSES[t >> 8], "Local Tag %04Xh is %d bytes, shall be %d" % (t, len(items[t]), n))
+
+    package_tracks = {}  # Package UID -> set of Track IDs
+    for kind, items in sets:
+        if kind not in (KIND_MATERIAL_PACKAGE, KIND_SOURCE_PACKAGE):
+            continue
+        what = "Material Package" if kind == KIND_MATERIAL_PACKAGE else "Source Package"
+        _require(rep, "B.1", what, items, ((0x4401, "Package UID"), (0x4405, "Package Creation Date"), (0x4404, "Package Modified Date"), (0x4403, "Tracks")))
+        pid = items.get(0x4401)
+        track_ids = set()
+        if pid is not None:
+            if pid in package_tracks:
+                rep.error("B.1", "Package UID %s used by more than one Package" % pid.hex())
+            package_tracks[pid] = track_ids
+        if 0x4403 in items:
+            refs = batch_refs(items[0x4403])
+            if refs is None:
+                rep.error("B.1", "%s Tracks batch is malformed" % what)
+            for ref in refs or []:
+                target = by_uid.get(ref)
+                if target is None:
+                    rep.error("6.8", "%s Tracks reference %s, no such Set in the header" % (what, ref.hex()))
+                elif target[0] not in TRACK_KINDS:
+                    rep.error("B.1", "%s Tracks reference %s, which is not a Track Set" % (what, ref.hex()))
+                else:
+                    tid = target[1].get(0x4801)
+                    if tid is not None:
+                        if tid in track_ids:
+                            rep.error("B.7", "%s lists Track ID %d twice" % (what, int.from_bytes(tid, "big")))
+                        track_ids.add(tid)
+
+    for kind, items in sets:
+        if kind in TRACK_KINDS:
+            _require(rep, "B.6", "Track", items, ((0x4804, "Track Number"), (0x4803, "Sequence")))
+            if kind == KIND_TIMELINE_TRACK:
+                _require(rep, "B.12", "Timeline Track", items, ((0x4B01, "Edit Rate"), (0x4B02, "Origin")))
+            elif kind == KIND_EVENT_TRACK:
+                _require(rep, "B.13", "Event Track", items, ((0x4901, "Event Edit Rate"),))
+            seq = items.get(0x4803)
+            if seq is not None and len(seq) == 16:
+                target = by_uid.get(seq)
+                if target is None:
+                    rep.error("6.8", "Track Sequence reference %s, no such Set in the header" % seq.hex())
+                elif target[0] != KIND_SEQUENCE:
+                    rep.error("B.6", "Track Sequence reference %s is not a Sequence Set" % seq.hex())
+        elif kind == KIND_SEQUENCE:
+            _require(rep, "B.9", "Sequence", items, ((0x0201, "Data Definition"), (0x1001, "Structural Components")))
+            if 0x1001 in items:
+                refs = batch_refs(items[0x1001])
+                if refs is None:
+                    rep.error("B.9", "Sequence Structural Components batch is malformed")
+                for ref in refs or []:
+                    if ref not in by_uid:
+                        rep.error("6.8", "Sequence Structural Components reference %s, no such Set in the header" % ref.hex())
+        elif kind == KIND_SOURCE_CLIP:
+            _require(rep, "B.10", "Source Clip", items, ((0x0201, "Data Definition"), (0x1201, "Start Position"), (0x1101, "SourcePackageID"), (0x1102, "SourceTrackID")))
+            pkg, tid = items.get(0x1101), items.get(0x1102)
+            if pkg is not None and tid is not None and len(pkg) == 32 and len(tid) == 4 and pkg != bytes(32):
+                if pkg in package_tracks:  # a Package outside the file (AS-02 external essence) is allowed
+                    if tid not in package_tracks[pkg] and tid != bytes(4):
+                        rep.error("B.10", "Source Clip references Track ID %d, not a Track of Package %s" % (int.from_bytes(tid, "big"), pkg.hex()))
+        elif kind == KIND_TIMECODE:
+            _require(rep, "B.17", "Timecode Component", items, ((0x0201, "Data Definition"), (0x1501, "Start Timecode"), (0x1502, "Rounded Timecode Base"), (0x1503, "Drop Frame")))
+        elif kind == KIND_FILLER:
+            _require(rep, "B.11", "Filler", items, ((0x0201, "Data Definition"),))
 
 
 def _check_descriptor_items(rep, kind, items, uids):

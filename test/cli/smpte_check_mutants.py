@@ -149,6 +149,35 @@ def mutate_descriptor_sample_rate(data):
     return "F.2", "lacks required Sample Rate"
 
 
+def structure_key(kind):
+    """Key of a Structural Metadata Set: 06.0E.2B.34.02.53.01.01.0D.01.01.01.01, byte 14 = 01h, byte 15 = kind."""
+    return bytes.fromhex("060e2b34025301010d01010101") + bytes([0x01, kind, 0x00])
+
+
+def mutate_track_sequence_ref(data):
+    """First Timeline Track points to no Sequence Set (6.8)."""
+    vpos, length = find_klv(data, structure_key(0x3B))
+    pos = find_local_tag(data, vpos, length, 0x4803)
+    data[pos + 4 + 15] ^= 0x01
+    return "6.8", "Track Sequence reference"
+
+
+def mutate_sequence_data_definition(data):
+    """First Sequence loses its Data Definition (B.9)."""
+    vpos, length = find_klv(data, structure_key(0x0F))
+    pos = find_local_tag(data, vpos, length, 0x0201)
+    data[pos : pos + 2] = b"\xff\xe0"
+    return "B.9", "lacks required Data Definition"
+
+
+def mutate_source_clip_track(data):
+    """First Source Clip names a Track ID the referenced Package does not have (B.10)."""
+    vpos, length = find_klv(data, structure_key(0x11))
+    pos = find_local_tag(data, vpos, length, 0x1102)
+    data[pos + 4] = 0x7F
+    return "B.10", "not a Track of Package"
+
+
 def mutate_index_sid(data):
     vpos, length = find_klv(data, CHECKER.INDEX_KEY_PREFIX)
     pos = find_local_tag(data, vpos, length, 0x3F06)
@@ -175,6 +204,9 @@ MUTANTS = {
     "operational_pattern_label": mutate_operational_pattern_label,
     "descriptor_essence_container": mutate_descriptor_essence_container,
     "descriptor_sample_rate": mutate_descriptor_sample_rate,
+    "track_sequence_ref": mutate_track_sequence_ref,
+    "sequence_data_definition": mutate_sequence_data_definition,
+    "source_clip_track": mutate_source_clip_track,
     "index_sid": mutate_index_sid,
     "index_missing_body_sid": mutate_index_missing_body_sid,
 }

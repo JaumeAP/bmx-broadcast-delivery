@@ -60,7 +60,7 @@ Scope: section headings of ST 377-1:2019. Requirements inside a clause are not e
 | 8.2 | Generic UL for OPs | CHK | Operational Pattern label: bytes 1-7 and 9-12 of Table 9 checked on the header partition. |
 | 8.3 | Generalized OPs | PART | OP in partition equals OP in Preface. Label value not validated. |
 | 8.4 | Specialized OPs | TST | OP1a, OP1a partial, RDD 9, D-10, AS-11, AS-02 via bmx tests. |
-| 8.5 | Package hierarchy in OPs | PEND | |
+| 8.5 | Package hierarchy in OPs | PEND | Per-OP package hierarchy (item and package complexity) not checked. |
 
 ## 9 Header metadata
 
@@ -73,7 +73,7 @@ Scope: section headings of ST 377-1:2019. Requirements inside a clause are not e
 | 9.3 | HM set coding | PART | Local Set keys and 2-byte tags parsed; set Items per Annex A/B not checked. |
 | 9.3.3 | Uniqueness of Instance UID | CHK | Instance UID (3C0A) unique across header sets. |
 | 9.4 | Structural metadata semantics | PEND | |
-| 9.5 | Packages, tracks, BodySID/IndexSID | PEND | Indirect coverage through bmx output. |
+| 9.5 | Packages, tracks, BodySID/IndexSID | PART | Package and track structure checked as Annex B. BodySID and IndexSID against Essence Container Data and index not cross-checked. |
 | 9.6 | Structural keys and labels | PEND | |
 | 9.7 | Application metadata plug-ins | PEND | |
 | 9.8 | Descriptive metadata plug-ins | PEND | |
@@ -121,7 +121,7 @@ Scope: section headings of ST 377-1:2019. Requirements inside a clause are not e
 
 | Clause | Subject | Status | Notes |
 |---|---|---|---|
-| B.1 to B.34 | Generic package, tracks, components, DM | PEND | |
+| B.1 to B.34 | Generic package, tracks, components, DM | PART | Package, Track, Sequence, Source Clip, Timecode Component and Filler: fixed Item lengths, required Items, resolving references, unique Package UID and Track IDs, Source Clip target Track. Event/Static tracks, DM sets, locators and Comment Markers not checked. |
 | C, D | Application and DM plug-in sets | PEND | |
 | E | Packages used in MXF | PART | Content Storage Packages must reference Material or Source Packages (E.1, E.2). Preface Primary Package resolved when present (any Package kind; AS-02 uses a Source Package). |
 | F | Descriptors used in MXF | PART | Fixed Item lengths for F.2, F.4.1 to F.4.3 and F.5 properties; File Descriptor Sample Rate and Essence Container required; Multiple Descriptor references resolve. Linked Track ID, Codec UL values and best-effort Items not checked. |
@@ -141,8 +141,8 @@ Scope: section headings of ST 377-1:2019. Requirements inside a clause are not e
 ## Summary
 
 - CHK: 25 rows.
-- PART: 13 rows.
+- PART: 15 rows.
 - TST: 1 rows.
 - INFO: 7 rows.
-- PEND: 20 rows.
-- Open: Annex B to D and G, 8.5, 9.4 to 9.8, 10.x, 11.1, 11.3, 11.5, 6.3.1 to 6.3.2, 6.3.8 to 6.3.9, 7.5.2.
+- PEND: 18 rows.
+- Open: Annex C, D and G, 8.5, 9.4, 9.6 to 9.8, 10.x, 11.1, 11.3, 11.5, 6.3.1 to 6.3.2, 6.3.8 to 6.3.9, 7.5.2.
