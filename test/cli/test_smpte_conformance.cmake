@@ -87,6 +87,16 @@ smpte_check(pass "op1a vc2" smpte_op1a_vc2.mxf)
 run_cli(ok "op1a rdd36" ${RAW2BMX} -t op1a -f 25 -o smpte_op1a_rdd36.mxf --rdd36_422 smpte_rdd36 ${audio})
 smpte_check(pass "op1a rdd36" smpte_op1a_rdd36.mxf)
 
+set(j2c_dir "${TEST_SOURCE_DIR}/../jpeg2000")
+run_cli(ok "op1a jpeg2000 cdci" ${RAW2BMX} -t op1a -f 25 -o smpte_op1a_j2c_cdci.mxf --j2c_cdci "${j2c_dir}/image_yuv_0001.j2c")
+smpte_check(pass "op1a jpeg2000 cdci" smpte_op1a_j2c_cdci.mxf)
+
+run_cli(ok "op1a jpeg2000 rgba" ${RAW2BMX} -t op1a -f 25 -o smpte_op1a_j2c_rgba.mxf --j2c_rgba "${j2c_dir}/image_rgb_0001.j2c")
+smpte_check(pass "op1a jpeg2000 rgba" smpte_op1a_j2c_rgba.mxf)
+
+run_cli(ok "imf jpeg2000" ${RAW2BMX} -t imf -f 25 -o smpte_imf_j2c.mxf --j2c_cdci "${j2c_dir}/image_yuv_0001.j2c")
+smpte_check(pass "imf jpeg2000" smpte_imf_j2c.mxf)
+
 run_cli(ok "op1a d10" ${RAW2BMX} -t op1a -f 25 -o smpte_op1a_d10.mxf --d10_50 smpte_d10 ${audio})
 smpte_check(pass "op1a d10" smpte_op1a_d10.mxf)
 
