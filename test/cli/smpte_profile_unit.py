@@ -145,7 +145,7 @@ def table_row(row):
 
 
 for row, ok in (("1920x1080\ti\t422\t8\t1", True), ("*\t*\t*\t*\t*", True), ("1920x1080\tx\t422\t8\t1", False),
-                ("1920x720p\ti\t422\t8\t1", False), ("1920x1080\ti\t420\t8\t1", False), ("1920x1080\ti\t422\t12\t1", False),
+                ("1920x720p\ti\t422\t8\t1", False), ("1920x1080\ti\t420\t8\t1", False), ("1920x1080\ti\t422\t8,10,12\t1", True), ("1920x1080\ti\t422\tx\t1", False),
                 ("1920x1080\ti\t422\t8\t2", False)):
     path = table_row(row)
     count += 1
