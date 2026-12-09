@@ -19,7 +19,7 @@ Checker: `tools/smpte_check/mxf_iab.py`, with the profile of `--cinema-profile` 
 | B4 | ConditionalBed 0, or 1 with UseCase 0xFF | PART | `2067-201:5.6.3.4` | Same rule as 201. |
 | B5 | No BedRemap | PART | `2067-201:5.6.3.3` | Same rule as 201. |
 | B6 | No channel decorrelation (ChannelDecorInfoExists 0, no ChannelDecorCoef) | NOT | | Not checked. |
-| B7 | No simultaneous beds | PART | `2098-2:10.3.1` | Only one BedDefinition per MetaID in a frame. |
+| B7 | No simultaneous beds | PART | profile `max_beds` | Checked only with `--cinema-profile`. |
 | O1 | ObjectDefinition MetaID at most 118; SubElementCount 0 | NOT | | Not checked. |
 | O2 | ObjectSnapTolerance absent or 0 | NOT | | Not checked. |
 | O3 | No ObjectZoneDefinition 19 | NOT | | Not checked. |
