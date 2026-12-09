@@ -14,8 +14,8 @@ xavc-hd	op1a	10	25/1,50/1	1	*	bt709
 ard-hdf	rdd9	8,16	25/1	1	512	bt709
 ard-xdf	op1a	16	50/1	1	*	*
 as11-dpp	as11op1a	4,16	25/1	1	1	*
-rtve-hd	rdd9	8	25/1	1	*	bt709	1920x1080	i	422	8	1
-rtve-uhd	op1a	16	50/1	1	512	bt2020-hlg	3840x2160	p	422,444	10	1
+rtve-hd	rdd9	8	25/1	1	*	bt709	1920x1080	i	422	8,10	1
+rtve-uhd	op1a	16	50/1	1	512	bt2020-hlg	3840x2160	p	422,444	10,12	1
 audio	op1a	*	*	0	*	*
 ed2	op1a	1	*	0	*	*
 rtve-ad	op1a	*	25/1	1	*	*	1920x1080	i	422	8	1

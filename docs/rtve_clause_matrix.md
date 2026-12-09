@@ -16,7 +16,7 @@ Status: `CHK` checked from the file by the profile; `PART` only some of the valu
 | 1.2 | YCbCr 4:2:2 | CHK | `chroma` 422 |
 | 1.2 | SMPTE 274M | NOT | Standard reference, not a file field |
 | 1.2 | ITU-709 colour | CHK | `colour` bt709 |
-| 1.2 | 8 bit per sample minimum | CHK | `video_bits` 8 |
+| 1.2 | 8 bit per sample minimum | CHK | `video_bits` 8,10 (the list is the accepted set; 8 or more is not expressible) |
 | 1.3 | PCM audio | PART | `bits24` checks PCM descriptors; codec not read |
 | 1.3 | 24 bit | CHK | `bits24` |
 | 1.3 | 48 kHz | CHK | every profile: Audio Sampling Rate 48000/1 |
@@ -31,7 +31,7 @@ Status: `CHK` checked from the file by the profile; `PART` only some of the valu
 | 2.1 | YCbCr 4:2:2 or 4:4:4 | CHK | `chroma` 422,444 |
 | 2.1 | BT.2020 colour | CHK | `colour` bt2020-hlg |
 | 2.1 | HLG transfer characteristic | CHK | `colour` bt2020-hlg (Transfer Characteristic) |
-| 2.1 | 10 bit per sample minimum | CHK | `video_bits` 10 |
+| 2.1 | 10 bit per sample minimum | CHK | `video_bits` 10,12 |
 | 2.1 | TC starts 00:00:00:00 | NOT | TC value not read |
 | 2.2 | MXF, XAVC Intra 300 or XAVC Long GOP 200 | NOT | Codec and bit rate not read; OP1a only |
 | 2.3 | 16 audio tracks | CHK | `rtve-uhd` `channels` 16 |

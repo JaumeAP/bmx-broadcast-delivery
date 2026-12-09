@@ -17,7 +17,7 @@ PICTURE_KINDS = (0x28, 0x29, 0x51)
 OP1A_PREFIX = b"\x01\x01"
 COLUMNS = ("profile", "clip", "channels", "rates", "bits24", "kag", "colour")
 # Optional columns (7 to 12 of a row, '*' when absent): picture size WxH, scan p or i, chroma 422 or 444, video bit
-# depth 8 or 10, and a Timecode Component (1) in the file. Rows with 7 columns keep their earlier meaning.
+# depth (list), and a Timecode Component (1) in the file. Rows with 7 columns keep their earlier meaning.
 OPTIONAL_COLUMNS = ("size", "scan", "chroma", "video_bits", "tc_track")
 SCAN_LAYOUTS = {"p": 0, "i": 1}  # Frame Layout 320Ch: 0 full frame (progressive), 1 separate fields (interlaced)
 CHROMA_SUBSAMPLING = {"422": (2, 1), "444": (1, 1)}  # (Horizontal Subsampling 3302h, Vertical Subsampling 3308h)
@@ -53,7 +53,7 @@ def load_profile(name, path=None):
             size, scan, chroma, bits, tc = fields[7:]
             if size != "*" and not re.fullmatch(r"[0-9]+x[0-9]+", size):
                 raise ValueError("%s: size column of %s is %r, expected * or WxH" % (path, fields[0], size))
-            if scan not in ("*", "p", "i") or chroma not in ("*", "422", "444", "422,444") or bits not in ("*", "8", "10", "8,10") or tc not in ("*", "0", "1"):
+            if scan not in ("*", "p", "i") or chroma not in ("*", "422", "444", "422,444") or not (bits == "*" or re.fullmatch(r"[0-9]+(,[0-9]+)*", bits)) or tc not in ("*", "0", "1"):
                 raise ValueError("%s: optional columns of %s (scan %r, chroma %r, bits %r, tc %r) out of range" % (
                     path, fields[0], scan, chroma, bits, tc))
             if fields[0] in rows:
