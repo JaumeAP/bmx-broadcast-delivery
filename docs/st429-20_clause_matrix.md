@@ -14,7 +14,7 @@ Constraints on ST 377-1:2019 for D-Cinema MXF files. The checker applies ST 377-
 | 5.6 | Metadata plug-ins and DM plug-in items should not be present | NOT | | Not checked. |
 | 5.7 | Package Marker Objects should not be present | NOT | | Not checked. |
 | 5.8 | Interchange Object: Object Class, ApplicationPlug-In Batch should not be present | NOT | | Not checked. |
-| 5.9 | IndexSID and BodySID: decoders shall accept identical values | PART | `8.3`, Index and body SID rules of ST 377-1 | Identical values are accepted by the checker only where ST 377-1 allows them. |
+| 5.9 | IndexSID and BodySID: decoders shall accept identical values | NOT | | Not checked as a D-Cinema rule; the ST 377-1 SID rules apply in full. |
 | 5.10 | ProductVersion semantics | INFO | | Semantics per 3.1. |
 | 5.11 | Essence Container Data: Preceding, Following Index Table, Singular Partition Usage, Is Sparse should not be present | NOT | | Not checked. |
 | 5.12 | Track Name default values | NOT | | Not checked. |
