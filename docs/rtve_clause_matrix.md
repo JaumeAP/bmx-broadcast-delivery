@@ -9,7 +9,7 @@ Status: `CHK` checked from the file by the profile; `PART` only some of the valu
 | 1.1 | MXF, OP1a | CHK | `rtve-hd` clip rdd9 (OP1a file), OP check |
 | 1.1 | XDCAM HD422 at 50 Mbps | NOT | Bit rate and codec family not read |
 | 1.1 | No bars and tone in the file | NOT | Content |
-| 1.1 | First frame is the first picture; TC starts 00:00:00:00 | NOT | TC value not read; writer applies `-t` |
+| 1.1 | First frame is the first picture; TC starts 00:00:00:00 | PART | `rtve-hd` `tc_start` 0 checks the Timecode Component; first picture not checked |
 | 1.1 | Textless: 10 s black after last frame | NOT | Content |
 | 1.2 | 1920 px by 1080 lines | CHK | `size` 1920x1080 (stored height is the field height for separate fields) |
 | 1.2 | 25 fps interlaced | CHK | `rates` 25/1, `scan` i |
@@ -22,7 +22,7 @@ Status: `CHK` checked from the file by the profile; `PART` only some of the valu
 | 1.3 | 48 kHz | CHK | every profile: Audio Sampling Rate 48000/1 |
 | 1.3 | 8 audio tracks | CHK | `channels` 8 |
 | 1.3 | Track structure (stereo pairs, Dolby E, language order) | NOT | Track content not read |
-| 1.3 | Dolby E at 48 kHz, 20 bit, frame rate equal to video | NOT | Non-audio AES3 word length not checked; alignment not checked |
+| 1.3 | Dolby E at 48 kHz, 20 bit, frame rate equal to video | PART | `rtve-hd` `dolbye_bits` 20 (non-audio AES3 Quantization Bits); frame alignment not checked |
 | 1.3 | Loudness -23 LUFS, +/-1 LU, TP -1 dBTP | NOT | Programme loudness not in the file |
 | 1.3 | Dolby E metadata (Dynamic range, Lo/Ro downmix, Surround phase shift, LFE) | NOT | Dolby E payload (RDD 6), not decoded |
 | 1.4 | File naming | NOT | File name |
@@ -32,17 +32,18 @@ Status: `CHK` checked from the file by the profile; `PART` only some of the valu
 | 2.1 | BT.2020 colour | CHK | `colour` bt2020-hlg |
 | 2.1 | HLG transfer characteristic | CHK | `colour` bt2020-hlg (Transfer Characteristic) |
 | 2.1 | 10 bit per sample minimum | CHK | `video_bits` 10,12 |
-| 2.1 | TC starts 00:00:00:00 | NOT | TC value not read |
+| 2.1 | TC starts 00:00:00:00 | CHK | `rtve-uhd` `tc_start` 0 |
 | 2.2 | MXF, XAVC Intra 300 or XAVC Long GOP 200 | NOT | Codec and bit rate not read; OP1a only |
 | 2.3 | 16 audio tracks | CHK | `rtve-uhd` `channels` 16 |
 | 2.3 | 24 bit PCM, 48 kHz | CHK | `bits24`, every profile 48000/1 |
 | 2.3 | KAG 512 | CHK | `kag` 512 |
+| 2.3 | Dolby E 20 bit, 48 kHz | CHK | `rtve-uhd` `dolbye_bits` 20 |
 | 2.3 | 5.1+2 Dolby E structure, Atmos 5.1.4 bed | NOT | Track content not read |
 | 12.1.1 | HD promo: 1920x1080, 25 fps interlaced, 4:2:2, ITU-709, 8 bit, OP1a | CHK | `rtve-promo` |
-| 12.1.2 | UHD promo: 3840x2160, 50 fps, 10 bit, XAVC Intra 300, OP1a | NOT | No `rtve-promo-uhd` row (gap) |
+| 12.1.2 | UHD promo: 3840x2160, 50 fps, 10 bit, BT.2020 HLG, OP1a | CHK | `rtve-promo-uhd`; XAVC Intra 300 codec not read |
 | 23 | Audio description: MXF OP1a, MPEG-2, 50 Mbps | PART | `rtve-ad` OP1a and `size`, `scan`, `chroma`, `video_bits`; MPEG-2 and bit rate not read |
 | 23 | PCM 24 bit, 48 kHz | CHK | `rtve-ad` `bits24`, 48000/1 |
-| 23 | Audio on tracks 1 and 2 | NOT | `channels` not constrained |
+| 23 | Audio on tracks 1 and 2 | PART | `rtve-ad` `channels` 2+ (at least two tracks); content of tracks 1 and 2 not read |
 | 23 | TC-MXF track required | CHK | `rtve-ad` `tc_track` 1 |
 | 23 | Additional SMPTE TC track | NOT | Optional, not constrained |
 | 28.1, 12.1 | Trailers and chapter masters: MXF OP1a XDCAM HD 50 PAL 4:2:2 Special Quality 100 | PART | `rtve-promo` (HD parameters); XDCAM quality not read |
@@ -50,7 +51,8 @@ Status: `CHK` checked from the file by the profile; `PART` only some of the valu
 
 ## Gaps
 
-- No `rtve-promo-uhd` row (12.1.2).
-- `rtve-ad` does not constrain audio tracks 1 and 2 (23).
-- Codec, bit rate and XDCAM quality are not read from the file by any profile column.
-- Loudness, Dolby E word length and metadata, and TC values are not in the profile table.
+- Codec (MPEG-2 422P@HL, XAVC Intra 300, XAVC Long GOP 200, XDCAM quality) and bit rate: the checker has no Picture Essence Coding UL table for these, so they are not read.
+- Loudness (-23 LUFS, TP -1 dBTP): not in the file.
+- Dolby E metadata (dynamic range, Lo/Ro, phase shift, LFE): RDD 6 payload, not decoded.
+- Dolby E frame alignment with video: not checked.
+- Track content (language order, stereo pairs, 5.1+2 layout, Atmos bed): not read.

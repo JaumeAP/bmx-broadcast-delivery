@@ -18,10 +18,10 @@ OP1A_PREFIX = b"\x01\x01"
 COLUMNS = ("profile", "clip", "channels", "rates", "bits24", "kag", "colour")
 # Optional columns (7 to 12 of a row, '*' when absent): picture size WxH, scan p or i, chroma 422 or 444, video bit
 # depth (list), and a Timecode Component (1) in the file. Rows with 7 columns keep their earlier meaning.
-OPTIONAL_COLUMNS = ("size", "scan", "chroma", "video_bits", "tc_track")
+OPTIONAL_COLUMNS = ("size", "scan", "chroma", "video_bits", "tc_track", "tc_start", "dolbye_bits")
 SCAN_LAYOUTS = {"p": 0, "i": 1}  # Frame Layout 320Ch: 0 full frame (progressive), 1 separate fields (interlaced)
 CHROMA_SUBSAMPLING = {"422": (2, 1), "444": (1, 1)}  # (Horizontal Subsampling 3302h, Vertical Subsampling 3308h)
-KIND_TIMECODE = 0x14  # ST 377-1 Table 17, Timecode Component set
+KIND_TIMECODE = 0x14  # ST 377-1 Table 17, Timecode Component set (Start Timecode 1501h: frame count, 8 bytes)
 # Picture descriptor Items 3219h Color Primaries, 3210h Transfer Characteristic, 321Ah Coding Equations: bytes 9 to 16 of the UL
 COLOURS = {
     "bt709": {0x3219: ("Color Primaries", "0401010103030000"), 0x3210: ("Transfer Characteristic", "0401010101020000"),
@@ -42,18 +42,18 @@ def load_profile(name, path=None):
             if line.startswith("#") or not line.strip():
                 continue
             fields = line.split("\t")
-            if len(fields) not in (len(COLUMNS), len(COLUMNS) + len(OPTIONAL_COLUMNS)):
-                raise ValueError("%s: row with %d columns, expected %d or %d: %r" % (
+            if not len(COLUMNS) <= len(fields) <= len(COLUMNS) + len(OPTIONAL_COLUMNS):
+                raise ValueError("%s: row with %d columns, expected %d to %d: %r" % (
                     path, len(fields), len(COLUMNS), len(COLUMNS) + len(OPTIONAL_COLUMNS), line))
             fields = fields + ["*"] * (len(COLUMNS) + len(OPTIONAL_COLUMNS) - len(fields))
             if fields[4] not in ("0", "1"):
                 raise ValueError("%s: 24-bit column of %s is %r, expected 0 or 1" % (path, fields[0], fields[4]))
             if fields[6] != "*" and fields[6] not in COLOURS:
                 raise ValueError("%s: colour column of %s is %r, expected * or one of %s" % (path, fields[0], fields[6], ", ".join(COLOURS)))
-            size, scan, chroma, bits, tc = fields[7:]
+            size, scan, chroma, bits, tc, tc_start, dolbye = fields[7:]
             if size != "*" and not re.fullmatch(r"[0-9]+x[0-9]+", size):
                 raise ValueError("%s: size column of %s is %r, expected * or WxH" % (path, fields[0], size))
-            if scan not in ("*", "p", "i") or chroma not in ("*", "422", "444", "422,444") or not (bits == "*" or re.fullmatch(r"[0-9]+(,[0-9]+)*", bits)) or tc not in ("*", "0", "1"):
+            if scan not in ("*", "p", "i") or chroma not in ("*", "422", "444", "422,444") or not (bits == "*" or re.fullmatch(r"[0-9]+(,[0-9]+)*", bits)) or tc not in ("*", "0", "1") or not (tc_start == "*" or re.fullmatch(r"[0-9]+", tc_start)) or not (dolbye == "*" or re.fullmatch(r"[0-9]+", dolbye)):
                 raise ValueError("%s: optional columns of %s (scan %r, chroma %r, bits %r, tc %r) out of range" % (
                     path, fields[0], scan, chroma, bits, tc))
             if fields[0] in rows:
@@ -71,6 +71,8 @@ def load_profile(name, path=None):
     row["chroma"] = None if row["chroma"] == "*" else row["chroma"].split(",")
     row["video_bits"] = None if row["video_bits"] == "*" else [int(b) for b in row["video_bits"].split(",")]
     row["tc_track"] = None if row["tc_track"] == "*" else row["tc_track"] == "1"
+    row["tc_start"] = None if row["tc_start"] == "*" else int(row["tc_start"])
+    row["dolbye_bits"] = None if row["dolbye_bits"] == "*" else int(row["dolbye_bits"])
     return row
 
 
@@ -107,7 +109,7 @@ def check_profile(rep, profile, sets, header_op, kags):
     sound = [(kind, items) for kind, items in sets if kind in SOUND_KINDS]
     pictures = [items for kind, items in sets if kind in PICTURE_KINDS]
 
-    if profile["channels"] is not None and str(len(sound)) not in profile["channels"]:
+    if profile["channels"] is not None and not _tracks_allowed(len(sound), profile["channels"]):
         rep.error(clause, "%d audio tracks, the profile takes %s" % (len(sound), " or ".join(profile["channels"])))
     if not ed2:
         for kind, items in sound:
@@ -157,6 +159,17 @@ def check_profile(rep, profile, sets, header_op, kags):
     _check_picture(rep, clause, profile, pictures, sets)
 
 
+def _tracks_allowed(count, allowed):
+    """Entries are a track count, or N+ for at least N tracks (RTVE audio description: tracks 1 and 2 at least)."""
+    for entry in allowed:
+        if entry.endswith("+"):
+            if count >= int(entry[:-1]):
+                return True
+        elif count == int(entry):
+            return True
+    return False
+
+
 def _u32(items, tag):
     raw = items.get(tag)
     return struct.unpack(">I", raw)[0] if raw is not None and len(raw) == 4 else None
@@ -193,6 +206,20 @@ def _check_picture(rep, clause, profile, pictures, sets):
             if bits not in profile["video_bits"]:
                 rep.error(clause, "Component Depth %s, the profile takes %s" % (
                     bits, " or ".join(str(b) for b in profile["video_bits"])))
+    if profile.get("tc_start") is not None:
+        starts = [items for kind, items in sets if kind == KIND_TIMECODE and 0x1501 in items]
+        for items in starts:
+            value = int.from_bytes(items[0x1501], "big") if len(items[0x1501]) == 8 else None
+            if value != profile["tc_start"]:
+                rep.error(clause, "Start Timecode %s frames, the profile takes %d (00:00:00:00)" % (value, profile["tc_start"]))
+    if profile.get("dolbye_bits") is not None:
+        for kind, items in sets:
+            if kind not in SOUND_KINDS:
+                continue
+            if kind == 0x47 and _non_audio(items):
+                bits = _u32(items, 0x3D01)
+                if bits != profile["dolbye_bits"]:
+                    rep.error(clause, "Dolby E (non-audio AES3) Quantization Bits %s, the profile takes %d" % (bits, profile["dolbye_bits"]))
     if profile.get("tc_track") is not None:
         found = any(kind == KIND_TIMECODE for kind, _items in sets)
         if found != profile["tc_track"]:

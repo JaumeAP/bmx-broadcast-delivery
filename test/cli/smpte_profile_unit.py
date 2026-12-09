@@ -158,6 +158,36 @@ for row, ok in (("1920x1080\ti\t422\t8\t1", True), ("*\t*\t*\t*\t*", True), ("19
     if loaded != ok:
         failures.append("table optional row %r: %s" % (row, "rejected" if ok else "accepted"))
 
+
+def direct(extra, sets):
+    prof = {**profile(None), **extra}
+    rep = c.Report()
+    p.check_profile(rep, prof, sets, OP, [1])
+    return rep
+
+
+for allowed, n, ok in ((["2+"], 1, False), (["2+"], 2, True), (["2+"], 5, True), (["8"], 2, False), (["8"], 8, True), (["2", "8"], 8, True)):
+    count += 1
+    if p._tracks_allowed(n, allowed) != ok:
+        failures.append("tracks %d against %s: expected %s" % (n, allowed, ok))
+
+TC = lambda frames: (0x14, {0x1501: frames.to_bytes(8, "big")})
+expect("timecode start 0 (valid)", direct({"tc_start": 0}, [TC(0)]), "Start Timecode", False)
+expect("timecode start 5 frames", direct({"tc_start": 0}, [TC(5)]), "Start Timecode 5 frames, the profile takes 0", True)
+
+
+def aes3(bits, non_audio):
+    fixed = bytes([0x02 if non_audio else 0x01]) + bytes(23)
+    items = {0x3D01: u32(bits), 0x3D07: u32(1), 0x3D03: bytes(8)}
+    if non_audio:
+        items[0x3D11] = u32(1) + u32(24) + fixed
+    return (0x47, items)
+
+
+expect("Dolby E 20 bits (valid)", direct({"dolbye_bits": 20}, [aes3(20, True)]), "Dolby E", False)
+expect("Dolby E 24 bits", direct({"dolbye_bits": 20}, [aes3(24, True)]), "Dolby E (non-audio AES3) Quantization Bits 24", True)
+expect("AES3 audio is not Dolby E", direct({"dolbye_bits": 20}, [aes3(24, False)]), "Dolby E", False)
+
 if failures:
     print("\n".join(failures))
     print("%d of %d profile cases failed" % (len(failures), count))
