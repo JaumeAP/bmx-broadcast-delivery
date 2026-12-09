@@ -19,4 +19,4 @@ No check in `tools/smpte_check/`. The ProRes bitstream is read by bmx's parser `
 | 6.2, 6.2.1 | Picture semantics: width_in_mb, height_in_mb, slice_size_in_mb, log2 slice size | NOT | Not checked. |
 | 7 and annexes | Decoding process, quantization matrices, alpha | INFO | Decoding is not performed by bmx. |
 
-Result: the parser rows are exercised by the RDD 36 test files of the bmx test suite (`test/` set `rdd36`). No rule of this matrix is in `mxf_smpte_check.py`.
+Result: no rule of this matrix is in `mxf_smpte_check.py`. Parser test coverage for these rows is not verified in this matrix.
