@@ -101,6 +101,63 @@ except ValueError:
     pass
 os.unlink(short.name)
 
+
+def u32(v):
+    return v.to_bytes(4, "big")
+
+
+PIC = {0x3203: u32(1920), 0x3202: u32(540), 0x320C: b"\x01", 0x3302: u32(2), 0x3308: u32(1), 0x3301: u32(8)}
+TC_SET = (0x14, {})
+
+
+def opt_run(extra, picture, sets=()):
+    prof = {**profile(None), **extra}
+    rep = c.Report()
+    p.check_profile(rep, prof, [(0x28, dict(picture))] + list(sets), OP, [1])
+    return rep
+
+
+def opt_case(name, extra, good, bad, text, sets=(), bad_sets=None):
+    expect(name + " (valid)", opt_run(extra, good, sets), text, False)
+    expect(name, opt_run(extra, bad, bad_sets if bad_sets is not None else sets), text, True)
+
+
+OPT = {"size": "1920x1080", "scan": "i", "chroma": ["422"], "video_bits": [8], "tc_track": True}
+opt_case("stored size", {"size": "1920x1080"}, PIC, {**PIC, 0x3203: u32(1280)}, "picture stored size 1280x540", sets=[TC_SET])
+opt_case("stored height is the frame height for full frame", {"size": "1920x1080"}, {**PIC, 0x320C: b"\x00", 0x3202: u32(1080)}, {**PIC, 0x320C: b"\x00", 0x3202: u32(540)}, "picture stored size 1920x540, the profile takes 1920x1080", sets=[TC_SET])
+opt_case("stored size absent", {"size": "1920x1080"}, PIC, without(PIC, 0x3202), "picture stored size absent")
+expect("stored height without layout 1", opt_run({"size": "1920x1080"}, {**PIC, 0x320C: b"\x00"}), "picture stored size 1920x540", True)
+opt_case("frame layout", {"scan": "i"}, PIC, {**PIC, 0x320C: b"\x00"}, "Frame Layout 0, the profile takes i")
+opt_case("progressive layout", {"scan": "p"}, {**PIC, 0x320C: b"\x00"}, PIC, "Frame Layout 1, the profile takes p")
+opt_case("chroma 4:2:2", {"chroma": ["422"]}, PIC, {**PIC, 0x3308: u32(2)}, "chroma subsampling 2:2")
+opt_case("chroma 4:4:4 or 4:2:2", {"chroma": ["422", "444"]}, {**PIC, 0x3302: u32(1), 0x3308: u32(1)}, {**PIC, 0x3302: u32(4), 0x3308: u32(4)}, "chroma subsampling 4:4")
+opt_case("video bits 8 or 10", {"video_bits": [8, 10]}, {**PIC, 0x3301: u32(10)}, {**PIC, 0x3301: u32(12)}, "Component Depth 12")
+opt_case("timecode track required", {"tc_track": True}, PIC, PIC, "no Timecode Component in the file", sets=[TC_SET], bad_sets=[])
+opt_case("timecode track forbidden", {"tc_track": False}, PIC, PIC, "a Timecode Component in the file", sets=[], bad_sets=[TC_SET])
+expect("no optional constraint (valid)", opt_run({"size": None, "scan": None, "chroma": None, "video_bits": None, "tc_track": None}, {**PIC, 0x3203: u32(640)}), "stored size", False)
+
+
+def table_row(row):
+    f = tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False)
+    f.write("t\top1a\t*\t*\t0\t*\t*\t%s\n" % row)
+    f.close()
+    return f.name
+
+
+for row, ok in (("1920x1080\ti\t422\t8\t1", True), ("*\t*\t*\t*\t*", True), ("1920x1080\tx\t422\t8\t1", False),
+                ("1920x720p\ti\t422\t8\t1", False), ("1920x1080\ti\t420\t8\t1", False), ("1920x1080\ti\t422\t12\t1", False),
+                ("1920x1080\ti\t422\t8\t2", False)):
+    path = table_row(row)
+    count += 1
+    try:
+        p.load_profile("t", path)
+        loaded = True
+    except ValueError:
+        loaded = False
+    os.unlink(path)
+    if loaded != ok:
+        failures.append("table optional row %r: %s" % (row, "rejected" if ok else "accepted"))
+
 if failures:
     print("\n".join(failures))
     print("%d of %d profile cases failed" % (len(failures), count))

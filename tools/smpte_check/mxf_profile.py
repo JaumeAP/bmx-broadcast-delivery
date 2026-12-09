@@ -8,6 +8,7 @@ checked.
 """
 
 import os
+import re
 import struct
 
 # Descriptor kinds: 0x42 Generic Sound, 0x47 AES3 Audio, 0x48 Wave Audio; 0x28 CDCI, 0x29 RGBA, 0x51 MPEG Video.
@@ -15,6 +16,12 @@ SOUND_KINDS = (0x42, 0x47, 0x48)
 PICTURE_KINDS = (0x28, 0x29, 0x51)
 OP1A_PREFIX = b"\x01\x01"
 COLUMNS = ("profile", "clip", "channels", "rates", "bits24", "kag", "colour")
+# Optional columns (7 to 12 of a row, '*' when absent): picture size WxH, scan p or i, chroma 422 or 444, video bit
+# depth 8 or 10, and a Timecode Component (1) in the file. Rows with 7 columns keep their earlier meaning.
+OPTIONAL_COLUMNS = ("size", "scan", "chroma", "video_bits", "tc_track")
+SCAN_LAYOUTS = {"p": 0, "i": 1}  # Frame Layout 320Ch: 0 full frame (progressive), 1 separate fields (interlaced)
+CHROMA_SUBSAMPLING = {"422": (2, 1), "444": (1, 1)}  # (Horizontal Subsampling 3302h, Vertical Subsampling 3308h)
+KIND_TIMECODE = 0x14  # ST 377-1 Table 17, Timecode Component set
 # Picture descriptor Items 3219h Color Primaries, 3210h Transfer Characteristic, 321Ah Coding Equations: bytes 9 to 16 of the UL
 COLOURS = {
     "bt709": {0x3219: ("Color Primaries", "0401010103030000"), 0x3210: ("Transfer Characteristic", "0401010101020000"),
@@ -35,22 +42,35 @@ def load_profile(name, path=None):
             if line.startswith("#") or not line.strip():
                 continue
             fields = line.split("\t")
-            if len(fields) != len(COLUMNS):
-                raise ValueError("%s: row with %d columns, expected %d: %r" % (path, len(fields), len(COLUMNS), line))
+            if len(fields) not in (len(COLUMNS), len(COLUMNS) + len(OPTIONAL_COLUMNS)):
+                raise ValueError("%s: row with %d columns, expected %d or %d: %r" % (
+                    path, len(fields), len(COLUMNS), len(COLUMNS) + len(OPTIONAL_COLUMNS), line))
+            fields = fields + ["*"] * (len(COLUMNS) + len(OPTIONAL_COLUMNS) - len(fields))
             if fields[4] not in ("0", "1"):
                 raise ValueError("%s: 24-bit column of %s is %r, expected 0 or 1" % (path, fields[0], fields[4]))
             if fields[6] != "*" and fields[6] not in COLOURS:
                 raise ValueError("%s: colour column of %s is %r, expected * or one of %s" % (path, fields[0], fields[6], ", ".join(COLOURS)))
+            size, scan, chroma, bits, tc = fields[7:]
+            if size != "*" and not re.fullmatch(r"[0-9]+x[0-9]+", size):
+                raise ValueError("%s: size column of %s is %r, expected * or WxH" % (path, fields[0], size))
+            if scan not in ("*", "p", "i") or chroma not in ("*", "422", "444", "422,444") or bits not in ("*", "8", "10", "8,10") or tc not in ("*", "0", "1"):
+                raise ValueError("%s: optional columns of %s (scan %r, chroma %r, bits %r, tc %r) out of range" % (
+                    path, fields[0], scan, chroma, bits, tc))
             if fields[0] in rows:
                 raise ValueError("%s: profile %s twice" % (path, fields[0]))
             rows[fields[0]] = fields
     if name not in rows:
         raise ValueError("unknown profile %r; the table has %s" % (name, ", ".join(rows)))
-    row = dict(zip(COLUMNS, rows[name]))
+    row = dict(zip(COLUMNS + OPTIONAL_COLUMNS, rows[name]))
     for key in ("channels", "rates", "kag"):
         row[key] = None if row[key] == "*" else row[key].split(",")
     row["bits24"] = row["bits24"] == "1"
     row["colour"] = None if row["colour"] == "*" else row["colour"]
+    row["size"] = None if row["size"] == "*" else row["size"]
+    row["scan"] = None if row["scan"] == "*" else row["scan"]
+    row["chroma"] = None if row["chroma"] == "*" else row["chroma"].split(",")
+    row["video_bits"] = None if row["video_bits"] == "*" else [int(b) for b in row["video_bits"].split(",")]
+    row["tc_track"] = None if row["tc_track"] == "*" else row["tc_track"] == "1"
     return row
 
 
@@ -134,6 +154,50 @@ def check_profile(rep, profile, sets, header_op, kags):
                 elif bytes(value[8:]).hex() != expected:
                     rep.error(clause, "%s %s, the profile needs %s (%s)" % (what, bytes(value).hex(), profile["colour"], expected))
 
+    _check_picture(rep, clause, profile, pictures, sets)
+
+
+def _u32(items, tag):
+    raw = items.get(tag)
+    return struct.unpack(">I", raw)[0] if raw is not None and len(raw) == 4 else None
+
+
+def _check_picture(rep, clause, profile, pictures, sets):
+    """Optional columns: picture size, scan, chroma, video bit depth and the Timecode Component."""
+    if profile.get("size") is not None:
+        width, height = (int(v) for v in profile["size"].split("x"))
+        for items in pictures:
+            # ST 377-1 G.2.7: Stored Height is the field height for SEPARATE_FIELDS (layout 1), the frame height otherwise
+            raw = items.get(0x320C)
+            expected_h = height // 2 if raw is not None and len(raw) == 1 and raw[0] == 1 else height
+            stored = (_u32(items, 0x3203), _u32(items, 0x3202))
+            if stored != (width, expected_h):
+                rep.error(clause, "picture stored size %s, the profile takes %dx%d (stored height is the field height for separate fields)" % (
+                    "%sx%s" % stored if None not in stored else "absent", width, expected_h))
+    if profile.get("scan") is not None:
+        for items in pictures:
+            raw = items.get(0x320C)
+            layout = raw[0] if raw is not None and len(raw) == 1 else None
+            if layout != SCAN_LAYOUTS[profile["scan"]]:
+                rep.error(clause, "Frame Layout %s, the profile takes %s (%s)" % (
+                    layout, profile["scan"], "progressive" if profile["scan"] == "p" else "interlaced"))
+    if profile.get("chroma") is not None:
+        for items in pictures:
+            h, v = _u32(items, 0x3302), _u32(items, 0x3308)
+            if (h, v) not in [CHROMA_SUBSAMPLING[c] for c in profile["chroma"]]:
+                rep.error(clause, "chroma subsampling %s:%s, the profile takes %s" % (
+                    h, v, " or ".join(profile["chroma"])))
+    if profile.get("video_bits") is not None:
+        for items in pictures:
+            bits = _u32(items, 0x3301)
+            if bits not in profile["video_bits"]:
+                rep.error(clause, "Component Depth %s, the profile takes %s" % (
+                    bits, " or ".join(str(b) for b in profile["video_bits"])))
+    if profile.get("tc_track") is not None:
+        found = any(kind == KIND_TIMECODE for kind, _items in sets)
+        if found != profile["tc_track"]:
+            rep.error(clause, "%s Timecode Component in the file, the profile %s one" % (
+                "no" if not found else "a", "requires" if profile["tc_track"] else "forbids"))
 
 def _non_audio(items):
     """True when the AES3 descriptor's FixedChannelStatusData (3D11h, ST 382 Table 5: array of 24-byte entries) marks the
