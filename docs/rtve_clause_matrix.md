@@ -23,7 +23,7 @@ Status: `CHK` checked from the file by the profile; `PART` only some of the valu
 | 1.3 | 8 audio tracks | CHK | `channels` 8 |
 | 1.3 | Track structure (stereo pairs, Dolby E, language order) | NOT | Track content not read |
 | 1.3 | Dolby E at 48 kHz, 20 bit, frame rate equal to video | PART | `rtve-hd` `dolbye_bits` 20 (non-audio AES3 Quantization Bits); frame alignment not checked |
-| 1.3 | Loudness -23 LUFS, +/-1 LU, TP -1 dBTP | NOT | Programme loudness not in the file |
+| 1.3 | Loudness -23 LUFS, +/-1 LU, TP -1 dBTP | NOT | Out of scope: loudness and true-peak control happen before the MXF wrapper |
 | 1.3 | Dolby E metadata (Dynamic range, Lo/Ro downmix, Surround phase shift, LFE) | NOT | Dolby E payload (RDD 6), not decoded |
 | 1.4 | File naming | NOT | File name |
 | 2.1 | 3840x2160 | CHK | `rtve-uhd` `size` |
@@ -52,7 +52,7 @@ Status: `CHK` checked from the file by the profile; `PART` only some of the valu
 ## Gaps
 
 - Codec (MPEG-2 422P@HL, XAVC Intra 300, XAVC Long GOP 200, XDCAM quality) and bit rate: the checker has no Picture Essence Coding UL table for these, so they are not read.
-- Loudness (-23 LUFS, TP -1 dBTP): not in the file.
+- Loudness and true-peak (-23 LUFS, TP -1 dBTP): out of scope, handled upstream of the MXF container.
 - Dolby E metadata (dynamic range, Lo/Ro, phase shift, LFE): RDD 6 payload, not decoded.
 - Dolby E frame alignment with video: not checked.
 - Track content (language order, stereo pairs, 5.1+2 layout, Atmos bed): not read.
