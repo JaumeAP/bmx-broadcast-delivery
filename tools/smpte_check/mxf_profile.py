@@ -217,14 +217,30 @@ def _check_picture(rep, clause, profile, pictures, sets):
             if kind not in SOUND_KINDS:
                 continue
             if kind == 0x47 and _non_audio(items):
-                bits = _u32(items, 0x3D01)
-                if bits != profile["dolbye_bits"]:
-                    rep.error(clause, "Dolby E (non-audio AES3) Quantization Bits %s, the profile takes %d" % (bits, profile["dolbye_bits"]))
+                # 3D01 is the container sample size (24 with the 24-bit WAVE, as RDD 9 and RDD 32 give);
+                # the Dolby E word length is in the channel status (FixedChannelStatusData byte 2, bits 0-5).
+                container = _u32(items, 0x3D01)
+                if container != 24:
+                    rep.error(clause, "Dolby E (non-audio AES3) container Quantization Bits %s, the profile takes 24" % container)
+                word = _aes3_word_length(items)
+                if word != profile["dolbye_bits"]:
+                    rep.error(clause, "Dolby E (non-audio AES3) channel status word length %s, the profile takes %d" % (
+                        word, profile["dolbye_bits"]))
     if profile.get("tc_track") is not None:
         found = any(kind == KIND_TIMECODE for kind, _items in sets)
         if found != profile["tc_track"]:
             rep.error(clause, "%s Timecode Component in the file, the profile %s one" % (
                 "no" if not found else "a", "requires" if profile["tc_track"] else "forbids"))
+
+def _aes3_word_length(items):
+    """Word length of the channel status in FixedChannelStatusData (3D11h) byte 2: bits 0-2 the maximum word length
+    ('000' 20 bits, '100' 24 bits), bits 3-5 the word length within it ('001' 16, '101' 20 or 24). None if not given."""
+    raw = items.get(0x3D11)
+    if raw is None or len(raw) < 8 + 24:
+        return None
+    byte2 = raw[8 + 2]
+    return {(0, 1): 16, (0, 5): 20, (4, 5): 24}.get((byte2 & 0x07, (byte2 >> 3) & 0x07))
+
 
 def _non_audio(items):
     """True when the AES3 descriptor's FixedChannelStatusData (3D11h, ST 382 Table 5: array of 24-byte entries) marks the

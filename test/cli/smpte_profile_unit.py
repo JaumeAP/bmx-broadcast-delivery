@@ -176,16 +176,19 @@ expect("timecode start 0 (valid)", direct({"tc_start": 0}, [TC(0)]), "Start Time
 expect("timecode start 5 frames", direct({"tc_start": 0}, [TC(5)]), "Start Timecode 5 frames, the profile takes 0", True)
 
 
-def aes3(bits, non_audio):
-    fixed = bytes([0x02 if non_audio else 0x01]) + bytes(23)
-    items = {0x3D01: u32(bits), 0x3D07: u32(1), 0x3D03: bytes(8)}
+def aes3(word, non_audio, container=24):
+    # channel status byte 2 for word length 16, 20, 24 as raw2bmx writes it (0x08, 0x28, 0x2c)
+    byte2 = {16: 0x08, 20: 0x28, 24: 0x2c}[word]
+    fixed = bytes([0x02 if non_audio else 0x01, 0x00, byte2]) + bytes(21)
+    items = {0x3D01: u32(container), 0x3D07: u32(1), 0x3D03: bytes(8)}
     if non_audio:
         items[0x3D11] = u32(1) + u32(24) + fixed
     return (0x47, items)
 
 
-expect("Dolby E 20 bits (valid)", direct({"dolbye_bits": 20}, [aes3(20, True)]), "Dolby E", False)
-expect("Dolby E 24 bits", direct({"dolbye_bits": 20}, [aes3(24, True)]), "Dolby E (non-audio AES3) Quantization Bits 24", True)
+expect("Dolby E 20 bits in channel status, container 24 (valid)", direct({"dolbye_bits": 20}, [aes3(20, True)]), "Dolby E", False)
+expect("Dolby E word 24 bits", direct({"dolbye_bits": 20}, [aes3(24, True)]), "channel status word length 24, the profile takes 20", True)
+expect("Dolby E container 20", direct({"dolbye_bits": 20}, [aes3(20, True, container=20)]), "container Quantization Bits 20", True)
 expect("AES3 audio is not Dolby E", direct({"dolbye_bits": 20}, [aes3(24, False)]), "Dolby E", False)
 
 if failures:
