@@ -1,0 +1,18 @@
+#!/bin/bash
+# Copyright © 2026 Jaume Puig.
+#
+# Commit rules of AGENTS.md: the message is exactly "Fixed known issues." with no body and no
+# trailers, and the author is Jaume Puig. Merge and revert commits made by Git are left alone.
+file=${1:?usage: commit-msg <message file>}
+[ -f "$(git rev-parse --git-dir)/MERGE_HEAD" ] && exit 0
+message=$(grep -v '^#' "$file" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}')
+if [ "$message" != "Fixed known issues." ]; then
+    echo "commit-msg: the message must be exactly 'Fixed known issues.' with no body or trailers" >&2
+    exit 1
+fi
+author=$(git var GIT_AUTHOR_IDENT | sed 's/ <.*//')
+if [ "$author" != "Jaume Puig" ]; then
+    echo "commit-msg: the author must be Jaume Puig (found '$author')" >&2
+    exit 1
+fi
+exit 0

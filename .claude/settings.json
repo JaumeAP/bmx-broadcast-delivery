@@ -1,9 +1,27 @@
 {
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/tools/setup-plugins.sh"
+          }
+        ]
+      }
+    ]
+  },
   "extraKnownMarketplaces": {
     "thermos-claude-plugin": {
       "source": {
         "source": "github",
         "repo": "LayZeeDK/thermos-claude-plugin"
+      }
+    },
+    "jaumeap": {
+      "source": {
+        "source": "github",
+        "repo": "JaumeAP/claude-plugins"
       }
     },
     "ecc": {
@@ -14,6 +32,8 @@
     }
   },
   "enabledPlugins": {
-    "thermos@thermos-claude-plugin": true
+    "thermos@thermos-claude-plugin": true,
+    "build-rules@jaumeap": true,
+    "session-rules@jaumeap": true
   }
 }
