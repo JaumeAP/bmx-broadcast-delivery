@@ -1,12 +1,12 @@
 ---
 name: working-rules
-description: How to work with the owner in any repository: reply style and language, token economy, git safety, and the authorship, copyright, commit, branch and push rules (author name, file copyright header, the fixed commit message, claude/ branches, no force-push, staged allowlists, local-only material, hooks). Use at the start of every session, before any commit, push, merge or branch action, when a new file is created, whenever the user asks how to answer or what the working rules are, and when the user asks to update, standardize or set up a repository to the standard.
+description: How to work with the owner in any repository: reply style and language, token economy, git safety, and the authorship, copyright, commit, branch and push rules (author name, file copyright header, the fixed commit message, claude/ branches, no force-push, staged allowlists, local-only material, hooks). Use at the start of every session, before any commit, push, merge or branch action, when a new file is created, whenever the user asks how to answer or what the working rules are.
 ---
 <!-- Copyright © 2026 Jaume Puig. All rights reserved. See LICENSE. -->
 
 # Working rules
 
-The repository's own `AGENTS.md` or `CLAUDE.md` wins where it differs from this skill (licence, exceptions, local-only paths, its own pull request workflow).
+The repository's own rules file wins where it differs from this skill (licence, exceptions, local-only paths, its own pull request workflow).
 
 ## Replies to the user
 
@@ -48,11 +48,3 @@ Research archives, private test vectors, reference binaries, media, standards do
 ## Hooks
 
 `commit-msg` rejects any other message and any other author. `pre-push` runs the repository's own check. Bypass with `--no-verify` only when the owner asks. Each clone activates its hooks once (`git config core.hooksPath <hooks directory>`).
-
-## Standard setup
-
-When the user asks to update or standardize a repository, run from its root:
-
-`python3 -I .claude/skills/working-rules/scripts/standardize.py [--check] [--copy] [--skip links,settings,gitignore,hooks,plugins]`
-
-It is idempotent and never commits. This repository does not carry the `Vendor/Processors-and-Matters` submodule: these skills are synced copies, so the script runs from the source clone of the skills (outside this repository) with the target as argument and `--copy`: it copies `coding` and `working-rules` (without evals) into the target's `.claude/skills/` and refreshes them when they differ. It links `.claude/skills` and `.claude/agents` to `Vendor/Processors-and-Matters`, declares the thermos marketplace and plugin and the `SessionStart` setup hook in `.claude/settings.json`, lets those paths through `.gitignore`, adds a `commit-msg` hook (`assets/commit-msg`) with `core.hooksPath`, and checks that the thermos plugin is installed (`claude plugin list`): if not, it adds the marketplace and installs it with `--scope project`; without the `claude` CLI or if the install fails it is a conflict, never silent. `--check` only reports. A real file where a link belongs is reported as a conflict, never replaced. Skip `hooks` where the repository's own rules fix a different commit message (for example `claude-plugins`). Report what changed, then stage and commit only if the owner asks. Permissions, the other hooks (`pre-commit`, `pre-push`) and the rules file stay repository-specific and are not touched.

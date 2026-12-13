@@ -1,6 +1,6 @@
 # SMPTE ST 429-19:2023 clause matrix (D-Cinema Packaging, DCP Operational Constraints for Immersive Audio)
 
-Checker: the Immersive Audio Track File rule of ST 429-18 (`mxf_iab.py`, `429-18:*`) covers clause 7.2 only. The other clauses concern the DCP packaging and the CPL, and the MainSound sound track files, which are outside the single MXF file the checker reads. The Sound Track File rules of 7.1 are not checked. Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). `PART` means only the listed rule is checked, `NOT` means no check, `INFO` means outside the MXF file. The result is "no mismatch found", never a certificate. The text is `SMPTE_ST429-19-2023.md` of the normativas repository.
+Checker: the Immersive Audio Track File rule of ST 429-18 (`mxf_iab.py`, `429-18:*`) covers clause 7.2 only. The other clauses concern the DCP packaging and the CPL, and the MainSound sound track files, which are outside the single MXF file the checker reads. The Sound Track File rules of 7.1 are not checked. Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). `PART` means only the listed rule is checked, `NOT` means no check, `INFO` means outside the MXF file. The result is "no mismatch found", never a certificate.
 
 | Clause | Subject | Status | Checker | Notes |
 |---|---|---|---|---|

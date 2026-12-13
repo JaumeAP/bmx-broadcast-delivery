@@ -6,8 +6,7 @@
 # or sell this file or any part of it.
 """Cinema profile check: --cinema-profile NAME --cinema-table FILE.
 
-The table of cinema profiles lives with the files it describes, in the Cinema-MXF repository
-(mxf/profiles/cinema_profiles.tsv). It states what an ST 429-18 Immersive Audio Track File of that profile holds: frame
+The table of cinema profiles is a file given with --cinema-table. It states what an ST 429-18 Immersive Audio Track File of that profile holds: frame
 rates, sample rate, bit depth, KAG, number of Beds, Bed channels, MaxChannelCount and the Immersive Audio Version. The
 checker reads these from the IAB frames and the SubDescriptor. A result means "consistent with the profile as the
 checker reads it", never a certificate. Encrypted files are checked on the header only: their frames are not read.

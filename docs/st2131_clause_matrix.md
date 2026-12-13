@@ -53,5 +53,4 @@ Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). Checker
 | Annexes A to C | Guidance | INFO | Informative. |
 
 Scope note: ST 2131 applies only to a file with RIFF Chunk or ADM sets. A file with Generic Streams and no such set (the
-IAB mapping of ST 2067-201) is left alone; the mutant `adm_sets_removed` checks that no 2131 ERROR comes out of it. The IMF IAB
-file of the Cinema-MXF repository (`object_x1_y1_z0p5_imf_iab.mxf`) passed after the change; it gave two false 6.1 errors before.
+IAB mapping of ST 2067-201) is left alone; the mutant `adm_sets_removed` checks that no 2131 ERROR comes out of it.

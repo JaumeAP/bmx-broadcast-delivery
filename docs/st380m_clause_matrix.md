@@ -1,6 +1,6 @@
 # SMPTE 380M-2004 clause matrix (MXF Descriptive Metadata Scheme-1, DMS-1)
 
-No check in `tools/smpte_check/` for the DMS-1 set contents. The checker reads the Header Metadata sets generically (`mxf_structure.py`) and the ST 377-4 MCA labels (`mxf_mca.py`); it does not validate the DMS-1 framework or set properties. Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). `NOT` means no check, `PART` means only the listed rule is checked, `INFO` means informative. The result is "no mismatch found", never a certificate. The text is `st0380-2004.md` of the normativas repository.
+No check in `tools/smpte_check/` for the DMS-1 set contents. The checker reads the Header Metadata sets generically (`mxf_structure.py`) and the ST 377-4 MCA labels (`mxf_mca.py`); it does not validate the DMS-1 framework or set properties. Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). `NOT` means no check, `PART` means only the listed rule is checked, `INFO` means informative. The result is "no mismatch found", never a certificate.
 
 | Clause | Subject | Status | Checker | Notes |
 |---|---|---|---|---|

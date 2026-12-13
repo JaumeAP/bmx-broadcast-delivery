@@ -1,6 +1,6 @@
 # SMPTE ST 377-2:2019 clause matrix (MXF KLV-Encoded Extension Syntax, KXS)
 
-No check for the extension syntax in `tools/smpte_check/`. ST 377-2 defines how new classes, definitions, mixins and the Extensions Header are added to an MXF file. The checker reads every Local Set outside the structural metadata registry as an extension set (`KIND_EXTENSION` in `mxf_klv.py`) and does not interpret its content. Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). `NOT` means no check, `PART` means only the listed rule is checked, `INFO` means informative. The result is "no mismatch found", never a certificate. The text is `st377-2-2019.md` of the normativas repository.
+No check for the extension syntax in `tools/smpte_check/`. ST 377-2 defines how new classes, definitions, mixins and the Extensions Header are added to an MXF file. The checker reads every Local Set outside the structural metadata registry as an extension set (`KIND_EXTENSION` in `mxf_klv.py`) and does not interpret its content. Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). `NOT` means no check, `PART` means only the listed rule is checked, `INFO` means informative. The result is "no mismatch found", never a certificate.
 
 | Clause | Subject | Status | Checker | Notes |
 |---|---|---|---|---|

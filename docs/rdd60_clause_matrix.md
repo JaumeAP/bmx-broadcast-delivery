@@ -1,6 +1,6 @@
 # SMPTE RDD 60:2025 clause matrix (IAB in the MXF Generic Container)
 
-Checker: `tools/smpte_check/mxf_iab.py`, which applies the ST 2067-201 (IMF) rules to IAB Track Files. RDD 60 defines a different mapping: frame-wrapped or custom-wrapped IAB essence in the MXF Generic Container, not the IMF clip-wrapped form. The checker has no RDD 60 branch. A file that follows RDD 60 frame wrapping is reported with errors `2067-201:5.5` and `2067-201:5.9` that RDD 60 does not require. The result is "no mismatch found", never a certificate. Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). The text is `SMPTE_RDD60-2025.md` of the normativas repository.
+Checker: `tools/smpte_check/mxf_iab.py`, which applies the ST 2067-201 (IMF) rules to IAB Track Files. RDD 60 defines a different mapping: frame-wrapped or custom-wrapped IAB essence in the MXF Generic Container, not the IMF clip-wrapped form. The checker has no RDD 60 branch. A file that follows RDD 60 frame wrapping is reported with errors `2067-201:5.5` and `2067-201:5.9` that RDD 60 does not require. The result is "no mismatch found", never a certificate. Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md).
 
 | Clause | Subject | Status | Checker | Notes |
 |---|---|---|---|---|

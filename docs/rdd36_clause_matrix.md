@@ -1,6 +1,6 @@
 # SMPTE RDD 36:2022 clause matrix (Apple ProRes Bitstream Syntax and Decoding Process)
 
-No check in `tools/smpte_check/`. The ProRes bitstream is read by bmx's parser `src/essence_parser/RDD36EssenceParser.cpp` when it writes IMF ProRes Image Track Files (RDD 45, see [imf_prores_track_files.md](imf_prores_track_files.md)). That parser raises a bmx exception on some header fields (rows marked PART). The exceptions apply to reading the bitstream while writing; they are not MXF file checks, and the checker never runs them. Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). `NOT` means no check, `INFO` means informative. The result is "no mismatch found", never a certificate. The text is `SMPTE_RDD36-2022.md` of the normativas repository.
+No check in `tools/smpte_check/`. The ProRes bitstream is read by bmx's parser `src/essence_parser/RDD36EssenceParser.cpp` when it writes IMF ProRes Image Track Files (RDD 45, see [imf_prores_track_files.md](imf_prores_track_files.md)). That parser raises a bmx exception on some header fields (rows marked PART). The exceptions apply to reading the bitstream while writing; they are not MXF file checks, and the checker never runs them. Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). `NOT` means no check, `INFO` means informative. The result is "no mismatch found", never a certificate.
 
 | Clause | Subject | Status | Notes |
 |---|---|---|---|

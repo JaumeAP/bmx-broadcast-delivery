@@ -1,6 +1,6 @@
 # SMPTE ST 429-20:2023 clause matrix (D-Cinema Packaging, MXF Constraints)
 
-Constraints on ST 377-1:2019 for D-Cinema MXF files. The checker applies ST 377-1 to every file and has no D-Cinema mode, so no ST 429-20 constraint is checked as such. Rows marked PART are ST 377-1 checks that happen to cover the same item; they do not enforce the ST 429-20 value. Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). `NOT` means no check, `PART` means only the listed rule is checked, `INFO` means informative. The result is "no mismatch found", never a certificate. The text is `st429-20-2023.md` of the normativas repository.
+Constraints on ST 377-1:2019 for D-Cinema MXF files. The checker applies ST 377-1 to every file and has no D-Cinema mode, so no ST 429-20 constraint is checked as such. Rows marked PART are ST 377-1 checks that happen to cover the same item; they do not enforce the ST 429-20 value. Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). `NOT` means no check, `PART` means only the listed rule is checked, `INFO` means informative. The result is "no mismatch found", never a certificate.
 
 | Clause | Subject | Status | Checker | Notes |
 |---|---|---|---|---|

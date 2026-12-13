@@ -1,6 +1,6 @@
 # RTVE technical specification (07/07/2026): MXF requirements and profile coverage
 
-Source: `normativas/pdf/Especificaciones técnicas de materiales a entregar a RTVE (07-07-2026).pdf`, section numbers as in that document. Profiles: `rtve-hd` (1.x, 12.1.1), `rtve-uhd` (2.x), `rtve-ad` (23), `rtve-promo` (12.1, 28.1) in [meta/dolby_e_delivery/profiles.tsv](../meta/dolby_e_delivery/profiles.tsv), checked by `mxf_smpte_check.py --profile NAME`.
+Source: RTVE, Especificaciones técnicas de materiales a entregar a RTVE (07-07-2026), section numbers as in that document. Profiles: `rtve-hd` (1.x, 12.1.1), `rtve-uhd` (2.x), `rtve-ad` (23), `rtve-promo` (12.1, 28.1) in [meta/dolby_e_delivery/profiles.tsv](../meta/dolby_e_delivery/profiles.tsv), checked by `mxf_smpte_check.py --profile NAME`.
 
 Status: `CHK` checked from the file by the profile; `PART` only some of the value is checked; `NOT` not checked from the file (content, delivery, or outside the MXF file); `INFO` outside the MXF file. A profile result means "consistent with the profile as the checker reads it", never a certificate.
 

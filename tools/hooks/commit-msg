@@ -1,7 +1,7 @@
 #!/bin/bash
 # Copyright © 2026 Jaume Puig.
 #
-# Commit rules of AGENTS.md: the message is exactly "Fixed known issues." with no body and no
+# Commit rules of this repository: the message is exactly "Fixed known issues." with no body and no
 # trailers, and the author is Jaume Puig. Merge and revert commits made by Git are left alone.
 file=${1:?usage: commit-msg <message file>}
 [ -f "$(git rev-parse --git-dir)/MERGE_HEAD" ] && exit 0

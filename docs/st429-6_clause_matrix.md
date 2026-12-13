@@ -2,8 +2,7 @@
 
 Checker: `tools/smpte_check/mxf_st429_6.py`, always on, active only when a file holds Encrypted Triplets
 (key `060e2b34.0204.0101.0d010301.027e0100`). It reads structure only: no decryption, no MIC check, no key. No official validator
-exists for this standard, so a result is "no mismatch found", never a certificate. The standard text is in the normativas repository
-(`ST429-6_2023`) and in `mxf/docs/specs/` of Cinema-MXF.
+exists for this standard, so a result is "no mismatch found", never a certificate.
 
 | Clause | Requirement | Checker | Test |
 |---|---|---|---|
@@ -20,5 +19,4 @@ exists for this standard, so a result is "no mismatch found", never a certificat
 The Source Key of a Triplet whose key is a Generic Container element is fed to the ST 379-1 7.1 and 7.3 checks in place of the
 Triplet key; any other Source Key (ST 429-18 data) is not.
 
-Tests: `test/cli/smpte_st429_6_unit.py` builds Triplets and sets by hand, because bmx writes no encrypted file. The Cinema-MXF
-fixture `iab_encrypted.mxf` (asdcplib, test key) gives no ST 429-6 finding. It still fails `390:8.1`, as every asdcplib DCP file does.
+Tests: `test/cli/smpte_st429_6_unit.py` builds Triplets and sets by hand, because bmx writes no encrypted file.

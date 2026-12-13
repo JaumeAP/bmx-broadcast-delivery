@@ -1,6 +1,6 @@
 # SMPTE ST 2098-1:2018 clause matrix (Immersive Audio Metadata)
 
-Checker: `tools/smpte_check/mxf_iab.py`, which parses the IAB bitstream that carries this metadata model (ST 2098-2). ST 2098-1 defines the abstract metadata only, with no binary syntax of its own, so each clause is mapped to the rule that checks its bitstream form. Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). `PART` means only the listed rule is checked. The result is "no mismatch found", never a certificate. The standard text is `SMPTE_ST2098-1-2018.md` of the normativas repository.
+Checker: `tools/smpte_check/mxf_iab.py`, which parses the IAB bitstream that carries this metadata model (ST 2098-2). ST 2098-1 defines the abstract metadata only, with no binary syntax of its own, so each clause is mapped to the rule that checks its bitstream form. Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). `PART` means only the listed rule is checked. The result is "no mismatch found", never a certificate.
 
 | Clause | Subject | Status | Checker | Notes |
 |---|---|---|---|---|
