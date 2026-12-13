@@ -40,6 +40,9 @@ jobs:
         include:
         - language: actions
           build-mode: none
+        # The checker under tools/smpte_check and the tests under test/ are Python; analysed in addition to c-cpp.
+        - language: python
+          build-mode: none
         # autobuild cannot build bmx ("We were unable to automatically build your code"): build it with CMake below.
         - language: c-cpp
           build-mode: manual
