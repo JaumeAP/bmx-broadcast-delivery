@@ -101,11 +101,11 @@ error; it is off by default, and the tree builds cleanly with it using Clang.
 
 ## License
 
-bmx is licensed under [BSD-3](COPYING). Any contribution implies that the contributor agrees with the terms. Contributors must ensure that they are allowed to contribute to the repository and that their work will be available under the terms of the BSD-3 license.
+The bmx code inherited from upstream is licensed under [BSD-3](COPYING). Additions made in this fork by Jaume Puig are all rights reserved, as stated in the [README](README.md). Contributions to upstream-derived code are under BSD-3. Contributions to the fork's own additions need the maintainer's written agreement first. Contributors must ensure that they are allowed to contribute and that their work can be distributed under these terms.
 
 ## Copyright Notices
 
-Contributions should have the contributor's copyright included. When appending to existing files, the original copyright notice must remain intact and contributor's copyright shall be added to it. New source files shall only carry the contributor's copyright attribution and the [BSD-3](COPYING) clause text.
+When appending to existing files, the original copyright notice must remain intact and the contributor's copyright shall be added to it. New source files shall carry the contributor's copyright attribution and the license text that applies to them.
 
 ## Using AI Tools
 
