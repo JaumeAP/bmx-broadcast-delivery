@@ -1382,6 +1382,11 @@ elseif(AES3_TEST STREQUAL "delivery_hd")
     # no error line; it is looked up in PATH, and each check is skipped when its tool is missing.
     find_program(MEDIAINFO mediainfo)
     find_program(FFPROBE ffprobe)
+    foreach(reader MEDIAINFO FFPROBE)
+        if(NOT ${reader})
+            message(STATUS "${reader} not found: its read check is skipped")
+        endif()
+    endforeach()
 
     function(expect_read_ok file)
         if(MEDIAINFO)

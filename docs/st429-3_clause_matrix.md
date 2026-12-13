@@ -4,7 +4,7 @@ Checker: `tools/smpte_check/mxf_st429_3.py`, on request (`--dcinema`) and for ev
 
 | Clause | Requirement | Checker | Test |
 |---|---|---|---|
-| 6.3.1 | Generic Container, frame-based mapping, single essence type | `379:*` generic | not tested here |
+| 6.3.1 | Generic Container, frame-based mapping, single essence type | `379:*` generic | generic layer, no dedicated test |
 | 6.3.2 | No interleaving: one essence track in the Body | `429-3:6.3.2` | unit |
 | 6.3.3 | No System Item | `429-3:6.3.3` | unit |
 | 6.3.4, 9.2 | Synthetic time: a Time Code Sequence holds one segment | `429-3:9.2`; `378:6.5` warns when a Timecode Track is absent | unit |
@@ -15,8 +15,8 @@ Checker: `tools/smpte_check/mxf_st429_3.py`, on request (`--dcinema`) and for ev
 | 6.3.8 | All picture (or sound) essence of one type: Picture Essence Coding (3201h) or Sound Essence Coding (3D06h) equal across the descriptors | `429-3:6.3.8` | unit |
 | 6.3.9 | One edit rate for the essence tracks (Time Code tracks left out) | `429-3:6.3.9` | unit, e2e |
 | 6.3.10 | Encryption per ST 429-6 | `429-6:*` | unit |
-| 6.3.11 | KLV Fill | `377-1` fill checks | not tested here |
-| 7 | Essence Container and OP label in every Partition Pack, Preface and File Descriptor | `390:8.1`, `377-1`, `429-6:6` | not tested here |
+| 6.3.11 | KLV Fill | `377-1` fill checks | generic layer, no dedicated test |
+| 7 | Essence Container and OP label in every Partition Pack, Preface and File Descriptor | `390:8.1`, `377-1`, `429-6:6` | generic layer, no dedicated test |
 | 8.2, 8.3 | Picture and Sound constraints, packetization, same sample rate and bit depth | `379:*`, essence layer | bmx samples |
 | 9.2.2 to 9.2.4 | Single continuous Timecode segment per package | `429-3:9.2` (any Time Code Sequence) | unit |
 | 9.3.2 | Package UID of the Top-Level File Package: basic UMID, UL byte 11 0x0f, byte 12 0x20, instance number 0 | `429-3:9.3.2` | unit |
