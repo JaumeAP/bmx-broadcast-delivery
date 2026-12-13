@@ -39,13 +39,28 @@ if [ ! -f "${archive}" ]; then
         "https://github.com/koalaman/shellcheck/releases/download/${VERSION}/shellcheck-${VERSION}.${asset}.tar.gz"
 fi
 
-actual=$(shasum -a 256 "${archive}" | cut -d ' ' -f 1)
+if command -v sha256sum >/dev/null 2>&1; then
+    actual=$(sha256sum "${archive}" | cut -d ' ' -f 1)
+elif command -v shasum >/dev/null 2>&1; then
+    actual=$(shasum -a 256 "${archive}" | cut -d ' ' -f 1)
+else
+    echo "$0: need sha256sum or shasum" >&2
+    exit 2
+fi
 if [ "${actual}" != "${digest}" ]; then
     echo "$0: SHA-256 mismatch for ${archive}: ${actual}, expected ${digest}" >&2
     rm -f "${archive}"
     exit 1
 fi
 
-tar -xzf "${archive}" -C "${bin_dir}" --strip-components 1 "shellcheck-${VERSION}/shellcheck"
-chmod 755 "${binary}"
+partial=${binary}.partial
+rm -f "${partial}"
+if tar -xzOf "${archive}" "shellcheck-${VERSION}/shellcheck" >"${partial}"; then
+    chmod 755 "${partial}"
+    mv "${partial}" "${binary}"
+else
+    rm -f "${partial}"
+    echo "$0: could not extract ${archive}" >&2
+    exit 1
+fi
 echo "${binary}"

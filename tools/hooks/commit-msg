@@ -5,7 +5,7 @@
 # trailers, and the author is Jaume Puig. Merge and revert commits made by Git are left alone.
 file=${1:?usage: commit-msg <message file>}
 gitDir=$(git rev-parse --git-dir)
-[[ -f "${gitDir}/MERGE_HEAD" ]] && exit 0
+[[ -f "${gitDir}/MERGE_HEAD" || -f "${gitDir}/REVERT_HEAD" ]] && exit 0
 message=$(grep -v '^#' "${file}" || true)  # the substitution drops trailing newlines
 if [[ "${message}" != "Fixed known issues." ]]; then
     echo "commit-msg: the message must be exactly 'Fixed known issues.' with no body or trailers" >&2
