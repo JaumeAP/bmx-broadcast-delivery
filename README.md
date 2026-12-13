@@ -1,33 +1,107 @@
-> [!TIP]
-> **The [original bmx repositiory](https://github.com/bbc/bmx) has now been archived.**
-> **This fork has been made available to the bmx community to continue development of the project, as discussed in https://github.com/bbc/bmx/issues/114**
+# bmx broadcast delivery
 
-# bmx Library and Utilities
+Library and command-line tools to read and write MXF files, with support for broadcast deliveries that carry non-PCM
+sound such as Dolby E.
 
-bmx is a library and set of utilities to read and write the [SMPTE ST 377-1 MXF file format](https://doi.org/10.5594/SMPTE.ST377-1).
+This is a fork of [ebu/bmx](https://github.com/ebu/bmx), the community continuation of the archived
+[bbc/bmx](https://github.com/bbc/bmx).
 
-bmx is used to support standardisation efforts in the broadcast industry. It provides utilities for creating standard compliant sample files. It serves as an example implementation for MXF file format standards.
+**Licence.** The bmx code is under the BSD 3-clause licence (see [COPYING](./COPYING)). The modifications and files
+added by Jaume Puig are not under that licence: all rights are reserved, and no licence is granted without written
+permission. The end of [COPYING](./COPYING) has the full text.
 
-bmx includes the [libMXF](./deps/libMXF) low-level MXF C library and the [libMXF++](./deps/libMXFpp) C++ wrapper library.
+## What this fork adds
 
-bmx provides a set of commandline applications:
+* **Non-PCM sound in MXF.** `raw2bmx` and `bmxtranswrap` take `--aes3-non-audio <16|20|24>` to mark sound tracks as
+  SMPTE ST 337 data, with the channel status of ST 337 and EBU Tech 3250. `bmxtranswrap` keeps the mark of an input
+  track.
+* **More `raw2bmx` options.** `--sound-coding`, `--opatom` (SMPTE ST 390 OP-Atom), `--system-item` (SMPTE RDD 32),
+  `--xavc-intra-cbg`, `--ard-zdf-hdf` and `--ard-zdf-xdf`.
+* **Group reader.** `bmxtranswrap --group` runs at the picture rate when the sound runs at an integer fraction of it.
+* **Delivery script.** [`meta/dolby_e_delivery/dolby_e_delivery.sh`](./meta/dolby_e_delivery/README.md) wraps a video
+  stream and a multichannel WAVE into the MXF layout of a delivery profile.
+* **Checker.** `tools/smpte_check/mxf_smpte_check.py` checks an MXF file against SMPTE ST 377-1 and several other
+  documents, and against a delivery profile.
+* **Loudness meter.** `bmxloudness`, an EBU R 128 meter (optional, `-DBMX_BUILD_EBU_R128=ON`).
+
+The full list is in the [CHANGELOG](./CHANGELOG.md).
+
+## Build and test
+
+You need `cmake` 3.12 or later, `git`, a C and C++ compiler, and the libraries `uriparser`, `expat` and, on Linux,
+`uuid`. On Ubuntu and Debian:
+
+```bash
+sudo apt-get install cmake g++ liburiparser-dev libexpat1-dev uuid-dev
+```
+
+Build and test:
+
+```bash
+mkdir -p out/build
+cd out/build
+cmake ../../ -DCMAKE_BUILD_TYPE=Release
+cmake --build .
+ctest -j4
+```
+
+The tests of the checker need Python 3. The Dolby E carrier tests need the `test/frame337` submodule; without it they
+are skipped:
+
+```bash
+git submodule update --init test/frame337
+```
+
+Install with `sudo cmake --build . --target install`. For Windows, the build options and the other platforms see
+[docs/build.md](./docs/build.md).
+
+## Delivery script
+
+Wrap a video stream and a WAVE as an RTVE HD master, with tracks 5 to 8 marked as Dolby E:
+
+```bash
+meta/dolby_e_delivery/dolby_e_delivery.sh rtve-hd -o OUTPUT.mxf -v VIDEO.m2v -a AUDIO8.wav -f 25 -m 5-8 -b 20 -e 25
+```
+
+Add `-n` to print the `raw2bmx` command without running it. Run the script with `-h` for every option.
+
+| Profile | Delivery |
+|---|---|
+| `hd`, `op1a-hd` | MPEG-2 Long GOP 1080i, RDD 9 or OP-1A |
+| `uhd`, `xavc-hd` | AVC High 4:2:2 Intra, OP-1A (SMPTE RDD 32) |
+| `ard-hdf`, `ard-xdf` | ARD ZDF HDF and XDF |
+| `as11-dpp` | AMWA AS-11 UK DPP HD |
+| `rtve-hd`, `rtve-uhd` | RTVE emission masters |
+| `audio` | sound only, OP-1A |
+| `ed2` | Dolby Atmos over Dolby E, two OP-Atom files |
+
+The profiles and their rules are in [meta/dolby_e_delivery](./meta/dolby_e_delivery/README.md) and
+[docs/broadcaster-delivery-profiles.md](./docs/broadcaster-delivery-profiles.md).
+
+## Checker
+
+```bash
+python3 tools/smpte_check/mxf_smpte_check.py FILE.mxf
+python3 tools/smpte_check/mxf_smpte_check.py FILE.mxf --profile rtve-hd
+```
+
+The result is "no mismatch found", never a certificate.
+
+## Applications
 
 * **raw2bmx**: create MXF files from raw essence files
 * **bmxtranswrap**: re-wrap from one MXF file to another MXF file
 * **mxf2raw**: output MXF file metadata and raw essence
 * **bmxparse**: text dump raw essence files using the bmx library's parser class
+* **bmxloudness**: EBU R 128 loudness meter
 
-bmx provides a set of file format text dumper and essence extraction tools:
+Dump and extraction tools: **h264dump**, **j2cdump**, **jp2extract**, **movdump**, **rdd36dump**, **vc2dump** and
+**MXFDump** (from the [AAF SDK](https://sourceforge.net/projects/aaf/), built as part of [libMXF](./deps/libMXF)).
 
-* **h264dump**: text dump raw H.264 bitstream files
-* **j2cdump**: text dump raw JPEG 2000 codestreams
-* **jp2extract**: extract JPEG 2000 codestream from a JP2 file (ISO/IEC 15444-1 / ITU T.800 Annex I)
-* **movdump**: text dump Quicktime / MP4 files
-* **rdd36dump**: text dump SMPTE RDD 36 (Apple ProRes) bitstream files
-* **vc2dump**:  text dump SMPTE ST 2042 VC-2 bitstream files
-* **MXFDump**: text dumper for MXF files from the [AAF SDK](https://sourceforge.net/projects/aaf/). This utility is made available and built as part of [libMXF](./deps/libMXF).
+bmx includes the [libMXF](./deps/libMXF) low-level MXF C library and the [libMXF++](./deps/libMXFpp) C++ wrapper
+library.
 
-The following input and output wrapper formats and flavours are supported:
+### Wrapper formats
 
 * [AMWA AS-02](https://www.amwa.tv/specifications) MXF Versioning
 * [AMWA AS-10](https://www.amwa.tv/specifications) MXF for Production
@@ -39,7 +113,7 @@ The following input and output wrapper formats and flavours are supported:
 * Avid native MXF OPAtom
 * [WAV](https://en.wikipedia.org/wiki/WAV)
 
-The following essence formats are supported:
+### Essence formats
 
 * [SMPTE RP 2027](https://doi.org/10.5594/SMPTE.RP2027.2012) AVC-Intra video, class 50 / 100 / 200
 * [SMPTE ST 356](https://doi.org/10.5594/SMPTE.ST356.2001) D-10 video, 30 / 40 / 50 MBit/s
@@ -57,10 +131,19 @@ The following essence formats are supported:
 * [SMPTE ST 436](https://doi.org/10.5594/SMPTE.ST436-1.2013) encapsulated ANC and VBI data
 * [IMSC 1 Timed Text](https://www.w3.org/TR/ttml-imsc1.0.1/)
 
-## Topics
+## Documentation
 
-A number of topics are described in more detail in the [docs/](./docs/) directory,
-including the following:
+Delivery and standards:
+
+* [Dolby E in MXF deliveries](./docs/dolby_e_delivery.md)
+* [Broadcaster delivery profiles](./docs/broadcaster-delivery-profiles.md)
+* [Requirements matrix](./docs/requirements-matrix.md)
+* [Standards layers: SMPTE base, EBU optional](./docs/standards_layers.md)
+* [Standards followed by this fork's additions](./docs/standards_followed.md)
+* Clause matrices, one per standard: the `*_clause_matrix.md` files in [docs/](./docs/)
+* [Test design](./test/TEST_DESIGN.md)
+
+Format topics:
 
 * [Timed Text](./docs/timed_text.md)
 * [RDD 6 XML Creator](./meta/rdd6_xml_creator/README.md)
@@ -70,231 +153,12 @@ including the following:
     * [IMF Audio Track Files](./docs/imf_audio_track_files.md)
     * [IMF ProRes Image Track Files](./docs/imf_prores_track_files.md)
 * [Audio Definition Model (ADM) & metadata RIFF chunks](./docs/audio_definition_model.md)
-* [Dolby E in MXF deliveries](./docs/dolby_e_delivery.md)
-* [Standards layers: SMPTE base, EBU optional](./docs/standards_layers.md)
 
-## Standards followed by this fork's additions
-
-This fork adds non-PCM sound support to bmx: `raw2bmx` and `bmxtranswrap` `--aes3-non-audio`, `raw2bmx`
-`--sound-coding`, `raw2bmx --opatom`, `raw2bmx --system-item` and `--xavc-intra-cbg`, a `bmxtranswrap --group`
-whose sound runs at an integer fraction of the picture rate, and the
-[Dolby E delivery script](./meta/dolby_e_delivery/README.md). The table lists the documents those additions follow
-and the clauses used. It states what the code was written and tested against; it is not a certification. The
-details, with the value written for each item, are in [Dolby E in MXF deliveries](./docs/dolby_e_delivery.md).
-
-| Document | Clauses | What follows it |
-|---|---|---|
-| SMPTE ST 377-1:2019 MXF File Format | 5.2.1 in-file versions; 6.2.4; 6.4.1 KAG; 7.1-7.4 partition packs; 9.1 Primer Pack; A.2 Preface; 12 Random Index Pack | `-t op1a`, `-t rdd9`, `-t as11op1a`, `-t as02` output, checked by `tools/smpte_check/mxf_smpte_check.py`; `-t d10` writes the SMPTE 377M-2004 in-file version 1.2; `-t avid` is an exception, see [Standards layers](./docs/standards_layers.md) |
-| SMPTE ST 378:2004 MXF Operational Pattern 1a | operational pattern label | `-t op1a` output, the `uhd` profile of the delivery script |
-| SMPTE ST 390:2011 MXF Operational Pattern OP-Atom | 6 constraints; Tables 2 and 3 operational pattern label; 8.2.4 index table in the footer; 9.1 partitioning with a CBR index table | `-t op1a --opatom` output: one clip-wrapped sound track, label `060e2b34.04010102.0d010201.10000000`, header metadata and index table in the closed complete header partition, the essence in one body partition, the index table repeated in the footer partition, the primary package set |
-| SMPTE ST 382:2023 Mapping AES3 and Broadcast Wave Audio into the MXF Generic Container | Table 1 element types; 6.2 audio sample sequences; 7.2.1 Sound Essence Coding; 9.3.5 Tables 4 and 5 channel status; Annex A descriptor items | AES3 elements and AES3 audio descriptor of marked tracks; Channel Status Mode `3` FIXED with 24 bytes per channel; `--sound-coding` (item `3D06`); the split of a sound frame over two edit units |
-| SMPTE ST 337:2015 Format for Non-PCM Audio and Data in an AES3 Serial Digital Audio Interface | 6.2 channel status of non-PCM data | byte 0 `0x83` locked or `0xA3` unlocked (professional, non-audio, emphasis bits `000`, 48 kHz; bit 5 from the Locked property, ST 382 Table 5), byte 2 word length, the other bytes `0`, byte 23 a valid CRCC |
-| SMPTE ST 338 Format for Non-PCM Audio and Data in AES3, Data Types | data type 28 (Dolby E) | the data the mark is meant for; the `DolbyECompressedAudio` label belongs to its family in the SMPTE Labels Register |
-| EBU Tech 3250 Specification of the digital audio interface (the AES/EBU interface) | channel status bytes 0 and 2; Appendix 1 CRCC | byte 2 `0x08` / `0x28` / `0x2C` for 16 / 20 / 24 bits; the CRCC, which reproduces both worked examples of Appendix 1 |
-| SMPTE Labels Register | `urn:smpte:ul:060e2b34.04010101.04020202.03021c00` `DolbyECompressedAudio` | the value documented for `--sound-coding` with Dolby E; the option takes any label |
-| SMPTE RDD 33:2015 Dolby E data in ST 337 | Table 2 frame rates and samples per frame; 4.9 the 29.97 sequence; 4.11 Table 4 video formats | the data rates the delivery script accepts (23.976, 24, 25, 29.97, 30) and the pairing with the video rate |
-| SMPTE RDD 19:2011 Dolby E with video above 30 Hz | 3, 6, 9 | data at half the video rate with 50, 59.94 and 60 video only; any other half-rate pairing (48p, 47.952p) is refused |
-| SMPTE RDD 9:2013 MXF Interoperability Specification of Sony MPEG Long GOP Products | 5.1 samples per content package; 5.4.1.1 audio tracks (2, 4 or 8); section 7 no Sound Essence Coding; Annex C video formats and rates | `-t rdd9` output and the `hd` profile: track counts, 23.98p / 25p / 29.97p / 50i / 59.94i only, no `3D06` item (except with `--ard-zdf-hdf`, which writes the Dolby E label on marked tracks) |
-| SMPTE RDD 32:2017 XAVC MXF Mapping and Operating Points | 7.1 KAG 512 and the CP system item; Table 1 audio (48 kHz, 24 bits, one channel per element); Table 6 sound coding; Annex B channel status items | the `uhd` profile (`-t op1a --aes-3 --kag-size-512 --system-item`): KAG 512, a system item per frame, every audio track a mono AES3 element with Channel Status Mode and Fixed Channel Status Data (`1` MINIMUM and `0x85` for PCM), no `3D06` item |
-| SMPTE ST 12-1:2014 Time and Control Code | 5.2.2, 6.2 | start timecode; drop-frame counting at 29.97 only |
-
-Where the documents disagree, the standard wins over the registered disclosure document:
-
-* RDD 9 Annex C and RDD 32 Annex D show an example descriptor with Channel Status Mode MINIMUM and byte 0 `0x87`.
-  ST 337 6.2 requires emphasis bits `000` and a valid CRCC for non-PCM data, so marked tracks get FIXED and `0x83` (`0xA3` when unlocked).
-* RDD 33 4.7 places the sampling frequency in channel status bits 24-27, the consumer layout. In the professional
-  layout those bits are the channel number, so byte 3 stays `0` as ST 337 6.2 recommends, and byte 0 states 48 kHz.
-
-Not covered by any document found: how a 25 Hz Dolby E frame is wrapped in a 50p MXF file. The baseband rules of
-RDD 33 and RDD 19 apply to the carrier; the wrapping follows ST 382's generic sample mapping. Whether a delivery
-accepts it is for its specification to say.
-
-## Build, Test and Install
-
-bmx is developed on Ubuntu Linux but is supported on other Unix-like systems and Windows.
-
-The [cmake](https://cmake.org/) build system is used, with minimum version **3.12**. The build requires the `git` tool along with the C/C++ compilers.
-
-The build process has been tested on Ubuntu, Debian, MacOS and Windows (Microsoft Visual C++ 2017 v15.9.51 and later versions).
-
-### Dependencies
-
-The [libMXF](./deps/libMXF/) and [libMXF++](./deps/libMXFpp/) libraries are provided in the [deps/](./deps) directory.
-
-The [uriparser](https://github.com/uriparser/uriparser) and [expat](https://github.com/libexpat/libexpat) libraries are required. These libraries are typically provided as software packages on Unix-like systems; the Ubuntu / Debian package names are `liburiparser-dev` and `libexpat1-dev`. The libraries are built from the GitHub source when building on Windows using Microsoft Visual Studio C++.
-
-The uuid library (Ubuntu / Debian package name `uuid-dev`) is also required for non-Apple Unix-like systems.
-
-The [libcurl](https://curl.haxx.se/libcurl/) (Ubuntu / Debian package name `libcurl4-openssl-dev`) library is an optional dependency for Unix-like systems. It enables support for reading MXF files over HTTP(S). Add the `-DBMX_BUILD_WITH_LIBCURL=ON` option to the cmake configure command to include it in the build.
-
-### Commands
-
-A basic commandline process is described here for platforms that default to the Unix Makefiles or Visual Studio cmake generators. See [build.md](./docs/build.md) for more detailed build options.
-
-Replace `<build type>` in the commandlines below with `Debug` or `Release`. Note that the Visual Studio generator supports multiple build types for a configuration, which is why the build type is selected _after_ configuration.
-
-The default generator can be overridden using the cmake `-G` option. The list of available generators is shown at the end of the output of `cmake --help`.
-
-Start by creating a build directory and change into it. The commandlines below use a `out/build` build directory in the working tree, which follows the approach taken by Microsoft Visual Studio C++.
-
-#### Unix-like (Unix Makefiles)
-
-Build and test using
-
-```bash
-mkdir -p out/build
-cd out/build
-cmake ../../ -DCMAKE_BUILD_TYPE=<build type>
-cmake --build .
-make test
-```
-
-Install using
-
-```bash
-sudo make install
-```
-
-The installation may require root permissions. Add `-DCMAKE_INSTALL_PREFIX=<install dir>` (fill in `<install dir>`) to the first `cmake` command above to change the installation directory.
-
-If not using macOS, run `ldconfig` to update the runtime linker cache. This avoids library link errors similar to "error while loading shared libraries".
-
-```bash
-sudo /sbin/ldconfig
-```
-
-#### Windows (Visual Studio)
-
-Build and test using
-
-```console
-mkdir out\build
-cd out\build
-cmake ..\..\
-cmake --build . --config <build type>
-ctest -C <build type>
-```
-
-Install using
-
-```console
-cmake --build . --config <build type> --target install
-```
-
-The installation may require administrator privileges. Add `-DCMAKE_INSTALL_PREFIX=<install dir>` (fill in `<install dir>`) to the first `cmake` command above to change the installation directory.
-
-
-## Building External Applications
-
-External applications that require bmx can be built using cmake similar to the simple executable example shown below.
-
-```text
-cmake_minimum_required(VERSION 3.12 FATAL_ERROR)
-project(example_project LANGUAGES CXX)
-
-include(FetchContent)
-FetchContent_Declare(bmx
-    GIT_REPOSITORY "https://github.com/ebu/bmx"
-    GIT_TAG "origin/main"
-)
-FetchContent_MakeAvailable(bmx)
-
-add_executable(example example.cpp)
-target_link_libraries(example bmx)
-```
-
-The `BMX_BUILD_LIB_ONLY` cmake option can be set to `ON` to avoid building the apps and examples in bmx, [libMXF](./deps/libMXF) and [libMXF++](./deps/libMXFpp). Setting the option to `ON` will disable the bmx tests because they requires the apps. Add this line to the cmake
-
-```text
-set(BMX_BUILD_LIB_ONLY ON CACHE BOOL "Build bmx, MXF and MXF++ libraries only")
-```
-
-## Docker
-
-The [bmxtools](https://github.com/orgs/ebu/packages?repo_name=bmx) Docker images are made available in the GitHub Container Registry. Pull the latest version using,
-
-```bash
-docker pull ghcr.io/ebu/bmxtools:latest
-```
-
-The [docker/bmx_docker.sh](./docker/bmx_docker.sh) shell script is provided to make it easier to run the Docker container. Run
-
-```bash
-./docker/bmx_docker.sh
-```
-
-See [Docker Run](#docker-run) for more details on the script.
-
-### Docker Build
-
-The [Dockerfile](./Dockerfile) is used for building a Docker image containing a set of tools from bmx, [libMXF](./deps/libMXF) and [AAF SDK](https://sourceforge.net/projects/aaf/).
-
-The Dockerfile contains a **build** and **runtime** layer:
-
-* **build**: builds and checks the [libMXF](./deps/libMXF), [libMXF++](./deps/libMXFpp) and bmx code.
-* **runtime**: provides the commandline tool executables built in the `build` layer.
-
-The runtime Docker image can be built in the top-level directory using docker build,
-
-```bash
-DOCKER_BUILDKIT=1 docker build -t bmxtools .
-```
-
-If you are behind a proxy then remember to use the `--build-arg` commandline arguments to set the Docker proxy ARGS.
-
-### Docker Run
-
-The [docker/bmx_docker.sh](./docker/bmx_docker.sh) shell script is provided to make it easier to run the Docker container. Run
-
-```bash
-./docker/bmx_docker.sh
-```
-
-to see the usage and list of available tools.
-
-The script maps the file user and group ID so that files have the user's identity when written to the output directory on the host. This is needed if Docker runs the container as the root user.
-
-The script bind mounts input and output directories on the host to `/input` and `/output` directories on the container. The default is to set input and output directories to the current host directory.
-
-If the input and output directories are the same then that directory is also bind mounted to the container's working directory. If the input or output directory is the current directory then it is also bind mounted to the container's working directory.
-
-This example runs `bmxtranswrap` from input `./in.mxf` to output `./out.mxf`.
-
-```bash
-./docker/bmx_docker.sh bmxtranswrap -o out.mxf in.mxf
-```
-
-This example runs `bmxtranswrap` from input `./in.mxf` to output `/tmp/out.mxf`.
-
-```bash
-./docker/bmx_docker.sh --output /tmp bmxtranswrap -o /output/out.mxf in.mxf
-```
-
-This example runs `bmxtranswrap` from input `./sources/in.mxf` to output `./dests/out.mxf`.
-
-```bash
-./docker/bmx_docker.sh --input ./sources --output ./dests bmxtranswrap -o /output/out.mxf /input/in.mxf
-```
-
-## Source and Binary Distributions
-
-Source distributions, including dependencies, and binaries are made available in the [Releases](https://github.com/ebu/bmx/releases) on GitHub. Older distributions can be found on [the BBC GitHub repo](https://github.com/bbc/bmx/releases) and on [SourceForge](https://sourceforge.net/projects/bmxlib/files/).
-
-Source and binary distributions are generally only created when a new feature is required for creating standard compliant sample files for example, or when a release hasn't been made for a long time.
-
-The [release.md](./docs/release.md) document describes the release process.
-
-### Conan
-
-Additionally bmx (including MXF and MXF++) is available via the Conan package manager for C/C++: [bmx Conan recipe](https://conan.io/center/recipes/bmx). Conan Center Index offers precompiled packages for many target systems and otherwise allows to build locally according to a local conan build profile. Follow the code snippets and documentation on the linked page for integrating it.
-
-### BMX and libMXF History
-
-- **[BMX Origins](./docs/bmx_history/bmx_origins.md)**: A brief document explaining the origins and early history of the project.
-- **[BBC WHP155](./docs/bmx_history/WHP155.pdf)**: BBC R&D Whitepaper about File-based Production, September 2007
-
-## License
-
-The bmx library is provided under the BSD 3-clause license. See the [COPYING](./COPYING) file provided with this library for more details.
-
-The modifications and files by Jaume Puig are not under that license: all rights are reserved. See the end of [COPYING](./COPYING).
+Building and distribution:
+
+* [Build options](./docs/build.md)
+* [Building external applications](./docs/external_applications.md)
+* [Docker](./docs/docker.md)
+* [Source and binary distributions, Conan, history](./docs/distributions.md)
+* [Release process](./docs/release.md)
+* [Contributing](./CONTRIBUTING.md)
