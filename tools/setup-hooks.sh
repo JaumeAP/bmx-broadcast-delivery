@@ -6,5 +6,5 @@
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root" || exit 0
 git config core.hooksPath tools/hooks 2>/dev/null
-echo "setup-plugins: ok"
+echo "setup-hooks: ok"
 exit 0
