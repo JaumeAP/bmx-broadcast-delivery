@@ -7,7 +7,7 @@ needed. No generator derives expectations from the code under test.
 
 1. Framework: C and C++ logic tests use the framework this repository already has (CTest, registered in
    `test/CMakeLists.txt`); no new framework is introduced. Python tests use unittest (`unittest.TestCase`, standard
-   library). Shell tests use a CTest script. Any other existing framework stays until the owner asks to convert it.
+   library). Shell tests use a CTest script. Any other existing framework stays unless a change converts it.
 1. Expected values come from the specification or from the vendor's reference files, never from the code under test.
 1. Every test must be able to fail: each comparison has a negative control. `test/negative_control.py FILE OLD NEW
    --command CMD [--expect REGEX]` applies one deliberate fault in a temporary worktree of HEAD and requires the run

@@ -2,23 +2,21 @@
 
 This page lists, for each standard or delivery specification this fork implements, the requirement in our own words,
 where the requirement comes from, the code that applies it, the test that checks it and the status. It quotes no
-specification text; the documents are kept outside the repository. It complements
+specification text. It complements
 [broadcaster-delivery-profiles.md](broadcaster-delivery-profiles.md) and [dolby_e_delivery.md](dolby_e_delivery.md),
 which explain the rules; this page answers "where does the rule come from, is it enforced, and is it tested".
 
-Every row was checked against the code and the tests of this tree (main at `1a8b4379`; the tests each row cites were
-run on that tree and pass). The source column was checked
-against public sources on 2026-12-05, and on the same day against the local copies of the standards (read only): the
-clause, table and printed page numbers below come from those copies.
+Every row was checked against the code and the tests of this tree; the tests each row cites pass. The source column was
+checked against public sources on 2026-12-05, and on the same day against the text of the standards: the clause, table
+and printed page numbers below come from that text.
 
 Source column. Each source carries a mark for how far it was verified:
 
-1. **[V]** verified in the local copy of the standard: the clause, table and printed page were read.
+1. **[V]** verified in the text of the standard: the clause, table and printed page were read.
 2. **[P]** a public primary text was read online.
 3. **[S]** only a public secondary source (a broadcaster profile, a vendor guide, another implementation) was read.
-4. **[C]** the clause is cited by this repository's own documents; the document is not among the local copies and it
-   could not be re-verified.
-5. **[L]** a document supplied locally, not public (the RTVE specification of 07/07/2026).
+4. **[C]** the clause is cited by this repository's own documents and could not be re-verified.
+5. **[L]** a document that is not public (the RTVE specification of 07/07/2026).
 6. **[N]** not found: the document is unreadable or not available. No clause number is guessed.
 
 Status column:
@@ -166,7 +164,7 @@ Ordered by what a delivery would suffer.
 8. **Rows 37-39:** the colour flags, clip type and start timecode of the RTVE profiles are verified on the command line only; `mxf2raw -i` does not print them.
 9. **Rows 36 and 40:** the Channel 4 document was never read, and the RTVE document of 07/07/2026 has no public copy to re-verify.
 10. **The partly tested rows:** untested behaviour listed in each row. Rows 13, 20, 26 and 55 are now tested; row 26 found that raw2bmx could not write OP-Atom or clip-wrapped OP-1A in a single pass at all, and now refuses it.
-11. **Sources still [C], [S] or [N]:** ER 0998 and ST 385 and ST 326 (row 15, 17), the AS-11 and DPP documents, ARD_ZDF_HDF01 and XDF01, CBC, BSkyB, TV 2 Denmark, EBU R 123 and EBU R 154 are not among the local copies. The rows that cite only ST 337, ST 338, ST 382, ST 390, ST 377-1, ST 12-1, RDD 9, RDD 19, RDD 32, RDD 33, ST 2051, Tech 3250 and H.264 are now [V].
+11. **Sources still [C], [S] or [N]:** ER 0998 and ST 385 and ST 326 (row 15, 17), the AS-11 and DPP documents, ARD_ZDF_HDF01 and XDF01, CBC, BSkyB, TV 2 Denmark, EBU R 123 and EBU R 154 could not be read in full. The rows that cite only ST 337, ST 338, ST 382, ST 390, ST 377-1, ST 12-1, RDD 9, RDD 19, RDD 32, RDD 33, ST 2051, Tech 3250 and H.264 are now [V].
 12. **Not implemented by design:** rows 30 (bit rate), 31, 35, 40 and 45 are rules the script cannot see; the caller supplies them.
 13. **Rows 1, 12 and 18:** RDD 9 Table C.2 and RDD 32 Table D.8 show `0x87` for non-linear PCM, but ST 337 6.2 sets bits 2-4 to `000`, which gives the `0x83` this fork and ARD HDF01a write. The standards disagree on bits 2-4; the ST 337 value is kept (decided).
 14. **Row 3:** for a non-PCM track ST 382 does not say whether the Channel Status array has one entry per AES subframe or per Channel Count; the code uses the track's channel count.

@@ -22,9 +22,9 @@ NUMBERS = ("sample_rate", "bit_depth", "kag", "max_beds", "bed_channels", "max_c
 
 def load_cinema_profile(name, path=None):
     """The row of NAME as a dict ("*" becomes None). Raises ValueError for an unknown profile or a malformed table."""
-    path = path or os.environ.get("CINEMA_MXF_PROFILES")
+    path = path or os.environ.get("CINEMA_PROFILES")
     if not path:
-        raise ValueError("no cinema profile table: give --cinema-table FILE or set CINEMA_MXF_PROFILES")
+        raise ValueError("no cinema profile table: give --cinema-table FILE or set CINEMA_PROFILES")
     rows = {}
     with open(path, encoding="utf-8") as f:
         for line in f:

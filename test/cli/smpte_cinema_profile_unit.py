@@ -100,7 +100,7 @@ count += 1
 expect(run("open", facts([frame(frame_rate=6, sample_rate=1, bit_depth=0, beds=(40, 3))], version=7, max_channels=1), (512,)), "open profile", "profile", False)
 
 # Table reading
-os.environ.pop("CINEMA_MXF_PROFILES", None)
+os.environ.pop("CINEMA_PROFILES", None)
 
 
 def load_error(text, rows=None, name="x", path=None):
@@ -135,12 +135,12 @@ load_error("profile x twice", GOOD + GOOD)
 load_error("sample_rate column of x is 'fast'", GOOD.replace("48000", "fast"))
 load_error("rates of x are '7/1'", GOOD.replace("24/1", "7/1"))
 count += 1
-os.environ["CINEMA_MXF_PROFILES"] = table
+os.environ["CINEMA_PROFILES"] = table
 try:
     p.load_cinema_profile("iab-cinema")
 except ValueError as e:
     failures.append("table from the environment: %s" % e)
-del os.environ["CINEMA_MXF_PROFILES"]
+del os.environ["CINEMA_PROFILES"]
 count += 1
 try:
     p.load_cinema_profile("x", "/no/such/dir/table.tsv")

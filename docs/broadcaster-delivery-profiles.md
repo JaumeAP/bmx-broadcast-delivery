@@ -2,7 +2,7 @@
 
 This page maps the MXF delivery specifications of several broadcasters to the profiles of the Dolby E delivery
 script (`meta/dolby_e_delivery`). It is a summary written for this repository: it quotes no specification text. The
-specifications themselves are kept outside the repository, because they belong to their publishers. For each
+specifications belong to their publishers and are not copied here. For each
 requirement, the code that applies it, the test that checks it and the gaps, see
 [requirements-matrix.md](requirements-matrix.md).
 
