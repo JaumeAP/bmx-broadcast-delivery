@@ -32,7 +32,7 @@ Precedence, the one statement of who wins:
 1. The user's message.
 2. The repository's rules file (`CLAUDE.md` or `AGENTS.md`), for its own values (versions, identities, warning set, frameworks, the areas it calls high-risk) and for any narrowing of choices (for example, Apple frameworks and build only). It always governs publication: when to commit, push and merge.
 3. This skill, for the verification method: which checks run, in what order, and what counts as a failure.
-4. The global `CLAUDE.md` holds the rules shared by every language, and this skill does not restate them: where tools are installed, thermos timing and effort, test scope, CI rules.
+4. The owner's user-level `CLAUDE.md` (outside this repository; absent from a fresh clone) holds the rules shared by every language, and this skill does not restate them: where tools are installed, thermos timing and effort, test scope, CI rules.
 
 Adapt, never convert: the skill follows the build system, test framework and layout the repository already has. It never converts one to another (CMake to Xcode, GoogleTest to XCTest, or the reverse) unless the user asks; then section 10 governs.
 
@@ -97,7 +97,7 @@ Forks first (2026-12-08, explicit user request). Before any build or test of a r
 6. Sanitizers: C family, ASan and UBSan with every report fatal (`-fno-sanitize-recover=all`), in their own build folder. Swift, ASan; ThreadSanitizer in a separate run, in its own folder, when the change touches concurrency (it cannot be combined with ASan). Command-line tools run on the reference inputs the repository's rules locate; none located: the tool runs are reported as not implemented.
 7. Static analysis: the clang analyzer on the changed C family sources, with a command that exits non-zero on a diagnostic (table below), output under `$SCRATCH`. Any diagnostic fails; a reviewed exception is suppressed inline, at the site, with its reason.
 8. Extra analyzers, optional, reported but not blocking: `clang-tidy -p <build folder> --checks='-*,bugprone-*,cert-*,performance-*,misc-*'` on the changed C family sources (in the release gate, the whole repository plus `modernize-*,readability-*`). A missing analyzer is reported as skipped, never as a pass.
-9. Thermo-nuclear reviews, timing and effort as the global `CLAUDE.md` states. Both agents get the full diff and the full contents of the touched files; the user may ask for only one. ECC reviews (section 9) add to them and never replace them. Thermos not installed: reported as not available, never as a pass.
+9. Thermo-nuclear reviews, timing and effort as the owner's user-level `CLAUDE.md` states, when it is present. Both agents get the full diff and the full contents of the touched files; the user may ask for only one. ECC reviews (section 9) add to them and never replace them. Thermos not installed: reported as not available, never as a pass.
 10. Fix every confirmed finding, then run steps 1 to 7 again on the touched files. An unconfirmed finding is reported as unconfirmed, never as a pass.
 11. Commit, push and pull request, under the repository's publication rules and section 6.
 
