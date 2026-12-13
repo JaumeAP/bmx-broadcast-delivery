@@ -113,19 +113,30 @@ rational() {
             numerator=${1%/*}
             denominator=${1#*/}
             case "${numerator}${denominator}" in '' | *[!0-9]*) return 0 ;; *) ;; esac
+            case "${numerator}" in 0?*) return 0 ;; *) ;; esac
+            case "${denominator}" in '' | 0?*) return 0 ;; *) ;; esac
             [ "${denominator}" -eq 0 ] && return 0
             echo "${numerator} ${denominator}"
             ;;
-        '' | *[!0-9]*) ;;
+        '' | *[!0-9]* | 0?*) ;;
         *) echo "$1 1" ;;
     esac
 }
 
 # One field of the shared profile table (meta/dolby_e_delivery/profiles.tsv, also read by the checker's --profile).
-case $0 in
-    */*) scriptDir=${0%/*} ;;
-    *) scriptPath=$(command -v -- "$0" || echo ./"$0"); scriptDir=$(dirname "${scriptPath}") ;;
+scriptPath=$0
+case ${scriptPath} in
+    */*) ;;
+    *) scriptPath=$(command -v -- "$0" || echo ./"$0") ;;
 esac
+while [ -h "${scriptPath}" ]; do
+    link=$(readlink "${scriptPath}")
+    case ${link} in
+        /*) scriptPath=${link} ;;
+        *) scriptPath=${scriptPath%/*}/${link} ;;
+    esac
+done
+scriptDir=$(dirname "${scriptPath}")
 profilesFile=${DOLBY_E_PROFILES:-${scriptDir}/profiles.tsv}
 profileField() {
     awk -F'\t' -v name="$1" -v column="$2" '{ sub(/\r$/, "") } $1 == name { print $column }' "${profilesFile}"
@@ -260,7 +271,7 @@ if [ "${profile}" = as11-dpp ]; then
     for metadataFile in "${as11Core}" "${ukDpp}" "${segments}"; do
         [ -f "${metadataFile}" ] || fail "no metadata file: ${metadataFile}"
     done
-    grep -q '^ShimName: *UK DPP HD *$' "${as11Core}" ||
+    tr -d '\r' <"${as11Core}" | grep -q '^ShimName: *UK DPP HD *$' ||
         fail "${as11Core}: ShimName must be UK DPP HD (AMWA AS-11 UK DPP HD)"
 elif [ -n "${as11Core}${ukDpp}${segments}" ]; then
     fail "-A, -U and -S apply only to as11-dpp"
