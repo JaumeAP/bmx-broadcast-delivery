@@ -3,7 +3,7 @@
 
 ## Build
 
-- CMake: the version pinned in `tools/versions.txt` (3.23 is the minimum for `FILE_SET HEADERS`). C++26. `CMAKE_CXX_EXTENSIONS OFF`.
+- CMake: the version the repository pins (3.23 is the minimum for `FILE_SET HEADERS`). C++26. `CMAKE_CXX_EXTENSIONS OFF`.
 - Build type defaults to Release when none is given.
 - Warnings: `-Wall -Wextra -Wshadow -Wconversion -Wsign-conversion` (MSVC: `/W4`). Keep them at zero: cast explicitly (`cond ? 1u : 0u` into an unsigned sum).
 - Expose options: a `WERROR` option (off by default, on in checks), `SANITIZE` (ASan+UBSan, `-fno-sanitize-recover=all`), `COVERAGE` (`--coverage -O0`), `CCACHE` (use ccache as `CMAKE_CXX_COMPILER_LAUNCHER` when found, on by default).
@@ -30,7 +30,7 @@ Install from the OS package manager. Versions: pin them in the repo's versions f
 
 | Tool | Use | Ubuntu/Debian | macOS (Homebrew or Xcode) |
 |---|---|---|---|
-| CMake (pinned in `tools/versions.txt`, 3.23 minimum) | build, ctest, install, package export | `cmake` (or pip `cmake`) | `brew install cmake` |
+| CMake (pinned by the repository, 3.23 minimum) | build, ctest, install, package export | `cmake` (or pip `cmake`) | `brew install cmake` |
 | Ninja (optional) | faster generator | `ninja-build` | `brew install ninja` |
 | g++ | compiler, GCC sanitizers | `g++` | Apple clang (in Xcode CLT) |
 | clang++ | compiler, analyzer | `clang` | Apple clang |

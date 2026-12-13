@@ -11,4 +11,4 @@ Only when the user asks, naming the source and the target (for example CMake to 
 6. Verify before removing anything: both systems side by side, in separate scratch build folders. The new one must build the same products and pass the same tests with the same counts, sanitizers included. Any difference is fixed, or accepted by the user by name.
 7. Remove the old system's files only after step 6 passes, listing them and with the user's confirmation for each deletion.
 8. Update everything that names the old system: the repository's `CLAUDE.md` or `AGENTS.md`, the README, scripts, `.gitignore`, CI for other platforms (left untriggered), and the setup that feeds the analyzers (`compile_commands.json` for clang-tidy).
-9. Then the per-change pipeline of `SKILL.md` section 3 on the whole change, before the commit; the thermos reviews take the effort the owner's user-level `CLAUDE.md` gives a change across the whole repository.
+9. Then the per-change pipeline of `SKILL.md` section 3 on the whole change, before the commit; the thermos reviews take the effort a change across the whole repository takes.

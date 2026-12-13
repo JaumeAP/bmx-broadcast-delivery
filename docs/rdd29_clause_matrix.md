@@ -1,6 +1,6 @@
 # SMPTE RDD 29:2019 clause matrix (Dolby Atmos Bitstream Specification)
 
-No check in `tools/smpte_check/` for the RDD 29 bitstream. RDD 29 defines the ATMOSFrame, BedDefinition, ObjectDefinition and AudioDataDLC syntax. The checker parses the ST 2098-2 IAB bitstream (`mxf_iab.py`). Whether that parser reads the RDD 29 syntax unchanged is not verified in this matrix, so no row is marked as checked. Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). `NOT` means no check, `INFO` means informative. The result is "no mismatch found", never a certificate. The text is `SMPTE_RDD29-2018.md` of the normativas repository.
+No check in `tools/smpte_check/` for the RDD 29 bitstream. RDD 29 defines the ATMOSFrame, BedDefinition, ObjectDefinition and AudioDataDLC syntax. The checker parses the ST 2098-2 IAB bitstream (`mxf_iab.py`). Whether that parser reads the RDD 29 syntax unchanged is not verified in this matrix, so no row is marked as checked. Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). `NOT` means no check, `INFO` means informative. The result is "no mismatch found", never a certificate.
 
 | Clause | Subject | Status | Notes |
 |---|---|---|---|

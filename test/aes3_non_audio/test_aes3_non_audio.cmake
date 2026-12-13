@@ -1379,9 +1379,9 @@ elseif(AES3_TEST STREQUAL "delivery_hd")
     set(bt709_coding "060e2b34040101[0-9a-f][0-9a-f]0401010102020000")
 
     # Two more readers. MediaInfo must parse the file with no error or warning line. ffprobe (FFmpeg) must read it with
-    # no error line; it is looked up in PATH and in ~/Applications/FFmpeg, and each check is skipped when its tool is missing.
+    # no error line; it is looked up in PATH, and each check is skipped when its tool is missing.
     find_program(MEDIAINFO mediainfo)
-    find_program(FFPROBE ffprobe HINTS $ENV{HOME}/Applications/FFmpeg)
+    find_program(FFPROBE ffprobe)
 
     function(expect_read_ok file)
         if(MEDIAINFO)

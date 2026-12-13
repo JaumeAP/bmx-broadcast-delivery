@@ -246,7 +246,7 @@ if(NOT smpte_output MATCHES "429-3:6.3.6: Index Table Segments outside the Foote
     message(FATAL_ERROR "dcinema: ST 429-3 checks did not run\n${smpte_output}")
 endif()
 
-# Cinema profiles (--cinema-profile, table of Cinema-MXF mxf/profiles/cinema_profiles.tsv; test copy of its layout).
+# Cinema profiles (--cinema-profile, test table test/cli/cinema_profiles_test.tsv).
 execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_cinema_profile_unit.py ${SMPTE_CHECK_DIR}
     ${SMPTE_CHECK_DIR}/../../test/cli/cinema_profiles_test.tsv
     RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)

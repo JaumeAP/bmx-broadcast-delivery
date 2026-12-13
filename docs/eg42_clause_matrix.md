@@ -1,6 +1,6 @@
 # SMPTE EG 42:2015 clause matrix (MXF Descriptive Metadata guideline)
 
-No check in `tools/smpte_check/`. EG 42 is an engineering guideline for the MXF descriptive metadata schemes (ST 380M, DMS-1, and the other frameworks). It is informative and sets no file requirement that the checker can test. Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). `INFO` means informative, `NOT` means no check. The result is "no mismatch found", never a certificate. The text is `eg0042-2015.md` of the normativas repository.
+No check in `tools/smpte_check/`. EG 42 is an engineering guideline for the MXF descriptive metadata schemes (ST 380M, DMS-1, and the other frameworks). It is informative and sets no file requirement that the checker can test. Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). `INFO` means informative, `NOT` means no check. The result is "no mismatch found", never a certificate.
 
 | Clause | Subject | Status | Notes |
 |---|---|---|---|

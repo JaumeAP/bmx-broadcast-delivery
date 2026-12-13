@@ -1,6 +1,6 @@
 # SMPTE RDD 57:2021 clause matrix (IAB DCP Application Profile: ST 2098-2 bitstream constraints)
 
-Checker: `tools/smpte_check/mxf_iab.py`, with the profile of `--cinema-profile` for the values the table holds (rates, sample rate, bit depth, KAG, Beds, Bed channels, MaxChannelCount, Version). RDD 57 applies to the IAB DCP inside a CPL, so the CPL items (sections 6 and 7) are outside the MXF file and not checked. The bitstream constraints (section 8) are checked only where a 201 rule or the profile holds the same value; RDD 57 values that differ from the 201 rules are not checked. The result is "no mismatch found", never a certificate. Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). The text is `SMPTE_RDD57-2021.md` of the normativas repository.
+Checker: `tools/smpte_check/mxf_iab.py`, with the profile of `--cinema-profile` for the values the table holds (rates, sample rate, bit depth, KAG, Beds, Bed channels, MaxChannelCount, Version). RDD 57 applies to the IAB DCP inside a CPL, so the CPL items (sections 6 and 7) are outside the MXF file and not checked. The bitstream constraints (section 8) are checked only where a 201 rule or the profile holds the same value; RDD 57 values that differ from the 201 rules are not checked. The result is "no mismatch found", never a certificate. Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md).
 
 | Clause | Subject | Status | Checker | Notes |
 |---|---|---|---|---|

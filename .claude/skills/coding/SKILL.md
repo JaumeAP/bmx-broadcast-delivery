@@ -32,7 +32,6 @@ Precedence, the one statement of who wins:
 1. The user's message.
 2. The repository's rules file (`CLAUDE.md` or `AGENTS.md`), for its own values (versions, identities, warning set, frameworks, the areas it calls high-risk) and for any narrowing of choices (for example, Apple frameworks and build only). It always governs publication: when to commit, push and merge.
 3. This skill, for the verification method: which checks run, in what order, and what counts as a failure.
-4. The owner's user-level `CLAUDE.md` (outside this repository; absent from a fresh clone) holds the rules shared by every language, and this skill does not restate them: where tools are installed, thermos timing and effort, test scope, CI rules.
 
 Adapt, never convert: the skill follows the build system, test framework and layout the repository already has. It never converts one to another (CMake to Xcode, GoogleTest to XCTest, or the reverse) unless the user asks; then section 10 governs.
 
@@ -57,7 +56,7 @@ Detection, at the repository root only (submodules and `third_party/` are not sc
 5. `meson.build`: Meson.
 6. `BUILD` or `MODULE.bazel`: Bazel.
 7. `Makefile` alone: Make.
-8. `pyproject.toml` alone: a Python repository; the `audit` skill governs it.
+8. `pyproject.toml` alone: a Python repository; this skill does not govern it.
 
 When the root has more than one build system and the rules or README do not say which builds what, ask the user. Build files of a system the repository does not use are not added; the ones it uses are not removed. Commands for CMake, Make, Meson and Bazel are in `references/build-systems.md`.
 
@@ -97,11 +96,11 @@ Forks first (2026-12-08, explicit user request). Before any build or test of a r
 6. Sanitizers: C family, ASan and UBSan with every report fatal (`-fno-sanitize-recover=all`), in their own build folder. Swift, ASan; ThreadSanitizer in a separate run, in its own folder, when the change touches concurrency (it cannot be combined with ASan). Command-line tools run on the reference inputs the repository's rules locate; none located: the tool runs are reported as not implemented.
 7. Static analysis: the clang analyzer on the changed C family sources, with a command that exits non-zero on a diagnostic (table below), output under `$SCRATCH`. Any diagnostic fails; a reviewed exception is suppressed inline, at the site, with its reason.
 8. Extra analyzers, optional, reported but not blocking: `clang-tidy -p <build folder> --checks='-*,bugprone-*,cert-*,performance-*,misc-*'` on the changed C family sources (in the release gate, the whole repository plus `modernize-*,readability-*`). A missing analyzer is reported as skipped, never as a pass.
-9. Thermo-nuclear reviews, timing and effort as the owner's user-level `CLAUDE.md` states, when it is present. Both agents get the full diff and the full contents of the touched files; the user may ask for only one. ECC reviews (section 9) add to them and never replace them. Thermos not installed: reported as not available, never as a pass.
+9. Thermo-nuclear reviews. Both agents get the full diff and the full contents of the touched files; the user may ask for only one. ECC reviews (section 9) add to them and never replace them. Thermos not installed: reported as not available, never as a pass.
 10. Fix every confirmed finding, then run steps 1 to 7 again on the touched files. An unconfirmed finding is reported as unconfirmed, never as a pass.
 11. Commit, push and pull request, under the repository's publication rules and section 6.
 
-Tools by language. Python: a Python part runs the `audit` skill's steps on the changed `.py` files in place of steps 1, 3, 5, 7 and 8 (a Python repository follows the `audit` skill alone).
+Tools by language. Python: the changed `.py` files get the repository's own Python checks (ruff, unit tests, type check) in place of steps 1, 3, 5, 7 and 8.
 
 | Step | C family | Swift | Shell (`.sh`, `.bash`, `.zsh`) |
 |------|------|------|------|
@@ -128,7 +127,7 @@ Commands for Apple builds (`<S>` the scheme, `<re>` the test filter; other build
 ## 4. Local verification and release gate
 
 1. Code for Apple platforms builds, tests, is analyzed and audited locally on the Mac. No hosted job builds or tests it, and none stands in for a local run. A repository's existing CI, for any platform, is left as it is and not relied on; CI rules are in the global `CLAUDE.md`.
-2. Nothing is written into the repository or the home folder, except the user-local tools the global `CLAUDE.md` allows.
+2. Nothing is written into the repository or the home folder.
 3. A build, a test pass or a self round-trip is not a certification or an interoperability claim; say so when reporting.
 
 Release gate, before a release:
@@ -144,7 +143,7 @@ Release gate, before a release:
 1. Each vendored third-party tool is a git submodule pinned to a commit or tag. Its record (`VENDOR.md` or the repository's equivalent) holds: upstream URL, pinned commit or tag, branch, licence, and the SHA-256 of every vendored file. Licence files are recorded by git blob id.
 2. Adopt an upstream commit only when it is at least two weeks old. Exception: an upstream owned by the repository owner's own account is not third-party code; the rule does not apply to it, and its pin is used as it stands.
 3. Before each build or test of a repository with submodules, check every pin against its upstream: `git submodule status` and `.gitmodules` for the pins, `git ls-remote` or the GitHub connector for the newest upstream commit or release. A pin behind upstream is reported; it is not updated inside a build task.
-4. A pin is updated in its own branch, with a pull request left open for the owner's confirmation. This is an exception to the global rule that merges a pull request right after it opens. Never edit a pinned tree on the default branch, and do not change vendored code in a branch that serves another task.
+4. A pin is updated in its own branch, with a pull request left open for the owner's confirmation. This is an exception to merging a pull request right after it opens. Never edit a pinned tree on the default branch, and do not change vendored code in a branch that serves another task.
 5. Pins change only through the submodule update, never through a resolution command in a build branch: `swift package update`, `swift package reset` and `swift package resolve` that move `Package.resolved`, CMake `FetchContent` updates and lockfile upgrades are not run for a build or test.
 
 ## 6. Publication
@@ -169,9 +168,9 @@ Release gate, before a release:
 
 ## 8. Tool installation
 
-Where a missing tool goes (user-local under `~/.local` or the scratchpad) is ruled by the global `CLAUDE.md`; the `audit` skill adds the Python details. A missing tool is reported with its install path and version.
+A missing tool is reported with its install path and version.
 
-Pinned versions are the standard. A repository's `tools/versions.txt` (or `Scripts/versions.txt`) is the single source: a tool whose version differs is installed at the exact pinned version, user-locally, never replaced by a newer one, and the pin is never lowered or edited to match the host. Where the repository ships `tools/install-pinned.sh`, run `eval "$(tools/install-pinned.sh)"` (cmake and clang-format from PyPI in a venv, python3 from uv when it offers that exact version; `--check` only reports). If a pinned version cannot be installed on the host, the gate is not passed: report the check as not verified and leave it to the Mac. A gate run with other versions is a trial and is never reported as the gate.
+Pinned versions are the standard. A repository's own version pins are the single source: a tool whose version differs is installed at the exact pinned version, user-locally, never replaced by a newer one, and the pin is never lowered or edited to match the host. If a pinned version cannot be installed on the host, the gate is not passed: report the check as not verified and leave it to the Mac. A gate run with other versions is a trial and is never reported as the gate.
 
 Swift on a Linux host (cloud session) is installed, not skipped, when a repository's checks are Swift scripts (`Scripts/CI/*.swift`, `swift` missing): download the toolchain tarball for the host from `download.swift.org` (for example `swift-6.1.2-release/ubuntu2404/swift-6.1.2-RELEASE/swift-6.1.2-RELEASE-ubuntu24.04.tar.gz`; match the distribution and architecture of `/etc/os-release` and `uname -m`) into the scratchpad, extract it there, delete the tarball and run the scripts with `<dir>/usr/bin/swift <script>`. If the proxy answers 403 for `download.swift.org`, propose that host through the environment tools (a personal environment, only that host) and do not try another host. The Linux toolchain runs only the Foundation-only scripts: Xcode builds and `CheckProducts.swift` stay on the Mac, and the report says which checks ran.
 
