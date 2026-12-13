@@ -124,7 +124,7 @@ rational() {
 # One field of the shared profile table (meta/dolby_e_delivery/profiles.tsv, also read by the checker's --profile).
 case $0 in
     */*) scriptDir=${0%/*} ;;
-    *) scriptDir=$(dirname "$(command -v -- "$0" || echo ./"$0")") ;;
+    *) scriptPath=$(command -v -- "$0" || echo ./"$0"); scriptDir=$(dirname "${scriptPath}") ;;
 esac
 profilesFile=${DOLBY_E_PROFILES:-${scriptDir}/profiles.tsv}
 profileField() {
@@ -136,7 +136,7 @@ listText() {
 }
 # Succeeds when $2 is in the comma separated list $1 or the list is "*".
 inList() {
-    case ,$1, in '*' | ,\*,) return 0 ;; *",$2,"*) return 0 ;; *) return 1 ;; esac
+    case ,$1, in ,\*,) return 0 ;; *",$2,"*) return 0 ;; *) return 1 ;; esac
 }
 
 [ $# -ge 1 ] || usage
@@ -166,7 +166,8 @@ case ${profile} in
     *) fail "profile must be hd, op1a-hd, uhd, xavc-hd, ard-hdf, ard-xdf, as11-dpp, rtve-hd, rtve-uhd, audio or ed2" ;;
 esac
 [ -r "${profilesFile}" ] || fail "no profile table: ${profilesFile}"
-[ -n "$(profileField "${profile}" 1)" ] || fail "profile ${profile} is not in the profile table ${profilesFile}"
+profileKnown=$(profileField "${profile}" 1)
+[ -n "${profileKnown}" ] || fail "profile ${profile} is not in the profile table ${profilesFile}"
 
 output=
 video=
@@ -304,7 +305,10 @@ if [ "${profile}" != ed2 ]; then
     # picture type, which raw2bmx takes at 25 and 30000/1001 only (a 23.98p file would need the 1080p type).
     # ARD_ZDF_HDF01a/b 1080i/25, ARD_ZDF_XDF01 1080p50, AS-11 UK DPP 1080i/25, RTVE 1.2 1080i/25, RTVE 2.1 2160p50.
     profileRates=$(profileField "${profile}" 4)
-    inList "${profileRates}" "${rate}" || fail "${profile} runs at $(listText "${profileRates}") fps, not ${rate}"
+    ratesText=$(listText "${profileRates}")
+    # inList only runs a case statement, so set -e being off inside it (SC2310) changes nothing.
+    # shellcheck disable=SC2310
+    inList "${profileRates}" "${rate}" || fail "${profile} runs at ${ratesText} fps, not ${rate}"
     if [ -n "${dataRate}" ]; then
         [ -n "${tracks}" ] || fail "-e applies only with -m"
         dataRational=$(rational "${dataRate}")
@@ -364,8 +368,11 @@ case ${channels} in '' | *[!0-9]* | 0) fail "invalid channel count: ${channels}"
 # RTVE 1.3 "a structure of 8 audios, even if some are empty" and 2.3 16; TV 2 Denmark 5.2 10.
 if [ "${profile}" != ed2 ]; then
     profileChannels=$(profileField "${profile}" 3)
+    channelsText=$(listText "${profileChannels}")
+    # inList only runs a case statement, so set -e being off inside it (SC2310) changes nothing.
+    # shellcheck disable=SC2310
     inList "${profileChannels}" "${channels}" ||
-        fail "${profile} takes $(listText "${profileChannels}") audio tracks, not ${channels}"
+        fail "${profile} takes ${channelsText} audio tracks, not ${channels}"
 fi
 # ED2: two AES3 pairs, AES1 (channels 1-2) and AES2 (channels 3-4). The data words must fit the WAVE word length.
 if [ "${profile}" = ed2 ]; then
