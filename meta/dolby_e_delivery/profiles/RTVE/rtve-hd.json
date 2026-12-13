@@ -1,7 +1,6 @@
 {
   "name": "RTVE HD emission master, 8 tracks: MXF wrapping",
   "source": "Especificaciones técnicas de materiales a entregar a RTVE (07-07-2026), section 1 (pages 1-5)",
-  "dolbyEProfile": "JaumeAP/dolby-e docs/standards/RTVE/profiles/rtve-hd-8-tracks.json (Dolby E encoding, metadata and what each track holds)",
   "wrapper": {
     "profile": "rtve-hd",
     "clipType": "rdd9",

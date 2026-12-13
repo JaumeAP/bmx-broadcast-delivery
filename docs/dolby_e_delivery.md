@@ -91,8 +91,8 @@ others BWF (`0x01`), unless `--aes-3` makes every track an AES3 element. The sam
 The delivery script (`-e`) accepts a Dolby E data rate equal to the video rate (1:1), or half of it for 50p, 59.94p
 and 60p (2:1): 23.976, 24, 25, 29.97 and 30 at 1:1; 25, 29.97 and 30 at 2:1; 48p and 47.952p are refused.
 `raw2bmx -f` takes the video rate and the data keeps its own rate inside the file. The Dolby E side of these
-rules (RDD 33 and RDD 19 tables, samples per frame, the 29.97 sequence, what was checked with real carriers) is kept
-in the Dolby E repository, `docs/dolby-e-in-mxf.md`.
+rules (RDD 33 and RDD 19 tables, samples per frame, the 29.97 sequence, what was checked with real carriers) is out
+of scope here.
 
 ## UHD: OP1a with AVC High 4:2:2 Intra (XAVC Intra class)
 

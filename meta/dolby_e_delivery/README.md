@@ -51,7 +51,7 @@ the 10 s of black before textless material, the file name, the video bit rate, a
 Long GOP 200 and ProRes, which RTVE also accepts for UHD, are not written.
 
 The MXF side of the RTVE HD and UHD masters (container, video, track count, marked tracks and the command line) is
-in [profiles](profiles/README.md). Their Dolby E side is kept in the Dolby E repository.
+in [profiles](profiles/README.md).
 
 ## ARD ZDF
 
@@ -99,9 +99,7 @@ and must not exceed the WAVE word length. `-v`, `-f`, `-m`, `-e`, `-s`, `-g`, `-
 
 The AES1/AES2 split follows the two AES3 pairs of an ED2 carrier; the choice of two OP-Atom files rests on ST 390
 (one essence track per file). The script wraps a carrier that is already encoded in the WAVE; it does not encode
-one, and it does not check that the WAVE holds ST 337 data. What is known about ED2 itself (substreams, metadata,
-what is not public) and what MediaInfo and FFmpeg do with Dolby E is kept in the Dolby E repository,
-`docs/dolby-e-in-mxf.md`.
+one, and it does not check that the WAVE holds ST 337 data.
 
 MediaInfo 26.10 reads each output file as `OP-Atom`, `Dolby E`, `Clip (AES)`, 2 channels, 48 kHz, 24 bits. FFmpeg 9.1
 opens each as MXF, operational pattern OP-Atom, 2.000 s, timecode `00:00:00:00`. The timecode tracks of an
