@@ -18,12 +18,6 @@
         "repo": "LayZeeDK/thermos-claude-plugin"
       }
     },
-    "jaumeap": {
-      "source": {
-        "source": "github",
-        "repo": "JaumeAP/claude-plugins"
-      }
-    },
     "ecc": {
       "source": {
         "source": "git",
@@ -32,8 +26,6 @@
     }
   },
   "enabledPlugins": {
-    "thermos@thermos-claude-plugin": true,
-    "build-rules@jaumeap": true,
-    "session-rules@jaumeap": true
+    "thermos@thermos-claude-plugin": true
   }
 }
