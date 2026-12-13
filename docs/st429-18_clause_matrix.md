@@ -4,10 +4,10 @@ Checker: `tools/smpte_check/mxf_iab.py`, always on, active when the Header Metad
 
 | Clause | Requirement | Checker | Test |
 |---|---|---|---|
-| 5.1 to 5.3 | Frame, clip or custom wrapping | `379:*` generic | not tested here |
-| 5.4 | Element and item constraints | `379:*` generic | not tested here |
+| 5.1 to 5.3 | Frame, clip or custom wrapping | `379:*` generic | generic layer, no dedicated test |
+| 5.4 | Element and item constraints | `379:*` generic | generic layer, no dedicated test |
 | 6.1 | Data Element key `060E2B34.01020105.0E090601.00000001`, at least one element | `429-18:6.1` (skipped when the file holds Encrypted Triplets) | unit |
-| 6.2 | Length per ST 377-1 | `377-1` KLV length | not tested here |
+| 6.2 | Length per ST 377-1 | `377-1` KLV length | generic layer, no dedicated test |
 | 6.3 | One IABitstream frame per element, ST 2098-2 syntax | `429-18:6.3`, `2098-2:8.1` | unit |
 | 7.2.2 | No AudioDataPCM element | `429-18:7.2.2` | unit |
 | 7.2.3 | Bit depth 24 bits | `429-18:7.2.3` | unit |

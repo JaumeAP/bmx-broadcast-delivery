@@ -126,7 +126,7 @@ Commands for Apple builds (`<S>` the scheme, `<re>` the test filter; other build
 
 ## 4. Local verification and release gate
 
-1. Code for Apple platforms builds, tests, is analyzed and audited locally on the Mac. No hosted job builds or tests it, and none stands in for a local run. A repository's existing CI, for any platform, is left as it is and not relied on; CI rules are in the global `CLAUDE.md`.
+1. Code for Apple platforms builds, tests, is analyzed and audited locally on the Mac. No hosted job builds or tests it, and none stands in for a local run. A repository's existing CI, for any platform, is left as it is and not relied on.
 2. Nothing is written into the repository or the home folder.
 3. A build, a test pass or a self round-trip is not a certification or an interoperability claim; say so when reporting.
 

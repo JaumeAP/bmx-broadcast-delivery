@@ -1,7 +1,7 @@
 <!-- Copyright © 2026 Jaume Puig. All rights reserved. See LICENSE. -->
 # Build systems other than Apple's
 
-Commands for steps 4 to 8 of `SKILL.md` section 3 when the repository builds with CMake, Make, Meson or Bazel. `$SCRATCH` is the literal scratchpad path; put it in every Bash call. Missing build tools are installed as the global `CLAUDE.md` says.
+Commands for steps 4 to 8 of `SKILL.md` section 3 when the repository builds with CMake, Make, Meson or Bazel. `$SCRATCH` is the literal scratchpad path; put it in every Bash call. A missing build tool is reported with its install path and version.
 
 ## CMake
 

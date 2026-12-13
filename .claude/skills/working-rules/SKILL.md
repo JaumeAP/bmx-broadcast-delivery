@@ -47,4 +47,4 @@ Research archives, private test vectors, reference binaries, media, standards do
 
 ## Hooks
 
-`commit-msg` rejects any other message and any other author. `pre-push` runs the repository's own check. Bypass with `--no-verify` only when the owner asks. Each clone activates its hooks once (`git config core.hooksPath <hooks directory>`).
+`commit-msg` rejects any other message and any other author. `pre-push` runs the repository's own check. Bypass with `--no-verify` only when the owner asks. Each clone activates its hooks once (`git config core.hooksPath <hooks directory>`). `assets/commit-msg` is the template of the `commit-msg` hook: copy it into the hooks directory and make it executable.
