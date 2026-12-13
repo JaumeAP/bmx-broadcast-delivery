@@ -13,7 +13,7 @@ it any exit 1 counts. SIGINT, SIGTERM and SIGHUP kill the running command first;
 
 Pass (exit 0) means the tests caught the fault. Exit 1: the tests still pass (they cannot see the fault), the run did not
 fail with exit 1, the output does not match --expect, the run was interrupted or the fault could not be applied.
-Standalone copy of the build-rules negative_control.py: the --only mode (build_test.py) is not kept.
+Standalone: it needs only Python 3 and git.
 """
 
 from __future__ import annotations

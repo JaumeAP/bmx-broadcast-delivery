@@ -2,9 +2,8 @@
 
 # Test design
 
-Rules for writing, extending and judging the tests of this repository. Standalone copy of the build-rules `test-design`
-skill, kept here because the plugin is not available to everyone who builds this repository. No generator derives
-expectations from the code under test.
+Rules for writing, extending and judging the tests of this repository. They are kept here so that no outside tool is
+needed. No generator derives expectations from the code under test.
 
 1. Framework: C and C++ logic tests use the framework this repository already has (CTest, registered in
    `test/CMakeLists.txt`); no new framework is introduced. Python tests use unittest (`unittest.TestCase`, standard
