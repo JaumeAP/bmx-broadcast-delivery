@@ -1,0 +1,2 @@
+0
+ADM, chunk_id=axml, adm_audio_programme_id="APR_1001", MCATitle="Test Example 1", MCATitleVersion="Original", MCAContent="Content", MCAUseClass="Use Class", RFC5646SpokenLanguage="eng"

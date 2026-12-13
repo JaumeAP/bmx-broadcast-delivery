@@ -1,0 +1,36 @@
+name: Build and Publish Image
+
+on:
+  workflow_dispatch: # allows manual runs from the Actions tab
+
+env:
+  REGISTRY: ghcr.io
+  TOOL_NAME: 'bmxtools'
+  VERSION: '1.7.0'
+
+jobs:
+  build-and-push:
+    # Upstream's image, tagged with upstream's VERSION: published from ebu/bmx only, not from forks.
+    if: github.repository == 'ebu/bmx'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+    - name: Log in to GHCR
+      uses: docker/login-action@650006c6eb7dba73a995cc03b0b2d7f5ca915bee # v4.2.0
+      with:
+        registry: ${{ env.REGISTRY }}
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Build and push
+      uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
+      with:
+        context: .
+        push: true
+        tags: ${{ env.REGISTRY }}/${{ github.repository_owner }}/${{ env.TOOL_NAME }}:latest, ${{ env.REGISTRY }}/${{ github.repository_owner }}/${{ env.TOOL_NAME }}:${{ env.VERSION }}

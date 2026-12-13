@@ -1,0 +1,71 @@
+# Copyright (C) 2026, Jaume Puig. All rights reserved.
+#
+# No licence is granted. Without the prior written permission of the copyright
+# holder, no one may use, copy, modify, merge, publish, distribute, sublicense
+# or sell this file or any part of it.
+
+include("${CMAKE_CURRENT_SOURCE_DIR}/../testing.cmake")
+
+# Writes the binary inputs of the command line tests
+add_executable(create_test_fixture
+    create_test_fixture.cpp
+)
+
+setup_test_dir("cli")
+
+list(APPEND common_args
+    -D CREATE_TEST_FIXTURE=$<TARGET_FILE:create_test_fixture>
+)
+
+set(tests
+    raw2bmx_options
+    raw2bmx_input_options
+    raw2bmx_essence_detect
+    raw2bmx_embed_xml
+    bmxtranswrap_options
+    as11_dm_files
+    mxf2raw_outputs
+)
+
+foreach(test ${tests})
+    set(args
+        "${common_args}"
+    )
+    # the BBC Archive Preservation file writer is only built with the libMXF archive library
+    if(test STREQUAL "mxf2raw_outputs" AND TARGET test_write_archive_mxf)
+        list(APPEND args -D TEST_WRITE_ARCHIVE_MXF=$<TARGET_FILE:test_write_archive_mxf>)
+    endif()
+    list(APPEND args
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/test_${test}.cmake"
+    )
+    setup_test("cli" "bmx_cli_${test}" "${args}")
+endforeach()
+
+# The SMPTE ST 377-1 file structure check needs a Python 3 interpreter
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    set(args
+        "${common_args}"
+        -D PYTHON3=${Python3_EXECUTABLE}
+        -D SMPTE_CHECK=${PROJECT_SOURCE_DIR}/tools/smpte_check/mxf_smpte_check.py
+        -D SMPTE_MUTANTS=${CMAKE_CURRENT_SOURCE_DIR}/smpte_check_mutants.py
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/test_smpte_conformance.cmake"
+    )
+    setup_test("cli" "bmx_cli_smpte_conformance" "${args}")
+else()
+    message("-- WARNING: Skipped bmx_cli_smpte_conformance: no Python 3 interpreter found")
+endif()
+
+if(BMX_BUILD_TOOLS)
+    set(args
+        "${common_args}"
+        -D BMXPARSE=$<TARGET_FILE:bmxparse>
+        -D H264DUMP=$<TARGET_FILE:h264dump>
+        -D J2CDUMP=$<TARGET_FILE:j2cdump>
+        -D JP2EXTRACT=$<TARGET_FILE:jp2extract>
+        -D RDD36DUMP=$<TARGET_FILE:rdd36dump>
+        -D MOVDUMP=$<TARGET_FILE:movdump>
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/test_tools.cmake"
+    )
+    setup_test("cli" "bmx_cli_tools" "${args}")
+endif()
