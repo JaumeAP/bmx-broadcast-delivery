@@ -17,6 +17,9 @@ One line per test run, newest last. Add a line when a run finishes. Record only 
 | 2026-12-22 | GitHub Actions | run 51133425832, six jobs      | all passed                    |
 | 2026-12-22 | local, Linux   | libFuzzer, MXF reader          | two heap over-reads and one leak found and fixed; then 145651 runs in 7 minutes, clean |
 | 2026-12-22 | local, Linux   | GCC 13, with the fixes         | 180/180 passed                |
+| 2026-12-22 | GitHub Actions | `main`, `quality` run 51145868177 | passed                    |
+| 2026-12-22 | GitHub Actions | `main`, `fuzz` run 51145873741 | failed: leak when the `EssenceReader` constructor throws |
+| 2026-12-22 | local, Linux   | libFuzzer, with the leak fixed | 176698 runs in 8 minutes, clean |
 
 # Work log
 
@@ -35,6 +38,7 @@ What was done in this repository, newest last.
 | 2026-12-22 | `quality` workflow: format of changed lines, coverage, `clang-tidy` |
 | 2026-12-22 | Release scripts clone this fork; added `docs/quality.md`, `docs/format.md`, `tools/format_study/study.py` |
 | 2026-12-22 | Confirmed the origin of `deps/`; `clang-tidy` fails on changed lines |
+| 2026-12-22 | Fixed the leak in the `EssenceReader` constructor |
 
 # Pending
 
