@@ -41,6 +41,16 @@ jobs:
               -DBMX_BUILD_WITH_LIBCURL=ON
               -DBMX_WARNINGS_AS_ERRORS=ON
               -DBMX_BUILD_EBU_R128=ON
+          - name: ubuntu-sanitizers
+            os: ubuntu-latest
+            sanitizer_compile_flags: >-
+              -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer -g -O1
+            sanitizer_link_flags: >-
+              -fsanitize=address,undefined
+            cmake_config_args: >-
+              -DCMAKE_BUILD_TYPE=Debug
+              -DBMX_BUILD_WITH_LIBCURL=ON
+              -DBMX_BUILD_EBU_R128=ON
           - name: macos
             os: macos-latest
             cmake_config_args: >-
@@ -71,6 +81,10 @@ jobs:
     env:
       CMAKE_BUILD_PARALLEL_LEVEL: 4
       CTEST_PARALLEL_LEVEL: 4
+      # CMake takes its initial compile and link flags from these; empty except in the sanitizers job
+      CFLAGS: ${{ matrix.sanitizer_compile_flags }}
+      CXXFLAGS: ${{ matrix.sanitizer_compile_flags }}
+      LDFLAGS: ${{ matrix.sanitizer_link_flags }}
 
     steps:
       - name: Install dependencies (ubuntu)
