@@ -20,6 +20,8 @@ One line per test run, newest last. Add a line when a run finishes. Record only 
 | 2026-12-22 | GitHub Actions | `main`, `quality` run 51145868177 | passed                    |
 | 2026-12-22 | GitHub Actions | `main`, `fuzz` run 51145873741 | failed: leak when the `EssenceReader` constructor throws |
 | 2026-12-22 | local, Linux   | libFuzzer, with the leak fixed | 176698 runs in 8 minutes, clean |
+| 2026-12-22 | local, Linux   | GCC 13, with the `EssenceReader` fix | 180/180 passed |
+| 2026-12-22 | GitHub Actions | `main`, `04acd3a` | build and ShellCheck passed |
 
 # Work log
 
