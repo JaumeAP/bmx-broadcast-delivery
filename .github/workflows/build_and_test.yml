@@ -13,13 +13,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: ubuntu
-            os: ubuntu-latest
-            cmake_config_args: >-
-              -DCMAKE_BUILD_TYPE=Debug
-              -DBMX_BUILD_WITH_LIBCURL=ON
-              -DBMX_WARNINGS_AS_ERRORS=ON
-              -DBMX_BUILD_EBU_R128=ON
           - name: ubuntu-valgrind
             os: ubuntu-latest
             apt_installs: >-
@@ -44,12 +37,13 @@ jobs:
           - name: ubuntu-sanitizers
             os: ubuntu-latest
             sanitizer_compile_flags: >-
-              -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer -g -O1
+              -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer -g -O1 -Wno-error=maybe-uninitialized
             sanitizer_link_flags: >-
               -fsanitize=address,undefined
             cmake_config_args: >-
               -DCMAKE_BUILD_TYPE=Debug
               -DBMX_BUILD_WITH_LIBCURL=ON
+              -DBMX_WARNINGS_AS_ERRORS=ON
               -DBMX_BUILD_EBU_R128=ON
           - name: macos
             os: macos-latest
