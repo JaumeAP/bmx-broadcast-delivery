@@ -27,3 +27,16 @@ What was done in this repository, newest last.
 | 2026-12-22 | Fork links and image licence label; `deps/VENDOR.md` submodule note |
 | 2026-12-22 | Format study of the parent's code started (no `.clang-format` upstream) |
 | 2026-12-22 | Format study: `tools/format_study/parent.clang-format` fits 88.6% of the parent's lines; not applied |
+
+# Pending
+
+In order. Remove a line when it is done and add it to the work log.
+
+1. Merge the working branch into `main` once CI is green.
+2. CI: check the format of changed lines only, with `.clang-format`; reformat nothing.
+3. Fuzzing of the MXF reader with libFuzzer.
+4. CI: `clang-tidy` and a coverage report.
+5. Make the release scripts clone this fork instead of `ebu/bmx`; confirm the origin of `deps/`.
+6. Owner: empty the texts of the old pull requests from their own computer.
+
+Not planned: mutation testing, TSan, MSan.
