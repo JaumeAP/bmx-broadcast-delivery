@@ -9,4 +9,13 @@ add_executable(bmxloudness
     ${BMX_WIN_MANIFEST_SRC}
 )
 
+# Apple's Accelerate framework (vDSP) for the true peak filter, where it is available
+if(APPLE)
+    find_library(ACCELERATE_FRAMEWORK Accelerate)
+    if(ACCELERATE_FRAMEWORK)
+        target_compile_definitions(bmxloudness PRIVATE BMX_HAVE_ACCELERATE)
+        target_link_libraries(bmxloudness ${ACCELERATE_FRAMEWORK})
+    endif()
+endif()
+
 install(TARGETS bmxloudness DESTINATION ${CMAKE_INSTALL_BINDIR})

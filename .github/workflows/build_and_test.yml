@@ -45,6 +45,7 @@ jobs:
             os: macos-latest
             cmake_config_args: >-
               -DCMAKE_BUILD_TYPE=Debug
+              -DBMX_BUILD_EBU_R128=ON
           - name: windows
             os: windows-latest
             cmake_build_args: >-
