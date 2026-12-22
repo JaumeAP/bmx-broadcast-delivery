@@ -1,0 +1,61 @@
+name: Quality
+permissions:
+  contents: read
+on:
+  workflow_dispatch:
+  pull_request:
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    if: github.event_name == 'pull_request'
+    steps:
+      - name: Install dependencies
+        run: sudo apt-get -y update && sudo apt-get -y install clang-format-18
+
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+
+      - name: Check the format of the changed lines
+        run: |
+          diff=$(git clang-format-18 --binary clang-format-18 --diff "origin/$GITHUB_BASE_REF" -- apps src include tools test || true)
+          case "$diff" in
+            "" | "no modified files to format" | "clang-format did not modify any files") exit 0 ;;
+          esac
+          echo "$diff"
+          exit 1
+
+  coverage_and_tidy:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Install dependencies
+        run: |
+          sudo apt-get -y update
+          sudo apt-get -y install clang-tidy-18 gcovr cmake g++ pkg-config uuid-dev liburiparser-dev libexpat1-dev
+
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          submodules: true
+
+      - name: Build with coverage
+        run: |
+          cmake -B out/build -DCMAKE_BUILD_TYPE=Debug -DBMX_BUILD_EBU_R128=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+            -DCMAKE_C_FLAGS=--coverage -DCMAKE_CXX_FLAGS=--coverage \
+            -DCMAKE_EXE_LINKER_FLAGS=--coverage -DCMAKE_SHARED_LINKER_FLAGS=--coverage .
+          cmake --build out/build -j4
+
+      - name: Test
+        run: ctest --test-dir out/build -j4 --output-on-failure
+
+      - name: Coverage report
+        run: |
+          gcovr -r . out/build --filter src/ --filter apps/ --filter include/ --exclude-throw-branches \
+            --print-summary -o coverage.txt | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # reports only: the existing code has not been cleaned up for these checks
+      - name: clang-tidy on the changed sources
+        if: github.event_name == 'pull_request'
+        run: |
+          git diff --name-only --diff-filter=d "origin/$GITHUB_BASE_REF"... -- 'src/*.cpp' 'apps/*.cpp' |
+            xargs -r clang-tidy-18 -p out/build --checks='-*,bugprone-*,clang-analyzer-*,-bugprone-easily-swappable-parameters'

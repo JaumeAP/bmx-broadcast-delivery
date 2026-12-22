@@ -38,6 +38,19 @@ To list them: `git diff ee0191d687bbd2f2388184a75fe003d862411a10 HEAD -- deps/li
   - `deps/libMXFpp/libMXF++/IndexTable.h` and `IndexTable.cpp`: setter `IndexTableSegment::forceWriteEmptyIndexEntryArray(bool)`.
 - Caller: `src/mxf_op1a/OP1AIndexTable.cpp:412` sets it on a CBE segment when `--xavc-intra-cbg` is given. Without that option the member stays 0 and the output is unchanged.
 
+### InstanceUID item shorter than a UUID
+
+- Found by the fuzz target `test/fuzz/fuzz_mxf_reader.cpp`: a heap buffer over-read in `mxf_read_and_return_set`.
+- File: `deps/libMXF/mxf/mxf_header_metadata.c`: reading fails when the InstanceUID item is not 16 bytes long.
+- Input that reproduced it: `test/fuzz/regressions/short_instance_uid.mxf`.
+
+### Array item header larger than the item
+
+- Found by the same fuzz target: a heap buffer over-read while following an array of references.
+- File: `deps/libMXF/mxf/mxf_header_metadata.c`: the array functions fail when element count times element length
+  exceeds the item length.
+- Input that reproduced it: `test/fuzz/regressions/array_count_beyond_item.mxf`.
+
 ## Integrity of the copied files
 
 The record covers the 512 files tracked under `deps/libMXF` and `deps/libMXFpp`. The aggregate SHA256 is the SHA256 of the sorted-by-`git ls-files` list of `<sha256>  <path>` lines:
@@ -46,7 +59,7 @@ The record covers the 512 files tracked under `deps/libMXF` and `deps/libMXFpp`.
 git ls-files -z deps/libMXF deps/libMXFpp | xargs -0 shasum -a 256 | shasum -a 256
 ```
 
-Expected: `4cd26489da480b6260f328c85dd14085f3fa5c8cb952686d80a4de5172828136`
+Expected: `94afe7791af77b51d44baf77297d8b64e31c2267f1f621750dff7dc56d6b9434`
 
 The copies include the whole upstream trees (tests, examples, docs, MSVC projects), not only the parts the bmx build uses. Trimming them is a separate change and is not part of this record.
 

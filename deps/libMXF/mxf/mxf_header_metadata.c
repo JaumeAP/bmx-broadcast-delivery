@@ -893,6 +893,7 @@ int mxf_read_and_return_set(MXFFile *mxfFile, const mxfKey *key, uint64_t len,
                     CHK_OFAIL(mxf_read_item(mxfFile, newItem, itemLen));
                     if (mxf_equals_key(&MXF_ITEM_K(InterchangeObject, InstanceUID), &itemKey))
                     {
+                        CHK_OFAIL(newItem->length == mxfUUID_extlen);
                         mxf_get_uuid(newItem->value, &newSet->instanceUID);
                         haveInstanceUID = 1;
                     }
@@ -2561,6 +2562,7 @@ int mxf_get_array_item_count(MXFMetadataSet *set, const mxfKey *itemKey, uint32_
     CHK_ORET(item->length >= 8);
 
     mxf_get_array_header(item->value, count, &elementLength);
+    CHK_ORET((uint64_t)*count * elementLength <= (uint64_t)item->length - 8);
 
     return 1;
 }
@@ -2590,6 +2592,7 @@ int mxf_get_array_item_element(MXFMetadataSet *set, const mxfKey *itemKey, uint3
     mxf_get_array_header(item->value, &count, &elementLen);
 
     CHK_ORET(index < count);
+    CHK_ORET((uint64_t)count * elementLen <= (uint64_t)item->length - 8);
 
     *element = &item->value[8 + index * elementLen];
 
@@ -2605,6 +2608,7 @@ int mxf_initialise_array_item_iterator(MXFMetadataSet *set, const mxfKey *itemKe
 
     arrayIter->item = item;
     mxf_get_array_header(item->value, &arrayIter->numElements, &arrayIter->elementLength);
+    CHK_ORET((uint64_t)arrayIter->numElements * arrayIter->elementLength <= (uint64_t)item->length - 8);
     arrayIter->currentElement = 0;
 
     return 1;
