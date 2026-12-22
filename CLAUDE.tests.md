@@ -12,6 +12,7 @@ One line per test run, newest last. Add a line when a run finishes. Record only 
 | 2026-12-22 | GitHub Actions | run 51122417764, six jobs      | all passed                    |
 | 2026-12-22 | GitHub Actions | `main` `d743ea7`               | all checks passed             |
 | 2026-12-22 | local, Linux   | GCC 13, ASan + UBSan, EBU R128 | 181/181 passed, no reports    |
+| 2026-12-22 | local, Linux   | GCC 13, coverage, EBU R128     | 181/181 passed; lines 74.0%, functions 83.3%, branches 57.9% of `src/`, `apps/`, `include/` |
 
 # Work log
 
