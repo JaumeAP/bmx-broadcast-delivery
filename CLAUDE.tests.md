@@ -34,6 +34,7 @@ What was done in this repository, newest last.
 | 2026-12-22 | Fuzz target and nightly `fuzz` workflow; fixed two heap over-reads in libMXF and a leak in `PictureMXFDescriptorHelper` |
 | 2026-12-22 | `quality` workflow: format of changed lines, coverage, `clang-tidy` |
 | 2026-12-22 | Release scripts clone this fork; added `docs/quality.md`, `docs/format.md`, `tools/format_study/study.py` |
+| 2026-12-22 | Confirmed the origin of `deps/`; `clang-tidy` fails on changed lines |
 
 # Pending
 
@@ -41,8 +42,7 @@ In order. Remove a line when it is done and add it to the work log.
 
 1. Merge the fuzzing and quality work into `main` once CI is green.
 2. After that merge: run `quality` and `fuzz` once by hand; they cannot run before they are on `main`.
-3. Confirm the origin of `deps/`.
-4. Make `clang-tidy` fail the build once its reports are cleaned up.
-5. Owner: empty the texts of the old pull requests from their own computer.
+3. Clean up the 312 `clang-tidy` reports of the existing code (the workflow fails only on changed lines).
+4. Owner: empty the texts of the old pull requests from their own computer.
 
 Not planned: mutation testing, TSan, MSan.

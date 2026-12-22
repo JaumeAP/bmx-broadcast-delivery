@@ -53,9 +53,11 @@ jobs:
           gcovr -r . out/build --filter src/ --filter apps/ --filter include/ --exclude-throw-branches \
             --print-summary -o coverage.txt | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # reports only: the existing code has not been cleaned up for these checks
-      - name: clang-tidy on the changed sources
+      # only the changed lines: the existing code has 312 reports that are not cleaned up
+      - name: clang-tidy on the changed lines
         if: github.event_name == 'pull_request'
         run: |
-          git diff --name-only --diff-filter=d "origin/$GITHUB_BASE_REF"... -- 'src/*.cpp' 'apps/*.cpp' |
-            xargs -r clang-tidy-18 -p out/build --checks='-*,bugprone-*,clang-analyzer-*,-bugprone-easily-swappable-parameters'
+          git diff -U0 "origin/$GITHUB_BASE_REF"... -- 'src/*.cpp' 'apps/*.cpp' |
+            clang-tidy-diff-18.py -p1 -path out/build \
+              -checks='-*,bugprone-*,clang-analyzer-*,-bugprone-easily-swappable-parameters' | tee tidy.txt
+          if grep -qE '(warning|error):' tidy.txt; then exit 1; fi
