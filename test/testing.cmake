@@ -318,6 +318,8 @@ function(setup_test dir_name test_name args)
             ${args}
     )
     set_tests_properties(${test_name} PROPERTIES FIXTURES_REQUIRED "create_test_essence;file_truncate")
+    # the tests of a directory share it as working directory and reuse file names there: one at a time
+    set_tests_properties(${test_name} PROPERTIES RESOURCE_LOCK "${dir_name}")
 
     # Adds target for creating sample files
     add_custom_target(${test_name}_samples
