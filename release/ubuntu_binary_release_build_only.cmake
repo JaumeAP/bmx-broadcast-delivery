@@ -47,7 +47,7 @@ set(bmx_package_dir "${package_dir}/bmx-ubuntu-binary-${bmx_version}")
 file(MAKE_DIRECTORY ${bmx_package_dir})
 
 # Configure, build, test and install
-run_command("${build_dir}" cmake -DCMAKE_INSTALL_PREFIX=../install -DBMX_BUILD_URIPARSER_SOURCE=ON -DBMX_BUILD_EXPAT_SOURCE=ON -DBMX_BUILD_WITH_LIBCURL=ON -DCMAKE_BUILD_TYPE=Release ../../)
+run_command("${build_dir}" cmake -DCMAKE_INSTALL_PREFIX=../install -DBMX_BUILD_URIPARSER_SOURCE=ON -DBMX_BUILD_EXPAT_SOURCE=ON -DBMX_BUILD_WITH_LIBCURL=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=ON ../../)
 run_command("${build_dir}" cmake --build .)
 run_command("${build_dir}" ctest --output-on-failure)
 run_command("${build_dir}" cmake --build . --target install)
