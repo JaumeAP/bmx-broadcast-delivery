@@ -22,6 +22,7 @@ One line per test run, newest last. Add a line when a run finishes. Record only 
 | 2026-12-22 | local, Linux   | libFuzzer, with the leak fixed | 176698 runs in 8 minutes, clean |
 | 2026-12-22 | local, Linux   | GCC 13, with the `EssenceReader` fix | 180/180 passed |
 | 2026-12-22 | GitHub Actions | `main`, `04acd3a` | build and ShellCheck passed |
+| 2026-12-22 | GitHub Actions | `main` `79ead99`: build, CodeQL, ShellCheck, `fuzz` | all passed |
 
 # Work log
 
@@ -46,9 +47,7 @@ What was done in this repository, newest last.
 
 In order. Remove a line when it is done and add it to the work log.
 
-1. Merge the fuzzing and quality work into `main` once CI is green.
-2. After that merge: run `quality` and `fuzz` once by hand; they cannot run before they are on `main`.
-3. Clean up the 312 `clang-tidy` reports of the existing code (the workflow fails only on changed lines).
-4. Owner: empty the texts of the old pull requests from their own computer.
+1. Clean up the 312 `clang-tidy` reports of the existing code (the workflow fails only on changed lines).
+2. Owner: empty the texts of the old pull requests from their own computer.
 
 Not planned: mutation testing, TSan, MSan.
