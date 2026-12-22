@@ -26,3 +26,4 @@ What was done in this repository, newest last.
 | 2026-12-22 | Fixed: Clang 21 warning in `RDD6Metadata.cpp`, uriparser fallback path, parallel tests sharing files |
 | 2026-12-22 | Fork links and image licence label; `deps/VENDOR.md` submodule note |
 | 2026-12-22 | Format study of the parent's code started (no `.clang-format` upstream) |
+| 2026-12-22 | Format study: `tools/format_study/parent.clang-format` fits 88.6% of the parent's lines; not applied |
