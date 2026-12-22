@@ -30,7 +30,21 @@ jobs:
               -DBMX_TEST_WITH_VALGRIND=ON
               -DLIBMXF_TEST_WITH_VALGRIND=ON
               -DLIBMXFPP_TEST_WITH_VALGRIND=ON
-          # No macOS job: this fork builds and tests on macOS locally.
+          - name: ubuntu-clang
+            os: ubuntu-latest
+            apt_installs: >-
+              clang
+            cmake_config_args: >-
+              -DCMAKE_C_COMPILER=clang
+              -DCMAKE_CXX_COMPILER=clang++
+              -DCMAKE_BUILD_TYPE=Debug
+              -DBMX_BUILD_WITH_LIBCURL=ON
+              -DBMX_WARNINGS_AS_ERRORS=ON
+              -DBMX_BUILD_EBU_R128=ON
+          - name: macos
+            os: macos-latest
+            cmake_config_args: >-
+              -DCMAKE_BUILD_TYPE=Debug
           - name: windows
             os: windows-latest
             cmake_build_args: >-
@@ -57,6 +71,12 @@ jobs:
             liburiparser-dev \
             libexpat1-dev \
             libcurl4-openssl-dev
+
+      - name: Install dependencies (macos)
+        if: ${{ contains(matrix.os, 'macos') }}
+        shell: bash
+        run: |
+          brew install pkg-config uriparser
 
       - name: Show Versions
         shell: bash
