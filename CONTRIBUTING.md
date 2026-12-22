@@ -8,20 +8,20 @@ These conventions aren't set in stone — the goal is that all changes go throug
 review and the main repository stays uncluttered.
 
 
-1. **Fork** the [repository](https://github.com/ebu/bmx) to your own GitHub account.
-   Note that keeping your forked projects name "bmx" comes with benefits
+1. **Fork** the [repository](https://github.com/JaumeAP/bmx-broadcast-delivery) to your own GitHub account.
+   Note that keeping your forked projects name "bmx-broadcast-delivery" comes with benefits
    for example when testing the Release Workflow. Likewise, enabling GitHub
    Actions on your fork lets you run the workflows against your own changes.
 2. **Clone** your fork and create a topic branch for your work:
    ```bash
-   git clone https://github.com/<your-username>/bmx.git
-   cd bmx
+   git clone https://github.com/<your-username>/bmx-broadcast-delivery.git
+   cd bmx-broadcast-delivery
    git checkout -b my-change
    ```
 3. **Add the upstream repository** as a remote (once) so you can pull in the
    latest changes:
    ```bash
-   git remote add upstream https://github.com/ebu/bmx.git
+   git remote add upstream https://github.com/JaumeAP/bmx-broadcast-delivery.git
    ```
    Keep your branch up-to-date with the main repo:
    ```bash
@@ -33,7 +33,7 @@ review and the main repository stays uncluttered.
 5. **Run the tests** to make sure everything still passes, and add tests for any
    new behaviour — see the [Tests](#tests) section.
 6. **Push** the branch to your fork and **open a pull request** against the
-   `main` branch of `ebu/bmx`. Opening the pull request is normally done from
+   `main` branch of `JaumeAP/bmx-broadcast-delivery`. Opening the pull request is normally done from
    the GitHub UI.
 
 Please describe *what* the change does and *why* in the pull request. If it

@@ -317,8 +317,7 @@ function(setup_test dir_name test_name args)
             -D TEST_MODE=check
             ${args}
     )
-    set_tests_properties(${test_name} PROPERTIES FIXTURES_REQUIRED create_test_essence)
-    set_tests_properties(${test_name} PROPERTIES FIXTURES_REQUIRED file_truncate)
+    set_tests_properties(${test_name} PROPERTIES FIXTURES_REQUIRED "create_test_essence;file_truncate")
 
     # Adds target for creating sample files
     add_custom_target(${test_name}_samples

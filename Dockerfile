@@ -35,9 +35,9 @@ RUN mkdir build && cd build && \
 ##################################################
 FROM debian:latest AS runtime
 
-LABEL org.opencontainers.image.source=https://github.com/ebu/bmx
+LABEL org.opencontainers.image.source=https://github.com/JaumeAP/bmx-broadcast-delivery
 LABEL org.opencontainers.image.description="A useful set of tools for handling MXF and related files"
-LABEL org.opencontainers.image.licenses=BSD-3-Clause
+LABEL org.opencontainers.image.licenses="BSD-3-Clause AND LicenseRef-Proprietary"
 
 # Install runtime dependencies
 RUN DEBIAN_FRONTEND=noninteractive \
