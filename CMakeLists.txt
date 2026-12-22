@@ -21,6 +21,13 @@ project(bmx
 
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/options.cmake")
 
+# An unset build type compiles without optimisation, so default to Release. Multi-configuration
+# generators (Visual Studio, Xcode) choose it at build time, and a parent project decides for itself.
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR AND NOT CMAKE_CONFIGURATION_TYPES AND NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+    message("-- No build type given: using ${CMAKE_BUILD_TYPE}")
+endif()
+
 if(MSVC AND CMP0091_value STREQUAL NEW)
     if(BMX_SET_MSVC_RUNTIME STREQUAL "MD")
         set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")

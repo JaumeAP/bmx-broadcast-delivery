@@ -47,7 +47,7 @@ set(bmx_package_dir "${package_dir}/bmx-macos-universal-binary-${bmx_version}")
 file(MAKE_DIRECTORY ${bmx_package_dir})
 
 # Configure, build, test and install
-run_command("${build_dir}" cmake -G Xcode -DCMAKE_INSTALL_PREFIX=../install -DCMAKE_OSX_ARCHITECTURES=arm64\\\\\;x86_64 -DBUILD_SHARED_LIBS=OFF -DBMX_BUILD_URIPARSER_SOURCE=ON -DBMX_BUILD_WITH_LIBCURL=ON ../../)
+run_command("${build_dir}" cmake -G Xcode -DCMAKE_INSTALL_PREFIX=../install -DCMAKE_OSX_ARCHITECTURES=arm64\\\\\;x86_64 -DBUILD_SHARED_LIBS=OFF -DBMX_BUILD_URIPARSER_SOURCE=ON -DBMX_BUILD_WITH_LIBCURL=ON -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=ON ../../)
 run_command("${build_dir}" cmake --build . --config Release)
 run_command("${build_dir}" ctest --output-on-failure -C Release)
 run_command("${build_dir}" cmake --build . --config Release --target install)

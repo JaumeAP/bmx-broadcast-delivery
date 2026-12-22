@@ -44,7 +44,7 @@ else()
 
         add_library(liburiparser UNKNOWN IMPORTED)
         set_target_properties(liburiparser PROPERTIES
-            IMPORTED_LOCATION ${LIB_uriparser_LIBRARY}
+            IMPORTED_LOCATION ${LIB_uriparser}
             INTERFACE_INCLUDE_DIRECTORIES ${uriparser_include_dirs}
         )
         set(uriparser_link_lib liburiparser)
