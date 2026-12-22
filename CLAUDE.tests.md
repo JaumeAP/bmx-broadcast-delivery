@@ -13,6 +13,10 @@ One line per test run, newest last. Add a line when a run finishes. Record only 
 | 2026-12-22 | GitHub Actions | `main` `d743ea7`               | all checks passed             |
 | 2026-12-22 | local, Linux   | GCC 13, ASan + UBSan, EBU R128 | 181/181 passed, no reports    |
 | 2026-12-22 | local, Linux   | GCC 13, coverage, EBU R128     | 181/181 passed; lines 74.0%, functions 83.3%, branches 57.9% of `src/`, `apps/`, `include/` |
+| 2026-12-22 | GitHub Actions | run 51131923972, seven jobs     | all passed                    |
+| 2026-12-22 | GitHub Actions | run 51133425832, six jobs      | all passed                    |
+| 2026-12-22 | local, Linux   | libFuzzer, MXF reader          | two heap over-reads and one leak found and fixed; then 145651 runs in 7 minutes, clean |
+| 2026-12-22 | local, Linux   | GCC 13, with the fixes         | 180/180 passed                |
 
 # Work log
 
@@ -27,16 +31,18 @@ What was done in this repository, newest last.
 | 2026-12-22 | Fork links and image licence label; `deps/VENDOR.md` submodule note |
 | 2026-12-22 | Format study of the parent's code started (no `.clang-format` upstream) |
 | 2026-12-22 | Format study: `tools/format_study/parent.clang-format` fits 88.6% of the parent's lines; not applied |
+| 2026-12-22 | Fuzz target and nightly `fuzz` workflow; fixed two heap over-reads in libMXF and a leak in `PictureMXFDescriptorHelper` |
+| 2026-12-22 | `quality` workflow: format of changed lines, coverage, `clang-tidy` |
+| 2026-12-22 | Release scripts clone this fork; added `docs/quality.md`, `docs/format.md`, `tools/format_study/study.py` |
+| 2026-12-22 | Confirmed the origin of `deps/`; `clang-tidy` fails on changed lines |
 
 # Pending
 
 In order. Remove a line when it is done and add it to the work log.
 
-1. Merge the working branch into `main` once CI is green.
-2. CI: check the format of changed lines only, with `.clang-format`; reformat nothing.
-3. Fuzzing of the MXF reader with libFuzzer.
-4. CI: `clang-tidy` and a coverage report.
-5. Make the release scripts clone this fork instead of `ebu/bmx`; confirm the origin of `deps/`.
-6. Owner: empty the texts of the old pull requests from their own computer.
+1. Merge the fuzzing and quality work into `main` once CI is green.
+2. After that merge: run `quality` and `fuzz` once by hand; they cannot run before they are on `main`.
+3. Clean up the 312 `clang-tidy` reports of the existing code (the workflow fails only on changed lines).
+4. Owner: empty the texts of the old pull requests from their own computer.
 
 Not planned: mutation testing, TSan, MSan.

@@ -143,7 +143,12 @@ PictureMXFDescriptorHelper *PictureMXFDescriptorHelper::Create(FileDescriptor *f
     else
         helper = new PictureMXFDescriptorHelper();
 
-    helper->Initialize(file_descriptor, mxf_version, alternative_ec_label);
+    try {
+        helper->Initialize(file_descriptor, mxf_version, alternative_ec_label);
+    } catch (...) {
+        delete helper;
+        throw;
+    }
 
     return helper;
 }

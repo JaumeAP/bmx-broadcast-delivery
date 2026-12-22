@@ -23,6 +23,9 @@ option(BMX_WARNINGS_AS_ERRORS "Treat warnings in bmx's own sources as errors" OF
 # (docs/standards_layers.md); off by default
 option(BMX_BUILD_EBU_R128 "Build the bmxloudness EBU R 128 loudness meter" OFF)
 
+# Option to build the libFuzzer targets in test/fuzz; needs Clang
+option(BMX_BUILD_FUZZERS "Build the fuzz targets" OFF)
+
 # Option to change the directory where test sample files are written
 set(BMX_TEST_SAMPLES_DIR "test_samples" CACHE STRING "Directory for writing test sample files")
 
