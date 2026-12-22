@@ -46,6 +46,19 @@ jobs:
             cmake_config_args: >-
               -DCMAKE_BUILD_TYPE=Debug
               -DBMX_BUILD_EBU_R128=ON
+          - name: macos-xcode-universal
+            os: macos-latest
+            cmake_config_args: >-
+              -G Xcode
+              -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+              -DBUILD_SHARED_LIBS=OFF
+              -DBMX_BUILD_URIPARSER_SOURCE=ON
+              -DBMX_BUILD_WITH_LIBCURL=ON
+              -DBMX_BUILD_EBU_R128=ON
+            cmake_build_args: >-
+              --config Debug
+            cmake_test_args: >-
+              -C Debug
           - name: windows
             os: windows-latest
             cmake_build_args: >-
