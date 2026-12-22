@@ -60,4 +60,4 @@ The copies include the whole upstream trees (tests, examples, docs, MSVC project
 
 ## Submodules
 
-None. `.gitmodules` is absent.
+None under `deps/`. `.gitmodules` records only `test/frame337`.
