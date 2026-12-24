@@ -129,13 +129,21 @@ expect_refused("--iab at another rate than the picture" "${rate_mismatch}"
                ${RAW2BMX} -t op1a -f 25 -o iab_mismatch.mxf --avci100_1080i iab_avci --iab iab_24)
 # without -f the IAFrame rate does not replace the rate read from the picture, whatever the input order
 create_essence(54 5 iab_vc2)     # VC-2, 25 Hz in its sequence header
-run_cli(ok "--iab after a picture with its own rate" ${RAW2BMX} -t op1a -o iab_vc2_25.mxf --vc2 iab_vc2
-        --iab iab_25_16bit)
-expect_info_item(iab_vc2_25.mxf edit_rate 25/1)
+# 24 Hz in the MPEG-2 sequence header (frame rate code 2), which is not the 25 Hz default
+mpeg2_frames(iab_mpeg2_24 1920 1080 2 125000 130 1)
+run_cli(ok "--iab after a picture at the same rate" ${RAW2BMX} -t op1a -o iab_mpeg2_24.mxf --mpeg2lg iab_mpeg2_24
+        --iab iab_24)
+expect_info_item(iab_mpeg2_24.mxf edit_rate 24/1)
 expect_refused("picture then --iab at another rate" "${rate_mismatch}"
                ${RAW2BMX} -t op1a -o iab_vc2_24.mxf --vc2 iab_vc2 --iab iab_24)
 expect_refused("--iab then picture at another rate" "${rate_mismatch}"
                ${RAW2BMX} -t op1a -o iab_24_vc2.mxf --iab iab_24 --vc2 iab_vc2)
+# a PCM track of silence takes its sample count from a PCM input, which an IAB input is not
+expect_refused("silence track beside --iab only" "All sound tracks containing silence is currently not supported"
+               ${RAW2BMX} -t op1a -o iab_silence.mxf --track-map s2 --iab iab_24)
+# --deint splits PCM channels only: the 2 channel IAB track stays one file
+run_cli(ok "extract with --deint" ${MXF2RAW} --deint --ess-out iab_deint iab_24.mxf)
+compare_files(same "round trip with --deint" iab_24 iab_deint_a0.raw)
 # two IAB inputs: each is a track with its own descriptor; at different rates one of them cannot fit the edit rate
 expect_refused("two --iab at different rates" "${rate_mismatch}"
                ${RAW2BMX} -t op1a -o iab_two_rates.mxf --iab iab_24 --iab iab_25_16bit)

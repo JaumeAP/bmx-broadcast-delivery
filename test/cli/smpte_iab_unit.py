@@ -583,10 +583,13 @@ expect(rep, "RDD 60 beside PCM", "2098-2:8.1", "", False)
 rep = k.Report()
 rdd60(dci_set(partitions=[{"ecs": []}]))(rep)
 expect(rep, "RDD 60 by descriptor label", "rdd60:4", "SMPTE RDD 60 applies", True)
-# encrypted elements hide the key
+# Encrypted Triplets hide the element keys, and so the number of tracks; the partitions list the encrypted label
+ENCRYPTED = {"partitions": [{"ecs": [EC_ENCRYPTED]}], "elements": [(ul("060e2b34.0204.0101.0d010301.027e0100"), b"")]}
+expect_clean("encrypted RDD 60 file", dci_set(**ENCRYPTED))
+expect_clean("encrypted RDD 60 file with two descriptors", dci_set(sets=rdd60_state()["sets"] * 2, **ENCRYPTED))
 rep = k.Report()
-m._check_rdd60(rep, rdd60_state()["sets"], [(0, ul("060e2b34.0204.0101.0d010301.027e0100"), 0, 0)], rdd60_state()["partitions"])
-expect(rep, "RDD 60 encrypted file", "rdd60:4.5.1", "no Frame-Wrapped IAB Sound Element", False)
+m._check_rdd60(rep, [], [(0, ENCRYPTED["elements"][0][0], 0, 0)], ENCRYPTED["partitions"])
+expect(rep, "encrypted RDD 60 file without descriptor", "rdd60:4.8", "0 IAB Essence Descriptors", True)
 
 if failures:
     print("\n".join(failures))

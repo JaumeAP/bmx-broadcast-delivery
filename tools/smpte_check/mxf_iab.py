@@ -516,7 +516,9 @@ def _check_rdd60(rep, sets, klvs, partitions, data=b""):
     entries = [e for e in klvs if _is_gc_sound_element(bytes(e[1]), RDD60_ELEMENT_TYPE)]
     # one descriptor for each IAB track: the tracks of a file differ in the last byte of the element key
     tracks = sorted({bytes(e[1]) for e in entries})
-    if len(descriptors) != max(1, len(tracks)):
+    # Encrypted Triplets (ST 429-6) hide the element keys, so the number of tracks is unknown
+    hidden = not entries and any(is_encrypted_triplet(k) for _, k, _, _ in klvs)
+    if not descriptors or (not hidden and len(descriptors) != max(1, len(tracks))):
         rep.error("rdd60:4.8", "%d IAB Essence Descriptors, shall be %d" % (len(descriptors), max(1, len(tracks))))
     for raw in descriptors:
         if not _same(raw.get(0x3004), RDD60_CONTAINER):
@@ -525,9 +527,9 @@ def _check_rdd60(rep, sets, klvs, partitions, data=b""):
         if not _same(raw.get(0x3D06), RDD60_CODING):
             rep.error("rdd60:4.9", "IAB Essence Descriptor Sound Essence Coding %s, Table 4 sets %s" % (
                 bytes(raw[0x3D06]).hex() if 0x3D06 in raw else "absent", RDD60_CODING.hex()))
-    if not any(_same(e, RDD60_CONTAINER) for p in partitions for e in p["ecs"]):
+    if not any(_same(e, RDD60_CONTAINER) or is_encrypted_label(e) for p in partitions for e in p["ecs"]):
         rep.error("rdd60:4.7", "no partition lists the Frame-Wrapped IAB Essence Container label")
-    if not entries and not any(is_encrypted_triplet(k) for _, k, _, _ in klvs):
+    if not entries and not hidden:
         rep.error("rdd60:4.5.1", "no Frame-Wrapped IAB Sound Element (key 0d010301.16kk10nn)")
     for track in tracks:
         element_frames = _read_frames(rep, [e for e in entries if bytes(e[1]) == track], data)

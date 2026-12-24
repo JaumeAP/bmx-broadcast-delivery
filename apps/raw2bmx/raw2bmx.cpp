@@ -4933,7 +4933,9 @@ int main(int argc, const char **argv)
         OutputTrackSoundInfo *donor_sound_info = 0;
         for (i = 0; i < output_tracks.size(); i++) {
             OutputTrack *output_track = output_tracks[i];
-            if (!output_track->IsSilenceTrack() && output_track->GetSoundInfo()) {
+            // an IAB track has no PCM sample count that the silence could follow
+            if (!output_track->IsSilenceTrack() && output_track->GetSoundInfo() &&
+                output_track->GetClipTrack()->GetEssenceType() != IAB) {
                 donor_sound_info = output_track->GetSoundInfo();
                 break;
             }

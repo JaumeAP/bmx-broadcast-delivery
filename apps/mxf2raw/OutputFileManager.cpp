@@ -98,7 +98,9 @@ void OutputFileManager::AddTrackFile(size_t track_index, const MXFTrackInfo *tra
     char buffer[64];
     uint32_t ddef_count = mDDefCount[track_info->data_def];
     const MXFSoundTrackInfo *sound_info = dynamic_cast<const MXFSoundTrackInfo *>(track_info);
-    if (sound_info && mSoundDeinterleave && sound_info->channel_count > 1) {
+    // the essence types that mxf2raw writes without deinterleaving have a single file
+    if (sound_info && mSoundDeinterleave && sound_info->channel_count > 1 && sound_info->essence_type != MGA &&
+        sound_info->essence_type != MGA_SADM && sound_info->essence_type != IAB) {
         const char *suffix = ".raw";
         if (wrap_klv)
             suffix = ".klv";
