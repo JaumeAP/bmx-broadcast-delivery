@@ -537,7 +537,7 @@ def _check_rdd60(rep, sets, klvs, partitions, data=b""):
             if len(frames) != 1:
                 rep.error("rdd60:4.5.3", "element %d holds %d IAFrames, shall hold one" % (number + 1, len(frames)))
                 break
-        _check_frames(rep, "rdd60", element_frames, descriptors)
+        _check_frames(rep, "rdd60", element_frames, ())
 
 
 def check_iab(rep, header_hm, data, sets, ul_tags, partitions, klvs):

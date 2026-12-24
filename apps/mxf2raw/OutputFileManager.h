@@ -45,8 +45,8 @@ public:
 
     void SetPrefix(const std::string &prefix);
     void SetSoundDeinterleave(bool enable);
-    // true when the sound track is written as one file per channel
-    bool IsDeinterleaved(const bmx::MXFTrackInfo *track_info) const;
+    // true when the sound track was given one file per channel by AddTrackFile
+    bool IsDeinterleaved(size_t track_index) const;
 
     void AddTrackFile(size_t track_index, const bmx::MXFTrackInfo *track_info, bool wrap_klv);
 
@@ -63,6 +63,7 @@ private:
     typedef struct
     {
         std::map<uint32_t, FileInfo> children;
+        bool deinterleaved;
     } TrackFileInfo;
 
 private:

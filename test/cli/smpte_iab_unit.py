@@ -585,10 +585,12 @@ rdd60(dci_set(partitions=[{"ecs": []}]))(rep)
 expect(rep, "RDD 60 by descriptor label", "rdd60:4", "SMPTE RDD 60 applies", True)
 # Encrypted Triplets hide the element keys, and so the number of tracks; the partitions list the encrypted label
 ENCRYPTED = {"partitions": [{"ecs": [EC_ENCRYPTED]}], "elements": [(ul("060e2b34.0204.0101.0d010301.027e0100"), b"")]}
+# the RDD 60 label in a partition routes the file to the RDD 60 rules (rdd60() asserts that it does)
+ENCRYPTED_RDD60 = dict(ENCRYPTED, partitions=[{"ecs": [EC_ENCRYPTED, RDD60_LABEL]}])
 expect_clean("encrypted RDD 60 file", dci_set(**ENCRYPTED))
 expect_clean("encrypted RDD 60 file with two descriptors", dci_set(sets=rdd60_state()["sets"] * 2, **ENCRYPTED))
 rep = k.Report()
-rdd60(dci_set(sets=[], partitions=[{"ecs": [EC_ENCRYPTED, RDD60_LABEL]}], elements=ENCRYPTED["elements"]))(rep)
+rdd60(dci_set(sets=[], **ENCRYPTED_RDD60))(rep)
 expect(rep, "encrypted RDD 60 file without descriptor", "rdd60:4.8", "0 IAB Essence Descriptors", True)
 
 if failures:

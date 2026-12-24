@@ -71,12 +71,10 @@ void OutputFileManager::SetSoundDeinterleave(bool enable)
     mSoundDeinterleave = enable;
 }
 
-bool OutputFileManager::IsDeinterleaved(const bmx::MXFTrackInfo *track_info) const
+bool OutputFileManager::IsDeinterleaved(size_t track_index) const
 {
-    const MXFSoundTrackInfo *sound_info = dynamic_cast<const MXFSoundTrackInfo *>(track_info);
-    // the essence types that mxf2raw writes without deinterleaving have a single file
-    return sound_info && mSoundDeinterleave && sound_info->channel_count > 1 && sound_info->essence_type != MGA &&
-           sound_info->essence_type != MGA_SADM && sound_info->essence_type != IAB;
+    std::map<size_t, TrackFileInfo>::const_iterator it = mTrackFiles.find(track_index);
+    return it != mTrackFiles.end() && it->second.deinterleaved;
 }
 
 void OutputFileManager::AddTrackFile(size_t track_index, const MXFTrackInfo *track_info, bool wrap_klv)
@@ -106,7 +104,12 @@ void OutputFileManager::AddTrackFile(size_t track_index, const MXFTrackInfo *tra
     char buffer[64];
     uint32_t ddef_count = mDDefCount[track_info->data_def];
     const MXFSoundTrackInfo *sound_info = dynamic_cast<const MXFSoundTrackInfo *>(track_info);
-    if (IsDeinterleaved(track_info)) {
+    // the essence types that mxf2raw writes without deinterleaving have a single file
+    bool deinterleaved = sound_info && mSoundDeinterleave && sound_info->channel_count > 1 &&
+                         sound_info->essence_type != MGA && sound_info->essence_type != MGA_SADM &&
+                         sound_info->essence_type != IAB;
+    mTrackFiles[track_index].deinterleaved = deinterleaved;
+    if (deinterleaved) {
         const char *suffix = ".raw";
         if (wrap_klv)
             suffix = ".klv";

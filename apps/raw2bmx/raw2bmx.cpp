@@ -4004,9 +4004,9 @@ int main(int argc, const char **argv)
                     input->channel_count = iab_parser->GetChannelCount();
                     if (!BMX_OPT_PROP_IS_SET(input->ref_image_edit_rate))
                         BMX_OPT_PROP_SET(input->ref_image_edit_rate, iab_parser->GetFrameRate());
-                    // The IAFrame rate sets the clip frame rate only when no input has a rate of its own: a
-                    // picture, ANC or VBI input or a generic group option keeps its rate or the default, and the IAB
-                    // track refuses IAFrames at another rate. PCM and timed text have no frame rate of their own.
+                    // The IAFrame rate sets the clip frame rate only when no other enabled input has a rate of its
+                    // own: a picture, ANC or VBI input keeps its rate or the default, and the IAB track refuses
+                    // IAFrames at another rate. IAB, PCM and timed text have no rate of their own here.
                     bool iab_sets_frame_rate = true;
                     size_t j;
                     for (j = 0; j < inputs.size(); j++) {
@@ -4928,14 +4928,14 @@ int main(int argc, const char **argv)
             output_tracks.push_back(output_track);
         }
 
-        // initialise silence output track info using the first non-silent sound track info
+        // initialise silence output track info using the first non-silent PCM track info
 
         OutputTrackSoundInfo *donor_sound_info = 0;
         for (i = 0; i < output_tracks.size(); i++) {
             OutputTrack *output_track = output_tracks[i];
-            // an IAB track has no PCM sample count that the silence could follow
+            // a silence track takes its format from a PCM track: an IAB track has no PCM sample count to follow
             if (!output_track->IsSilenceTrack() && output_track->GetSoundInfo() &&
-                output_track->GetClipTrack()->GetEssenceType() != IAB) {
+                output_track->GetClipTrack()->GetEssenceType() == WAVE_PCM) {
                 donor_sound_info = output_track->GetSoundInfo();
                 break;
             }
