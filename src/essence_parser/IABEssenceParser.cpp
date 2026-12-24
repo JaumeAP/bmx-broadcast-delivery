@@ -150,8 +150,8 @@ void IABEssenceParser::ParseFrameInfo(const unsigned char *data, uint32_t data_s
     if (frame_size == ESSENCE_PARSER_NULL_OFFSET)
         BMX_EXCEPTION(("IAB frame is incomplete: %u bytes available", data_size));
 
-    uint32_t iaframe_offset = IAB_TAG_LENGTH_SIZE + get_uint32_be(&data[1]) + IAB_TAG_LENGTH_SIZE;
-    GetBitBuffer buffer(&data[iaframe_offset], frame_size - iaframe_offset);
+    uint32_t iaframe_value_offset = IAB_TAG_LENGTH_SIZE + get_uint32_be(&data[1]) + IAB_TAG_LENGTH_SIZE;
+    GetBitBuffer buffer(&data[iaframe_value_offset], frame_size - iaframe_value_offset);
 
     uint32_t element_id = read_plex(&buffer, 8);
     if (element_id != IAB_ELEMENT_IA_FRAME)
@@ -200,34 +200,34 @@ void IABEssenceParser::ParseFrameInfo(const unsigned char *data, uint32_t data_s
         buffer.SetBitPos(buffer.GetBitPos() + (uint64_t)sub_element_size * 8);
     }
 
-    mSampleRate = (IABSampleRate)sample_rate;
-    mBitDepth = (IABBitDepth)bit_depth;
-    mFrameRate = (IABFrameRate)frame_rate;
+    mSampleRate = IAB_SAMPLE_RATES[sample_rate];
+    mBitDepth = IAB_BIT_DEPTHS[bit_depth];
+    mFrameRate = IAB_FRAME_RATES[frame_rate];
     mChannelCount = channel_count;
 }
 
 Rational IABEssenceParser::GetFrameRate() const
 {
-    BMX_CHECK(mFrameRate != IAB_FRAMERATE_UNDEFINED);
-    return IAB_FRAME_RATES[mFrameRate];
+    BMX_CHECK(HaveFrameRate());
+    return mFrameRate;
 }
 
 Rational IABEssenceParser::GetSampleRate() const
 {
-    BMX_CHECK(mSampleRate != IAB_SAMPLERATE_UNDEFINED);
-    return IAB_SAMPLE_RATES[mSampleRate];
+    BMX_CHECK(HaveFrameRate());
+    return mSampleRate;
 }
 
 uint32_t IABEssenceParser::GetBitDepth() const
 {
-    BMX_CHECK(mBitDepth != IAB_BITDEPTH_UNDEFINED);
-    return IAB_BIT_DEPTHS[mBitDepth];
+    BMX_CHECK(HaveFrameRate());
+    return mBitDepth;
 }
 
 void IABEssenceParser::ResetFrameInfo()
 {
-    mFrameRate = IAB_FRAMERATE_UNDEFINED;
-    mSampleRate = IAB_SAMPLERATE_UNDEFINED;
-    mBitDepth = IAB_BITDEPTH_UNDEFINED;
+    mFrameRate = g_Null_Rational;
+    mSampleRate = g_Null_Rational;
+    mBitDepth = 0;
     mChannelCount = 0;
 }

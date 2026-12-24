@@ -55,13 +55,10 @@ OP1AIABTrack::OP1AIABTrack(OP1AFile *file, uint32_t track_index, uint32_t track_
     mEssenceElementKey = MXF_IAB_EE_K(0x01, MXF_IAB_FRAME_WRAPPED_EE_TYPE, 0x00);
     mTrackNumber = MXF_IAB_TRACK_NUM(0x01, MXF_IAB_FRAME_WRAPPED_EE_TYPE, 0x00);
 
-    mIABDescriptorHelper = dynamic_cast<IABDescriptorHelper *>(mDescriptorHelper);
+    mIABDescriptorHelper = dynamic_cast<IABMXFDescriptorHelper *>(mDescriptorHelper);
     BMX_ASSERT(mIABDescriptorHelper);
 
     mPosition = 0;
-    mIAFrameRate = g_Null_Rational;
-    mIASampleRate = g_Null_Rational;
-    mIABitDepth = 0;
 }
 
 OP1AIABTrack::~OP1AIABTrack() {}
@@ -85,8 +82,8 @@ void OP1AIABTrack::PrepareWrite(uint8_t track_count)
 {
     CompleteEssenceKeyAndTrackNum(track_count);
 
-    mCPManager->RegisterIABTrackElement(mTrackIndex, mEssenceElementKey);
-    mIndexTable->RegisterIABTrackElement(mTrackIndex);
+    mCPManager->RegisterVBESoundTrackElement(mTrackIndex, mEssenceElementKey);
+    mIndexTable->RegisterSoundTrackElement(mTrackIndex, false);
 }
 
 void OP1AIABTrack::WriteSamplesInt(const unsigned char *data, uint32_t size, uint32_t num_samples)
@@ -112,34 +109,23 @@ void OP1AIABTrack::CheckFrame(const unsigned char *data, uint32_t size)
     }
     mParser.ParseFrameInfo(data, size);
 
+    // one IAFrame fills one edit unit, so another rate would put the sound out of step with the other tracks
     Rational frame_rate = mParser.GetFrameRate();
+    if (frame_rate != GetEditRate()) {
+        BMX_EXCEPTION(("IAB frame at position %" PRId64 " has FrameRate %d/%d, the track edit rate is %d/%d", mPosition,
+                       frame_rate.numerator, frame_rate.denominator, GetEditRate().numerator,
+                       GetEditRate().denominator));
+    }
+
     Rational sample_rate = mParser.GetSampleRate();
     uint32_t bit_depth = mParser.GetBitDepth();
-
-    if (mPosition == 0) {
-        mIAFrameRate = frame_rate;
-        mIASampleRate = sample_rate;
-        mIABitDepth = bit_depth;
-
-        if (frame_rate != GetEditRate()) {
-            // one IAFrame fills one edit unit, so another rate would put the sound out of step with the other tracks
-            BMX_EXCEPTION(("IAFrame FrameRate %d/%d differs from the track edit rate %d/%d", frame_rate.numerator,
-                           frame_rate.denominator, GetEditRate().numerator, GetEditRate().denominator));
-        }
-        if (sample_rate != mIABDescriptorHelper->GetSamplingRate() ||
-            bit_depth != mIABDescriptorHelper->GetQuantizationBits()) {
-            BMX_EXCEPTION(("IAFrame SampleRate %d/%d and BitDepth %u differ from the descriptor's %d/%d and %u",
-                           sample_rate.numerator, sample_rate.denominator, bit_depth,
-                           mIABDescriptorHelper->GetSamplingRate().numerator,
-                           mIABDescriptorHelper->GetSamplingRate().denominator,
-                           mIABDescriptorHelper->GetQuantizationBits()));
-        }
-    } else if (frame_rate != mIAFrameRate || sample_rate != mIASampleRate || bit_depth != mIABitDepth) {
-        // SMPTE RDD 60 4.6: all IAFrames have the same FrameRate, BitDepth and SampleRate
-        BMX_EXCEPTION(("IAB frame at position %" PRId64 " has FrameRate %d/%d, SampleRate %d/%d and BitDepth %u; "
-                       "the first frame has %d/%d, %d/%d and %u",
-                       mPosition, frame_rate.numerator, frame_rate.denominator, sample_rate.numerator,
-                       sample_rate.denominator, bit_depth, mIAFrameRate.numerator, mIAFrameRate.denominator,
-                       mIASampleRate.numerator, mIASampleRate.denominator, mIABitDepth));
+    if (sample_rate != mIABDescriptorHelper->GetSamplingRate() ||
+        bit_depth != mIABDescriptorHelper->GetQuantizationBits()) {
+        BMX_EXCEPTION(("IAB frame at position %" PRId64 " has SampleRate %d/%d and BitDepth %u, the descriptor has "
+                       "%d/%d and %u",
+                       mPosition, sample_rate.numerator, sample_rate.denominator, bit_depth,
+                       mIABDescriptorHelper->GetSamplingRate().numerator,
+                       mIABDescriptorHelper->GetSamplingRate().denominator,
+                       mIABDescriptorHelper->GetQuantizationBits()));
     }
 }

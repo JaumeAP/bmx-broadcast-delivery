@@ -190,8 +190,8 @@ public:
     void RegisterSoundTrackElement(uint32_t track_index, mxfKey element_key, std::vector<uint32_t> sample_sequence,
                                    uint32_t sample_size);
     void RegisterSoundTrackElement(uint32_t track_index, mxfKey element_key, uint8_t element_llen);
-    // a frame-wrapped sound element holding one variable size IAB frame per edit unit
-    void RegisterIABTrackElement(uint32_t track_index, mxfKey element_key);
+    // a frame-wrapped sound element holding one variable size sample, e.g. an IAB frame, per edit unit
+    void RegisterVBESoundTrackElement(uint32_t track_index, mxfKey element_key);
     void RegisterDataTrackElement(uint32_t track_index, mxfKey element_key, uint32_t constant_essence_len,
                                   uint32_t max_essence_len);
 

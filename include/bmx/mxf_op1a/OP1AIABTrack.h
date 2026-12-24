@@ -33,7 +33,7 @@
 #define BMX_OP1A_IAB_TRACK_H_
 
 #include <bmx/essence_parser/IABEssenceParser.h>
-#include <bmx/mxf_helper/IABDescriptorHelper.h>
+#include <bmx/mxf_helper/IABMXFDescriptorHelper.h>
 #include <bmx/mxf_op1a/OP1ATrack.h>
 
 namespace bmx
@@ -55,20 +55,18 @@ public:
 
 protected:
     virtual void PrepareWrite(uint8_t track_count);
-    // Writes one frame. Throws a BMXException when the data is not exactly one well-formed frame, or when its
-    // FrameRate, BitDepth or SampleRate differ from the first frame's (SMPTE RDD 60 4.5.3 and 4.6).
+    // Writes one frame. Throws a BMXException when the data is not exactly one well-formed frame (SMPTE RDD 60
+    // 4.5.3), or when its FrameRate differs from the edit rate or its SampleRate or BitDepth from the descriptor's.
+    // All frames written therefore share the three values (4.6).
     virtual void WriteSamplesInt(const unsigned char *data, uint32_t size, uint32_t num_samples);
 
 private:
     void CheckFrame(const unsigned char *data, uint32_t size);
 
 private:
-    IABDescriptorHelper *mIABDescriptorHelper;
+    IABMXFDescriptorHelper *mIABDescriptorHelper;
     IABEssenceParser mParser;
     int64_t mPosition;
-    Rational mIAFrameRate;
-    Rational mIASampleRate;
-    uint32_t mIABitDepth;
 };
 
 }; // namespace bmx

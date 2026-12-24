@@ -652,11 +652,11 @@ void OP1AContentPackageManager::RegisterSoundTrackElement(uint32_t track_index, 
     mSysMetaItemFlags |= SYS_META_SOUND_ITEM_FLAG;
 }
 
-void OP1AContentPackageManager::RegisterIABTrackElement(uint32_t track_index, mxfKey element_key)
+void OP1AContentPackageManager::RegisterVBESoundTrackElement(uint32_t track_index, mxfKey element_key)
 {
     BMX_ASSERT(mFrameWrapped);
 
-    // the empty sample sequence gives 1 sample, the IAB frame, per content package
+    // the empty sample sequence gives 1 sample per content package
     OP1AContentPackageElement *element = new OP1AContentPackageElement(
         track_index, OP1AContentPackageElement::SOUND_ELEMENT, element_key, mKAGSize, mMinLLen);
     element->is_cbe = false;

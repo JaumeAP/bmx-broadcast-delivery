@@ -507,7 +507,7 @@ static void test_iab_frame_size()
 static void test_iab_frame_info()
 {
     IABEssenceParser parser;
-    CHECK(!parser.HasFrameRate());
+    CHECK(!parser.HaveFrameRate());
     CHECK_THROWS(parser.GetFrameRate());
     CHECK_THROWS(parser.GetSampleRate());
     CHECK_THROWS(parser.GetBitDepth());
@@ -524,7 +524,7 @@ static void test_iab_frame_info()
         frame.sub_elements.push_back(iab_bed({0x10}));
         vector<unsigned char> data = iab_frame(frame);
         CHECK_NO_THROW(parser.ParseFrameInfo(data.data(), (uint32_t)data.size()));
-        CHECK(parser.HasFrameRate());
+        CHECK(parser.HaveFrameRate());
         CHECK_EQ(parser.GetFrameRate().numerator, frame_rates[code][0]);
         CHECK_EQ(parser.GetFrameRate().denominator, frame_rates[code][1]);
         CHECK_EQ(parser.GetSampleRate().numerator, (code & 1) ? 96000 : 48000);
@@ -564,19 +564,25 @@ static void test_iab_frame_info()
     CHECK_EQ(parser.GetChannelCount(), 0u);
 }
 
-// The frame is refused and the values of the frame before it are gone
-static void check_iab_frame_refused(const IABTestFrame &frame, size_t drop_bytes = 0)
+// The frame is refused for the given reason and the values of the frame before it are gone
+static void check_iab_frame_refused(const IABTestFrame &frame, const char *reason, size_t drop_bytes = 0)
 {
     IABEssenceParser parser;
     IABTestFrame good;
     good.sub_elements.push_back(iab_bed({0x10}));
     vector<unsigned char> data = iab_frame(good);
     CHECK_NO_THROW(parser.ParseFrameInfo(data.data(), (uint32_t)data.size()));
-    CHECK(parser.HasFrameRate());
+    CHECK(parser.HaveFrameRate());
 
     data = iab_frame(frame);
-    CHECK_THROWS(parser.ParseFrameInfo(data.data(), (uint32_t)(data.size() - drop_bytes)));
-    CHECK(!parser.HasFrameRate());
+    string message = "no exception";
+    try {
+        parser.ParseFrameInfo(data.data(), (uint32_t)(data.size() - drop_bytes));
+    } catch (const BMXException &ex) {
+        message = ex.what();
+    }
+    CHECK_MSG(message.find(reason) != string::npos, "expected '" + string(reason) + "', got '" + message + "'");
+    CHECK(!parser.HaveFrameRate());
     CHECK_EQ(parser.GetChannelCount(), 0u);
 }
 
@@ -586,53 +592,59 @@ static void test_iab_frame_info_errors()
     good.sub_elements.push_back(iab_bed({0x10}));
     IABTestFrame frame;
 
-    check_iab_frame_refused(good, 1); // incomplete
+    check_iab_frame_refused(good, "IAB frame is incomplete", 1);
     frame = good;
     frame.preamble_tag = 0x00;
-    check_iab_frame_refused(frame);
+    check_iab_frame_refused(frame, "not the Preamble tag");
     frame = good;
     frame.element_id = 0x10;
-    check_iab_frame_refused(frame);
+    check_iab_frame_refused(frame, "not the IAFrame ElementID");
     frame = good;
     frame.element_size_delta = 1;
-    check_iab_frame_refused(frame);
+    check_iab_frame_refused(frame, "IAFrame ElementSize is");
     frame = good;
     frame.element_size_delta = -1;
-    check_iab_frame_refused(frame);
+    check_iab_frame_refused(frame, "IAFrame ElementSize is");
     frame = good;
     frame.version = 2;
-    check_iab_frame_refused(frame);
+    check_iab_frame_refused(frame, "IAFrame Version is 2");
     frame = good;
     frame.version = 0;
-    check_iab_frame_refused(frame);
+    check_iab_frame_refused(frame, "IAFrame Version is 0");
     frame = good;
     frame.sample_rate_code = 2;
-    check_iab_frame_refused(frame);
+    check_iab_frame_refused(frame, "SampleRate code 2 is reserved");
     frame = good;
     frame.bit_depth_code = 2;
-    check_iab_frame_refused(frame);
+    check_iab_frame_refused(frame, "BitDepth code 2 is reserved");
     frame = good;
     frame.frame_rate_code = 10;
-    check_iab_frame_refused(frame);
+    check_iab_frame_refused(frame, "FrameRate code 10 is reserved");
     frame = good;
     frame.frame_rate_code = 15;
-    check_iab_frame_refused(frame);
+    check_iab_frame_refused(frame, "FrameRate code 15 is reserved");
     // a sub-element longer than the rest of the IAFrame
     frame = good;
     frame.sub_elements.push_back(iab_element(0x400, vector<unsigned char>(8, 0), 1));
-    check_iab_frame_refused(frame);
+    check_iab_frame_refused(frame, "runs past the IAFrame");
     // more sub-elements counted than present
     frame = good;
     frame.sub_element_count_delta = 1;
-    check_iab_frame_refused(frame);
+    check_iab_frame_refused(frame, "IAB frame ends inside");
     // a BedDefinition that ends before its ChannelCount
     frame = IABTestFrame();
     frame.sub_elements.push_back(iab_element(0x10, vector<unsigned char>(1, 0x01)));
-    check_iab_frame_refused(frame);
+    check_iab_frame_refused(frame, "IAB frame ends inside");
     // an IAFrame that ends inside its header
     vector<unsigned char> raw = {0x01, 0, 0, 0, 0, 0x02, 0, 0, 0, 3, 0x08, 0x01, 0x01};
     IABEssenceParser parser;
-    CHECK_THROWS(parser.ParseFrameInfo(raw.data(), (uint32_t)raw.size()));
+    string message = "no exception";
+    try {
+        parser.ParseFrameInfo(raw.data(), (uint32_t)raw.size());
+    } catch (const BMXException &ex) {
+        message = ex.what();
+    }
+    CHECK_MSG(message.find("IAB frame ends inside") != string::npos, "got '" + message + "'");
 }
 
 void unit_test::get_essence_parser_tests(vector<TestCase> *tests)

@@ -33,7 +33,7 @@
 #include "config.h"
 #endif
 
-#include <bmx/mxf_helper/IABDescriptorHelper.h>
+#include <bmx/mxf_helper/IABMXFDescriptorHelper.h>
 #include <bmx/Utils.h>
 #include <bmx/BMXException.h>
 #include <bmx/Logging.h>
@@ -46,7 +46,7 @@ using namespace mxfpp;
 static const mxfUL IMMERSIVE_AUDIO_CODING_LABEL = {0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x05,
                                                    0x0e, 0x09, 0x06, 0x04, 0x00, 0x00, 0x00, 0x00};
 
-EssenceType IABDescriptorHelper::IsSupported(FileDescriptor *file_descriptor, mxfUL alternative_ec_label)
+EssenceType IABMXFDescriptorHelper::IsSupported(FileDescriptor *file_descriptor, mxfUL alternative_ec_label)
 {
     mxfUL ec_label = file_descriptor->getEssenceContainer();
     if (CompareECULs(ec_label, alternative_ec_label, MXF_EC_L(IABFrameWrapped)))
@@ -55,19 +55,20 @@ EssenceType IABDescriptorHelper::IsSupported(FileDescriptor *file_descriptor, mx
     return UNKNOWN_ESSENCE_TYPE;
 }
 
-bool IABDescriptorHelper::IsSupported(EssenceType essence_type)
+bool IABMXFDescriptorHelper::IsSupported(EssenceType essence_type)
 {
     return essence_type == IAB;
 }
 
-IABDescriptorHelper::IABDescriptorHelper() : SoundMXFDescriptorHelper()
+IABMXFDescriptorHelper::IABMXFDescriptorHelper() : SoundMXFDescriptorHelper()
 {
     mEssenceType = IAB;
 }
 
-IABDescriptorHelper::~IABDescriptorHelper() {}
+IABMXFDescriptorHelper::~IABMXFDescriptorHelper() {}
 
-void IABDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_t mxf_version, mxfUL alternative_ec_label)
+void IABMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_t mxf_version,
+                                        mxfUL alternative_ec_label)
 {
     BMX_ASSERT(IsSupported(file_descriptor, alternative_ec_label));
 
@@ -77,30 +78,30 @@ void IABDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_t m
     mFrameWrapped = true;
 }
 
-FileDescriptor *IABDescriptorHelper::CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata)
+FileDescriptor *IABMXFDescriptorHelper::CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata)
 {
     mFileDescriptor = new IABDescriptor(header_metadata);
     UpdateFileDescriptor();
     return mFileDescriptor;
 }
 
-void IABDescriptorHelper::UpdateFileDescriptor()
+void IABMXFDescriptorHelper::UpdateFileDescriptor()
 {
     SoundMXFDescriptorHelper::UpdateFileDescriptor();
 
-    IABDescriptor *descriptor = dynamic_cast<IABDescriptor *>(mFileDescriptor);
+    GenericSoundEssenceDescriptor *descriptor = dynamic_cast<GenericSoundEssenceDescriptor *>(mFileDescriptor);
     BMX_ASSERT(descriptor);
 
     descriptor->setSoundEssenceCompression(IMMERSIVE_AUDIO_CODING_LABEL);
 }
 
-uint32_t IABDescriptorHelper::GetSampleSize()
+uint32_t IABMXFDescriptorHelper::GetSampleSize()
 {
     // an IAFrame has a variable size
     return 0;
 }
 
-mxfUL IABDescriptorHelper::ChooseEssenceContainerUL() const
+mxfUL IABMXFDescriptorHelper::ChooseEssenceContainerUL() const
 {
     BMX_CHECK_M(mFrameWrapped, ("IAB essence is frame wrapped only (SMPTE RDD 60)"));
     return MXF_EC_L(IABFrameWrapped);

@@ -4,13 +4,15 @@
 # No licence is granted. Without the prior written permission of the copyright
 # holder, no one may use, copy, modify, merge, publish, distribute, sublicense
 # or sell this file or any part of it.
-"""Immersive Audio Bitstream (IAB) checks of mxf_smpte_check.py: ST 2067-201 (IMF, MXF part) and ST 429-18 (D-Cinema).
+"""Immersive Audio Bitstream (IAB) checks of mxf_smpte_check.py: ST 2067-201 (IMF, MXF part), ST 429-18 (D-Cinema)
+and RDD 60 (frame-wrapped IAB in the Generic Container).
 
 Structure and labels, plus the IAFrame level of the Immersive Audio Bitstream (ST 2098-2 clauses 8 to 10: tags, lengths,
 Plex fields, frame header, element list, PCM sizes, Bed and Object use case flags). The content of Beds, Objects and
 audio data is not decoded.
-ST 2067-201 applies when the Header Metadata holds an IAB Essence Descriptor (set kind 7Bh) or the file lists the IMF
-IAB Essence Container label. ST 429-18 applies when it holds an Immersive Audio Data Essence Descriptor (key
+RDD 60 applies when a partition or the IAB Essence Descriptor (set kind 7Bh) carries the Frame-Wrapped IAB Essence
+Container label. ST 2067-201 applies otherwise when the Header Metadata holds an IAB Essence Descriptor or the file
+lists the IMF IAB Essence Container label. ST 429-18 applies when it holds an Immersive Audio Data Essence Descriptor (key
 060e2b34.0253.0105.0e090603) or lists the Immersive Audio Data Essence Container label.
 """
 
@@ -326,8 +328,7 @@ def _check_imf(rep, sets, ul_tags, klvs, partitions, data=b""):
     for key in {bytes(k) for k in elements}:
         if key[12] != 0x16 or key[14] != 0x0D:
             rep.error("2067-201:5.5", "Essence Element Key %s is not the IMF IAB element key of Table 2 (0d010301.16cc0Dnn)" % key.hex())
-    entries = [e for e in klvs if e[1][:4] == bytes.fromhex("060e2b34") and e[1][4] == 1 and e[1][8:12] == bytes.fromhex("0d010301")
-               and e[1][12] == 0x16 and e[1][14] == 0x0D]
+    entries = [e for e in klvs if _is_gc_sound_element(bytes(e[1]), IMF_ELEMENT_TYPE)]
     element_frames = _read_frames(rep, entries, data)
     _check_frames(rep, "2067-201", element_frames, descriptors)
     if element_frames:
@@ -390,7 +391,9 @@ def _check_frames(rep, prefix, element_frames, descriptors):
             else:
                 continue
             break
-    for raw in descriptors if clauses["rates"] is not None else ():
+    if clauses["rates"] is None:
+        return
+    for raw in descriptors:
         rate = raw.get(0x3001)
         if rate is not None and len(rate) == 8 and first["frame_rate"] in FRAME_RATES:
             num, den = int.from_bytes(rate[:4], "big", signed=True), int.from_bytes(rate[4:], "big", signed=True)
@@ -496,9 +499,13 @@ def _check_dci(rep, raw_sets, ul_tags, klvs, partitions, data=b""):
     return {"frames": frames, "sub": _Items(next(iter(subdescriptors.values())), ul_tags) if len(subdescriptors) == 1 else None}
 
 
-def _is_rdd60_element(key):
-    """RDD 60 Table 1: 060E2B34.01020101.0D010301.16kk10nn."""
-    return key[:4] == bytes.fromhex("060e2b34") and key[4] == 1 and key[8:12] == bytes.fromhex("0d010301") and key[12] == 0x16 and key[14] == 0x10
+def _is_gc_sound_element(key, element_type):
+    """A Generic Container sound element key 060E2B34.01020101.0D010301.16xx<element type>xx."""
+    return (key[:4] == bytes.fromhex("060e2b34") and key[4] == 1 and key[8:12] == bytes.fromhex("0d010301")
+            and key[12] == 0x16 and key[14] == element_type)
+
+
+IMF_ELEMENT_TYPE, RDD60_ELEMENT_TYPE = 0x0D, 0x10  # ST 2067-201 Table 2, RDD 60 Table 1
 
 
 def _check_rdd60(rep, sets, klvs, partitions, data=b""):
@@ -506,7 +513,7 @@ def _check_rdd60(rep, sets, klvs, partitions, data=b""):
     the Table 1 key are read."""
     rep.info("rdd60:4", "frame-wrapped IAB: SMPTE RDD 60 applies (audio samples not decoded)")
     descriptors = [items for kind, items in sets if kind == KIND_IAB_DESCRIPTOR]
-    entries = [e for e in klvs if _is_rdd60_element(bytes(e[1]))]
+    entries = [e for e in klvs if _is_gc_sound_element(bytes(e[1]), RDD60_ELEMENT_TYPE)]
     # one descriptor for each IAB track: the tracks of a file differ in the last byte of the element key
     tracks = sorted({bytes(e[1]) for e in entries})
     if len(descriptors) != max(1, len(tracks)):
@@ -528,7 +535,7 @@ def _check_rdd60(rep, sets, klvs, partitions, data=b""):
             if len(frames) != 1:
                 rep.error("rdd60:4.5.3", "element %d holds %d IAFrames, shall hold one" % (number + 1, len(frames)))
                 break
-        _check_frames(rep, "rdd60", element_frames, descriptors)
+        _check_frames(rep, "rdd60", element_frames, ())
 
 
 def check_iab(rep, header_hm, data, sets, ul_tags, partitions, klvs):

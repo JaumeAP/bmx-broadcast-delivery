@@ -47,7 +47,7 @@ To list them: `git diff ee0191d687bbd2f2388184a75fe003d862411a10 HEAD -- deps/li
   - `deps/libMXF/mxf/mxf_baseline_data_model.h`: set definition `IABDescriptor`, a subclass of `GenericSoundEssenceDescriptor` with no items of its own.
   - `deps/libMXFpp/libMXF++/metadata/IABDescriptor.h` and `.cpp`, `metadata/base/IABDescriptorBase.h` and `.cpp`: new class `IABDescriptor`.
   - `deps/libMXFpp/libMXF++/metadata/Metadata.h`, `metadata/CMakeLists.txt`, `metadata/base/CMakeLists.txt`, `HeaderMetadata.cpp`: the class is included, built and registered.
-- Caller: `src/mxf_helper/IABDescriptorHelper.cpp` and `src/mxf_op1a/OP1AIABTrack.cpp`. Files without IAB essence are unchanged.
+- Caller: `src/mxf_helper/IABMXFDescriptorHelper.cpp` and `src/mxf_op1a/OP1AIABTrack.cpp`. Files without IAB essence are unchanged.
 
 ## Integrity of the copied files
 

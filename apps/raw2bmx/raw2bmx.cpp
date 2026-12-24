@@ -1035,8 +1035,8 @@ static void usage(const char *cmd)
     printf(
         "  --iab <name>            Raw Immersive Audio Bitstream (SMPTE ST 2098-2) input file, a sequence of Preamble "
         "and IAFrame pairs.\n");
-    printf(
-        "                          It is frame wrapped as SMPTE RDD 60 and is supported in the op1a clip type only\n");
+    printf("                          It is frame wrapped as SMPTE RDD 60 and is supported in the plain op1a clip type "
+           "only\n");
     printf("  --anc <name>            Raw ST 436 Ancillary data. Requires the --anc-const option or frame wrapped in "
            "KLV and the --klv option\n");
     printf("  --vbi <name>            Raw ST 436 Vertical Blanking Interval data. Requires the --vbi-const option or "
@@ -4007,15 +4007,15 @@ int main(int argc, const char **argv)
                     // The IAFrame rate sets the clip frame rate only when no other input can: beside a picture
                     // or data input the rate is that input's or the default, and the IAB track refuses IAFrames
                     // at another rate. Taking the IAFrame rate there would write the picture at the wrong rate.
-                    bool sound_inputs_only = true;
+                    bool no_picture_or_data_input = true;
                     size_t j;
                     for (j = 0; j < inputs.size(); j++) {
                         if (!inputs[j].disabled && inputs[j].essence_type != IAB &&
                             inputs[j].essence_type != WAVE_PCM && inputs[j].essence_type != TIMED_TEXT) {
-                            sound_inputs_only = false;
+                            no_picture_or_data_input = false;
                         }
                     }
-                    if (!frame_rate_set && sound_inputs_only)
+                    if (!frame_rate_set && no_picture_or_data_input)
                         frame_rate = iab_parser->GetFrameRate();
                 }
             } else if (input->essence_type_group == VC3_ESSENCE_GROUP) {
@@ -4427,7 +4427,10 @@ int main(int argc, const char **argv)
                     throw false;
                 }
             } else {
-                if (!ClipWriterTrack::IsSupported(clip_type, input->essence_type, frame_rate)) {
+                // IAB is written as SMPTE RDD 60 only: not in an IMF Track File (SMPTE ST 2067-201 is clip wrapped,
+                // with other labels) and not in the other OP-1A flavours, which do not provide for it
+                if (!ClipWriterTrack::IsSupported(clip_type, input->essence_type, frame_rate) ||
+                    (input->essence_type == IAB && clip_sub_type != NO_CLIP_SUB_TYPE)) {
                     log_error("Essence type '%s' @%d/%d Hz not supported for clip type '%s'\n",
                               essence_type_to_string(input->essence_type), frame_rate.numerator, frame_rate.denominator,
                               clip_type_to_string(clip_type, clip_sub_type));
@@ -5841,8 +5844,7 @@ int main(int argc, const char **argv)
                     }
 
                     // an IAB input gives 1 frame, not a number of audio samples
-                    if (convert_essence_type_to_data_def(input->essence_type) == MXF_SOUND_DDEF &&
-                        input->essence_type != IAB && first_sound_num_samples == 0 && num_samples > 0) {
+                    if (input->essence_type == WAVE_PCM && first_sound_num_samples == 0 && num_samples > 0) {
                         first_sound_num_samples = num_samples;
                     }
                 }

@@ -39,15 +39,15 @@ namespace bmx
 
 // Descriptor helper of frame-wrapped Immersive Audio Bitstream essence (SMPTE RDD 60): the IAB Essence Descriptor
 // with the Frame-Wrapped IAB Essence Container label and the Immersive Audio Coding label.
-class IABDescriptorHelper : public SoundMXFDescriptorHelper
+class IABMXFDescriptorHelper : public SoundMXFDescriptorHelper
 {
 public:
     static EssenceType IsSupported(mxfpp::FileDescriptor *file_descriptor, mxfUL alternative_ec_label);
     static bool IsSupported(EssenceType essence_type);
 
 public:
-    IABDescriptorHelper();
-    virtual ~IABDescriptorHelper();
+    IABMXFDescriptorHelper();
+    virtual ~IABMXFDescriptorHelper();
 
 public:
     // initialize from existing descriptor

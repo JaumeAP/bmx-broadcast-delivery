@@ -55,11 +55,21 @@ class Bits:
         return bytes(int("".join(map(str, self.bits[i : i + 8])), 2) for i in range(0, len(self.bits), 8))
 
 
+def plex8(value):
+    bits = Bits()
+    bits.plex(8, value)
+    return bits.bytes()
+
+
 def element(element_id, payload, size=None):
-    head = Bits()
-    head.plex(8, element_id)
-    head.plex(8, len(payload) if size is None else size)
-    return head.bytes() + payload
+    """An element: ElementID, ElementSize (the payload size unless size is given) and the payload."""
+    return plex8(element_id) + plex8(len(payload) if size is None else size) + payload
+
+
+def bitstream_frame(preamble, iaframe, preamble_tag=0x01, iaframe_tag=0x02, preamble_length=None, iaframe_length=None):
+    """A Preamble and IAFrame pair, each with its tag and 32-bit length (the real length unless one is given)."""
+    return (bytes([preamble_tag]) + struct.pack(">I", len(preamble) if preamble_length is None else preamble_length) + preamble
+            + bytes([iaframe_tag]) + struct.pack(">I", len(iaframe) if iaframe_length is None else iaframe_length) + iaframe)
 
 
 def bed_definition(channels):
@@ -80,9 +90,7 @@ def bed_definition(channels):
 
 
 def audio_data_pcm(audio_data_id, sample_count, sample_size, seed):
-    head = Bits()
-    head.plex(8, audio_data_id)
-    return head.bytes() + bytes((seed + i * 7) & 0xFF for i in range(sample_count * sample_size))
+    return plex8(audio_data_id) + bytes((seed + i * 7) & 0xFF for i in range(sample_count * sample_size))
 
 
 def frame(number, args, fault):
@@ -111,8 +119,7 @@ def frame(number, args, fault):
     iaframe = element(ID_FRAME, head.bytes() + b"".join(subs))
 
     preamble = bytes((number * 3 + i) & 0xFF for i in range(4 + number % 3))
-    out = bytes([0x03 if fault == "bad-tag" else 0x01]) + struct.pack(">I", len(preamble)) + preamble
-    return out + b"\x02" + struct.pack(">I", len(iaframe)) + iaframe
+    return bitstream_frame(preamble, iaframe, preamble_tag=0x03 if fault == "bad-tag" else 0x01)
 
 
 def main():

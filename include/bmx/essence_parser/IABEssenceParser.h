@@ -37,41 +37,6 @@
 namespace bmx
 {
 
-// SMPTE ST 2098-2 SampleRate code (2 bits)
-enum IABSampleRate
-{
-    IAB_SAMPLERATE_48000 = 0x00,
-    IAB_SAMPLERATE_96000 = 0x01,
-
-    IAB_SAMPLERATE_UNDEFINED = 0xFF
-};
-
-// SMPTE ST 2098-2 BitDepth code (2 bits)
-enum IABBitDepth
-{
-    IAB_BITDEPTH_16bit = 0x00,
-    IAB_BITDEPTH_24bit = 0x01,
-
-    IAB_BITDEPTH_UNDEFINED = 0xFF
-};
-
-// SMPTE ST 2098-2 FrameRate code (4 bits)
-enum IABFrameRate
-{
-    IAB_FRAMERATE_24 = 0x00,
-    IAB_FRAMERATE_25 = 0x01,
-    IAB_FRAMERATE_30 = 0x02,
-    IAB_FRAMERATE_48 = 0x03,
-    IAB_FRAMERATE_50 = 0x04,
-    IAB_FRAMERATE_60 = 0x05,
-    IAB_FRAMERATE_96 = 0x06,
-    IAB_FRAMERATE_100 = 0x07,
-    IAB_FRAMERATE_120 = 0x08,
-    IAB_FRAMERATE_24000_1001 = 0x09,
-
-    IAB_FRAMERATE_UNDEFINED = 0xFF
-};
-
 // Parser of an IABitstream (SMPTE ST 2098-2): a sequence of frames, each a Preamble (tag 0x01) followed by an
 // IAFrame (tag 0x02), both with a 32-bit length.
 class IABEssenceParser : public EssenceParser
@@ -90,11 +55,12 @@ public:
     virtual uint32_t ParseFrameSize(const unsigned char *data, uint32_t data_size);
 
     // Reads the IAFrame header and the first BedDefinition of the frame at the start of data. Throws a
-    // BMXException when the data is not a complete, well-formed frame; the frame information is then undefined.
+    // BMXException when the data is not a complete, well-formed frame; the frame information is then reset
+    // (HaveFrameRate() false, channel count 0).
     virtual void ParseFrameInfo(const unsigned char *data, uint32_t data_size);
 
 public:
-    bool HasFrameRate() const { return mFrameRate != IAB_FRAMERATE_UNDEFINED; }
+    bool HaveFrameRate() const { return mFrameRate.numerator != 0; }
 
     Rational GetFrameRate() const;
     Rational GetSampleRate() const;
@@ -106,9 +72,10 @@ private:
     void ResetFrameInfo();
 
 private:
-    IABFrameRate mFrameRate;
-    IABSampleRate mSampleRate;
-    IABBitDepth mBitDepth;
+    // decoded from the FrameRate, SampleRate and BitDepth codes; null or 0 when no frame was parsed
+    Rational mFrameRate;
+    Rational mSampleRate;
+    uint32_t mBitDepth;
     uint32_t mChannelCount;
 };
 

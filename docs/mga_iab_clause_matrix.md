@@ -1,6 +1,6 @@
-# MGA and IAB documents not checked: SMPTE ST 2067-203, ST 2067-201, RDD 60, ST 429-18, ST 429-19
+# MGA and IAB documents not checked or checked elsewhere: SMPTE ST 2067-203, ST 2067-201, RDD 60, ST 429-18, ST 429-19
 
-Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). `mxf_smpte_check.py` has no checks for these documents. The reasons are:
+Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). `mxf_smpte_check.py` has no checks for ST 2067-203 and ST 429-19. ST 2067-201, RDD 60 and ST 429-18 have their own matrices, linked from their sections below. The reasons for the documents without checks are:
 
 - bmx does not write Metadata Guided Audio (MGA, ST 2127-1) essence from a raw input, so there is no positive sample to test a check against. bmx can only read MGA and rewrap it (`bmxtranswrap`), and the test suite has no MGA source file. Immersive Audio Bitstream (IAB) essence is written frame wrapped per RDD 60 only (`raw2bmx --iab`), not as an IMF or D-Cinema Track File.
 - ST 2127-1 (MGA in MXF) and ST 2127-10 (S-ADM in MGA) are not in the standards library, and ST 2067-203 builds on both. ST 2067-2 is not in the library either.
