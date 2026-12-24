@@ -359,10 +359,13 @@ void OP1AIndexTable::RegisterAVCITrackElement(uint32_t track_index)
     mHaveAVCI = true;
 }
 
-void OP1AIndexTable::RegisterSoundTrackElement(uint32_t track_index)
+void OP1AIndexTable::RegisterSoundTrackElement(uint32_t track_index, bool is_cbe)
 {
-    mIndexElements.push_back(new OP1AIndexTableElement(track_index, OP1AIndexTableElement::SOUND_ELEMENT, true, false));
+    mIndexElements.push_back(
+        new OP1AIndexTableElement(track_index, OP1AIndexTableElement::SOUND_ELEMENT, is_cbe, false));
     mIndexElementsMap[track_index] = mIndexElements.back();
+
+    mIsCBE &= is_cbe;
 }
 
 void OP1AIndexTable::RegisterDataTrackElement(uint32_t track_index, bool is_cbe)

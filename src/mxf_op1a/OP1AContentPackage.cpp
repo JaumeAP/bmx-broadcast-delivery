@@ -652,6 +652,21 @@ void OP1AContentPackageManager::RegisterSoundTrackElement(uint32_t track_index, 
     mSysMetaItemFlags |= SYS_META_SOUND_ITEM_FLAG;
 }
 
+void OP1AContentPackageManager::RegisterVBESoundTrackElement(uint32_t track_index, mxfKey element_key)
+{
+    BMX_ASSERT(mFrameWrapped);
+
+    // the empty sample sequence gives 1 sample per content package
+    OP1AContentPackageElement *element = new OP1AContentPackageElement(
+        track_index, OP1AContentPackageElement::SOUND_ELEMENT, element_key, mKAGSize, mMinLLen);
+    element->is_cbe = false;
+
+    mElements.push_back(element);
+    mElementTrackIndexMap[track_index] = element;
+
+    mSysMetaItemFlags |= SYS_META_SOUND_ITEM_FLAG;
+}
+
 void OP1AContentPackageManager::RegisterDataTrackElement(uint32_t track_index, mxfKey element_key,
                                                          uint32_t constant_essence_len, uint32_t max_essence_len)
 {
@@ -679,16 +694,21 @@ void OP1AContentPackageManager::PrepareWrite()
     // order elements: data - picture - sound
     stable_sort(mElements.begin(), mElements.end(), compare_element);
 
-    // check sound elements have identical sequences
+    // check sound elements have identical sequences; an element without a sequence, an IAB element, holds 1 frame
+    // per content package and is left out
     bool valid_sequences = true;
     size_t i;
     for (i = 0; i < mElements.size(); i++) {
-        if (mElements[i]->element_type == OP1AContentPackageElement::SOUND_ELEMENT)
+        if (mElements[i]->element_type == OP1AContentPackageElement::SOUND_ELEMENT &&
+            !mElements[i]->sample_sequence.empty()) {
             break;
+        }
     }
     if (i + 1 < mElements.size()) {
         vector<uint32_t> first_sample_sequence = mElements[i]->sample_sequence;
         for (i = i + 1; i < mElements.size() && valid_sequences; i++) {
+            if (mElements[i]->sample_sequence.empty())
+                continue;
             if (first_sample_sequence.size() != mElements[i]->sample_sequence.size()) {
                 valid_sequences = false;
                 break;

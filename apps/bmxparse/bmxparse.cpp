@@ -47,6 +47,7 @@
 #include <bmx/essence_parser/VC3EssenceParser.h>
 #include <bmx/essence_parser/VC2EssenceParser.h>
 #include <bmx/essence_parser/J2CEssenceParser.h>
+#include <bmx/essence_parser/IABEssenceParser.h>
 #include <bmx/apps/AppTextInfoWriter.h>
 #include <bmx/apps/AppUtils.h>
 #include <bmx/Utils.h>
@@ -70,6 +71,7 @@ typedef enum
     RDD36_INPUT,
     VC3_INPUT,
     VC2_INPUT,
+    IAB_INPUT,
 } InputType;
 
 static const EnumInfo RDD36_CHROMA_FORMAT_ENUM[] = {
@@ -654,10 +656,30 @@ static void print_vc3_frame_info(AppInfoWriter *info_writer, EssenceParser *pars
     info_writer->EndArrayElement();
 }
 
+static void print_iab_frame_info(AppInfoWriter *info_writer, EssenceParser *parser, void *parser_data,
+                                 const unsigned char *frame_data, ParsedFrameSize frame_size, int64_t frame_num)
+{
+    (void)parser_data;
+    IABEssenceParser *iab_parser = dynamic_cast<IABEssenceParser *>(parser);
+    iab_parser->ParseFrameInfo(frame_data, frame_size.GetSize());
+
+    info_writer->StartArrayElement("frame", (size_t)frame_num);
+
+    info_writer->WriteIntegerItem("size", frame_size.GetSize());
+    info_writer->WriteRationalItem("frame_rate", iab_parser->GetFrameRate());
+    info_writer->WriteRationalItem("sample_rate", iab_parser->GetSampleRate());
+    info_writer->WriteIntegerItem("bit_depth", iab_parser->GetBitDepth());
+    info_writer->WriteIntegerItem("channel_count", iab_parser->GetChannelCount());
+
+    info_writer->EndArrayElement();
+}
+
 static bool parse_type_str(const char *type_str, InputType *input_type)
 {
     if (strcmp(type_str, "avc") == 0)
         *input_type = AVC_INPUT;
+    else if (strcmp(type_str, "iab") == 0)
+        *input_type = IAB_INPUT;
     else if (strcmp(type_str, "dv") == 0)
         *input_type = DV_INPUT;
     else if (strcmp(type_str, "j2c") == 0)
@@ -686,7 +708,7 @@ static void usage(const char *cmd, bool error)
     fprintf(output, "Text dump raw essence files using the bmx library's parser class\n");
     fprintf(output, "\n");
     fprintf(output, "Usage: %s <<Options>> <type> <filename>\n", strip_path(cmd).c_str());
-    fprintf(output, "    <type> is 'avc', 'dv', 'j2c', 'mjpeg', 'm2v', 'rdd36', 'vc2' or 'vc3'\n");
+    fprintf(output, "    <type> is 'avc', 'dv', 'iab', 'j2c', 'mjpeg', 'm2v', 'rdd36', 'vc2' or 'vc3'\n");
     fprintf(output, "Options:\n");
     fprintf(output, " -h | --help           Show usage and exit\n");
     fprintf(output, " -v | --version        Print version info to stderr\n");
@@ -847,6 +869,12 @@ int main(int argc, const char **argv)
                 print_frame_info = print_vc3_frame_info;
                 if (text_info_writer)
                     text_info_writer->PushItemValueIndent(strlen("compression_id "));
+                break;
+            case IAB_INPUT:
+                parser = new IABEssenceParser();
+                print_frame_info = print_iab_frame_info;
+                if (text_info_writer)
+                    text_info_writer->PushItemValueIndent(strlen("channel_count "));
                 break;
         }
 

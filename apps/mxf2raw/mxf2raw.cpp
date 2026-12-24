@@ -2834,8 +2834,7 @@ int main(int argc, const char **argv)
                             FILE *file;
                             string filename;
                             const MXFSoundTrackInfo *sound_info = dynamic_cast<const MXFSoundTrackInfo *>(track_info);
-                            if (sound_info && deinterleave && sound_info->channel_count > 1 &&
-                                sound_info->essence_type != MGA && sound_info->essence_type != MGA_SADM) {
+                            if (output_file_manager.IsDeinterleaved(i)) {
                                 sound_buffer.Allocate(frame->GetSize()); // more than enough
                                 uint32_t c;
                                 for (c = 0; c < sound_info->channel_count; c++) {

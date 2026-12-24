@@ -7,6 +7,7 @@ list(APPEND bmx_sources
     mxf_op1a/OP1ADVTrack.cpp
     mxf_op1a/OP1ADataTrack.cpp
     mxf_op1a/OP1AFile.cpp
+    mxf_op1a/OP1AIABTrack.cpp
     mxf_op1a/OP1AIndexTable.cpp
     mxf_op1a/OP1AJPEG2000Track.cpp
     mxf_op1a/OP1AJPEGXSTrack.cpp

@@ -45,6 +45,7 @@
 #include <bmx/mxf_op1a/OP1AAVCITrack.h>
 #include <bmx/mxf_op1a/OP1AAVCTrack.h>
 #include <bmx/mxf_op1a/OP1APCMTrack.h>
+#include <bmx/mxf_op1a/OP1AIABTrack.h>
 #include <bmx/mxf_op1a/OP1ADataTrack.h>
 #include <bmx/mxf_op1a/OP1ARDD36Track.h>
 #include <bmx/mxf_op1a/OP1AVC2Track.h>
@@ -661,8 +662,11 @@ void ClipWriterTrack::SetSamplingRate(Rational sampling_rate)
         }
         case CW_OP1A_CLIP_TYPE: {
             OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack *>(mOP1ATrack);
+            OP1AIABTrack *iab_track = dynamic_cast<OP1AIABTrack *>(mOP1ATrack);
             if (pcm_track)
                 pcm_track->SetSamplingRate(sampling_rate);
+            else if (iab_track)
+                iab_track->SetSamplingRate(sampling_rate);
             break;
         }
         case CW_AVID_CLIP_TYPE: {
@@ -703,8 +707,11 @@ void ClipWriterTrack::SetQuantizationBits(uint32_t bits)
         }
         case CW_OP1A_CLIP_TYPE: {
             OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack *>(mOP1ATrack);
+            OP1AIABTrack *iab_track = dynamic_cast<OP1AIABTrack *>(mOP1ATrack);
             if (pcm_track)
                 pcm_track->SetQuantizationBits(bits);
+            else if (iab_track)
+                iab_track->SetQuantizationBits(bits);
             break;
         }
         case CW_AVID_CLIP_TYPE: {
@@ -746,8 +753,11 @@ void ClipWriterTrack::SetChannelCount(uint32_t count)
         }
         case CW_OP1A_CLIP_TYPE: {
             OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack *>(mOP1ATrack);
+            OP1AIABTrack *iab_track = dynamic_cast<OP1AIABTrack *>(mOP1ATrack);
             if (pcm_track)
                 pcm_track->SetChannelCount(count);
+            else if (iab_track)
+                iab_track->SetChannelCount(count);
             break;
         }
         case CW_AVID_CLIP_TYPE: {

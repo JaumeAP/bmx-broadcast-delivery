@@ -61,6 +61,7 @@
 #include <bmx/essence_parser/VC3EssenceParser.h>
 #include <bmx/essence_parser/VC2EssenceParser.h>
 #include <bmx/essence_parser/JXSEssenceParser.h>
+#include <bmx/essence_parser/IABEssenceParser.h>
 #include <bmx/essence_parser/RawEssenceReader.h>
 #include <bmx/essence_parser/FileEssenceSource.h>
 #include <bmx/essence_parser/KLVEssenceSource.h>
@@ -1031,6 +1032,11 @@ static void usage(const char *cmd)
     printf("  --vc3_1080i_1260 <name> Raw VC3/DNxHD 1920x1080i 85 Mbps input file\n");
     printf("  --pcm <name>            Raw PCM audio input file\n");
     printf("  --wave <name>           Wave PCM audio input file\n");
+    printf(
+        "  --iab <name>            Raw Immersive Audio Bitstream (SMPTE ST 2098-2) input file, a sequence of Preamble "
+        "and IAFrame pairs.\n");
+    printf("                          It is frame wrapped as SMPTE RDD 60 and is supported in the plain op1a clip type "
+           "only\n");
     printf("  --anc <name>            Raw ST 436 Ancillary data. Requires the --anc-const option or frame wrapped in "
            "KLV and the --klv option\n");
     printf("  --vbi <name>            Raw ST 436 Vertical Blanking Interval data. Requires the --vbi-const option or "
@@ -3579,6 +3585,16 @@ int main(int argc, const char **argv)
             next_input.filename = argv[cmdln_index + 1];
             inputs.push_back(next_input);
             cmdln_index++;
+        } else if (strcmp(argv[cmdln_index], "--iab") == 0) {
+            if (cmdln_index + 1 >= argc) {
+                usage_ref(argv[0]);
+                fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);
+                return 1;
+            }
+            next_input.essence_type = IAB;
+            next_input.filename = argv[cmdln_index + 1];
+            inputs.push_back(next_input);
+            cmdln_index++;
         } else if (strcmp(argv[cmdln_index], "--wave") == 0) {
             if (cmdln_index + 1 >= argc) {
                 usage_ref(argv[0]);
@@ -3870,7 +3886,7 @@ int main(int argc, const char **argv)
 
             // TODO: more parse friendly regression test essence data
             if (BMX_REGRESSION_TEST && !real_essence_regtest && input->essence_type != RDD36_422 &&
-                input->essence_type != RDD36_4444) {
+                input->essence_type != RDD36_4444 && input->essence_type != IAB) {
                 if (input->essence_type_group != NO_ESSENCE_GROUP) {
                     log_error("Regression test requires specific input format type, eg. --iecdv25 rather than --dv\n");
                     throw false;
@@ -3972,6 +3988,35 @@ int main(int argc, const char **argv)
 
                     if (!frame_rate_set)
                         frame_rate = vc2_parser->GetFrameRate();
+                }
+            } else if (input->essence_type == IAB) {
+                IABEssenceParser *iab_parser = new IABEssenceParser();
+                input->raw_reader->SetEssenceParser(iab_parser);
+                input->raw_reader->SetCheckMaxSampleSize(100000000);
+
+                input->raw_reader->ReadSamples(1);
+                if (input->raw_reader->GetNumSamples() > 0) {
+                    iab_parser->ParseFrameInfo(input->raw_reader->GetSampleData(),
+                                               input->raw_reader->GetSampleDataSize());
+
+                    input->sampling_rate = iab_parser->GetSampleRate();
+                    input->bits_per_sample = iab_parser->GetBitDepth();
+                    input->channel_count = iab_parser->GetChannelCount();
+                    if (!BMX_OPT_PROP_IS_SET(input->ref_image_edit_rate))
+                        BMX_OPT_PROP_SET(input->ref_image_edit_rate, iab_parser->GetFrameRate());
+                    // The IAFrame rate sets the clip frame rate only when no other enabled input has a rate of its
+                    // own: a picture, ANC or VBI input keeps its rate or the default, and the IAB track refuses
+                    // IAFrames at another rate. IAB, PCM and timed text have no rate of their own here.
+                    bool iab_sets_frame_rate = true;
+                    size_t j;
+                    for (j = 0; j < inputs.size(); j++) {
+                        if (!inputs[j].disabled && inputs[j].essence_type != IAB &&
+                            inputs[j].essence_type != WAVE_PCM && inputs[j].essence_type != TIMED_TEXT) {
+                            iab_sets_frame_rate = false;
+                        }
+                    }
+                    if (!frame_rate_set && iab_sets_frame_rate)
+                        frame_rate = iab_parser->GetFrameRate();
                 }
             } else if (input->essence_type_group == VC3_ESSENCE_GROUP) {
                 VC3EssenceParser *vc3_parser = new VC3EssenceParser();
@@ -4382,7 +4427,10 @@ int main(int argc, const char **argv)
                     throw false;
                 }
             } else {
-                if (!ClipWriterTrack::IsSupported(clip_type, input->essence_type, frame_rate)) {
+                // IAB is written as SMPTE RDD 60 only: not in an IMF Track File (SMPTE ST 2067-201 is clip wrapped,
+                // with other labels) and not in the other OP-1A flavours, which do not provide for it
+                if (!ClipWriterTrack::IsSupported(clip_type, input->essence_type, frame_rate) ||
+                    (input->essence_type == IAB && clip_sub_type != NO_CLIP_SUB_TYPE)) {
                     log_error("Essence type '%s' @%d/%d Hz not supported for clip type '%s'\n",
                               essence_type_to_string(input->essence_type), frame_rate.numerator, frame_rate.denominator,
                               clip_type_to_string(clip_type, clip_sub_type));
@@ -4880,12 +4928,14 @@ int main(int argc, const char **argv)
             output_tracks.push_back(output_track);
         }
 
-        // initialise silence output track info using the first non-silent sound track info
+        // initialise silence output track info using the first non-silent PCM track info
 
         OutputTrackSoundInfo *donor_sound_info = 0;
         for (i = 0; i < output_tracks.size(); i++) {
             OutputTrack *output_track = output_tracks[i];
-            if (!output_track->IsSilenceTrack() && output_track->GetSoundInfo()) {
+            // a silence track takes its format from a PCM track: an IAB track has no PCM sample count to follow
+            if (!output_track->IsSilenceTrack() && output_track->GetSoundInfo() &&
+                output_track->GetClipTrack()->GetEssenceType() == WAVE_PCM) {
                 donor_sound_info = output_track->GetSoundInfo();
                 break;
             }
@@ -4894,7 +4944,7 @@ int main(int argc, const char **argv)
             OutputTrack *output_track = output_tracks[i];
             if (output_track->IsSilenceTrack()) {
                 if (!donor_sound_info) {
-                    log_error("All sound tracks containing silence is currently not supported\n");
+                    log_error("A silence track requires a PCM input track to take its format from\n");
                     throw false;
                 }
                 output_track->GetSoundInfo()->Copy(*donor_sound_info);
@@ -5167,6 +5217,11 @@ int main(int argc, const char **argv)
                     if (audio_layout_mode_label != g_Null_UL)
                         clip_track->SetChannelAssignment(audio_layout_mode_label);
                     break;
+                case IAB:
+                    clip_track->SetSamplingRate(input->sampling_rate);
+                    clip_track->SetQuantizationBits(input->bits_per_sample);
+                    clip_track->SetChannelCount(input->channel_count);
+                    break;
                 case ANC_DATA:
                     if (input->anc_const_size)
                         clip_track->SetConstantDataSize(input->anc_const_size);
@@ -5392,6 +5447,12 @@ int main(int argc, const char **argv)
                     input->sample_sequence[0] = 1;
                     input->sample_sequence_size = 1;
                     input->raw_reader->SetEssenceParser(new VC2EssenceParser());
+                    input->raw_reader->SetCheckMaxSampleSize(100000000);
+                    break;
+                case IAB:
+                    input->sample_sequence[0] = 1;
+                    input->sample_sequence_size = 1;
+                    input->raw_reader->SetEssenceParser(new IABEssenceParser());
                     input->raw_reader->SetCheckMaxSampleSize(100000000);
                     break;
                 case MJPEG_2_1:
@@ -5784,8 +5845,8 @@ int main(int argc, const char **argv)
                         // frames popped and deleted in read_samples()
                     }
 
-                    if (convert_essence_type_to_data_def(input->essence_type) == MXF_SOUND_DDEF &&
-                        first_sound_num_samples == 0 && num_samples > 0) {
+                    // an IAB input gives 1 frame, not a number of audio samples
+                    if (input->essence_type == WAVE_PCM && first_sound_num_samples == 0 && num_samples > 0) {
                         first_sound_num_samples = num_samples;
                     }
                 }

@@ -52,8 +52,22 @@ if(Python3_Interpreter_FOUND)
         -P "${CMAKE_CURRENT_SOURCE_DIR}/test_smpte_conformance.cmake"
     )
     setup_test("cli" "bmx_cli_smpte_conformance" "${args}")
+
+    # The IAB input is written by create_test_iab.py
+    set(args
+        "${common_args}"
+        -D PYTHON3=${Python3_EXECUTABLE}
+        -D SMPTE_CHECK=${PROJECT_SOURCE_DIR}/tools/smpte_check/mxf_smpte_check.py
+    )
+    if(BMX_BUILD_TOOLS)
+        list(APPEND args -D BMXPARSE=$<TARGET_FILE:bmxparse>)
+    endif()
+    list(APPEND args
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/test_raw2bmx_iab.cmake"
+    )
+    setup_test("cli" "bmx_cli_raw2bmx_iab" "${args}")
 else()
-    message("-- WARNING: Skipped bmx_cli_smpte_conformance: no Python 3 interpreter found")
+    message("-- WARNING: Skipped bmx_cli_smpte_conformance and bmx_cli_raw2bmx_iab: no Python 3 interpreter found")
 endif()
 
 if(BMX_BUILD_TOOLS)

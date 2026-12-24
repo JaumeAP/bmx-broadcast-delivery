@@ -7,6 +7,7 @@ list(APPEND bmx_headers
     bmx/mxf_op1a/OP1ADVTrack.h
     bmx/mxf_op1a/OP1ADataTrack.h
     bmx/mxf_op1a/OP1AFile.h
+    bmx/mxf_op1a/OP1AIABTrack.h
     bmx/mxf_op1a/OP1AIndexTable.h
     bmx/mxf_op1a/OP1AJPEG2000Track.h
     bmx/mxf_op1a/OP1AJPEGXSTrack.h

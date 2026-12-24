@@ -5,18 +5,22 @@
 # holder, no one may use, copy, modify, merge, publish, distribute, sublicense
 # or sell this file or any part of it.
 
-"""Negative unit test of tools/smpte_check/mxf_iab.py (ST 2067-201 and ST 429-18, structure and labels).
+"""Negative unit test of tools/smpte_check/mxf_iab.py (ST 2067-201, ST 429-18 and RDD 60, structure and labels).
 
-bmx writes no IAB file, so the Header Metadata sets, partitions and KLV list are built by hand in memory, checked once
-as valid and then broken one rule at a time. The valid variant of each case must not raise the clause.
+bmx writes no ST 2067-201 or ST 429-18 file, so the Header Metadata sets, partitions and KLV list are built by hand in
+memory, checked once as valid and then broken one rule at a time. The RDD 60 cases are built the same way; files written
+by raw2bmx --iab are checked in test_raw2bmx_iab.cmake. The valid variant of each case must not raise the clause.
 Usage: smpte_iab_unit.py CHECKER_DIR
 """
 
 import copy
+import os
 import struct
 import sys
 
 sys.path.insert(0, sys.argv[1])
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from create_test_iab import bitstream_frame, element, plex8  # noqa: E402
 import mxf_iab as m  # noqa: E402
 import mxf_klv as k  # noqa: E402
 
@@ -201,19 +205,13 @@ case("DCI no element", dci, dci_set(klvs=[]), "429-18:6.1", "no Immersive Audio 
 case("DCI element key", dci, dci_set(klvs=[(0, ul("060e2b34.01020105.0e090601.00000002"), 0, 0)]), "429-18:6.1", "shall be")
 
 # IAB bitstream (ST 2098-2): IABitstream frames built by hand
-def plex8(v):
-    if v < 255:
-        return bytes([v])
-    return b"\xff" + (struct.pack(">H", v) if v < 0xFFFF else b"\xff\xff" + struct.pack(">I", v))
-
-
 def bitstring(bits):
     bits += "0" * (-len(bits) % 8)
     return bytes(int(bits[i : i + 8], 2) for i in range(0, len(bits), 8))
 
 
 def children(elements):
-    return plex8(len(elements)) + b"".join(plex8(i) + plex8(len(p)) + p for i, p in elements)
+    return plex8(len(elements)) + b"".join(element(i, p) for i, p in elements)
 
 
 def description(text=None):
@@ -253,13 +251,13 @@ def pcm(samples=2000, width=3):
 def iaframe(version=1, rate=0, depth=1, frame_rate=0, elements=None, extra=b"", count=None, size_delta=0, element_delta=0):
     elements = [bed(1), pcm()] if elements is None else elements
     body = bytes([version, (rate << 6) | (depth << 4) | frame_rate]) + plex8(1) + plex8(len(elements) if count is None else count)
-    body += b"".join(plex8(i) + plex8(len(p) + element_delta) + p for i, p in elements) + extra
-    return plex8(m.ID_FRAME) + plex8(len(body) + size_delta) + body
+    body += b"".join(element(i, p, len(p) + element_delta) for i, p in elements) + extra
+    return element(m.ID_FRAME, body, len(body) + size_delta)
 
 
 def stream(frame=None, preamble=b"\x11\x22", ptag=1, ftag=2, plen_delta=0, flen_delta=0):
     frame = iaframe() if frame is None else frame
-    return bytes([ptag]) + struct.pack(">I", len(preamble) + plen_delta) + preamble + bytes([ftag]) + struct.pack(">I", len(frame) + flen_delta) + frame
+    return bitstream_frame(preamble, frame, ptag, ftag, len(preamble) + plen_delta, len(frame) + flen_delta)
 
 
 def parsed(value):
@@ -489,6 +487,111 @@ if rep.items:
 rep = k.Report()
 m.check_iab(rep, [], b"", [], UL_TAGS, [{"ecs": [m.IMF_IAB_CONTAINER]}], [])
 expect(rep, "IMF by label", "2067-201:5.9", "0 IAB Essence Descriptors", True)
+
+# SMPTE RDD 60: frame-wrapped IAB in the Generic Container. Values from RDD 60 Tables 1 to 4.
+RDD60_KEY = ul("060e2b34.01020101.0d010301.16011000")  # one IAB element in the content package
+RDD60_LABEL = ul("060e2b34.0401010d.0d010301.021d0102")
+RDD60_CODING = ul("060e2b34.04010105.0e090604.00000000")
+PCM_KEY = ul("060e2b34.01020101.0d010301.16010100")
+assert m.RDD60_CONTAINER == RDD60_LABEL and m.RDD60_CODING == RDD60_CODING
+
+
+def rdd60_state():
+    return {"sets": [(m.KIND_IAB_DESCRIPTOR, {0x3004: RDD60_LABEL, 0x3D06: RDD60_CODING, 0x3D01: struct.pack(">I", 16)})],
+            "partitions": [{"ecs": [RDD60_LABEL]}], "elements": [(RDD60_KEY, GOOD), (RDD60_KEY, GOOD)]}
+
+
+def rdd60(mutate):
+    def run(rep):
+        st = mutate(rdd60_state())
+        data, klvs = b"", []
+        for key, value in st["elements"]:
+            klvs.append((len(data), key, len(data), len(value)))
+            data += value
+        facts = m.check_iab(rep, [], data, st["sets"], UL_TAGS, st["partitions"], klvs)
+        assert facts["rdd60"] and not facts["imf"] and not facts["dci"], facts
+    return run
+
+
+def rdd60_item(tag, value):
+    def mut(st):
+        st = copy.deepcopy(st)
+        if value is None:
+            st["sets"][0][1].pop(tag, None)
+        else:
+            st["sets"][0][1][tag] = value
+        return st
+    return mut
+
+
+def frame_bytes(**kw):
+    return stream(iaframe(**kw))
+
+
+def expect_clean(name, mutate):
+    """The file raises nothing but INFO items. Returns the report."""
+    global count
+    count += 1
+    rep = k.Report()
+    rdd60(mutate)(rep)
+    raised = [i[1:] for i in rep.items if i[0] != "INFO"]
+    if raised:
+        failures.append("%s raised: %s" % (name, raised))
+    return rep
+
+
+rep = expect_clean("valid RDD 60 file", lambda st: st)
+expect(rep, "RDD 60 detected", "rdd60:4", "SMPTE RDD 60 applies", True)
+expect(rep, "RDD 60 frames read", "rdd60:bitstream", "2 IAFrames read", True)
+expect(rep, "RDD 60 is not IMF", "2067-201:5", "ST 2067-201 applies", False)
+case("RDD 60 two descriptors", rdd60, dci_set(sets=rdd60_state()["sets"] * 2), "rdd60:4.8", "2 IAB Essence Descriptors")
+# two IAB tracks (element keys ending 00 and 01): one descriptor each, and each track has its own constant header
+# (both keys carry the element count 2)
+RDD60_KEY_1OF2, RDD60_KEY_2OF2 = ul("060e2b34.01020101.0d010301.16021000"), ul("060e2b34.01020101.0d010301.16021001")
+OTHER_RATE = frame_bytes(frame_rate=1, elements=[bed(1), pcm(samples=1920)])
+expect_clean("RDD 60 file with two IAB tracks", dci_set(
+    sets=rdd60_state()["sets"] * 2, elements=[(RDD60_KEY_1OF2, GOOD), (RDD60_KEY_2OF2, OTHER_RATE)] * 2))
+case("RDD 60 two tracks, one descriptor", rdd60, dci_set(elements=[(RDD60_KEY_1OF2, GOOD), (RDD60_KEY_2OF2, GOOD)]),
+     "rdd60:4.8", "1 IAB Essence Descriptors, shall be 2")
+case("RDD 60 no descriptor", rdd60, dci_set(sets=[]), "rdd60:4.8", "0 IAB Essence Descriptors")
+case("RDD 60 descriptor label", rdd60, rdd60_item(0x3004, m.DCI_CONTAINER), "rdd60:4.8", "Table 2 sets")
+case("RDD 60 descriptor label absent", rdd60, rdd60_item(0x3004, None), "rdd60:4.8", "label absent")
+case("RDD 60 sound coding", rdd60, rdd60_item(0x3D06, b"\x00" * 16), "rdd60:4.9", "Table 4 sets")
+case("RDD 60 sound coding absent", rdd60, rdd60_item(0x3D06, None), "rdd60:4.9", "Sound Essence Coding absent")
+case("RDD 60 partition label", rdd60, dci_set(partitions=[{"ecs": []}]), "rdd60:4.7", "no partition lists")
+case("RDD 60 no element", rdd60, dci_set(elements=[]), "rdd60:4.5.1", "no Frame-Wrapped IAB Sound Element")
+case("RDD 60 clip-wrapped key", rdd60, dci_set(elements=[(IMF_KEY, GOOD)]), "rdd60:4.5.1", "no Frame-Wrapped IAB Sound Element")
+case("RDD 60 two frames in one element", rdd60, dci_set(elements=[(RDD60_KEY, GOOD + GOOD)]), "rdd60:4.5.3", "holds 2 IAFrames")
+case("RDD 60 malformed frame", rdd60, dci_set(elements=[(RDD60_KEY, stream(ptag=9))]), "2098-2:8.1", "PreambleTag is 0x9")
+for name, kw, text in (("frame rate", {"frame_rate": 1, "elements": [bed(1), pcm(samples=1920)]}, "FrameRate changes"),
+                       ("bit depth", {"depth": 0, "elements": [bed(1), pcm(width=2)]}, "BitDepth changes"),
+                       ("sample rate", {"rate": 1, "elements": [bed(1), pcm(samples=4000)]}, "SampleRate changes")):
+    case("RDD 60 %s changes" % name, rdd60, dci_set(elements=[(RDD60_KEY, GOOD), (RDD60_KEY, frame_bytes(**kw))]), "rdd60:4.6", text)
+case("RDD 60 reserved BitDepth", rdd60, dci_set(elements=[(RDD60_KEY, frame_bytes(depth=2))]), "2098-2:10.2.3", "BitDepth code 2 is reserved")
+case("RDD 60 PCM size", rdd60, dci_set(elements=[(RDD60_KEY, frame_bytes(elements=[bed(1), pcm(samples=1999)]))]), "2098-2:9.7", "AudioDataPCM holds")
+# RDD 60 4.6 names no Version and sets no bit depth: 16-bit frames and the rules of the other documents stay silent
+expect_clean("16-bit RDD 60 file", dci_set(elements=[(RDD60_KEY, frame_bytes(depth=0, elements=[bed(1), pcm(width=2)]))] * 2))
+rep = k.Report()
+rdd60(dci_set(elements=[(RDD60_KEY, GOOD), (RDD60_KEY, frame_bytes(version=3))]))(rep)
+expect(rep, "RDD 60 Version change", "rdd60:4.6", "Version changes", False)
+case("RDD 60 Version of a later frame", rdd60, dci_set(elements=[(RDD60_KEY, GOOD), (RDD60_KEY, frame_bytes(version=3))]),
+     "2098-2:10.2.1", "Version is 3")
+# other essence beside the IAB track is not read as IAB; detection works from the descriptor label alone
+rep = k.Report()
+rdd60(dci_set(elements=[(PCM_KEY, b"\x00" * 16), (RDD60_KEY, GOOD)]))(rep)
+expect(rep, "RDD 60 beside PCM", "2098-2:8.1", "", False)
+rep = k.Report()
+rdd60(dci_set(partitions=[{"ecs": []}]))(rep)
+expect(rep, "RDD 60 by descriptor label", "rdd60:4", "SMPTE RDD 60 applies", True)
+# Encrypted Triplets hide the element keys, and so the number of tracks; the partitions list the encrypted label
+ENCRYPTED = {"partitions": [{"ecs": [EC_ENCRYPTED]}], "elements": [(ul("060e2b34.0204.0101.0d010301.027e0100"), b"")]}
+# the RDD 60 label in a partition routes the file to the RDD 60 rules (rdd60() asserts that it does)
+ENCRYPTED_RDD60 = dict(ENCRYPTED, partitions=[{"ecs": [EC_ENCRYPTED, RDD60_LABEL]}])
+expect_clean("encrypted RDD 60 file", dci_set(**ENCRYPTED))
+expect_clean("encrypted RDD 60 file with two descriptors", dci_set(sets=rdd60_state()["sets"] * 2, **ENCRYPTED))
+rep = k.Report()
+rdd60(dci_set(sets=[], **ENCRYPTED_RDD60))(rep)
+expect(rep, "encrypted RDD 60 file without descriptor", "rdd60:4.8", "0 IAB Essence Descriptors", True)
 
 if failures:
     print("\n".join(failures))

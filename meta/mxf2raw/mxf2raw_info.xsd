@@ -1016,6 +1016,7 @@
       <xs:enumeration value="D10_AES3_PCM"/>
       <xs:enumeration value="MGA"/>
       <xs:enumeration value="MGA_SADM"/>
+      <xs:enumeration value="IAB"/>
       <xs:enumeration value="ANC_Data"/>
       <xs:enumeration value="VBI_Data"/>
       <xs:enumeration value="Timed_Text"/>

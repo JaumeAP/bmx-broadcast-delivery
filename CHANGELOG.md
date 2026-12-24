@@ -12,6 +12,8 @@
 
 ### Features
 
+* raw2bmx `--iab <name>`: wraps a raw Immersive Audio Bitstream (SMPTE ST 2098-2) frame by frame in OP-1A per SMPTE RDD 60 (element key `0D010301.16kk10nn`, container label `0D010301.021D0102`, IAB Essence Descriptor). Ported from Dolby's bmx fork (`DolbyLaboratories/repo-muxer`, BSD licence, files keep Dolby's copyright header) with a bounds-checked parser. Every IAFrame is checked while writing: one Preamble and one IAFrame per frame, constant FrameRate, SampleRate and BitDepth, FrameRate equal to the edit rate. Other clip types, the IMF and AS-11 flavours of OP-1A and clip wrapping are refused; this is not an IMF (ST 2067-201) or D-Cinema (ST 429-18) Track File. `bmxparse iab` prints the IAFrame header values. bmxtranswrap does not pass an IAB track through. Tests: `bmx_cli_raw2bmx_iab`, IAB cases in `bmx_unit_essence_parser`
+* `tools/smpte_check/mxf_iab.py`: SMPTE RDD 60 rules for frame-wrapped IAB (`rdd60:4.5.1`, `4.5.3`, `4.6`, `4.7`, `4.8`, `4.9`); a file with the RDD 60 label no longer gets the ST 2067-201 errors. Clause matrix in `docs/rdd60_clause_matrix.md`
 * `profiles.tsv` has a colour column (`*`, `bt709`, `bt2020-hlg`): `mxf_smpte_check.py --profile` reports a picture descriptor without the Color Primaries, Transfer Characteristic and Coding Equations of that kind (xavc-hd, ard-hdf, rtve-hd: BT.709; rtve-uhd: BT.2020 with HLG). The other profiles state none
 * `tools/smpte_check/mxf_iab.py`: ST 2067-201 and ST 429-18 structure and label checks (descriptor labels, one SubDescriptor, Soundfield label values, element key, ConformsToSpecifications) for IAB files; the ST 2098-2 bitstream is read too, down to Bed and Object metadata (frame header, element tree, PCM sizes, Bed channels, Object pan blocks, use cases, AudioDescription, nested BedRemap, MetaIDs, Max Object Count; audio samples are not decoded). Negative tests in `test/cli/smpte_iab_unit.py`.
 * `mxf_smpte_check.py --cinema-profile NAME --cinema-table FILE`: compares an ST 429-18 file with a row of a cinema profile table (frame rate, sample rate, bit depth, KAG, Beds per frame, channels per Bed, MaxChannelCount, Immersive Audio Version). The table file is given on the command line. Tests in `test/cli/smpte_cinema_profile_unit.py`.
@@ -60,6 +62,7 @@
 >
 ### Bug fixes
 
+* mxf2raw `--deint --ess-out` on an MGA or MGA S-ADM track with more than one channel failed with an exception; it now writes one file, as the other essence types that are not deinterleaved. No test: the repository has no MGA sample.
 * Fixed links to SMPTE standards (https://github.com/ebu/bmx/pull/33)
 * MPEG-2 Long GOP: a key frame temporal reference of 128 or more no longer turns negative in the index temporal offsets; the AS-02 and Avid writers check the previous temporal offset (Avid: the doubled offset fits the index entry and the segment)
 * Memory safety: a use-after-free in the RDD 6 ST 2020 construction, an out-of-bounds read in `create_filename_from_pattern` with a partial variable name, an out-of-bounds sample sequence offset for negative positions, a null write position when a bit buffer is exactly full, a null source package with `--st379-2` and only timed text tracks, a leaked frame when frame info extraction throws, and undefined shifts with zero or 64 bits in the bit readers and the AVC and VC-2 parsers

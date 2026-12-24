@@ -13,6 +13,7 @@
 #include <bmx/BMXException.h>
 #include <bmx/Utils.h>
 #include <bmx/essence_parser/AVCEssenceParser.h>
+#include <bmx/essence_parser/IABEssenceParser.h>
 #include <bmx/essence_parser/J2CEssenceParser.h>
 #include <bmx/essence_parser/JXSEssenceParser.h>
 #include <bmx/essence_parser/VC2EssenceParser.h>
@@ -370,12 +371,295 @@ static void test_jxs_component_table()
     }
 }
 
+// SMPTE ST 2098-2 Plex(8): a value of 0xff or more escapes to 16 bits, and of 0xffff or more to 32 bits
+static void append_iab_plex8(vector<unsigned char> *data, uint32_t value)
+{
+    if (value < 0xff) {
+        data->push_back((unsigned char)value);
+    } else if (value < 0xffff) {
+        data->push_back(0xff);
+        append_u16_be(data, (uint16_t)value);
+    } else {
+        data->push_back(0xff);
+        append_u16_be(data, 0xffff);
+        append_u32_be(data, value);
+    }
+}
+
+static vector<unsigned char> iab_element(uint32_t element_id, const vector<unsigned char> &payload,
+                                         int32_t size_delta = 0)
+{
+    vector<unsigned char> element;
+    append_iab_plex8(&element, element_id);
+    append_iab_plex8(&element, (uint32_t)((int32_t)payload.size() + size_delta));
+    element.insert(element.end(), payload.begin(), payload.end());
+    return element;
+}
+
+// BedDefinition up to ChannelCount: MetaID 1, then the given bytes holding ConditionalBed, BedUseCase and ChannelCount
+static vector<unsigned char> iab_bed(const vector<unsigned char> &bits)
+{
+    vector<unsigned char> payload(1, 0x01);
+    payload.insert(payload.end(), bits.begin(), bits.end());
+    return iab_element(0x10, payload);
+}
+
+struct IABTestFrame
+{
+    uint8_t version = 1;
+    uint8_t sample_rate_code = 0;
+    uint8_t bit_depth_code = 1;
+    uint8_t frame_rate_code = 0;
+    vector<vector<unsigned char>> sub_elements;
+    int32_t sub_element_count_delta = 0;
+    uint32_t element_id = 0x08;
+    int32_t element_size_delta = 0;
+    uint8_t preamble_tag = 0x01;
+    uint8_t iaframe_tag = 0x02;
+    uint32_t preamble_size = 3;
+};
+
+static vector<unsigned char> iab_frame(const IABTestFrame &frame)
+{
+    vector<unsigned char> body;
+    body.push_back(frame.version);
+    body.push_back(
+        (unsigned char)((frame.sample_rate_code << 6) | (frame.bit_depth_code << 4) | frame.frame_rate_code));
+    append_iab_plex8(&body, 2); // MaxRendered
+    append_iab_plex8(&body, (uint32_t)((int32_t)frame.sub_elements.size() + frame.sub_element_count_delta));
+    size_t i;
+    for (i = 0; i < frame.sub_elements.size(); i++)
+        body.insert(body.end(), frame.sub_elements[i].begin(), frame.sub_elements[i].end());
+    vector<unsigned char> iaframe = iab_element(frame.element_id, body, frame.element_size_delta);
+
+    vector<unsigned char> data;
+    data.push_back(frame.preamble_tag);
+    append_u32_be(&data, frame.preamble_size);
+    data.insert(data.end(), frame.preamble_size, 0xaa);
+    data.push_back(frame.iaframe_tag);
+    append_u32_be(&data, (uint32_t)iaframe.size());
+    data.insert(data.end(), iaframe.begin(), iaframe.end());
+    return data;
+}
+
+static void test_iab_frame_size()
+{
+    IABEssenceParser parser;
+    IABTestFrame frame;
+    frame.sub_elements.push_back(iab_bed({0x10})); // not conditional, ChannelCount 2
+    vector<unsigned char> data = iab_frame(frame);
+    // Preamble: tag, length, 3 bytes. IAFrame: tag, length, ElementID, ElementSize, 4 header bytes, 4 bytes of Bed
+    CHECK_EQ(data.size(), (size_t)(5 + 3 + 5 + 2 + 4 + 4));
+    uint32_t size = (uint32_t)data.size();
+
+    CHECK_EQ(parser.ParseFrameStart(data.data(), size), 0u);
+    CHECK_EQ(parser.ParseFrameSize(data.data(), size), size);
+
+    // more data is asked for until the whole frame is there
+    uint32_t part;
+    for (part = 0; part < size; part++)
+        CHECK_EQ(parser.ParseFrameSize(data.data(), part), ESSENCE_PARSER_NULL_OFFSET);
+
+    // the next frame does not change the size of the first
+    vector<unsigned char> two = data;
+    two.insert(two.end(), data.begin(), data.end());
+    CHECK_EQ(parser.ParseFrameSize(two.data(), (uint32_t)two.size()), size);
+
+    // the Preamble size counts
+    frame.preamble_size = 300;
+    data = iab_frame(frame);
+    CHECK_EQ(parser.ParseFrameSize(data.data(), (uint32_t)data.size()), size + 297);
+
+    // data that is no frame is an error, not the end of the input
+    IABTestFrame bad = frame;
+    bad.preamble_tag = 0x02;
+    data = iab_frame(bad);
+    CHECK_THROWS(parser.ParseFrameSize(data.data(), (uint32_t)data.size()));
+    bad = frame;
+    bad.iaframe_tag = 0x01;
+    data = iab_frame(bad);
+    CHECK_THROWS(parser.ParseFrameSize(data.data(), (uint32_t)data.size()));
+
+    vector<unsigned char> raw;
+    raw.push_back(0x01);
+    append_u32_be(&raw, 0);
+    raw.push_back(0x02);
+    append_u32_be(&raw, 0); // IAFrameLength 0
+    CHECK_THROWS(parser.ParseFrameSize(raw.data(), (uint32_t)raw.size()));
+    raw[9] = 1;
+    CHECK_EQ(parser.ParseFrameSize(raw.data(), (uint32_t)raw.size()), ESSENCE_PARSER_NULL_OFFSET);
+    raw.push_back(0x00);
+    CHECK_EQ(parser.ParseFrameSize(raw.data(), (uint32_t)raw.size()), 11u);
+
+    // lengths that would wrap a 32-bit frame size
+    raw.clear();
+    raw.push_back(0x01);
+    append_u32_be(&raw, 0xfffffff8);
+    CHECK_THROWS(parser.ParseFrameSize(raw.data(), (uint32_t)raw.size()));
+    raw.clear();
+    raw.push_back(0x01);
+    append_u32_be(&raw, 0);
+    raw.push_back(0x02);
+    append_u32_be(&raw, 0xfffffff8);
+    CHECK_THROWS(parser.ParseFrameSize(raw.data(), (uint32_t)raw.size()));
+}
+
+static void test_iab_frame_info()
+{
+    IABEssenceParser parser;
+    CHECK(!parser.HaveFrameRate());
+    CHECK_THROWS(parser.GetFrameRate());
+    CHECK_THROWS(parser.GetSampleRate());
+    CHECK_THROWS(parser.GetBitDepth());
+
+    // every code of ST 2098-2: SampleRate (Table 15), BitDepth (Table 16), FrameRate (Table 17)
+    const int32_t frame_rates[][2] = {{24, 1}, {25, 1}, {30, 1},  {48, 1},  {50, 1},
+                                      {60, 1}, {96, 1}, {100, 1}, {120, 1}, {24000, 1001}};
+    uint8_t code;
+    for (code = 0; code < 10; code++) {
+        IABTestFrame frame;
+        frame.frame_rate_code = code;
+        frame.sample_rate_code = code & 1;
+        frame.bit_depth_code = (code >> 1) & 1;
+        frame.sub_elements.push_back(iab_bed({0x10}));
+        vector<unsigned char> data = iab_frame(frame);
+        CHECK_NO_THROW(parser.ParseFrameInfo(data.data(), (uint32_t)data.size()));
+        CHECK(parser.HaveFrameRate());
+        CHECK_EQ(parser.GetFrameRate().numerator, frame_rates[code][0]);
+        CHECK_EQ(parser.GetFrameRate().denominator, frame_rates[code][1]);
+        CHECK_EQ(parser.GetSampleRate().numerator, (code & 1) ? 96000 : 48000);
+        CHECK_EQ(parser.GetSampleRate().denominator, 1);
+        CHECK_EQ(parser.GetBitDepth(), ((code >> 1) & 1) ? 24u : 16u);
+        CHECK_EQ(parser.GetChannelCount(), 2u);
+    }
+
+    // the channel count is the ChannelCount of the first BedDefinition, wherever it is
+    IABTestFrame frame;
+    frame.sub_elements.push_back(iab_element(0x101, vector<unsigned char>(20, 0x55))); // UserData, ElementID escape
+    frame.sub_elements.push_back(iab_element(0x400, vector<unsigned char>(70000, 0))); // PCM, 32-bit ElementSize
+    frame.sub_elements.push_back(iab_bed({0xff, 0xb0}));                               // conditional, use case 0xff, 6
+    frame.sub_elements.push_back(iab_bed({0x10}));
+    vector<unsigned char> data = iab_frame(frame);
+    CHECK_NO_THROW(parser.ParseFrameInfo(data.data(), (uint32_t)data.size()));
+    CHECK_EQ(parser.GetChannelCount(), 6u);
+
+    // Plex(4) escape: 0 1111 00010000 is 16 channels
+    frame = IABTestFrame();
+    frame.sub_elements.push_back(iab_bed({0x78, 0x80}));
+    data = iab_frame(frame);
+    CHECK_NO_THROW(parser.ParseFrameInfo(data.data(), (uint32_t)data.size()));
+    CHECK_EQ(parser.GetChannelCount(), 16u);
+
+    // no BedDefinition (Objects only)
+    frame = IABTestFrame();
+    frame.sub_elements.push_back(iab_element(0x400, vector<unsigned char>(300, 0))); // 16-bit ElementSize
+    data = iab_frame(frame);
+    CHECK_NO_THROW(parser.ParseFrameInfo(data.data(), (uint32_t)data.size()));
+    CHECK_EQ(parser.GetChannelCount(), 0u);
+    CHECK_EQ(parser.GetBitDepth(), 24u);
+
+    // no sub-elements at all
+    data = iab_frame(IABTestFrame());
+    CHECK_NO_THROW(parser.ParseFrameInfo(data.data(), (uint32_t)data.size()));
+    CHECK_EQ(parser.GetChannelCount(), 0u);
+}
+
+// The message of the BMXException that ParseFrameInfo throws, or "no exception"
+static string iab_parse_error(IABEssenceParser *parser, const unsigned char *data, uint32_t size)
+{
+    try {
+        parser->ParseFrameInfo(data, size);
+    } catch (const BMXException &ex) {
+        return ex.what();
+    }
+    return "no exception";
+}
+
+// The frame is refused for the given reason and the values of the frame before it are gone
+static void check_iab_frame_refused(const IABTestFrame &frame, const char *reason, size_t drop_bytes = 0)
+{
+    IABEssenceParser parser;
+    IABTestFrame good;
+    good.sub_elements.push_back(iab_bed({0x10}));
+    vector<unsigned char> data = iab_frame(good);
+    CHECK_NO_THROW(parser.ParseFrameInfo(data.data(), (uint32_t)data.size()));
+    CHECK(parser.HaveFrameRate());
+
+    data = iab_frame(frame);
+    string message = iab_parse_error(&parser, data.data(), (uint32_t)(data.size() - drop_bytes));
+    CHECK_MSG(message.find(reason) != string::npos, "expected '" + string(reason) + "', got '" + message + "'");
+    CHECK(!parser.HaveFrameRate());
+    CHECK_EQ(parser.GetChannelCount(), 0u);
+}
+
+static void test_iab_frame_info_errors()
+{
+    IABTestFrame good;
+    good.sub_elements.push_back(iab_bed({0x10}));
+    IABTestFrame frame;
+
+    check_iab_frame_refused(good, "IAB frame is incomplete", 1);
+    frame = good;
+    frame.preamble_tag = 0x00;
+    check_iab_frame_refused(frame, "not the Preamble tag");
+    frame = good;
+    frame.element_id = 0x10;
+    check_iab_frame_refused(frame, "not the IAFrame ElementID");
+    frame = good;
+    frame.element_size_delta = 1;
+    check_iab_frame_refused(frame, "IAFrame ElementSize is");
+    frame = good;
+    frame.element_size_delta = -1;
+    check_iab_frame_refused(frame, "IAFrame ElementSize is");
+    frame = good;
+    frame.version = 2;
+    check_iab_frame_refused(frame, "IAFrame Version is 2");
+    frame = good;
+    frame.version = 0;
+    check_iab_frame_refused(frame, "IAFrame Version is 0");
+    frame = good;
+    frame.sample_rate_code = 2;
+    check_iab_frame_refused(frame, "SampleRate code 2 is reserved");
+    frame = good;
+    frame.bit_depth_code = 2;
+    check_iab_frame_refused(frame, "BitDepth code 2 is reserved");
+    frame = good;
+    frame.frame_rate_code = 10;
+    check_iab_frame_refused(frame, "FrameRate code 10 is reserved");
+    frame = good;
+    frame.frame_rate_code = 15;
+    check_iab_frame_refused(frame, "FrameRate code 15 is reserved");
+    // a sub-element longer than the rest of the IAFrame
+    frame = good;
+    frame.sub_elements.push_back(iab_element(0x400, vector<unsigned char>(8, 0), 1));
+    check_iab_frame_refused(frame, "runs past the IAFrame");
+    // more sub-elements counted than present
+    frame = good;
+    frame.sub_element_count_delta = 1;
+    check_iab_frame_refused(frame, "IAB frame ends inside");
+    // a BedDefinition that ends before its ChannelCount
+    frame = IABTestFrame();
+    frame.sub_elements.push_back(iab_element(0x10, vector<unsigned char>(1, 0x01)));
+    check_iab_frame_refused(frame, "IAB frame ends inside");
+    // an IAFrame that ends inside its header
+    vector<unsigned char> raw = {0x01, 0, 0, 0, 0, 0x02, 0, 0, 0, 3, 0x08, 0x01, 0x01};
+    IABEssenceParser parser;
+    string message = iab_parse_error(&parser, raw.data(), (uint32_t)raw.size());
+    CHECK_MSG(message.find("IAB frame ends inside") != string::npos, "got '" + message + "'");
+}
+
 void unit_test::get_essence_parser_tests(vector<TestCase> *tests)
 {
     const TestCase cases[] = {
-        UNIT_TEST_CASE(test_avc_bit_buffer), UNIT_TEST_CASE(test_avc_sps_sample_aspect_ratio),
-        UNIT_TEST_CASE(test_avc_poc_type_1), UNIT_TEST_CASE(test_vc2_bit_buffer),
-        UNIT_TEST_CASE(test_j2c_parser),     UNIT_TEST_CASE(test_jxs_component_table),
+        UNIT_TEST_CASE(test_avc_bit_buffer),
+        UNIT_TEST_CASE(test_avc_sps_sample_aspect_ratio),
+        UNIT_TEST_CASE(test_avc_poc_type_1),
+        UNIT_TEST_CASE(test_vc2_bit_buffer),
+        UNIT_TEST_CASE(test_j2c_parser),
+        UNIT_TEST_CASE(test_jxs_component_table),
+        UNIT_TEST_CASE(test_iab_frame_size),
+        UNIT_TEST_CASE(test_iab_frame_info),
+        UNIT_TEST_CASE(test_iab_frame_info_errors),
     };
     tests->insert(tests->end(), cases, cases + BMX_ARRAY_SIZE(cases));
 }

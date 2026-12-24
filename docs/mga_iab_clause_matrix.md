@@ -1,9 +1,10 @@
-# MGA and IAB documents not checked: SMPTE ST 2067-203, ST 2067-201, RDD 60, ST 429-18, ST 429-19
+# MGA and IAB documents not checked or checked elsewhere: SMPTE ST 2067-203, ST 2067-201, RDD 60, ST 429-18, ST 429-19
 
-Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). `mxf_smpte_check.py` has no checks for these documents. The reasons are:
+Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). `mxf_smpte_check.py` has no checks for ST 2067-203 and ST 429-19. ST 2067-201, RDD 60 and ST 429-18 have their own matrices, linked from their sections below. The reasons for the documents without checks are:
 
-- bmx writes neither Metadata Guided Audio (MGA, ST 2127-1) nor Immersive Audio Bitstream (IAB) essence, so there is no positive sample to test a check against. bmx can only read MGA and rewrap it (`bmxtranswrap`), and the test suite has no MGA source file.
+- bmx does not write Metadata Guided Audio (MGA, ST 2127-1) essence from a raw input, so there is no positive sample to test a check against. bmx can only read MGA and rewrap it (`bmxtranswrap`), and the test suite has no MGA source file. Immersive Audio Bitstream (IAB) essence is written frame wrapped per RDD 60 only (`raw2bmx --iab`), not as an IMF or D-Cinema Track File.
 - ST 2127-1 (MGA in MXF) and ST 2127-10 (S-ADM in MGA) are not in the standards library, and ST 2067-203 builds on both. ST 2067-2 is not in the library either.
+- ST 429-19 constrains packaging, the CPL and audio samples, which the checker does not read.
 - A check written only from the text, with no conforming file, could raise false errors on real files.
 
 The general ST 377-1, ST 378 and ST 379-1 checks still run on MGA and IAB files. ST 377-4 checks run on the MCA labels that `mxf_mca.py` recognises (Table 2 set kinds). MGA and IAB Soundfield Group subclasses use other set kinds, so the ST 377-4 checks do not cover them.
@@ -33,7 +34,7 @@ Superseded for structure and labels by [st2067-201_clause_matrix.md](st2067-201_
 
 | Clause | Subject | Status | Notes |
 |---|---|---|---|
-| 5.1 to 5.5 | IAB Track File: identification, single bitstream, single Sound Essence Track and Element | NOT | No IAB writer in bmx. |
+| 5.1 to 5.5 | IAB Track File: identification, single bitstream, single Sound Essence Track and Element | NOT | bmx writes no IMF IAB Track File. |
 | 5.6 | Essence Container, bitstream and bitstream element constraints | NOT | Needs the IAB bitstream parser. |
 | 5.7 | Index Table: Index Edit Rate, Stream Offset | NOT | ST 377-1 index checks run. |
 | 5.8, 5.9, Table 6 | IAB Essence Descriptor and its constraints, Coding Label | NOT | |
@@ -42,13 +43,7 @@ Superseded for structure and labels by [st2067-201_clause_matrix.md](st2067-201_
 
 ## SMPTE RDD 60:2025 IAB in the MXF Generic Container
 
-| Clause | Subject | Status | Notes |
-|---|---|---|---|
-| 4.1 to 4.4 | Frame, clip and custom wrapping | NOT | ST 379-1 Generic Container checks run. |
-| 4.5 | IAB Sound Element key, length, value | NOT | |
-| 4.6 | IAFrame constraints | NOT | Needs the IAB bitstream parser. |
-| 4.7 | Frame-wrapped IAB Essence Container label | NOT | |
-| 4.8, 4.9 | IAB Essence Descriptor, Immersive Audio Coding label | NOT | |
+Superseded by [rdd60_clause_matrix.md](rdd60_clause_matrix.md) (`mxf_iab.py`, frame wrapping only).
 
 ## SMPTE ST 429-18:2023 D-Cinema Immersive Audio Track File
 
