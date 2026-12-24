@@ -1,0 +1,53 @@
+# Test log
+
+One line per test run, newest last. Add a line when a run finishes. Record only results that were seen.
+
+| Date       | Where          | Build                          | Result                        |
+|------------|----------------|--------------------------------|-------------------------------|
+| 2026-12-22 | local, Linux   | GCC 13, Release                | 180/180 passed                |
+| 2026-12-22 | local, Linux   | Clang 18, Release              | 180/180 passed                |
+| 2026-12-22 | local, Linux   | GCC 13, Release, LTO           | 180/180 passed                |
+| 2026-12-22 | GitHub Actions | run 51116095179                | valgrind failed: `bmx_rdd9_mxf_ancvbi`, parallel tests shared files; fixed with `RESOURCE_LOCK` |
+| 2026-12-22 | local, Linux   | GCC 13, with `RESOURCE_LOCK`   | 180/180 passed                |
+| 2026-12-22 | GitHub Actions | run 51122417764, six jobs      | all passed                    |
+| 2026-12-22 | GitHub Actions | `main` `d743ea7`               | all checks passed             |
+| 2026-12-22 | local, Linux   | GCC 13, ASan + UBSan, EBU R128 | 181/181 passed, no reports    |
+| 2026-12-22 | local, Linux   | GCC 13, coverage, EBU R128     | 181/181 passed; lines 74.0%, functions 83.3%, branches 57.9% of `src/`, `apps/`, `include/` |
+| 2026-12-22 | GitHub Actions | run 51131923972, seven jobs     | all passed                    |
+| 2026-12-22 | GitHub Actions | run 51133425832, six jobs      | all passed                    |
+| 2026-12-22 | local, Linux   | libFuzzer, MXF reader          | two heap over-reads and one leak found and fixed; then 145651 runs in 7 minutes, clean |
+| 2026-12-22 | local, Linux   | GCC 13, with the fixes         | 180/180 passed                |
+| 2026-12-22 | GitHub Actions | `main`, `quality` run 51145868177 | passed                    |
+| 2026-12-22 | GitHub Actions | `main`, `fuzz` run 51145873741 | failed: leak when the `EssenceReader` constructor throws |
+| 2026-12-22 | local, Linux   | libFuzzer, with the leak fixed | 176698 runs in 8 minutes, clean |
+| 2026-12-22 | local, Linux   | GCC 13, with the `EssenceReader` fix | 180/180 passed |
+| 2026-12-22 | GitHub Actions | `main`, `04acd3a` | build and ShellCheck passed |
+| 2026-12-22 | GitHub Actions | `main` `79ead99`: build, CodeQL, ShellCheck, `fuzz` | all passed |
+
+# Work log
+
+What was done in this repository, newest last.
+
+| Date       | Change |
+|------------|--------|
+| 2026-12-22 | CI: added `ubuntu-clang`, `macos`, `macos-xcode-universal` and `ubuntu-sanitizers` (ASan, UBSan, warnings as errors); removed `ubuntu`, which the sanitizers job covers; parallel build and tests |
+| 2026-12-22 | CMake: `Release` by default; link time optimisation in the release builds |
+| 2026-12-22 | `bmxloudness` uses Apple's Accelerate framework on macOS |
+| 2026-12-22 | Fixed: Clang 21 warning in `RDD6Metadata.cpp`, uriparser fallback path, parallel tests sharing files |
+| 2026-12-22 | Fork links and image licence label; `deps/VENDOR.md` submodule note |
+| 2026-12-22 | Format study of the parent's code started (no `.clang-format` upstream) |
+| 2026-12-22 | Format study: `tools/format_study/parent.clang-format` fits 88.6% of the parent's lines; not applied |
+| 2026-12-22 | Fuzz target and nightly `fuzz` workflow; fixed two heap over-reads in libMXF and a leak in `PictureMXFDescriptorHelper` |
+| 2026-12-22 | `quality` workflow: format of changed lines, coverage, `clang-tidy` |
+| 2026-12-22 | Release scripts clone this fork; added `docs/quality.md`, `docs/format.md`, `tools/format_study/study.py` |
+| 2026-12-22 | Confirmed the origin of `deps/`; `clang-tidy` fails on changed lines |
+| 2026-12-22 | Fixed the leak in the `EssenceReader` constructor |
+
+# Pending
+
+In order. Remove a line when it is done and add it to the work log.
+
+1. Clean up the 312 `clang-tidy` reports of the existing code (the workflow fails only on changed lines).
+2. Owner: empty the texts of the old pull requests from their own computer.
+
+Not planned: mutation testing, TSan, MSan.

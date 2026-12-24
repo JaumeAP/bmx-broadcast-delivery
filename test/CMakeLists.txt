@@ -17,6 +17,10 @@ else()
     set(bmx_testing_enabled OFF)
 endif()
 
+if(BMX_BUILD_FUZZERS)
+    add_subdirectory(fuzz)
+endif()
+
 # The unit tests use the bmx library only, including the app helpers that are part of it
 if(bmx_testing_enabled)
     add_subdirectory(unit)

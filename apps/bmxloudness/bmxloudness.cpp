@@ -36,6 +36,10 @@
 #include <string>
 #include <vector>
 
+#if defined(BMX_HAVE_ACCELERATE)
+#include <Accelerate/Accelerate.h>
+#endif
+
 namespace
 {
 
@@ -323,9 +327,20 @@ double true_peak_update(Channel *ch, double x, const std::vector<std::vector<dou
     double peak = 0;
     for (const std::vector<double> &phase : phases) {
         double sum = 0;
+#if defined(BMX_HAVE_ACCELERATE)
+        // the history is circular: newest to oldest runs down from history_pos - 1, then down from n - 1
+        const vDSP_Length head = (vDSP_Length)ch->history_pos;
+        double tail_sum = 0;
+        if (head > 0) {
+            vDSP_dotprD(&phase[0], 1, &ch->history[head - 1], -1, &sum, head);
+        }
+        vDSP_dotprD(&phase[head], 1, &ch->history[n - 1], -1, &tail_sum, (vDSP_Length)n - head);
+        sum += tail_sum;
+#else
         for (size_t k = 0; k < phase.size(); k++) {
             sum += phase[k] * ch->history[(ch->history_pos + n - 1 - k) % n];
         }
+#endif
         peak = std::max(peak, fabs(sum));
     }
     return peak;

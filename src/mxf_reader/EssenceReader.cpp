@@ -236,7 +236,6 @@ EssenceReader::EssenceReader(MXFFileReader *file_reader, bool file_is_complete, 
     mFile = file_reader->mFile;
     mFileIsComplete = file_is_complete;
     mParseOnly = parse_only;
-    mFrameMetadataReader = new FrameMetadataReader(file_reader);
     mReadStartPosition = 0;
     mReadDuration = 0;
     mPosition = 0;
@@ -348,6 +347,9 @@ EssenceReader::EssenceReader(MXFFileReader *file_reader, bool file_is_complete, 
         mReadDuration = mIndexTableHelper.GetDuration();
     else
         mReadDuration = INT64_MAX;
+
+    // last: the destructor does not run when this constructor throws
+    mFrameMetadataReader = new FrameMetadataReader(file_reader);
 }
 
 EssenceReader::~EssenceReader()

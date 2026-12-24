@@ -1,0 +1,36 @@
+# Style that best fits the sources of ebu/bmx (ee0191d6): 88.6% of 127990 lines of src/, include/,
+# apps/, test/ and tools/ stay unchanged with clang-format 18. Not in use: the fork uses /.clang-format.
+Language: Cpp
+BasedOnStyle: LLVM
+IndentWidth: 4
+ContinuationIndentWidth: 4
+UseTab: Never
+ColumnLimit: 0
+PointerAlignment: Right
+DerivePointerAlignment: false
+AccessModifierOffset: -4
+IndentCaseLabels: true
+NamespaceIndentation: None
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterClass: true
+  AfterStruct: true
+  AfterUnion: true
+  AfterEnum: true
+  AfterFunction: true
+  AfterNamespace: true
+  AfterControlStatement: Never
+  BeforeElse: false
+  BeforeCatch: false
+  SplitEmptyFunction: false
+  SplitEmptyRecord: false
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: false
+SortIncludes: Never
+AlignTrailingComments: false
+BreakConstructorInitializers: BeforeComma
+AlignEscapedNewlines: DontAlign
+MaxEmptyLinesToKeep: 3
+ReflowComments: false
+FixNamespaceComments: false
