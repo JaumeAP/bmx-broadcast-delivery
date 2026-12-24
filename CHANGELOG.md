@@ -59,6 +59,7 @@
 >
 ### Bug fixes
 
+* mxf2raw `--deint --ess-out` on an MGA or MGA S-ADM track with more than one channel failed with an exception; it now writes one file, as the other essence types that are not deinterleaved. No test: the repository has no MGA sample.
 * Fixed links to SMPTE standards (https://github.com/ebu/bmx/pull/33)
 * MPEG-2 Long GOP: a key frame temporal reference of 128 or more no longer turns negative in the index temporal offsets; the AS-02 and Avid writers check the previous temporal offset (Avid: the doubled offset fits the index entry and the segment)
 * Memory safety: a use-after-free in the RDD 6 ST 2020 construction, an out-of-bounds read in `create_filename_from_pattern` with a partial variable name, an out-of-bounds sample sequence offset for negative positions, a null write position when a bit buffer is exactly full, a null source package with `--st379-2` and only timed text tracks, a leaked frame when frame info extraction throws, and undefined shifts with zero or 64 bits in the bit readers and the AVC and VC-2 parsers

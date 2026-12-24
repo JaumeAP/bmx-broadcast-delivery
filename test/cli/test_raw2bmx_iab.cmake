@@ -139,7 +139,7 @@ expect_refused("picture then --iab at another rate" "${rate_mismatch}"
 expect_refused("--iab then picture at another rate" "${rate_mismatch}"
                ${RAW2BMX} -t op1a -o iab_24_vc2.mxf --iab iab_24 --vc2 iab_vc2)
 # a PCM track of silence takes its sample count from a PCM input, which an IAB input is not
-expect_refused("silence track beside --iab only" "All sound tracks containing silence is currently not supported"
+expect_refused("silence track beside --iab only" "A silence track requires a PCM input track to take its format from"
                ${RAW2BMX} -t op1a -o iab_silence.mxf --track-map s2 --iab iab_24)
 # --deint splits PCM channels only: the 2 channel IAB track stays one file
 run_cli(ok "extract with --deint" ${MXF2RAW} --deint --ess-out iab_deint iab_24.mxf)

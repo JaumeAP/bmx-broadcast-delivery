@@ -4,6 +4,7 @@ Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). `mxf_sm
 
 - bmx does not write Metadata Guided Audio (MGA, ST 2127-1) essence from a raw input, so there is no positive sample to test a check against. bmx can only read MGA and rewrap it (`bmxtranswrap`), and the test suite has no MGA source file. Immersive Audio Bitstream (IAB) essence is written frame wrapped per RDD 60 only (`raw2bmx --iab`), not as an IMF or D-Cinema Track File.
 - ST 2127-1 (MGA in MXF) and ST 2127-10 (S-ADM in MGA) are not in the standards library, and ST 2067-203 builds on both. ST 2067-2 is not in the library either.
+- ST 429-19 constrains packaging, the CPL and audio samples, which the checker does not read.
 - A check written only from the text, with no conforming file, could raise false errors on real files.
 
 The general ST 377-1, ST 378 and ST 379-1 checks still run on MGA and IAB files. ST 377-4 checks run on the MCA labels that `mxf_mca.py` recognises (Table 2 set kinds). MGA and IAB Soundfield Group subclasses use other set kinds, so the ST 377-4 checks do not cover them.
@@ -33,7 +34,7 @@ Superseded for structure and labels by [st2067-201_clause_matrix.md](st2067-201_
 
 | Clause | Subject | Status | Notes |
 |---|---|---|---|
-| 5.1 to 5.5 | IAB Track File: identification, single bitstream, single Sound Essence Track and Element | NOT | No IAB writer in bmx. |
+| 5.1 to 5.5 | IAB Track File: identification, single bitstream, single Sound Essence Track and Element | NOT | bmx writes no IMF IAB Track File. |
 | 5.6 | Essence Container, bitstream and bitstream element constraints | NOT | Needs the IAB bitstream parser. |
 | 5.7 | Index Table: Index Edit Rate, Stream Offset | NOT | ST 377-1 index checks run. |
 | 5.8, 5.9, Table 6 | IAB Essence Descriptor and its constraints, Coding Label | NOT | |

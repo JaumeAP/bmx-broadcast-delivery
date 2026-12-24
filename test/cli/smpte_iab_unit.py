@@ -588,7 +588,7 @@ ENCRYPTED = {"partitions": [{"ecs": [EC_ENCRYPTED]}], "elements": [(ul("060e2b34
 expect_clean("encrypted RDD 60 file", dci_set(**ENCRYPTED))
 expect_clean("encrypted RDD 60 file with two descriptors", dci_set(sets=rdd60_state()["sets"] * 2, **ENCRYPTED))
 rep = k.Report()
-m._check_rdd60(rep, [], [(0, ENCRYPTED["elements"][0][0], 0, 0)], ENCRYPTED["partitions"])
+rdd60(dci_set(sets=[], partitions=[{"ecs": [EC_ENCRYPTED, RDD60_LABEL]}], elements=ENCRYPTED["elements"]))(rep)
 expect(rep, "encrypted RDD 60 file without descriptor", "rdd60:4.8", "0 IAB Essence Descriptors", True)
 
 if failures:

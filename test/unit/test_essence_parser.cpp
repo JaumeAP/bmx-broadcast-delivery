@@ -564,6 +564,17 @@ static void test_iab_frame_info()
     CHECK_EQ(parser.GetChannelCount(), 0u);
 }
 
+// The message of the BMXException that ParseFrameInfo throws, or "no exception"
+static string iab_parse_error(IABEssenceParser *parser, const unsigned char *data, uint32_t size)
+{
+    try {
+        parser->ParseFrameInfo(data, size);
+    } catch (const BMXException &ex) {
+        return ex.what();
+    }
+    return "no exception";
+}
+
 // The frame is refused for the given reason and the values of the frame before it are gone
 static void check_iab_frame_refused(const IABTestFrame &frame, const char *reason, size_t drop_bytes = 0)
 {
@@ -575,12 +586,7 @@ static void check_iab_frame_refused(const IABTestFrame &frame, const char *reaso
     CHECK(parser.HaveFrameRate());
 
     data = iab_frame(frame);
-    string message = "no exception";
-    try {
-        parser.ParseFrameInfo(data.data(), (uint32_t)(data.size() - drop_bytes));
-    } catch (const BMXException &ex) {
-        message = ex.what();
-    }
+    string message = iab_parse_error(&parser, data.data(), (uint32_t)(data.size() - drop_bytes));
     CHECK_MSG(message.find(reason) != string::npos, "expected '" + string(reason) + "', got '" + message + "'");
     CHECK(!parser.HaveFrameRate());
     CHECK_EQ(parser.GetChannelCount(), 0u);
@@ -638,12 +644,7 @@ static void test_iab_frame_info_errors()
     // an IAFrame that ends inside its header
     vector<unsigned char> raw = {0x01, 0, 0, 0, 0, 0x02, 0, 0, 0, 3, 0x08, 0x01, 0x01};
     IABEssenceParser parser;
-    string message = "no exception";
-    try {
-        parser.ParseFrameInfo(raw.data(), (uint32_t)raw.size());
-    } catch (const BMXException &ex) {
-        message = ex.what();
-    }
+    string message = iab_parse_error(&parser, raw.data(), (uint32_t)raw.size());
     CHECK_MSG(message.find("IAB frame ends inside") != string::npos, "got '" + message + "'");
 }
 

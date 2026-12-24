@@ -4004,18 +4004,18 @@ int main(int argc, const char **argv)
                     input->channel_count = iab_parser->GetChannelCount();
                     if (!BMX_OPT_PROP_IS_SET(input->ref_image_edit_rate))
                         BMX_OPT_PROP_SET(input->ref_image_edit_rate, iab_parser->GetFrameRate());
-                    // The IAFrame rate sets the clip frame rate only when no other input can: beside a picture
-                    // or data input the rate is that input's or the default, and the IAB track refuses IAFrames
-                    // at another rate. Taking the IAFrame rate there would write the picture at the wrong rate.
-                    bool no_picture_or_data_input = true;
+                    // The IAFrame rate sets the clip frame rate only when no input has a rate of its own: a
+                    // picture, ANC or VBI input or a generic group option keeps its rate or the default, and the IAB
+                    // track refuses IAFrames at another rate. PCM and timed text have no frame rate of their own.
+                    bool iab_sets_frame_rate = true;
                     size_t j;
                     for (j = 0; j < inputs.size(); j++) {
                         if (!inputs[j].disabled && inputs[j].essence_type != IAB &&
                             inputs[j].essence_type != WAVE_PCM && inputs[j].essence_type != TIMED_TEXT) {
-                            no_picture_or_data_input = false;
+                            iab_sets_frame_rate = false;
                         }
                     }
-                    if (!frame_rate_set && no_picture_or_data_input)
+                    if (!frame_rate_set && iab_sets_frame_rate)
                         frame_rate = iab_parser->GetFrameRate();
                 }
             } else if (input->essence_type_group == VC3_ESSENCE_GROUP) {
@@ -4944,7 +4944,7 @@ int main(int argc, const char **argv)
             OutputTrack *output_track = output_tracks[i];
             if (output_track->IsSilenceTrack()) {
                 if (!donor_sound_info) {
-                    log_error("All sound tracks containing silence is currently not supported\n");
+                    log_error("A silence track requires a PCM input track to take its format from\n");
                     throw false;
                 }
                 output_track->GetSoundInfo()->Copy(*donor_sound_info);

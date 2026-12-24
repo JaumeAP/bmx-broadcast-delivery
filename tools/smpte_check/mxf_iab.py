@@ -326,7 +326,7 @@ def _check_imf(rep, sets, ul_tags, klvs, partitions, data=b""):
     if not elements and not any(is_encrypted_triplet(k) for _, k, _, _ in klvs):
         rep.error("2067-201:5.5", "no Generic Container element: the IAB Sound Element is missing")
     for key in {bytes(k) for k in elements}:
-        if key[12] != 0x16 or key[14] != 0x0D:
+        if not _is_gc_sound_element(key, IMF_ELEMENT_TYPE):
             rep.error("2067-201:5.5", "Essence Element Key %s is not the IMF IAB element key of Table 2 (0d010301.16cc0Dnn)" % key.hex())
     entries = [e for e in klvs if _is_gc_sound_element(bytes(e[1]), IMF_ELEMENT_TYPE)]
     element_frames = _read_frames(rep, entries, data)
@@ -537,7 +537,7 @@ def _check_rdd60(rep, sets, klvs, partitions, data=b""):
             if len(frames) != 1:
                 rep.error("rdd60:4.5.3", "element %d holds %d IAFrames, shall hold one" % (number + 1, len(frames)))
                 break
-        _check_frames(rep, "rdd60", element_frames, ())
+        _check_frames(rep, "rdd60", element_frames, descriptors)
 
 
 def check_iab(rep, header_hm, data, sets, ul_tags, partitions, klvs):
