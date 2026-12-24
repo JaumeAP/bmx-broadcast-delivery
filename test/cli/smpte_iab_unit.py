@@ -490,6 +490,105 @@ rep = k.Report()
 m.check_iab(rep, [], b"", [], UL_TAGS, [{"ecs": [m.IMF_IAB_CONTAINER]}], [])
 expect(rep, "IMF by label", "2067-201:5.9", "0 IAB Essence Descriptors", True)
 
+# SMPTE RDD 60: frame-wrapped IAB in the Generic Container. Values from RDD 60 Tables 1 to 4.
+RDD60_KEY = ul("060e2b34.01020101.0d010301.16011000")
+RDD60_LABEL = ul("060e2b34.0401010d.0d010301.021d0102")
+RDD60_CODING = ul("060e2b34.04010105.0e090604.00000000")
+PCM_KEY = ul("060e2b34.01020101.0d010301.16010100")
+assert m.RDD60_CONTAINER == RDD60_LABEL and m.RDD60_CODING == RDD60_CODING
+
+
+def rdd60_state():
+    return {"sets": [(m.KIND_IAB_DESCRIPTOR, {0x3004: RDD60_LABEL, 0x3D06: RDD60_CODING, 0x3D01: struct.pack(">I", 16)})],
+            "partitions": [{"ecs": [RDD60_LABEL]}], "elements": [(RDD60_KEY, GOOD), (RDD60_KEY, GOOD)]}
+
+
+def rdd60(mutate):
+    def run(rep):
+        st = mutate(rdd60_state())
+        data, klvs = b"", []
+        for key, value in st["elements"]:
+            klvs.append((len(data), key, len(data), len(value)))
+            data += value
+        facts = m.check_iab(rep, [], data, st["sets"], UL_TAGS, st["partitions"], klvs)
+        assert not facts["imf"] and not facts["dci"], facts
+    return run
+
+
+def rdd60_item(tag, value):
+    def mut(st):
+        st = copy.deepcopy(st)
+        if value is None:
+            st["sets"][0][1].pop(tag, None)
+        else:
+            st["sets"][0][1][tag] = value
+        return st
+    return mut
+
+
+def frame_of(**kw):
+    return stream(iaframe(**kw))
+
+
+rep = k.Report()
+rdd60(lambda st: st)(rep)
+count += 1
+if [i for i in rep.items if i[0] != "INFO"]:
+    failures.append("valid RDD 60 file raised: %s" % [i[1:] for i in rep.items if i[0] != "INFO"])
+expect(rep, "RDD 60 detected", "rdd60:4", "SMPTE RDD 60 applies", True)
+expect(rep, "RDD 60 frames read", "rdd60:bitstream", "2 IAFrames read", True)
+expect(rep, "RDD 60 is not IMF", "2067-201:5", "ST 2067-201 applies", False)
+case("RDD 60 two descriptors", rdd60, dci_set(sets=rdd60_state()["sets"] * 2), "rdd60:4.8", "2 IAB Essence Descriptors")
+# two IAB tracks (element keys ending 00 and 01): one descriptor each, and each track has its own constant header
+RDD60_KEY_2 = ul("060e2b34.01020101.0d010301.16021001")
+OTHER_RATE = frame_of(frame_rate=1, elements=[bed(1), pcm(samples=1920)])
+two_tracks = dci_set(sets=rdd60_state()["sets"] * 2, elements=[(RDD60_KEY, GOOD), (RDD60_KEY_2, OTHER_RATE)] * 2)
+rep = k.Report()
+rdd60(two_tracks)(rep)
+count += 1
+if [i for i in rep.items if i[0] != "INFO"]:
+    failures.append("RDD 60 file with two IAB tracks raised: %s" % [i[1:] for i in rep.items if i[0] != "INFO"])
+case("RDD 60 two tracks, one descriptor", rdd60, dci_set(elements=[(RDD60_KEY, GOOD), (RDD60_KEY_2, GOOD)]),
+     "rdd60:4.8", "1 IAB Essence Descriptors, shall be 2")
+case("RDD 60 no descriptor", rdd60, dci_set(sets=[]), "rdd60:4.8", "0 IAB Essence Descriptors")
+case("RDD 60 descriptor label", rdd60, rdd60_item(0x3004, m.DCI_CONTAINER), "rdd60:4.8", "Table 2 sets")
+case("RDD 60 descriptor label absent", rdd60, rdd60_item(0x3004, None), "rdd60:4.8", "label absent")
+case("RDD 60 sound coding", rdd60, rdd60_item(0x3D06, b"\x00" * 16), "rdd60:4.9", "Table 4 sets")
+case("RDD 60 sound coding absent", rdd60, rdd60_item(0x3D06, None), "rdd60:4.9", "Sound Essence Coding absent")
+case("RDD 60 partition label", rdd60, dci_set(partitions=[{"ecs": []}]), "rdd60:4.7", "no partition lists")
+case("RDD 60 no element", rdd60, dci_set(elements=[]), "rdd60:4.5.1", "no Frame-Wrapped IAB Sound Element")
+case("RDD 60 clip-wrapped key", rdd60, dci_set(elements=[(IMF_KEY, GOOD)]), "rdd60:4.5.1", "no Frame-Wrapped IAB Sound Element")
+case("RDD 60 two frames in one element", rdd60, dci_set(elements=[(RDD60_KEY, GOOD + GOOD)]), "rdd60:4.5.3", "holds 2 IAFrames")
+case("RDD 60 malformed frame", rdd60, dci_set(elements=[(RDD60_KEY, stream(ptag=9))]), "2098-2:8.1", "PreambleTag is 0x9")
+for name, kw, text in (("frame rate", {"frame_rate": 1, "elements": [bed(1), pcm(samples=1920)]}, "FrameRate changes"),
+                       ("bit depth", {"depth": 0, "elements": [bed(1), pcm(width=2)]}, "BitDepth changes"),
+                       ("sample rate", {"rate": 1, "elements": [bed(1), pcm(samples=4000)]}, "SampleRate changes")):
+    case("RDD 60 %s changes" % name, rdd60, dci_set(elements=[(RDD60_KEY, GOOD), (RDD60_KEY, frame_of(**kw))]), "rdd60:4.6", text)
+case("RDD 60 reserved BitDepth", rdd60, dci_set(elements=[(RDD60_KEY, frame_of(depth=2))]), "2098-2:10.2.3", "BitDepth code 2 is reserved")
+case("RDD 60 PCM size", rdd60, dci_set(elements=[(RDD60_KEY, frame_of(elements=[bed(1), pcm(samples=1999)]))]), "2098-2:9.7", "AudioDataPCM holds")
+# RDD 60 4.6 names no Version and sets no bit depth: 16-bit frames and the rules of the other documents stay silent
+rep = k.Report()
+rdd60(dci_set(elements=[(RDD60_KEY, frame_of(depth=0, elements=[bed(1), pcm(width=2)]))] * 2))(rep)
+count += 1
+if [i for i in rep.items if i[0] != "INFO"]:
+    failures.append("16-bit RDD 60 file raised: %s" % [i[1:] for i in rep.items if i[0] != "INFO"])
+rep = k.Report()
+rdd60(dci_set(elements=[(RDD60_KEY, GOOD), (RDD60_KEY, frame_of(version=3))]))(rep)
+expect(rep, "RDD 60 Version change", "rdd60:4.6", "Version changes", False)
+case("RDD 60 Version of a later frame", rdd60, dci_set(elements=[(RDD60_KEY, GOOD), (RDD60_KEY, frame_of(version=3))]),
+     "2098-2:10.2.1", "Version is 3")
+# other essence beside the IAB track is not read as IAB; detection works from the descriptor label alone
+rep = k.Report()
+rdd60(dci_set(elements=[(PCM_KEY, b"\x00" * 16), (RDD60_KEY, GOOD)]))(rep)
+expect(rep, "RDD 60 beside PCM", "2098-2:8.1", "", False)
+rep = k.Report()
+rdd60(dci_set(partitions=[{"ecs": []}]))(rep)
+expect(rep, "RDD 60 by descriptor label", "rdd60:4", "SMPTE RDD 60 applies", True)
+# encrypted elements hide the key
+rep = k.Report()
+m._check_rdd60(rep, rdd60_state()["sets"], [(0, ul("060e2b34.0204.0101.0d010301.027e0100"), 0, 0)], rdd60_state()["partitions"])
+expect(rep, "RDD 60 encrypted file", "rdd60:4.5.1", "no Frame-Wrapped IAB Sound Element", False)
+
 if failures:
     print("\n".join(failures))
     print("%d of %d IAB cases failed" % (len(failures), count))

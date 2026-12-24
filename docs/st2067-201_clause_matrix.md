@@ -1,6 +1,6 @@
 # SMPTE ST 2067-201:2026 clause matrix (IMF Immersive Audio Bitstream Level 0 plug-in, MXF part)
 
-Checker: `tools/smpte_check/mxf_iab.py`, always on, active when the Header Metadata holds an IAB Essence Descriptor (set kind 7Bh) or a partition lists the IMF IAB Essence Container label. Structure, labels and the IAB bitstream down to Bed and Object metadata (frame header, element tree, PCM sizes, Bed channels, Object pan blocks, use cases, AudioDescription); the audio samples and the DLC payload are not decoded. Generic layers run too. Result is "no mismatch found", never a certificate.
+Checker: `tools/smpte_check/mxf_iab.py`, always on, active when the Header Metadata holds an IAB Essence Descriptor (set kind 7Bh) or a partition lists the IMF IAB Essence Container label, and not when the file carries the RDD 60 frame-wrapped label instead ([rdd60_clause_matrix.md](rdd60_clause_matrix.md)). Structure, labels and the IAB bitstream down to Bed and Object metadata (frame header, element tree, PCM sizes, Bed channels, Object pan blocks, use cases, AudioDescription); the audio samples and the DLC payload are not decoded. Generic layers run too. Result is "no mismatch found", never a certificate.
 
 | Clause | Requirement | Checker | Test |
 |---|---|---|---|

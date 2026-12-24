@@ -8,6 +8,7 @@ list(APPEND bmx_headers
     bmx/essence_parser/EssenceSource.h
     bmx/essence_parser/FileEssenceSource.h
     bmx/essence_parser/FilePatternEssenceSource.h
+    bmx/essence_parser/IABEssenceParser.h
     bmx/essence_parser/J2CEssenceParser.h
     bmx/essence_parser/KLVEssenceReader.h
     bmx/essence_parser/KLVEssenceSource.h

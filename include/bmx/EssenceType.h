@@ -147,6 +147,7 @@ typedef enum
     // Metadata-Guided Audio
     MGA,
     MGA_SADM,
+    IAB,
     // ST 436 data
     ANC_DATA,
     VBI_DATA,

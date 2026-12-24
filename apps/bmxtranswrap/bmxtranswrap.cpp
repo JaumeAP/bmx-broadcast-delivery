@@ -2901,6 +2901,10 @@ int main(int argc, const char **argv)
                              i, essence_type_to_string(input_essence_type), input_track_info->edit_rate.numerator,
                              input_track_info->edit_rate.denominator, frame_rate.numerator, frame_rate.denominator);
                     is_enabled = false;
+                } else if (input_essence_type == IAB) {
+                    // IAB is written from a raw bitstream by raw2bmx only; rewrapping it is not implemented
+                    log_warn("Not passing through IAB track %" PRIszt "\n", i);
+                    is_enabled = false;
                 } else if (!ClipWriterTrack::IsSupported(clip_type, input_essence_type, frame_rate)) {
                     log_warn("Track %" PRIszt " essence type '%s' @%d/%d Hz not supported by clip type '%s'\n", i,
                              essence_type_to_string(input_essence_type), frame_rate.numerator, frame_rate.denominator,
@@ -4062,6 +4066,7 @@ int main(int argc, const char **argv)
                 case D10_AES3_PCM:
                 case MGA:
                 case MGA_SADM:
+                case IAB:
                 case PICTURE_ESSENCE:
                 case SOUND_ESSENCE:
                 case DATA_ESSENCE:

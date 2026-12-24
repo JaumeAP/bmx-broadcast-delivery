@@ -48,6 +48,7 @@
 #include <bmx/mxf_op1a/OP1AMPEG2LGTrack.h>
 #include <bmx/mxf_op1a/OP1AVC3Track.h>
 #include <bmx/mxf_op1a/OP1APCMTrack.h>
+#include <bmx/mxf_op1a/OP1AIABTrack.h>
 #include <bmx/mxf_op1a/OP1AVBIDataTrack.h>
 #include <bmx/mxf_op1a/OP1AVC2Track.h>
 #include <bmx/mxf_op1a/OP1ARDD36Track.h>
@@ -142,6 +143,7 @@ static const OP1ASampleRateSupport OP1A_SAMPLE_RATE_SUPPORT[] = {
     {VC3_1080P_1259, {{-1, -1}, {0, 0}}},
     {VC3_1080I_1260, {{-1, -1}, {0, 0}}},
     {WAVE_PCM, {{48000, 1}, {0, 0}}},
+    {IAB, {{-1, -1}, {0, 0}}},
     {ANC_DATA, {{-1, -1}, {0, 0}}},
     {VBI_DATA, {{-1, -1}, {0, 0}}},
     {TIMED_TEXT, {{-1, -1}, {0, 0}}},
@@ -255,6 +257,8 @@ OP1ATrack *OP1ATrack::Create(OP1AFile *file, uint32_t track_index, uint32_t trac
             return new OP1AVC3Track(file, track_index, track_id, track_type_number, frame_rate, essence_type);
         case WAVE_PCM:
             return new OP1APCMTrack(file, track_index, track_id, track_type_number, frame_rate, essence_type);
+        case IAB:
+            return new OP1AIABTrack(file, track_index, track_id, track_type_number, frame_rate, essence_type);
         case ANC_DATA:
             return new OP1AANCDataTrack(file, track_index, track_id, track_type_number, frame_rate, essence_type);
         case VBI_DATA:

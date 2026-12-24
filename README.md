@@ -128,6 +128,7 @@ library.
 * Uncompressed video, UYVY / v210
 * Avid [MJPEG](https://en.wikipedia.org/wiki/Motion_JPEG) video
 * [WAV](https://en.wikipedia.org/wiki/WAV) PCM audio
+* SMPTE ST 2098-2 Immersive Audio Bitstream (IAB), written frame wrapped in OP-1A per SMPTE RDD 60 (`raw2bmx --iab`)
 * [SMPTE ST 436](https://doi.org/10.5594/SMPTE.ST436-1.2013) encapsulated ANC and VBI data
 * [IMSC 1 Timed Text](https://www.w3.org/TR/ttml-imsc1.0.1/)
 

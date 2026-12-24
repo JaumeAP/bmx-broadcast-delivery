@@ -38,15 +38,26 @@ To list them: `git diff ee0191d687bbd2f2388184a75fe003d862411a10 HEAD -- deps/li
   - `deps/libMXFpp/libMXF++/IndexTable.h` and `IndexTable.cpp`: setter `IndexTableSegment::forceWriteEmptyIndexEntryArray(bool)`.
 - Caller: `src/mxf_op1a/OP1AIndexTable.cpp:412` sets it on a CBE segment when `--xavc-intra-cbg` is given. Without that option the member stays 0 and the output is unchanged.
 
+### IAB Essence Descriptor, container label and element key (SMPTE RDD 60)
+
+- Commit: the squash commit of the pull request "Add raw2bmx --iab: frame-wrapped IAB in OP-1A (SMPTE RDD 60)".
+- Purpose: libMXF and libMXF++ had no definition of the IAB Essence Descriptor (set key `060E2B34.02530101.0D010101.01017B00`), of the Frame-Wrapped IAB Essence Container label (RDD 60 Table 2) or of the IAB Sound Element key (RDD 60 Table 1). Ported from Dolby's bmx fork (`DolbyLaboratories/repo-muxer`, `main`); the four new files are byte-for-byte copies and keep Dolby's copyright header.
+- Files (+29 lines in existing files, no line removed, 4 new files):
+  - `deps/libMXF/mxf/mxf_labels_and_keys.h`: `MXF_IAB_EC_L`, `MXF_EC_L(IABFrameWrapped)`, `MXF_IAB_EE_K`, `MXF_IAB_TRACK_NUM`, `MXF_IAB_FRAME_WRAPPED_EE_TYPE`.
+  - `deps/libMXF/mxf/mxf_baseline_data_model.h`: set definition `IABDescriptor`, a subclass of `GenericSoundEssenceDescriptor` with no items of its own.
+  - `deps/libMXFpp/libMXF++/metadata/IABDescriptor.h` and `.cpp`, `metadata/base/IABDescriptorBase.h` and `.cpp`: new class `IABDescriptor`.
+  - `deps/libMXFpp/libMXF++/metadata/Metadata.h`, `metadata/CMakeLists.txt`, `metadata/base/CMakeLists.txt`, `HeaderMetadata.cpp`: the class is included, built and registered.
+- Caller: `src/mxf_helper/IABDescriptorHelper.cpp` and `src/mxf_op1a/OP1AIABTrack.cpp`. Files without IAB essence are unchanged.
+
 ## Integrity of the copied files
 
-The record covers the 512 files tracked under `deps/libMXF` and `deps/libMXFpp`. The aggregate SHA256 is the SHA256 of the sorted-by-`git ls-files` list of `<sha256>  <path>` lines:
+The record covers the 516 files tracked under `deps/libMXF` and `deps/libMXFpp`. The aggregate SHA256 is the SHA256 of the sorted-by-`git ls-files` list of `<sha256>  <path>` lines:
 
 ```
 git ls-files -z deps/libMXF deps/libMXFpp | xargs -0 shasum -a 256 | shasum -a 256
 ```
 
-Expected: `4cd26489da480b6260f328c85dd14085f3fa5c8cb952686d80a4de5172828136`
+Expected: `1c55a823ec8ed7775a76431911cf43b5693cc00f7d585116c46c1cdbb8f82889`
 
 The copies include the whole upstream trees (tests, examples, docs, MSVC projects), not only the parts the bmx build uses. Trimming them is a separate change and is not part of this record.
 

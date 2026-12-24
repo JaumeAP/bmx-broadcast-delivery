@@ -30,6 +30,8 @@ IMF_IAB_FILE_LABEL = _ul("060e2b34.0401010d.01010201.02000000")  # ST 2067-201 T
 IMF_IAB_CONTAINER = _ul("060e2b34.0401010d.0d010301.021d0101")  # Table 5
 IMF_IAB_CODING = _ul("060e2b34.04010105.0e090604.00000000")  # Table 6
 IAB_SOUNDFIELD = _ul("060e2b34.0401010d.03020221.00000000")  # Table 9
+RDD60_CONTAINER = _ul("060e2b34.0401010d.0d010301.021d0102")  # RDD 60 Table 2, frame wrapped
+RDD60_CODING = _ul("060e2b34.04010105.0e090604.00000000")  # RDD 60 Table 4
 DCI_CONTAINER = _ul("060e2b34.04010105.0e090605.00000000")  # ST 429-18 Table 2
 DCI_CODING = _ul("060e2b34.04010105.0e090604.00000000")  # Table 4
 DCI_ELEMENT_KEY = _ul("060e2b34.01020105.0e090601.00000001")  # 6.1
@@ -344,26 +346,37 @@ def _read_frames(rep, entries, data):
     return out
 
 
+# Clauses of the frame rules, by document: constant header fields, constant Version, 24-bit only, descriptor rates.
+# None: the document has no such rule. RDD 60 4.6 names FrameRate, BitDepth and SampleRate only.
+FRAME_CLAUSES = {"2067-201": {"constant": "5.6.1", "version": "5.6.1", "depth": "5.6.2", "rates": "5.9"},
+                 "429-18": {"constant": "12.2", "version": "12.2", "depth": "7.2.3", "rates": "13.2"},
+                 "rdd60": {"constant": "4.6", "version": None, "depth": None, "rates": None}}
+
+
 def _check_frames(rep, prefix, element_frames, descriptors):
-    """Rules shared by ST 2067-201 5.6 and ST 429-18 7.2 and 13: constant header, codes, sizes, descriptor rates."""
+    """Rules shared by ST 2067-201 5.6, ST 429-18 7.2 and 13 and RDD 60 4.6: constant header, codes, sizes, descriptor
+    rates."""
     frames = [f for _, fs in element_frames for f in fs]
     if not frames:
         return
     first = frames[0]
+    clauses = FRAME_CLAUSES[prefix]
     rep.info(prefix + ":bitstream", "%d IAFrames read down to Bed and Object metadata" % len(frames))
-    for key, text, clause in (("bit_depth", "BitDepth", "5.6.1" if prefix == "2067-201" else "12.2"),
-                              ("frame_rate", "FrameRate", "5.6.1" if prefix == "2067-201" else "12.2"),
-                              ("sample_rate", "SampleRate", "5.6.1" if prefix == "2067-201" else "12.2"),
-                              ("version", "Version", "12.2" if prefix == "429-18" else "5.6.1")):
+    for key, text, clause in (("bit_depth", "BitDepth", clauses["constant"]), ("frame_rate", "FrameRate", clauses["constant"]),
+                              ("sample_rate", "SampleRate", clauses["constant"]), ("version", "Version", clauses["version"])):
         other = next((f for f in frames if f[key] != first[key]), None)
-        if other is not None:
+        if other is not None and clause is not None:
             rep.error(prefix + ":" + clause, "%s changes in the Essence Container: %d, then %d" % (text, first[key], other[key]))
-    if first["version"] != 1:
-        rep.error("2098-2:10.2.1", "Version is %d, shall be 1" % first["version"])
+    wrong = next((f for f in frames if f["version"] != 1), None)
+    if wrong is not None:
+        rep.error("2098-2:10.2.1", "Version is %d, shall be 1" % wrong["version"])
     if first["sample_rate"] not in SAMPLE_RATES:
         rep.error("2098-2:10.2.2", "SampleRate code %d is reserved" % first["sample_rate"])
-    if first["bit_depth"] != 1:
-        rep.error(prefix + (":5.6.2" if prefix == "2067-201" else ":7.2.3"), "BitDepth code %d, the bit depth shall be 24 bits (code 1)" % first["bit_depth"])
+    if clauses["depth"] is None:
+        if first["bit_depth"] > 1:
+            rep.error("2098-2:10.2.3", "BitDepth code %d is reserved" % first["bit_depth"])
+    elif first["bit_depth"] != 1:
+        rep.error(prefix + ":" + clauses["depth"], "BitDepth code %d, the bit depth shall be 24 bits (code 1)" % first["bit_depth"])
     if first["frame_rate"] not in FRAME_RATES:
         rep.error("2098-2:10.2.4", "FrameRate code %d is reserved" % first["frame_rate"])
     else:
@@ -377,19 +390,19 @@ def _check_frames(rep, prefix, element_frames, descriptors):
             else:
                 continue
             break
-    for raw in descriptors:
+    for raw in descriptors if clauses["rates"] is not None else ():
         rate = raw.get(0x3001)
         if rate is not None and len(rate) == 8 and first["frame_rate"] in FRAME_RATES:
             num, den = int.from_bytes(rate[:4], "big", signed=True), int.from_bytes(rate[4:], "big", signed=True)
             want = FRAME_RATES[first["frame_rate"]]
             if den == 0 or num * want[1] != want[0] * den:
-                rep.error(prefix + (":5.9" if prefix == "2067-201" else ":13.2"),
+                rep.error(prefix + ":" + clauses["rates"],
                           "descriptor Sample Rate %d/%d, the IAFrame FrameRate gives %d/%d" % (num, den, want[0], want[1]))
         audio = raw.get(0x3D03)
         if audio is not None and len(audio) == 8 and first["sample_rate"] in SAMPLE_RATES:
             num, den = int.from_bytes(audio[:4], "big", signed=True), int.from_bytes(audio[4:], "big", signed=True)
             if den != 1 or num != SAMPLE_RATES[first["sample_rate"]]:
-                rep.error(prefix + (":5.9" if prefix == "2067-201" else ":13.2"),
+                rep.error(prefix + ":" + clauses["rates"],
                           "descriptor Audio Sampling Rate %d/%d, the IAFrame SampleRate gives %d" % (num, den, SAMPLE_RATES[first["sample_rate"]]))
 
 
@@ -483,15 +496,55 @@ def _check_dci(rep, raw_sets, ul_tags, klvs, partitions, data=b""):
     return {"frames": frames, "sub": _Items(next(iter(subdescriptors.values())), ul_tags) if len(subdescriptors) == 1 else None}
 
 
+def _is_rdd60_element(key):
+    """RDD 60 Table 1: 060E2B34.01020101.0D010301.16kk10nn."""
+    return key[:4] == bytes.fromhex("060e2b34") and key[4] == 1 and key[8:12] == bytes.fromhex("0d010301") and key[12] == 0x16 and key[14] == 0x10
+
+
+def _check_rdd60(rep, sets, klvs, partitions, data=b""):
+    """Checks of a frame-wrapped IAB track per SMPTE RDD 60. The file may hold other essence, so only the elements under
+    the Table 1 key are read."""
+    rep.info("rdd60:4", "frame-wrapped IAB: SMPTE RDD 60 applies (audio samples not decoded)")
+    descriptors = [items for kind, items in sets if kind == KIND_IAB_DESCRIPTOR]
+    entries = [e for e in klvs if _is_rdd60_element(bytes(e[1]))]
+    # one descriptor for each IAB track: the tracks of a file differ in the last byte of the element key
+    tracks = sorted({bytes(e[1]) for e in entries})
+    if len(descriptors) != max(1, len(tracks)):
+        rep.error("rdd60:4.8", "%d IAB Essence Descriptors, shall be %d" % (len(descriptors), max(1, len(tracks))))
+    for raw in descriptors:
+        if not _same(raw.get(0x3004), RDD60_CONTAINER):
+            rep.error("rdd60:4.8", "IAB Essence Descriptor Essence Container label %s, Table 2 sets %s" % (
+                bytes(raw[0x3004]).hex() if 0x3004 in raw else "absent", RDD60_CONTAINER.hex()))
+        if not _same(raw.get(0x3D06), RDD60_CODING):
+            rep.error("rdd60:4.9", "IAB Essence Descriptor Sound Essence Coding %s, Table 4 sets %s" % (
+                bytes(raw[0x3D06]).hex() if 0x3D06 in raw else "absent", RDD60_CODING.hex()))
+    if not any(_same(e, RDD60_CONTAINER) for p in partitions for e in p["ecs"]):
+        rep.error("rdd60:4.7", "no partition lists the Frame-Wrapped IAB Essence Container label")
+    if not entries and not any(is_encrypted_triplet(k) for _, k, _, _ in klvs):
+        rep.error("rdd60:4.5.1", "no Frame-Wrapped IAB Sound Element (key 0d010301.16kk10nn)")
+    for track in tracks:
+        element_frames = _read_frames(rep, [e for e in entries if bytes(e[1]) == track], data)
+        for number, frames in element_frames:
+            if len(frames) != 1:
+                rep.error("rdd60:4.5.3", "element %d holds %d IAFrames, shall hold one" % (number + 1, len(frames)))
+                break
+        _check_frames(rep, "rdd60", element_frames, descriptors)
+
+
 def check_iab(rep, header_hm, data, sets, ul_tags, partitions, klvs):
     raw_sets = _raw_sets(header_hm, data)
-    imf = any(kind == KIND_IAB_DESCRIPTOR for kind, _ in sets) or any(
-        _same(e, IMF_IAB_CONTAINER) for p in partitions for e in p["ecs"])
+    # RDD 60 and ST 2067-201 share the IAB Essence Descriptor; the Essence Container label tells them apart
+    rdd60 = any(_same(e, RDD60_CONTAINER) for p in partitions for e in p["ecs"]) or any(
+        kind == KIND_IAB_DESCRIPTOR and _same(items.get(0x3004), RDD60_CONTAINER) for kind, items in sets)
+    imf = not rdd60 and (any(kind == KIND_IAB_DESCRIPTOR for kind, _ in sets) or any(
+        _same(e, IMF_IAB_CONTAINER) for p in partitions for e in p["ecs"]))
     dci = any(_same(k, DCI_DESCRIPTOR_KEY) for k, _ in raw_sets) or any(
         _same(e, DCI_CONTAINER) for p in partitions for e in p["ecs"])
     if imf:
         _check_imf(rep, sets, ul_tags, klvs, partitions, data)
-    facts = {"dci": dci, "imf": imf, "frames": [], "sub": None}
+    if rdd60:
+        _check_rdd60(rep, sets, klvs, partitions, data)
+    facts = {"dci": dci, "imf": imf, "rdd60": rdd60, "frames": [], "sub": None}
     if dci:
         facts.update(_check_dci(rep, raw_sets, ul_tags, klvs, partitions, data))
     return facts
