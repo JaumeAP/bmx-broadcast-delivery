@@ -21,7 +21,7 @@
     "dataFrameRate": "25",
     "notes": [
       "Tracks 5-14 hold the Dolby Atmos 5.1.4 bed as PCM and are written as any other PCM track.",
-      "The Dolby E data rate is half the 50 fps edit rate: one Dolby E frame per two pictures."
+      "The Dolby E data rate is half the 50 fps edit rate: one Dolby E frame per two pictures (professional practice; SMPTE RDD 33 Table 4, RDD 19)."
     ]
   },
   "marks": "3-4",
