@@ -81,6 +81,11 @@ void OP1AIABTrack::SetQuantizationBits(uint32_t bits)
     mIABDescriptorHelper->SetQuantizationBits(bits);
 }
 
+void OP1AIABTrack::SetChannelCount(uint32_t count)
+{
+    mIABDescriptorHelper->SetChannelCount(count);
+}
+
 void OP1AIABTrack::AddHeaderMetadata(HeaderMetadata *header_metadata, MaterialPackage *material_package,
                                      SourcePackage *file_source_package)
 {

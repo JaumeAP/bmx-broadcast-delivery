@@ -4002,6 +4002,7 @@ int main(int argc, const char **argv)
 
                     input->sampling_rate = iab_parser->GetSampleRate();
                     input->bits_per_sample = iab_parser->GetBitDepth();
+                    input->channel_count = iab_parser->GetChannelCount();
                     if (!BMX_OPT_PROP_IS_SET(input->ref_image_edit_rate))
                         BMX_OPT_PROP_SET(input->ref_image_edit_rate, iab_parser->GetFrameRate());
                     // The IAFrame rate sets the clip frame rate only when no other enabled input has a rate of its
@@ -5225,6 +5226,9 @@ int main(int argc, const char **argv)
                 case IAB:
                     clip_track->SetSamplingRate(input->sampling_rate);
                     clip_track->SetQuantizationBits(input->bits_per_sample);
+                    // an IMF Track File keeps 0, as SMPTE ST 2067-201 5.9 says that the item is ignored
+                    if (clip_sub_type != IMF_CLIP_SUB_TYPE)
+                        clip_track->SetChannelCount(input->channel_count);
                     break;
                 case ANC_DATA:
                     if (input->anc_const_size)

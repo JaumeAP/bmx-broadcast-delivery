@@ -69,8 +69,8 @@ bool IABMXFDescriptorHelper::IsSupported(EssenceType essence_type)
 IABMXFDescriptorHelper::IABMXFDescriptorHelper() : SoundMXFDescriptorHelper()
 {
     mEssenceType = IAB;
-    // SMPTE ST 377-1 F.5: 0 is "not known". A Bed channel count would leave the objects out, and SMPTE ST 2067-201 5.9
-    // says that readers ignore the item.
+    // the default; SMPTE ST 377-1 F.5: 0 is "not known". A Bed channel count would leave the objects out, and SMPTE ST
+    // 2067-201 5.9 says that readers ignore the item.
     mChannelCount = 0;
 }
 
