@@ -63,6 +63,18 @@ if(Python3_Interpreter_FOUND)
     set_tests_properties(${sample_tests} PROPERTIES FIXTURES_SETUP "smpte_check_samples")
     set_property(TEST bmx_cli_smpte_conformance APPEND PROPERTY FIXTURES_REQUIRED "smpte_check_samples")
 
+    # The delivery script is a POSIX shell script
+    if(UNIX)
+        add_test(NAME bmx_cli_rtve_delivery
+            COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/smpte_rtve_delivery.py"
+                $<TARGET_FILE:create_test_essence>
+                $<TARGET_FILE:raw2bmx>
+                "${PROJECT_SOURCE_DIR}/meta/dolby_e_delivery/dolby_e_delivery.sh"
+                "${PROJECT_SOURCE_DIR}/tools/smpte_check/mxf_smpte_check.py"
+                "${CMAKE_CURRENT_BINARY_DIR}/rtve_delivery"
+        )
+    endif()
+
     # The IAB input is written by create_test_iab.py
     set(args
         "${common_args}"

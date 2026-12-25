@@ -9,7 +9,7 @@
     "startTimecode": "00:00:00:00",
     "notes": [
       "Two seconds of black before the first picture when the sound is Dolby E 5.1; ten seconds of black before textless material. The video input must carry them.",
-      "The video bit rate (50 Mbps) is not checked by the script."
+      "The video bit rate (50 Mbps) is not checked by the script; mxf_smpte_check.py --profile rtve-hd checks it in the MXF file."
     ]
   },
   "audio": {
@@ -27,7 +27,7 @@
     "wrap": "meta/dolby_e_delivery/dolby_e_delivery.sh rtve-hd -o OUT.mxf -v VIDEO.m2v -a audio8.wav -f 25 -t 00:00:00:00 -m 5-8 -b 20 -e 25"
   },
   "standardsLayers": {
-    "smpte": "Base layer, always applied: SMPTE ST 377-1 file structure, ST 378 OP1a, ST 382 sound, ST 12-1 timecode. Check: python3 tools/smpte_check/mxf_smpte_check.py OUT.mxf",
+    "smpte": "Base layer, always applied: SMPTE ST 377-1 file structure, ST 378 OP1a, ST 382 sound, ST 12-1 timecode. Check: python3 tools/smpte_check/mxf_smpte_check.py --profile rtve-hd OUT.mxf",
     "ebu": {
       "loudness": "EBU R 128: -23 LUFS +/-1 LU over the whole programme, measured per EBU Tech 3341, on the PCM stereo mix of tracks 1-2 (Dolby E tracks cannot be measured as PCM)",
       "maxTruePeak": "-1 dBTP. The RTVE text reads \"1 dBTP\"; EBU R 128 sets -1 dBTP, the stricter value, which also meets +1 dBTP",

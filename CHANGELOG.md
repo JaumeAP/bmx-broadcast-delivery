@@ -12,6 +12,7 @@
 
 ### Features
 
+* `mxf_smpte_check.py --profile`: two new columns of `profiles.tsv`, the MPEG-2 video bit rate (stated and measured; 50 Mbps for `rtve-hd`, `rtve-ad` and `rtve-promo`) and the Dolby E track layouts (`rtve-hd` 5-8 or 3-8, `rtve-uhd` 3-4). Tracks of the layout that are not marked, that carry PCM, or whose bursts are not aligned with the picture (SMPTE RDD 33) are errors. New test `bmx_cli_rtve_delivery` runs the checker on the files of the delivery script
 * raw2bmx `-t imf --iab <name>`: writes an IMF IAB Track File per SMPTE ST 2067-201 (one clip-wrapped element `0D010301.16cc0Dnn`, container label `0D010301.021D0101`, ConformsToSpecifications, IAB Soundfield label, index offsets that count the KL). The rules of 5.6 are checked on every IAFrame while writing (new class `IMFIABConstraints`); a bitstream with AudioDataDLC is refused, not converted. `--track-mca-labels` has a new label `IAB` for the language, title, content and use class. The MXF reader reads the index offsets of these files. IAB Max Object Count and the IAB Channel SubDescriptors are not written. Guide in `docs/imf_audio_track_files.md`
 * MXF reader: IAB is recognised by its descriptor, also when the Essence Container label is another one; before, a clip-wrapped file with a Wave label was read as PCM and lost its first 24 bytes without a message. In IAB files, a text object that is only in a File Package gives a warning. The IAB Channel SubDescriptor and IAB Max Object Count (SMPTE ST 2067-201) are in the data model, so files that carry them no longer give "Failed to de-reference" warnings
 * raw2bmx `-t imf --iab`: Channel Count is 0 (not known) in the IAB Essence Descriptor; before, it was the channel count of the first Bed, as it still is with `-t op1a`
@@ -68,6 +69,7 @@
 >
 ### Bug fixes
 
+* `mxf_smpte_check.py --profile` no longer refuses good files: interlaced video with the stored height of 544 lines that SMPTE RDD 9 sets, and 20-bit Dolby E, whose word length is now read from the AES3 channel status and not from Quantization Bits
 * mxf2raw `--deint --ess-out` on an MGA or MGA S-ADM track with more than one channel failed with an exception; it now writes one file, as the other essence types that are not deinterleaved. No test: the repository has no MGA sample.
 * Fixed links to SMPTE standards (https://github.com/ebu/bmx/pull/33)
 * MPEG-2 Long GOP: a key frame temporal reference of 128 or more no longer turns negative in the index temporal offsets; the AS-02 and Avid writers check the previous temporal offset (Avid: the doubled offset fits the index entry and the segment)

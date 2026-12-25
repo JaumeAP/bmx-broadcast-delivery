@@ -22,7 +22,7 @@ calls it.
 `op1a-hd`, `xavc-hd`, `ard-hdf`, `ard-xdf`, `as11-dpp`, `rtve-hd` and `rtve-uhd` need a 24-bit WAVE; so does any
 profile with `-R`.
 
-The audio track count, edit rates, 24-bit WAVE, KAG size and colour of each profile are in `profiles.tsv`, one table that the script and `tools/smpte_check/mxf_smpte_check.py --profile NAME` both read (`DOLBY_E_PROFILES` names another table). The checker reads those values from the MXF metadata and reports consistency with the table, never a certificate of the broadcaster's specification. Dolby E tracks, data rate, timecode and the AS-11 framework files are kept by the script alone.
+The audio track count, edit rates, 24-bit WAVE, KAG size and colour of each profile are in `profiles.tsv`, one table that the script and `tools/smpte_check/mxf_smpte_check.py --profile NAME` both read (`DOLBY_E_PROFILES` names another table). The checker reads those values from the MXF metadata and reports consistency with the table, never a certificate of the broadcaster's specification. For the RTVE profiles it also reads the essence: the MPEG-2 bit rate, and which tracks carry Dolby E, whether they are marked and whether each burst is aligned with the picture. The `-m` and `-e` options and the AS-11 framework files are kept by the script alone.
 
 ## RTVE
 
@@ -46,8 +46,10 @@ dolby_e_delivery.sh rtve-uhd -o OUTPUT.mxf -v VIDEO.h264 -a AUDIO16.wav -f 50 -m
    and 2.3 ask for Dolby E at the video rate), the timecode from 00:00:00:00 (RTVE 1.1, 2.1; `-t` takes no other
    value), the colour metadata of `-R`. `-R` itself is refused.
 
-Not checked: loudness (EBU R 128), the Dolby E metadata, the 2 s of black before the first picture with Dolby E 5.1,
-the 10 s of black before textless material, the file name, the video bit rate, and what each PCM track holds. XAVC
+Not checked by the script: loudness (EBU R 128), the Dolby E metadata, the 2 s of black before the first picture with Dolby E 5.1,
+the 10 s of black before textless material, the file name, the video bit rate, and what each track holds. Check the finished file with
+`python3 tools/smpte_check/mxf_smpte_check.py --profile rtve-hd OUTPUT.mxf` (or `rtve-uhd`): bit rate of the HD video,
+Dolby E marks, tracks and alignment. XAVC
 Long GOP 200 and ProRes, which RTVE also accepts for UHD, are not written.
 
 The MXF side of the RTVE HD and UHD masters (container, video, track count, marked tracks and the command line) is
