@@ -6,11 +6,16 @@ on:
   schedule:
     - cron: "41 2 * * *"
 jobs:
-  fuzz_mxf_reader:
+  fuzz:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [mxf_reader, essence_parsers, mxf2raw, bmxtranswrap, raw2bmx]
     env:
-      CFLAGS: -fsanitize=fuzzer-no-link,address,undefined -g -O1
-      CXXFLAGS: -fsanitize=fuzzer-no-link,address,undefined -g -O1
+      CFLAGS: -fsanitize=fuzzer-no-link,address,undefined -fno-sanitize-recover=undefined -g -O1
+      CXXFLAGS: -fsanitize=fuzzer-no-link,address,undefined -fno-sanitize-recover=undefined -g -O1
       LDFLAGS: -fsanitize=address,undefined
     steps:
       - name: Install dependencies
@@ -25,28 +30,25 @@ jobs:
       - name: Build
         run: |
           cmake -B out/build -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DBUILD_SHARED_LIBS=OFF -DBMX_BUILD_FUZZERS=ON .
-          cmake --build out/build -j4 --target fuzz_mxf_reader raw2bmx create_test_essence
+          cmake --build out/build -j4 --target fuzz_${{ matrix.target }} raw2bmx create_test_essence
 
       - name: Seed corpus
-        run: |
-          mkdir corpus seed
-          cd seed
-          ../out/build/test/create_test_essence -t 1 -d 3 audio
-          ../out/build/test/create_test_essence -t 7 -d 3 video
-          for type in op1a d10 rdd9; do
-            ../out/build/apps/raw2bmx/raw2bmx -t $type -f 25 -o ../corpus/$type.mxf --mpeg2lg_422p_hl_1080i video -q 16 --pcm audio || true
-          done
-          ../out/build/apps/raw2bmx/raw2bmx -t wave -o ../corpus/audio.wav -q 16 --pcm audio
+        run: test/fuzz/make_seeds.sh out/build ${{ matrix.target }} corpus
 
-      - name: Fuzz for 10 minutes
+      - name: Fuzz for 30 minutes
         run: |
-          out/build/test/fuzz/fuzz_mxf_reader -max_total_time=600 -rss_limit_mb=4096 -timeout=30 -max_len=2000000 -close_fd_mask=3 corpus test/fuzz/regressions
+          regressions=
+          if [ "$TARGET" = mxf_reader ]; then regressions=test/fuzz/regressions; fi
+          # shellcheck disable=SC2086
+          "out/build/test/fuzz/fuzz_$TARGET" -max_total_time=1800 -rss_limit_mb=4096 -timeout=30 -max_len=1000000 -close_fd_mask=3 corpus $regressions
+        env:
+          TARGET: ${{ matrix.target }}
 
       - name: Upload the failing input
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: fuzz-findings
+          name: fuzz-findings-${{ matrix.target }}
           path: |
             crash-*
             leak-*

@@ -135,7 +135,7 @@ bool GetBitBuffer::GetBits(uint8_t num_bits, uint32_t *value)
 
 bool GetBitBuffer::GetBits(uint8_t num_bits, uint64_t *value)
 {
-    if (num_bits > mBitSize - mBitPos)
+    if (num_bits > 64 || num_bits > mBitSize - mBitPos)
         return false;
 
     if (num_bits > 0)
@@ -201,7 +201,7 @@ void GetBitBuffer::SetBitPos(uint64_t bit_pos)
 void GetBitBuffer::GetBits(const unsigned char *data, uint32_t *pos_io, uint64_t *bit_pos_io, uint8_t num_bits,
                            uint64_t *value)
 {
-    BMX_ASSERT(num_bits > 0 || num_bits <= 64);
+    BMX_ASSERT(num_bits > 0 && num_bits <= 64);
 
     const unsigned char *data_ptr = &data[*pos_io];
     uint8_t min_consume_bits = (uint8_t)(((*bit_pos_io) & 0x07) + num_bits);

@@ -64,54 +64,11 @@ MXFFileTrackReader::MXFFileTrackReader(MXFFileReader *file_reader, size_t track_
     mAVCIHeader = 0;
     mWaveCHNA = 0;
 
-    // get MXFWaveChunks for each RIFFChunkReferenceSubDescriptor sub-descriptor reference
-    // get a WaveCHNA from a ADM_CHNASubDescriptor
-    WaveAudioDescriptor *wave_descriptor = dynamic_cast<WaveAudioDescriptor *>(file_descriptor);
-    if (wave_descriptor && wave_descriptor->haveSubDescriptors()) {
-        vector<SubDescriptor *> sub_descriptors = wave_descriptor->getSubDescriptors();
-        size_t i;
-        for (i = 0; i < sub_descriptors.size(); i++) {
-            RIFFChunkReferencesSubDescriptor *chunk_ref_descriptor =
-                dynamic_cast<RIFFChunkReferencesSubDescriptor *>(sub_descriptors[i]);
-
-            if (chunk_ref_descriptor) {
-                // Get the chunk descriptors associated with the File Source Package descriptor
-                map<uint32_t, const RIFFChunkDefinitionSubDescriptor *> chunk_descriptors;
-                GenericDescriptor *descriptor = dynamic_cast<GenericDescriptor *>(file_source_package->getDescriptor());
-                if (descriptor && descriptor->haveSubDescriptors()) {
-                    vector<SubDescriptor *> fsp_sub_descriptors = descriptor->getSubDescriptors();
-                    size_t k;
-                    for (k = 0; k < fsp_sub_descriptors.size(); k++) {
-                        RIFFChunkDefinitionSubDescriptor *chunk_descriptor =
-                            dynamic_cast<RIFFChunkDefinitionSubDescriptor *>(fsp_sub_descriptors[k]);
-                        if (chunk_descriptor)
-                            chunk_descriptors[chunk_descriptor->getRIFFChunkStreamID()] = chunk_descriptor;
-                    }
-
-                    // Create a MXFWaveChunk for each chunk referenced
-                    vector<uint32_t> stream_ids = chunk_ref_descriptor->getRIFFChunkStreamIDsArray();
-                    set<uint32_t> unique_stream_ids(stream_ids.begin(), stream_ids.end());
-                    set<uint32_t>::const_iterator iter;
-                    for (iter = unique_stream_ids.begin(); iter != unique_stream_ids.end(); iter++) {
-                        const RIFFChunkDefinitionSubDescriptor *chunk_descriptor = 0;
-                        try {
-                            chunk_descriptor = chunk_descriptors.at(*iter);
-                        } catch (...) {
-                            log_warn(
-                                "Referenced chunk descriptor with stream id %u does not exist in package descriptor\n",
-                                *iter);
-                            continue;
-                        }
-
-                        mWaveChunks.push_back(new MXFWaveChunk(file_reader->mFile, chunk_descriptor));
-                    }
-                }
-            } else {
-                ADM_CHNASubDescriptor *chna_descriptor = dynamic_cast<ADM_CHNASubDescriptor *>(sub_descriptors[i]);
-                if (chna_descriptor)
-                    mWaveCHNA = convert_adm_chna_descriptor_to_chunk(chna_descriptor);
-            }
-        }
+    try {
+        ReadWaveChunks();
+    } catch (...) {
+        DeleteWaveChunks();
+        throw;
     }
 }
 
@@ -120,10 +77,7 @@ MXFFileTrackReader::~MXFFileTrackReader()
     delete mTrackInfo;
     delete[] mAVCIHeader;
 
-    size_t i;
-    for (i = 0; i < mWaveChunks.size(); i++)
-        delete mWaveChunks[i];
-    delete mWaveCHNA;
+    DeleteWaveChunks();
 }
 
 void MXFFileTrackReader::SetEmptyFrames(bool enable)
@@ -286,4 +240,68 @@ MXFWaveChunk *MXFFileTrackReader::GetWaveChunk(WaveChunkId id) const
     }
 
     return 0;
+}
+
+void MXFFileTrackReader::ReadWaveChunks()
+{
+    // get MXFWaveChunks for each RIFFChunkReferenceSubDescriptor sub-descriptor reference
+    // get a WaveCHNA from a ADM_CHNASubDescriptor
+    WaveAudioDescriptor *wave_descriptor = dynamic_cast<WaveAudioDescriptor *>(mFileDescriptor);
+    if (wave_descriptor && wave_descriptor->haveSubDescriptors()) {
+        vector<SubDescriptor *> sub_descriptors = wave_descriptor->getSubDescriptors();
+        size_t i;
+        for (i = 0; i < sub_descriptors.size(); i++) {
+            RIFFChunkReferencesSubDescriptor *chunk_ref_descriptor =
+                dynamic_cast<RIFFChunkReferencesSubDescriptor *>(sub_descriptors[i]);
+
+            if (chunk_ref_descriptor) {
+                // Get the chunk descriptors associated with the File Source Package descriptor
+                map<uint32_t, const RIFFChunkDefinitionSubDescriptor *> chunk_descriptors;
+                GenericDescriptor *descriptor = dynamic_cast<GenericDescriptor *>(mFileSourcePackage->getDescriptor());
+                if (descriptor && descriptor->haveSubDescriptors()) {
+                    vector<SubDescriptor *> fsp_sub_descriptors = descriptor->getSubDescriptors();
+                    size_t k;
+                    for (k = 0; k < fsp_sub_descriptors.size(); k++) {
+                        RIFFChunkDefinitionSubDescriptor *chunk_descriptor =
+                            dynamic_cast<RIFFChunkDefinitionSubDescriptor *>(fsp_sub_descriptors[k]);
+                        if (chunk_descriptor)
+                            chunk_descriptors[chunk_descriptor->getRIFFChunkStreamID()] = chunk_descriptor;
+                    }
+
+                    // Create a MXFWaveChunk for each chunk referenced
+                    vector<uint32_t> stream_ids = chunk_ref_descriptor->getRIFFChunkStreamIDsArray();
+                    set<uint32_t> unique_stream_ids(stream_ids.begin(), stream_ids.end());
+                    set<uint32_t>::const_iterator iter;
+                    for (iter = unique_stream_ids.begin(); iter != unique_stream_ids.end(); iter++) {
+                        const RIFFChunkDefinitionSubDescriptor *chunk_descriptor = 0;
+                        try {
+                            chunk_descriptor = chunk_descriptors.at(*iter);
+                        } catch (...) {
+                            log_warn(
+                                "Referenced chunk descriptor with stream id %u does not exist in package descriptor\n",
+                                *iter);
+                            continue;
+                        }
+
+                        mWaveChunks.push_back(new MXFWaveChunk(mFileReader->mFile, chunk_descriptor));
+                    }
+                }
+            } else {
+                ADM_CHNASubDescriptor *chna_descriptor = dynamic_cast<ADM_CHNASubDescriptor *>(sub_descriptors[i]);
+                if (chna_descriptor) {
+                    WaveCHNA *chna = convert_adm_chna_descriptor_to_chunk(chna_descriptor);
+                    delete mWaveCHNA;
+                    mWaveCHNA = chna;
+                }
+            }
+        }
+    }
+}
+
+void MXFFileTrackReader::DeleteWaveChunks()
+{
+    size_t i;
+    for (i = 0; i < mWaveChunks.size(); i++)
+        delete mWaveChunks[i];
+    delete mWaveCHNA;
 }

@@ -419,14 +419,17 @@ bool File::readPartitions()
                 this_partition = mxf_file_tell(_cFile) - mxf_get_runin_len(_cFile);
             }
 
+            uint64_t read_partition;
             do {
+                read_partition = this_partition;
                 seek(mxf_get_runin_len(_cFile) + this_partition, SEEK_SET);
                 readKL(&key, &llen, &len);
                 _partitions.push_back(Partition::read(this, &key, len));
 
                 this_partition = _partitions.back()->getPreviousPartition();
             }
-            while (this_partition < _partitions.back()->getThisPartition() &&
+            while (this_partition < read_partition && // always go back, whatever the pack says its own offset is
+                   this_partition < _partitions.back()->getThisPartition() &&
                    this_partition > header_partition->getThisPartition());
 
             _partitions.push_back(header_partition);

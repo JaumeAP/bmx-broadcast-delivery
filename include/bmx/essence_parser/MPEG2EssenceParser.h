@@ -92,6 +92,7 @@ public:
     bool IsTFF() const { return mIsTFF; }
 
 private:
+    void ExtendFrameRate(uint32_t numerator, uint32_t denominator);
     void ResetFrameInfo();
 
 private:

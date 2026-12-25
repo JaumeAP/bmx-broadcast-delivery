@@ -318,7 +318,7 @@ string bmx::sha1_calc_file(FILE *file)
             sha1_update(&context, buffer, (uint32_t)num_read);
     }
 
-    unsigned char digest[16];
+    unsigned char digest[20];
     sha1_final(digest, &context);
 
     return sha1_digest_str(digest);

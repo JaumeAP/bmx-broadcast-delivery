@@ -60,6 +60,8 @@ int32_t GetNextMarker(const uint8_t **buf, const uint8_t **end, Marker &Marker)
 
         Marker.m_DataSize = (size_t)(*(*buf)++ << 8);
         Marker.m_DataSize |= *(*buf)++;
+        if (Marker.m_DataSize < 2)
+            throw InvalidData();
         Marker.m_DataSize -= 2;
         Marker.m_Data = *buf;
 

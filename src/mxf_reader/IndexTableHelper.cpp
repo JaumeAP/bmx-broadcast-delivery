@@ -88,10 +88,15 @@ static int add_frame_offset_index_entry(void *data, uint32_t num_entries, MXFInd
     (void)slice_offset;
     (void)pos_table;
 
-    // file offsets use int64_t whilst the index segment stream offset is uint64_t
-    BMX_CHECK(stream_offset <= INT64_MAX);
+    // no exception may leave this function, because the calling C code would not free its index table segment
+    try {
+        // file offsets use int64_t whilst the index segment stream offset is uint64_t
+        BMX_CHECK(stream_offset <= INT64_MAX);
 
-    helper->AppendIndexEntry(num_entries, temporal_offset, key_frame_offset, flags, (int64_t)stream_offset);
+        helper->AppendIndexEntry(num_entries, temporal_offset, key_frame_offset, flags, (int64_t)stream_offset);
+    } catch (...) {
+        return 0;
+    }
 
     return 1;
 }

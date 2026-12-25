@@ -67,7 +67,14 @@ void bmx::connect_libmxf_logging()
 
 int64_t bmx::convert_tc_offset(mxfRational in_edit_rate, int64_t in_offset, uint16_t out_tc_base)
 {
-    return convert_position(in_offset, out_tc_base, get_rounded_tc_base(in_edit_rate), ROUND_AUTO);
+    uint16_t in_tc_base = get_rounded_tc_base(in_edit_rate);
+    if (in_tc_base == 0) {
+        // a rate below 0.5 has no timecode base
+        return convert_position(in_offset, (int64_t)out_tc_base * in_edit_rate.denominator, in_edit_rate.numerator,
+                                ROUND_AUTO);
+    }
+
+    return convert_position(in_offset, out_tc_base, in_tc_base, ROUND_AUTO);
 }
 
 string bmx::get_track_name(MXFDataDefEnum data_def, uint32_t track_number)

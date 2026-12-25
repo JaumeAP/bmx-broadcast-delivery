@@ -1221,19 +1221,19 @@ int mxf_avid_read_index_table_segment_2(MXFFile *mxfFile, uint64_t segmentLen,
                 newSegment->forwardIndexDirection = (tempOptBool ? MXF_OPT_BOOL_TRUE : MXF_OPT_BOOL_FALSE);
                 break;
             case 0x3f09:
-                CHK_ORET(mxf_read_uint32(mxfFile, &deltaEntryArrayLen));
-                CHK_ORET(mxf_read_uint32(mxfFile, &deltaEntryLen));
+                CHK_OFAIL(mxf_read_uint32(mxfFile, &deltaEntryArrayLen));
+                CHK_OFAIL(mxf_read_uint32(mxfFile, &deltaEntryLen));
                 if (deltaEntryArrayLen != 0)
                 {
-                    CHK_ORET(deltaEntryLen == 6);
+                    CHK_OFAIL(deltaEntryLen == 6);
                 }
-                CHK_ORET(localLen == 8 + deltaEntryArrayLen * 6);
+                CHK_OFAIL(localLen == 8 + deltaEntryArrayLen * 6);
                 entry = deltaEntryArrayLen;
                 for (; entry > 0; entry--)
                 {
-                    CHK_ORET(mxf_read_int8(mxfFile, &posTableIndex));
-                    CHK_ORET(mxf_read_uint8(mxfFile, &slice));
-                    CHK_ORET(mxf_read_uint32(mxfFile, &elementData));
+                    CHK_OFAIL(mxf_read_int8(mxfFile, &posTableIndex));
+                    CHK_OFAIL(mxf_read_uint8(mxfFile, &slice));
+                    CHK_OFAIL(mxf_read_uint32(mxfFile, &elementData));
                     if (addDeltaEntry != NULL)
                     {
                         CHK_OFAIL((*addDeltaEntry)(addDeltaEntryData, deltaEntryArrayLen, newSegment, posTableIndex,
@@ -1312,7 +1312,7 @@ int mxf_avid_read_index_table_segment_2(MXFFile *mxfFile, uint64_t segmentLen,
             totalLen += localLen;
         }
     }
-    CHK_ORET(totalLen == segmentLen);
+    CHK_OFAIL(totalLen == segmentLen);
 
     *segment = newSegment;
     return 1;

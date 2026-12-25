@@ -75,6 +75,15 @@ if(Python3_Interpreter_FOUND)
         )
     endif()
 
+    # The malformed files are written by malform_mxf.py
+    set(args
+        "${common_args}"
+        -D PYTHON3=${Python3_EXECUTABLE}
+        -D SMPTE_CHECK_DIR=${PROJECT_SOURCE_DIR}/tools/smpte_check
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/test_malformed_mxf.cmake"
+    )
+    setup_test("cli" "bmx_cli_malformed_mxf" "${args}")
+
     # The IAB input is written by create_test_iab.py
     set(args
         "${common_args}"
@@ -90,7 +99,7 @@ if(Python3_Interpreter_FOUND)
     )
     setup_test("cli" "bmx_cli_raw2bmx_iab" "${args}")
 else()
-    message("-- WARNING: Skipped bmx_cli_smpte_conformance and bmx_cli_raw2bmx_iab: no Python 3 interpreter found")
+    message("-- WARNING: Skipped bmx_cli_smpte_conformance, bmx_cli_malformed_mxf and bmx_cli_raw2bmx_iab: no Python 3 interpreter found")
 endif()
 
 if(BMX_BUILD_TOOLS)

@@ -76,7 +76,12 @@ DataMXFDescriptorHelper *DataMXFDescriptorHelper::Create(mxfpp::FileDescriptor *
     else
         helper = new DataMXFDescriptorHelper();
 
-    helper->Initialize(file_descriptor, mxf_version, alternative_ec_label);
+    try {
+        helper->Initialize(file_descriptor, mxf_version, alternative_ec_label);
+    } catch (...) {
+        delete helper;
+        throw;
+    }
 
     return helper;
 }

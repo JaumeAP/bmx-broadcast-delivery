@@ -12,7 +12,7 @@ What checks this repository has, when they run and how to run them by hand. Resu
 | Pull request, push to `main`     | `build_and_test`  | build and tests on six configurations |
 | Pull request, push to `main`     | `codeql`, `shellcheck` | static analysis of the code, the workflows and the scripts |
 | Pull request                     | `quality`         | format of the changed lines, coverage, `clang-tidy` on the changed lines |
-| Every night                      | `fuzz`            | 10 minutes of libFuzzer on the MXF reader |
+| Every night                      | `fuzz`            | 30 minutes of libFuzzer on each of five targets: the MXF reader, the essence parsers, mxf2raw, bmxtranswrap and raw2bmx |
 | By hand                          | `release`, `build_and_test`, `quality`, `fuzz` | |
 
 `static` and `publish-image` run in `ebu/bmx` only.
@@ -54,7 +54,8 @@ Format of the lines changed since `main`:
 git clang-format --diff main
 ```
 
-Fuzzing needs Clang: see [`.github/workflows/fuzz.yml`](../.github/workflows/fuzz.yml).
+Fuzzing needs Clang: see [`.github/workflows/fuzz.yml`](../.github/workflows/fuzz.yml). `test/fuzz/make_seeds.sh` writes
+the first inputs of a target.
 
 ## Not used
 

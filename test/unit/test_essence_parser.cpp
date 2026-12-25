@@ -17,6 +17,7 @@
 #include <bmx/essence_parser/IMFIABConstraints.h>
 #include <bmx/essence_parser/J2CEssenceParser.h>
 #include <bmx/essence_parser/JXSEssenceParser.h>
+#include <bmx/essence_parser/MPEG2EssenceParser.h>
 #include <bmx/essence_parser/VC2EssenceParser.h>
 
 #include "unit_test.h"
@@ -133,7 +134,9 @@ private:
 
 // Appends a baseline profile SPS with a VUI sample aspect ratio, a PPS and an IDR I slice
 static void write_avc_sps_pps_idr(vector<unsigned char> *stream, uint32_t width_mbs, uint32_t height_mbs,
-                                  uint16_t sar_width, uint16_t sar_height, uint8_t poc_type)
+                                  uint16_t sar_width, uint16_t sar_height, uint8_t poc_type,
+                                  uint32_t num_units_in_tick = 0, uint32_t time_scale = 0,
+                                  uint32_t log2_max_poc_lsb_minus4 = 0)
 {
     AVCNALWriter writer;
 
@@ -145,7 +148,7 @@ static void write_avc_sps_pps_idr(vector<unsigned char> *stream, uint32_t width_
     writer.PutUE(0);        // log2_max_frame_num_minus4
     writer.PutUE(poc_type); // pic_order_cnt_type
     if (poc_type == 0) {
-        writer.PutUE(0); // log2_max_pic_order_cnt_lsb_minus4
+        writer.PutUE(log2_max_poc_lsb_minus4); // log2_max_pic_order_cnt_lsb_minus4
     } else if (poc_type == 1) {
         writer.PutBits(1, 0); // delta_pic_order_always_zero_flag
         writer.PutSE(0);      // offset_for_non_ref_pic
@@ -165,10 +168,15 @@ static void write_avc_sps_pps_idr(vector<unsigned char> *stream, uint32_t width_
     writer.PutBits(8, 255);       // aspect_ratio_idc: Extended_SAR
     writer.PutBits(16, sar_width);
     writer.PutBits(16, sar_height);
-    writer.PutBits(1, 0); // overscan_info_present_flag
-    writer.PutBits(1, 0); // video_signal_type_present_flag
-    writer.PutBits(1, 0); // chroma_loc_info_present_flag
-    writer.PutBits(1, 0); // timing_info_present_flag
+    writer.PutBits(1, 0);              // overscan_info_present_flag
+    writer.PutBits(1, 0);              // video_signal_type_present_flag
+    writer.PutBits(1, 0);              // chroma_loc_info_present_flag
+    writer.PutBits(1, time_scale > 0); // timing_info_present_flag
+    if (time_scale > 0) {
+        writer.PutBits(32, num_units_in_tick);
+        writer.PutBits(32, time_scale);
+        writer.PutBits(1, 1); // fixed_frame_rate_flag
+    }
     writer.PutBits(1, 0); // nal_hrd_parameters_present_flag
     writer.PutBits(1, 0); // vcl_hrd_parameters_present_flag
     writer.PutBits(1, 0); // pic_struct_present_flag
@@ -250,6 +258,28 @@ static void test_avc_sps_sample_aspect_ratio()
     }
 }
 
+static void test_avc_sps_frame_rate()
+{
+    // num_units_in_tick, time_scale and the expected frame rate: time_scale / (2 * num_units_in_tick)
+    const uint32_t values[][4] = {
+        {1, 50, 25, 1},
+        {1001, 60000, 30000, 1001},
+        {0x80000000, 0xffffffff, 0, 1}, // 2^32 is not a zero denominator
+        {1, 0x80000000, 0x40000000, 1}, // time_scale is not negative
+        {2589662489U, 1552613376, 0, 1},
+    };
+    size_t i;
+    for (i = 0; i < BMX_ARRAY_SIZE(values); i++) {
+        vector<unsigned char> stream;
+        write_avc_sps_pps_idr(&stream, 120, 68, 1, 1, 2, values[i][0], values[i][1]);
+
+        AVCEssenceParser parser;
+        CHECK_NO_THROW(parser.ParseFrameInfo2(&stream[0], ParsedFrameSize((uint32_t)stream.size())));
+        CHECK_EQ(parser.GetFrameRate().numerator, (int32_t)values[i][2]);
+        CHECK_EQ(parser.GetFrameRate().denominator, (int32_t)values[i][3]);
+    }
+}
+
 static void test_avc_poc_type_1()
 {
     // pic_order_cnt_type 1 with a non-IDR reference frame after the IDR frame
@@ -269,6 +299,53 @@ static void test_avc_poc_type_1()
     CHECK_NO_THROW(parser.DecodePOC(&poc_state, &pic_order_cnt));
     // expectedDeltaPerPicOrderCntCycle is 2: the 1st frame after the IDR frame has POC 2
     CHECK_EQ(pic_order_cnt, 2);
+}
+
+static void test_avc_poc_type_0_range()
+{
+    // log2_max_pic_order_cnt_lsb_minus4 has a maximum of 12
+    uint32_t values[2] = {12, 40};
+    int i;
+    for (i = 0; i < 2; i++) {
+        vector<unsigned char> stream;
+        write_avc_sps_pps_idr(&stream, 2, 2, 1, 1, 0, 0, 0, values[i]);
+        stream.insert(stream.end(), 16, 0x55); // enough bits for the slice header
+
+        AVCEssenceParser parser;
+        POCState poc_state;
+        int32_t pic_order_cnt = 0;
+        CHECK_NO_THROW(parser.ParseFrameInfo2(&stream[0], ParsedFrameSize((uint32_t)stream.size())));
+        if (i == 0)
+            CHECK_NO_THROW(parser.DecodePOC(&poc_state, &pic_order_cnt));
+        else
+            CHECK_THROWS(parser.DecodePOC(&poc_state, &pic_order_cnt));
+    }
+}
+
+static void test_mpeg2_frame_rate_extension()
+{
+    // frame_rate_code 4, 30000/1001, and sequence extensions with a frame rate extension of 1/32
+    const unsigned char sequence_header[] = {0, 0, 1, 0xb3, 0x78, 0x04, 0x38, 0x34, 0xff, 0xff, 0xe0, 0x00};
+    const unsigned char extension[] = {0, 0, 1, 0xb5, 0x14, 0x82, 0x00, 0x01, 0x00, 0x1f};
+    int count;
+    for (count = 1; count <= 8; count++) {
+        vector<unsigned char> data(sequence_header, sequence_header + sizeof(sequence_header));
+        int i;
+        for (i = 0; i < count; i++)
+            data.insert(data.end(), extension, extension + sizeof(extension));
+        data.insert(data.end(), 8, 0xff);
+
+        MPEG2EssenceParser parser;
+        CHECK_NO_THROW(parser.ParseFrameInfo(&data[0], (uint32_t)data.size()));
+        if (count == 1) {
+            CHECK(parser.HaveKnownFrameRate());
+            CHECK_EQ(parser.GetFrameRate().numerator, 30000);
+            CHECK_EQ(parser.GetFrameRate().denominator, 1001 * 32);
+        } else if (count > 4) { // 1001 * 32^5 does not fit in 32 bits
+            CHECK(!parser.HaveKnownFrameRate());
+            CHECK_EQ(parser.GetFrameRate().numerator, 0);
+        }
+    }
 }
 
 static void test_vc2_bit_buffer()
@@ -368,6 +445,10 @@ static void test_jxs_component_table()
         short_cdt[cdt_offset + 2] = 0;
         short_cdt[cdt_offset + 3] = 6; // Lcdt: 2 components
         JXSEssenceParser short_parser;
+        CHECK_THROWS(short_parser.ParseFrameInfo(&short_cdt[0], (uint32_t)short_cdt.size()));
+
+        // the size of a marker segment includes its own 2 bytes
+        short_cdt[cdt_offset + 3] = 1;
         CHECK_THROWS(short_parser.ParseFrameInfo(&short_cdt[0], (uint32_t)short_cdt.size()));
     }
 }
@@ -834,15 +915,12 @@ static void test_imf_iab_constraints()
 void unit_test::get_essence_parser_tests(vector<TestCase> *tests)
 {
     const TestCase cases[] = {
-        UNIT_TEST_CASE(test_avc_bit_buffer),
-        UNIT_TEST_CASE(test_avc_sps_sample_aspect_ratio),
-        UNIT_TEST_CASE(test_avc_poc_type_1),
-        UNIT_TEST_CASE(test_vc2_bit_buffer),
-        UNIT_TEST_CASE(test_j2c_parser),
-        UNIT_TEST_CASE(test_jxs_component_table),
-        UNIT_TEST_CASE(test_iab_frame_size),
-        UNIT_TEST_CASE(test_iab_frame_info),
-        UNIT_TEST_CASE(test_iab_frame_info_errors),
+        UNIT_TEST_CASE(test_avc_bit_buffer),       UNIT_TEST_CASE(test_avc_sps_sample_aspect_ratio),
+        UNIT_TEST_CASE(test_avc_sps_frame_rate),   UNIT_TEST_CASE(test_avc_poc_type_1),
+        UNIT_TEST_CASE(test_avc_poc_type_0_range), UNIT_TEST_CASE(test_mpeg2_frame_rate_extension),
+        UNIT_TEST_CASE(test_vc2_bit_buffer),       UNIT_TEST_CASE(test_j2c_parser),
+        UNIT_TEST_CASE(test_jxs_component_table),  UNIT_TEST_CASE(test_iab_frame_size),
+        UNIT_TEST_CASE(test_iab_frame_info),       UNIT_TEST_CASE(test_iab_frame_info_errors),
         UNIT_TEST_CASE(test_imf_iab_constraints),
     };
     tests->insert(tests->end(), cases, cases + BMX_ARRAY_SIZE(cases));

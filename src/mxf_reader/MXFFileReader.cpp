@@ -1823,6 +1823,21 @@ bool MXFFileReader::GetReferencedPackage(Preface *preface, Track *track, int64_t
                                          GenericPackage **ref_package_out, Track **ref_track_out,
                                          int64_t *ref_offset_out)
 {
+    set<Track *> visited_tracks;
+    return GetReferencedPackage(preface, track, offset_in, package_type, ref_package_out, ref_track_out, ref_offset_out,
+                                &visited_tracks);
+}
+
+bool MXFFileReader::GetReferencedPackage(Preface *preface, Track *track, int64_t offset_in, PackageType package_type,
+                                         GenericPackage **ref_package_out, Track **ref_track_out,
+                                         int64_t *ref_offset_out, set<Track *> *visited_tracks)
+{
+    // the next track depends on this track only, so a second visit means that the references never end
+    if (!visited_tracks->insert(track).second) {
+        log_warn("Track %d references itself\n", track->getTrackID());
+        return false;
+    }
+
     // get the source clip
     StructuralComponent *track_sequence = track->getSequence();
     Sequence *sequence = dynamic_cast<Sequence *>(track_sequence);
@@ -1872,13 +1887,8 @@ bool MXFFileReader::GetReferencedPackage(Preface *preface, Track *track, int64_t
         }
     }
     if (!type_match) {
-        if (ref_track == track && offset_in == ref_offset) {
-            // avoid infinite recursion on malformed files
-            log_warn("Track %d references itself\n", track->getTrackID());
-            return false;
-        }
         return GetReferencedPackage(preface, ref_track, ref_offset, package_type, ref_package_out, ref_track_out,
-                                    ref_offset_out);
+                                    ref_offset_out, visited_tracks);
     }
 
     *ref_package_out = ref_package;
@@ -1995,8 +2005,14 @@ void MXFFileReader::ProcessSoundDescriptor(FileDescriptor *file_descriptor, MXFS
     if (sound_descriptor->haveAudioSamplingRate())
         sound_track_info->sampling_rate = normalize_rate(sound_descriptor->getAudioSamplingRate());
 
-    if (sound_descriptor->haveChannelCount())
+    if (sound_descriptor->haveChannelCount()) {
         sound_track_info->channel_count = sound_descriptor->getChannelCount();
+        // SMPTE ST 382: Block Align, the size of a sample of all channels, has 16 bits
+        if (sound_track_info->channel_count > UINT16_MAX) {
+            log_warn("Ignoring sound descriptor channel count %u\n", sound_track_info->channel_count);
+            sound_track_info->channel_count = 0;
+        }
+    }
 
     if (sound_descriptor->haveQuantizationBits())
         sound_track_info->bits_per_sample = sound_descriptor->getQuantizationBits();

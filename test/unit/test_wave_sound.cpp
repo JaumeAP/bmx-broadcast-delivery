@@ -142,6 +142,23 @@ static void test_wave_rf64_data_size()
     }
 }
 
+static void test_wave_without_data()
+{
+    // a file that ends before its data chunk is refused, and nothing that was read from it is kept
+    vector<unsigned char> data = create_wave_header(false, 0);
+    append_str(&data, "test", 4);
+    append_u32_le(&data, 4);
+    append_u32_le(&data, 0);
+
+    string filename = work_path("wave_without_data.wav");
+    write_binary_file(filename, data);
+
+    WaveReader *reader = 0;
+    CHECK_NO_THROW(reader = WaveReader::Open(WaveFileIO::OpenRead(filename), true));
+    CHECK(reader == 0);
+    delete reader;
+}
+
 static void test_sound_interleave()
 {
     // 2 channels, 16-bit
@@ -224,9 +241,8 @@ static void test_sound_aes3()
 void unit_test::get_wave_sound_tests(vector<TestCase> *tests)
 {
     const TestCase cases[] = {
-        UNIT_TEST_CASE(test_wave_bext_date),
-        UNIT_TEST_CASE(test_wave_rf64_data_size),
-        UNIT_TEST_CASE(test_sound_interleave),
+        UNIT_TEST_CASE(test_wave_bext_date),    UNIT_TEST_CASE(test_wave_rf64_data_size),
+        UNIT_TEST_CASE(test_wave_without_data), UNIT_TEST_CASE(test_sound_interleave),
         UNIT_TEST_CASE(test_sound_aes3),
     };
     tests->insert(tests->end(), cases, cases + BMX_ARRAY_SIZE(cases));

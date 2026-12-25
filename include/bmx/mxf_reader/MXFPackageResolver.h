@@ -38,6 +38,7 @@
 #include <libMXF++/MXF.h>
 
 #include <bmx/mxf_helper/MXFFileFactory.h>
+#include <bmx/URI.h>
 
 namespace bmx
 {
@@ -98,6 +99,7 @@ protected:
     std::vector<ResolvedPackage> mResolvedPackages;
     std::map<mxfUMID, mxfKey> mResolvedPackageTypeMap;
     std::vector<MXFFileReader *> mExternalReaders;
+    std::vector<URI> mParentURIs; /* the files that led to this one through external references */
 };
 
 }; // namespace bmx

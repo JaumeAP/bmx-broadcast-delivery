@@ -247,6 +247,13 @@ void AvidInfo::GetPhysicalPackageInfo(HeaderMetadata *header_metadata)
 
 void AvidInfo::GetAvidTaggedValues(MetadataSet *parent_set, const mxfKey *item_key, vector<AvidTaggedValue *> *tags)
 {
+    set<const ::MXFMetadataSet *> visited_sets;
+    GetAvidTaggedValues(parent_set, item_key, tags, &visited_sets);
+}
+
+void AvidInfo::GetAvidTaggedValues(MetadataSet *parent_set, const mxfKey *item_key, vector<AvidTaggedValue *> *tags,
+                                   set<const ::MXFMetadataSet *> *visited_sets)
+{
     if (!parent_set->haveItem(item_key))
         return;
 
@@ -255,15 +262,21 @@ void AvidInfo::GetAvidTaggedValues(MetadataSet *parent_set, const mxfKey *item_k
         return;
 
     while (iter->next()) {
-        AvidTaggedValue *tag = GetAvidTaggedValue(iter->get());
+        AvidTaggedValue *tag = GetAvidTaggedValue(iter->get(), visited_sets);
         if (tag)
             tags->push_back(tag);
     }
     delete iter;
 }
 
-AvidTaggedValue *AvidInfo::GetAvidTaggedValue(MetadataSet *tag_set)
+AvidTaggedValue *AvidInfo::GetAvidTaggedValue(MetadataSet *tag_set, set<const ::MXFMetadataSet *> *visited_sets)
 {
+    // a set has a single strong reference: a second visit is a malformed file, possibly with circular references
+    if (!visited_sets->insert(tag_set->getCMetadataSet()).second) {
+        log_warn("Avid tagged value is referenced more than once\n");
+        return 0;
+    }
+
     mxfUTF16Char *name, *value;
     if (!mxf_avid_read_string_tagged_value(tag_set->getCMetadataSet(), &name, &value))
         return 0;
@@ -275,7 +288,8 @@ AvidTaggedValue *AvidInfo::GetAvidTaggedValue(MetadataSet *tag_set)
     free(value);
 
     if (tag_set->haveItem(&MXF_ITEM_K(TaggedValue, TaggedValueAttributeList)))
-        GetAvidTaggedValues(tag_set, &MXF_ITEM_K(TaggedValue, TaggedValueAttributeList), &tag->attributes);
+        GetAvidTaggedValues(tag_set, &MXF_ITEM_K(TaggedValue, TaggedValueAttributeList), &tag->attributes,
+                            visited_sets);
 
     return tag;
 }
