@@ -55,6 +55,9 @@ One line per test run, newest last. Add a line when a run finishes. Record only 
 | 2026-12-25 | local, Linux   | GCC 13, Release, clean clone without `expat` and `uriparser` installed, built from source by CMake | 181/181 passed |
 | 2026-12-25 | local, Linux   | GCC 13, Debug, warnings as errors, clean clone with the installed `expat` and `uriparser` | 181/181 passed |
 | 2026-12-25 | GitHub Actions | pull request 120, first version: six build jobs, `quality`, CodeQL, ShellCheck | all passed |
+| 2026-12-25 | local, Linux   | GCC 13, Release, pull requests 119, 120 and 122 with the sequence and external essence fixes | 181/181 passed, Dolby E carrier tests included |
+| 2026-12-25 | local, Linux   | GCC 13, Debug, ASan, UBSan, warnings as errors, EBU R128, same code | 181/181 passed; `bmx_aes3_non_audio_op1a_continuity_wrap` not run |
+| 2026-12-25 | local, Linux   | GCC 13, Release, sequence and external essence fixes | 1763 bmxtranswrap conversions of valid files identical before and after |
 
 # Work log
 
