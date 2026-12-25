@@ -60,6 +60,8 @@ One line per test run, newest last. Add a line when a run finishes. Record only 
 | 2026-12-25 | local, Linux   | GCC 13, Release, sequence and external essence fixes | 1763 bmxtranswrap conversions of valid files identical before and after |
 | 2026-12-25 | local, Linux   | GCC 13, Release, the same code with the timed text sequence fix | 181/181 passed, Dolby E carrier tests included; 1932 bmxtranswrap conversions identical before and after the fix |
 | 2026-12-25 | local, Linux   | GCC 13, Debug, ASan, UBSan, warnings as errors, EBU R128, same code | 181/181 passed; `bmx_aes3_non_audio_op1a_continuity_wrap` not run |
+| 2026-12-25 | GitHub Actions | `82cb4cc`, pull request 119: six build jobs, `quality`, CodeQL, ShellCheck | all passed |
+| 2026-12-25 | GitHub Actions | `e6e3a6b`, pull request 120: six build jobs, `quality`, CodeQL, ShellCheck | all passed |
 
 # Work log
 
