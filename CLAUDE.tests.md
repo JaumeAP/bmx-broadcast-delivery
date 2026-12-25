@@ -44,6 +44,9 @@ One line per test run, newest last. Add a line when a run finishes. Record only 
 | 2026-12-25 | local, Linux   | GCC 13, Release, order of the tests in `IsSupported` changed | 12/12 IAB, unit and conformance tests passed; `clang-tidy` on the changed lines gave the CI warning before and none after |
 | 2026-12-25 | local, Linux   | GCC 13, Release, File Package text warning for IAB files only | 167/167 passed (the two slow AES3 tests left to CI); the new PCM case failed with the code before: the file did not open |
 | 2026-12-25 | local, Linux   | GCC 13, Release, first index offset for IAB only | 167/167 passed (the two slow AES3 tests left to CI); 131 files without IAB written by `0beca9d` and by pull request 119 are identical; same results from the 16 IAB files of other products |
+| 2026-12-25 | local, Linux   | GCC, Release, `891350c` binaries with the tests of `0beca9d` | 168/169 passed; `bmx_cli_raw2bmx_iab` fails as intended, it expects the Channel Count of before; about 8,700 damaged or truncated files without IAB read the same with both versions |
+| 2026-12-25 | GitHub Actions | `891350c`, pull request 119: valgrind job | 253 of 254 passed; `bmx_cli_raw2bmx_iab` failed: the new damaged index case expected exit status 1, but a Debug build aborts at the assertion |
+| 2026-12-25 | local, Linux   | GCC 13, Release and Debug, damaged index case for both builds | `bmx_cli_raw2bmx_iab` passed in both, and failed in both with the reader code of pull request 117 |
 
 # Work log
 

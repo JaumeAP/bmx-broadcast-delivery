@@ -305,12 +305,26 @@ expect_message(0 "read a File Package track without its Sequence" "Failed to rea
                ${MXF2RAW} iab_text_broken.mxf)
 
 # only clip-wrapped IAB may start at another Stream Offset than 0: in other files that is a damaged index table, and
-# nothing is read from the wrong place
-run_cli(ok "create MPEG-2" ${CREATE_TEST_ESSENCE} -t 14 -d 5 m2v_index)
-run_cli(ok "raw2bmx MPEG-2" ${RAW2BMX} -t op1a -f 25 -o m2v_index.mxf --mpeg2lg_422p_hl_1080i m2v_index)
-run_cli(ok "damage the index table" ${edit_header} first-index-offset m2v_index.mxf m2v_index_damaged.mxf)
-expect_message(1 "read a file with a damaged first index entry" "Read 0 samples"
-               ${MXF2RAW} --ess-out m2v_index_damaged m2v_index_damaged.mxf)
+# nothing is read from the wrong place. The reader stops at an assertion, which ends the process in a Debug build, so
+# any exit status but 0 is right; not on Windows, where a Debug build shows a dialog instead.
+if(NOT WIN32)
+    run_cli(ok "create MPEG-2" ${CREATE_TEST_ESSENCE} -t 14 -d 5 m2v_index)
+    run_cli(ok "raw2bmx MPEG-2" ${RAW2BMX} -t op1a -f 25 -o m2v_index.mxf --mpeg2lg_422p_hl_1080i m2v_index)
+    run_cli(ok "damage the index table" ${edit_header} first-index-offset m2v_index.mxf m2v_index_damaged.mxf)
+    file(REMOVE m2v_index_out_v0.raw)
+    execute_process(COMMAND ${MXF2RAW} --ess-out m2v_index_out m2v_index_damaged.mxf OUTPUT_VARIABLE output
+                    ERROR_VARIABLE error_output RESULT_VARIABLE ret)
+    check_sanitizer_output("damaged first index entry" "${error_output}")
+    set(extracted_size 0)
+    if(EXISTS "${CMAKE_CURRENT_BINARY_DIR}/m2v_index_out_v0.raw")
+        file(SIZE m2v_index_out_v0.raw extracted_size)
+    endif()
+    if(ret STREQUAL "0" OR NOT "${output}${error_output}" MATCHES "cp_file_position == mFilePosition" OR
+       NOT extracted_size EQUAL 0)
+        message(FATAL_ERROR "damaged first index entry: exit status '${ret}', ${extracted_size} bytes read\n"
+                            "${output}${error_output}")
+    endif()
+endif()
 
 # a file without IAB is read as before: the File Package text objects are neither read nor reported
 run_cli(ok "PCM with embedded XML" ${RAW2BMX} -t op1a -o pcm_text.mxf --embed-xml iab_text.xml -q 24 --pcm iab_24)
