@@ -60,5 +60,11 @@ In order. Remove a line when it is done and add it to the work log.
 
 1. Clean up the 312 `clang-tidy` reports of the existing code (the workflow fails only on changed lines).
 2. Owner: empty the texts of the old pull requests from their own computer.
+3. IMF IAB (pull request 117): read the GitHub Actions results of the pull request and of `main`, and fix what fails. They had not finished when the work stopped on 2026-12-25; it was the first build of this code on Linux and Windows and with ASan, UBSan and valgrind.
+4. IMF IAB: fix the findings in `docs/deferred-findings.md`. The Medium one first: the checker passes a file with more than one IAB element.
+5. IAB: test with a file from another product, and compare with asdcplib. All inputs so far are synthetic.
+6. `cc-audit` scan of the `IABDescriptor` files vendored from Dolby's fork (pull request 116).
+
+Proposals, not started, one pull request per format: S-ADM, ISXD, HEVC.
 
 Not planned: mutation testing, TSan, MSan.
