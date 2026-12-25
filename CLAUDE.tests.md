@@ -36,6 +36,8 @@ One line per test run, newest last. Add a line when a run finishes. Record only 
 | 2026-12-25 | GitHub Actions | `db1f217`, pull request 118: build run 51738704567 (six jobs), `quality` run 51738704563, CodeQL, ShellCheck | all passed |
 | 2026-12-25 | GitHub Actions | `fdea00f`, pull request 118: build run 51741588865 (six jobs), `quality`, CodeQL, ShellCheck | all passed |
 | 2026-12-25 | GitHub Actions | `main` `cc2e3c8`: build run 51741644763 (six jobs), CodeQL, ShellCheck | all passed |
+| 2026-12-25 | local, Linux   | GCC 13, Release, group reader fix | 169/169 passed (the Dolby E carrier tests are not in this build); `bmx_aes3_non_audio_bmxtranswrap` failed before the fix; 1763 bmxtranswrap conversions of valid files, single, in sequence and in group, identical before and after |
+| 2026-12-25 | local, Linux   | GCC 13, Debug, ASan, group reader fix | bmxtranswrap and mxf2raw `--group` at 25 fps and 30 Hz: exit status 1, no report; both had a use after free before the fix |
 | 2026-12-25 | local, Linux   | GCC 13, Release, `d9782e6` | 168 of 169 passed; `bmx_cli_smpte_conformance` failed: it needs MXF files that other tests write, and ran before them |
 | 2026-12-25 | local, Linux   | GCC 13, Release, `d9782e6`, by hand: 16 IAB files of Netflix Photon `054c696` (Dolby Atmos Conversion Tool, asdcplib), read with bmx and asdcplib 2.13.3 `678127d` | same bytes from the 3 unaltered files; differences in the 13 altered ones, fixed in the next line |
 | 2026-12-25 | local, Linux   | GCC 13, Release, fixes for the files of other products | 169/169 passed, 289 IAB checker cases passed; same 16 files: no bytes lost, the checker reports all 12 invalid ones |
@@ -50,6 +52,16 @@ One line per test run, newest last. Add a line when a run finishes. Record only 
 | 2026-12-25 | GitHub Actions | `339ee6d`, pull request 118: six build jobs, `quality`, CodeQL, ShellCheck | all passed |
 | 2026-12-25 | GitHub Actions | `3494df8`, pull request 119: Linux, valgrind, sanitizers, Windows, `quality`, CodeQL, ShellCheck | all passed; the two macOS jobs were replaced by the next push |
 | 2026-12-25 | local, Linux   | GCC 13, Release, Bed channel count in OP-1A, 0 in IMF | 167/167 passed (the two slow AES3 tests left to CI); the Dolby IAB gives Channel Count 10 in OP-1A and 0 in IMF |
+| 2026-12-25 | local, Linux   | GCC 13, Release, clean clone without `expat` and `uriparser` installed, built from source by CMake | 181/181 passed |
+| 2026-12-25 | local, Linux   | GCC 13, Debug, warnings as errors, clean clone with the installed `expat` and `uriparser` | 181/181 passed |
+| 2026-12-25 | GitHub Actions | pull request 120, first version: six build jobs, `quality`, CodeQL, ShellCheck | all passed |
+| 2026-12-25 | local, Linux   | GCC 13, Release, pull requests 119, 120 and 122 with the sequence and external essence fixes | 181/181 passed, Dolby E carrier tests included |
+| 2026-12-25 | local, Linux   | GCC 13, Debug, ASan, UBSan, warnings as errors, EBU R128, same code | 181/181 passed; `bmx_aes3_non_audio_op1a_continuity_wrap` not run |
+| 2026-12-25 | local, Linux   | GCC 13, Release, sequence and external essence fixes | 1763 bmxtranswrap conversions of valid files identical before and after |
+| 2026-12-25 | local, Linux   | GCC 13, Release, the same code with the timed text sequence fix | 181/181 passed, Dolby E carrier tests included; 1932 bmxtranswrap conversions identical before and after the fix |
+| 2026-12-25 | local, Linux   | GCC 13, Debug, ASan, UBSan, warnings as errors, EBU R128, same code | 181/181 passed; `bmx_aes3_non_audio_op1a_continuity_wrap` not run |
+| 2026-12-25 | GitHub Actions | `82cb4cc`, pull request 119: six build jobs, `quality`, CodeQL, ShellCheck | all passed |
+| 2026-12-25 | GitHub Actions | `e6e3a6b`, pull request 120: six build jobs, `quality`, CodeQL, ShellCheck | all passed |
 
 # Work log
 
@@ -76,12 +88,16 @@ What was done in this repository, newest last.
 | 2026-12-25 | Four checker findings of the last IMF IAB review recorded in `docs/deferred-findings.md`; ST 2127-1 and ST 2127-10 notes corrected in `docs/mga_iab_clause_matrix.md` |
 | 2026-12-25 | `IMFIABConstraints.cpp`: removed `__STDC_FORMAT_MACROS`, which C++11 and later do not need and `clang-tidy` reports as a reserved identifier |
 | 2026-12-25 | IMF IAB checker: `2067-201:5.5` reports more than one Generic Container element, and a missing index table is reported whatever their number |
+| 2026-12-25 | Group reader: `--group` with incompatible edit rates no longer crashes after the error message; the test checks the exit status |
+| 2026-12-25 | Sequence reader: a refused sequence no longer crashes; file reader: the external readers get the new file index before the old one is freed; tests in `bmx_cli_bmxtranswrap_options` |
 | 2026-12-25 | IAB from other products: recognised by its descriptor, warning for text objects of the File Package, IAB Channel SubDescriptor in the data model, checker rules for the Track and Index Edit Rates; `bmx_cli_smpte_conformance` runs after the tests whose files it reads |
 | 2026-12-25 | raw2bmx writes Channel Count 0 in the IAB Essence Descriptor, as Dolby and asdcplib do, and not the channels of the first Bed |
 | 2026-12-25 | `IABMXFDescriptorHelper::IsSupported` compares the label before the descriptor kind, for `clang-tidy` |
 | 2026-12-25 | MXF reader: the File Package Static Tracks are read in IAB files only, and a broken one gives a warning; the previous commits refused such a file, with or without IAB |
 | 2026-12-25 | MXF reader: the first index offset and the missing index table error of pull request 117 apply to IAB only; a file without IAB and with a damaged first index entry is not read from the wrong place |
 | 2026-12-25 | raw2bmx writes the channels of the first Bed as Channel Count again in OP-1A, as Dolby's repo-muxer does; IMF files keep 0 |
+| 2026-12-25 | CMake configures a clean clone by itself: `expat` and `uriparser` from source when missing, and the `test/frame337` submodule (`BMX_DOWNLOAD_MISSING`) |
+| 2026-12-25 | bmxtranswrap: timed text in a sequence of input files is kept when it is in one segment, and left out with a warning when it is in several; it crashed before |
 
 # Pending
 

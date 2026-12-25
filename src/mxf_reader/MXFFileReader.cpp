@@ -256,12 +256,15 @@ void MXFFileReader::SetFileIndex(MXFFileIndex *file_index, bool take_ownership)
 {
     if (mFileId != (size_t)(-1))
         mFileId = file_index->RegisterFile(mFileIndex->GetEntry(mFileId));
+    if (file_index != mFileIndex)
+        file_index->RegisterFiles(mFileIndex);
 
-    MXFReader::SetFileIndex(file_index, take_ownership);
-
+    // the external readers share mFileIndex, which MXFReader::SetFileIndex may delete
     size_t i;
     for (i = 0; i < mExternalReaders.size(); i++)
         mExternalReaders[i]->SetFileIndex(file_index, false);
+
+    MXFReader::SetFileIndex(file_index, take_ownership);
 }
 
 void MXFFileReader::SetMCALabelIndex(MXFMCALabelIndex *label_index, bool take_ownership)

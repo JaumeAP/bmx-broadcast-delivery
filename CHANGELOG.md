@@ -30,6 +30,7 @@
 * Added `tools/smpte_check/mxf_smpte_check.py`, a check of the MXF file structure against SMPTE ST 377-1:2019 (partition packs, byte counts, Primer Pack, Preface versions, Footer Partition, Random Index Pack), and the test `bmx_cli_smpte_conformance` that runs it on the OP-1A, RDD 9, D-10, AS-11 and AS-02 output. See docs/standards_layers.md
 * Added `bmxloudness`, an EBU R 128 loudness meter (ITU-R BS.1770-4 integrated loudness, EBU Tech 3342 loudness range, true peak) for the optional EBU layer, built with `-DBMX_BUILD_EBU_R128=ON` (off by default) and tested against the EBU Tech 3341 and 3342 test cases
 * Fixed two heap buffer over-reads in libMXF on malformed files and a memory leak in the picture descriptor helper, found by the new fuzz target
+* CMake configures a clean clone by itself: it builds `expat` and `uriparser` from source when they are not installed and checks out `test/frame337` (`BMX_DOWNLOAD_MISSING`, on by default)
 * Builds without a build type default to `Release`, the release builds use link time optimisation, and the uriparser fallback search uses the library it finds
 * `bmxloudness` computes the true peak filter with Apple's Accelerate framework on macOS, where it is available
 * Updated documentation for working with ADM (https://github.com/ebu/bmx/pull/33)
@@ -94,6 +95,10 @@
 * The Dolby E delivery script's `hd` profile refuses `-f 24000/1001`: it accepted the rate, but the profile writes the MPEG-2 1080i picture type, which `raw2bmx` takes at 25 and 30000/1001 only, so the run ended in `Essence type ... @24000/1001 Hz not supported for clip type 'RDD9 MXF'`
 * `raw2bmx` stops a clip-wrapped sound-only OP-Atom file exactly at `--dur`: a read of several samples is limited to the samples left, where it used to write a whole read (up to 1919 samples too many)
 * The OP-1A and RDD 9 writers refuse the 128th track of one kind (picture, sound or data): a content package item holds at most 127 essence elements (SMPTE ST 379-1 5.1.2 to 5.1.5), and the track counter is eight bits, so the 256th track used to wrap
+* bmxtranswrap and mxf2raw `--group` refuse files with incompatible edit rates with the error message and exit status 1; the group reader used to free the track readers twice after the message, which crashed the program
+* bmxtranswrap and mxf2raw with several input files that cannot form a sequence (for example with a timecode discontinuity) stop with the error message and exit status 1; the sequence reader used to free the input readers twice, which crashed the program
+* bmxtranswrap and mxf2raw read several inputs with essence in external files (AS-02 version files, for example), in a group or a sequence; the file index of the first reader was used after it was freed, which crashed the program
+* bmxtranswrap with several input files and timed text, without `--group`, no longer crashes: files with the same Material Package keep the timed text, and timed text in more than one segment of a sequence is left out with a warning
  
 ## v1.7
 

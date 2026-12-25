@@ -398,7 +398,10 @@ bool MXFSequenceReader::Finalize(bool check_is_complete, bool keep_input_order)
     } catch (const bool &err) {
         (void)err;
 
+        // the group segments own the readers
         size_t i;
+        if (!mGroupSegments.empty())
+            mReaders.clear();
         for (i = 0; i < mGroupSegments.size(); i++)
             delete mGroupSegments[i];
         mGroupSegments.clear();
