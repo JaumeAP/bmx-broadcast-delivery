@@ -38,6 +38,20 @@ One line per test run, newest last. Add a line when a run finishes. Record only 
 | 2026-12-25 | GitHub Actions | `main` `cc2e3c8`: build run 51741644763 (six jobs), CodeQL, ShellCheck | all passed |
 | 2026-12-25 | local, Linux   | GCC 13, Release, group reader fix | 169/169 passed (the Dolby E carrier tests are not in this build); `bmx_aes3_non_audio_bmxtranswrap` failed before the fix; 1763 bmxtranswrap conversions of valid files, single, in sequence and in group, identical before and after |
 | 2026-12-25 | local, Linux   | GCC 13, Debug, ASan, group reader fix | bmxtranswrap and mxf2raw `--group` at 25 fps and 30 Hz: exit status 1, no report; both had a use after free before the fix |
+| 2026-12-25 | local, Linux   | GCC 13, Release, `d9782e6` | 168 of 169 passed; `bmx_cli_smpte_conformance` failed: it needs MXF files that other tests write, and ran before them |
+| 2026-12-25 | local, Linux   | GCC 13, Release, `d9782e6`, by hand: 16 IAB files of Netflix Photon `054c696` (Dolby Atmos Conversion Tool, asdcplib), read with bmx and asdcplib 2.13.3 `678127d` | same bytes from the 3 unaltered files; differences in the 13 altered ones, fixed in the next line |
+| 2026-12-25 | local, Linux   | GCC 13, Release, fixes for the files of other products | 169/169 passed, 289 IAB checker cases passed; same 16 files: no bytes lost, the checker reports all 12 invalid ones |
+| 2026-12-25 | local, Linux   | GCC 13, Release, IAB Channel Count 0 | 167/167 passed; `bmx_aes3_non_audio_op1a_continuity_wrap` and `bmx_aes3_non_audio_delivery_ard_partitions` left to CI (AES3 only, not touched) |
+| 2026-12-25 | GitHub Actions | `68b9751`, pull request 119: `quality` | `coverage_and_tidy` failed: `clang-tidy`, null pointer path in `IABMXFDescriptorHelper::IsSupported`; `format`, ShellCheck, CodeQL and the Linux builds passed |
+| 2026-12-25 | local, Linux   | GCC 13, Release, order of the tests in `IsSupported` changed | 12/12 IAB, unit and conformance tests passed; `clang-tidy` on the changed lines gave the CI warning before and none after |
+| 2026-12-25 | local, Linux   | GCC 13, Release, File Package text warning for IAB files only | 167/167 passed (the two slow AES3 tests left to CI); the new PCM case failed with the code before: the file did not open |
+| 2026-12-25 | local, Linux   | GCC 13, Release, first index offset for IAB only | 167/167 passed (the two slow AES3 tests left to CI); 131 files without IAB written by `0beca9d` and by pull request 119 are identical; same results from the 16 IAB files of other products |
+| 2026-12-25 | local, Linux   | GCC, Release, `891350c` binaries with the tests of `0beca9d` | 168/169 passed; `bmx_cli_raw2bmx_iab` fails as intended, it expects the Channel Count of before; about 8,700 damaged or truncated files without IAB read the same with both versions |
+| 2026-12-25 | GitHub Actions | `891350c`, pull request 119: valgrind job | 253 of 254 passed; `bmx_cli_raw2bmx_iab` failed: the new damaged index case expected exit status 1, but a Debug build aborts at the assertion |
+| 2026-12-25 | local, Linux   | GCC 13, Release and Debug, damaged index case for both builds | `bmx_cli_raw2bmx_iab` passed in both, and failed in both with the reader code of pull request 117 |
+| 2026-12-25 | GitHub Actions | `339ee6d`, pull request 118: six build jobs, `quality`, CodeQL, ShellCheck | all passed |
+| 2026-12-25 | GitHub Actions | `3494df8`, pull request 119: Linux, valgrind, sanitizers, Windows, `quality`, CodeQL, ShellCheck | all passed; the two macOS jobs were replaced by the next push |
+| 2026-12-25 | local, Linux   | GCC 13, Release, Bed channel count in OP-1A, 0 in IMF | 167/167 passed (the two slow AES3 tests left to CI); the Dolby IAB gives Channel Count 10 in OP-1A and 0 in IMF |
 
 # Work log
 
@@ -66,6 +80,12 @@ What was done in this repository, newest last.
 | 2026-12-25 | IMF IAB checker: `2067-201:5.5` reports more than one Generic Container element, and a missing index table is reported whatever their number |
 | 2026-12-25 | Group reader: `--group` with incompatible edit rates no longer crashes after the error message; the test checks the exit status |
 | 2026-12-25 | Sequence reader: a refused sequence no longer crashes; file reader: the external readers get the new file index before the old one is freed; tests in `bmx_cli_bmxtranswrap_options` |
+| 2026-12-25 | IAB from other products: recognised by its descriptor, warning for text objects of the File Package, IAB Channel SubDescriptor in the data model, checker rules for the Track and Index Edit Rates; `bmx_cli_smpte_conformance` runs after the tests whose files it reads |
+| 2026-12-25 | raw2bmx writes Channel Count 0 in the IAB Essence Descriptor, as Dolby and asdcplib do, and not the channels of the first Bed |
+| 2026-12-25 | `IABMXFDescriptorHelper::IsSupported` compares the label before the descriptor kind, for `clang-tidy` |
+| 2026-12-25 | MXF reader: the File Package Static Tracks are read in IAB files only, and a broken one gives a warning; the previous commits refused such a file, with or without IAB |
+| 2026-12-25 | MXF reader: the first index offset and the missing index table error of pull request 117 apply to IAB only; a file without IAB and with a damaged first index entry is not read from the wrong place |
+| 2026-12-25 | raw2bmx writes the channels of the first Bed as Channel Count again in OP-1A, as Dolby's repo-muxer does; IMF files keep 0 |
 
 # Pending
 
@@ -74,7 +94,7 @@ In order. Remove a line when it is done and add it to the work log.
 1. Clean up the 312 `clang-tidy` reports of the existing code (the workflow fails only on changed lines).
 2. Owner: empty the texts of the old pull requests from their own computer.
 3. IMF IAB: fix the findings in `docs/deferred-findings.md`.
-4. IAB: test with a file from another product, and compare with asdcplib. All inputs so far are synthetic.
+4. IAB: test with a cinema file (ST 429-18, unencrypted) from another product; the IMF files of Dolby and asdcplib are done.
 5. `cc-audit` scan of the `IABDescriptor` files vendored from Dolby's fork (pull request 116).
 
 Proposals, not started, one pull request per format: S-ADM, ISXD, HEVC.

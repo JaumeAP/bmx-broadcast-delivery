@@ -27,6 +27,7 @@ list(APPEND MXFpp_sources
     metadata/GenericStreamTextBasedSet.cpp
     metadata/GenericTrack.cpp
     metadata/GroupOfSoundfieldGroupsLabelSubDescriptor.cpp
+    metadata/IABChannelSubDescriptor.cpp
     metadata/IABDescriptor.cpp
     metadata/IABSoundfieldLabelSubDescriptor.cpp
     metadata/Identification.cpp
@@ -95,6 +96,7 @@ list(APPEND MXFpp_headers
     metadata/GenericStreamTextBasedSet.h
     metadata/GenericTrack.h
     metadata/GroupOfSoundfieldGroupsLabelSubDescriptor.h
+    metadata/IABChannelSubDescriptor.h
     metadata/IABDescriptor.h
     metadata/IABSoundfieldLabelSubDescriptor.h
     metadata/Identification.h

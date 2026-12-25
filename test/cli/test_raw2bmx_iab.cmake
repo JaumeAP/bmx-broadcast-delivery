@@ -178,6 +178,7 @@ function(wrap_imf_iab name frame_count edit_rate sampling_rate duration)
     expect_info_item(iab_${name}.mxf edit_rate ${edit_rate})
     expect_info_item(iab_${name}.mxf sampling_rate ${sampling_rate})
     expect_info_item(iab_${name}.mxf bits_per_sample 24)
+    expect_info_item(iab_${name}.mxf channel_count 0)
     expect_info_item(iab_${name}.mxf duration "${duration}")
     run_cli(ok "extract ${name}" ${MXF2RAW} --ess-out iab_${name}_ext iab_${name}.mxf)
     compare_files(same "round trip ${name}" iab_${name} iab_${name}_ext_a0.raw)
@@ -275,3 +276,68 @@ set(one_track "OP-1A clip wrapping only supported for a single sound track")
 expect_refused("-t imf with two --iab" "${one_track}" ${RAW2BMX} -t imf -o iab_imf_two.mxf --iab iab_imf --iab iab_imf)
 expect_refused("-t imf --iab with PCM" "${one_track}"
                ${RAW2BMX} -t imf -f 24 -o iab_imf_pcm.mxf --iab iab_imf -q 24 --pcm iab_pcm)
+
+# the IAB Essence Descriptor is enough to recognise the IAB, whatever its container label: no byte of the first IAFrame
+# is lost
+set(edit_header ${PYTHON3} "${TEST_SOURCE_DIR}/edit_mxf_header.py" ${smpte_check_dir})
+run_cli(ok "Wave container label" ${edit_header} wave-label iab_imf.mxf iab_wave_label.mxf)
+expect_message(0 "extract with a Wave container label" "Essence Container label that is not for IAB"
+               ${MXF2RAW} --ess-out iab_wave_label_ext iab_wave_label.mxf)
+expect_essence_type(iab_wave_label.mxf IAB)
+compare_files(same "round trip with a Wave container label" iab_imf iab_wave_label_ext_a0.raw)
+
+execute_process(COMMAND ${MXF2RAW} iab_imf.mxf OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if("${output}${error_output}" MATCHES "label that is not for IAB")
+    message(FATAL_ERROR "the IAB container label is reported as another\n${output}${error_output}")
+endif()
+
+# a text object that is only in the File Package is named, not dropped without a word
+file(WRITE iab_text.xml "<?xml version=\"1.0\" encoding=\"UTF-8\"?><a xmlns=\"urn:bmx:test\">text</a>")
+run_cli(ok "IAB with embedded XML" ${RAW2BMX} -t op1a -o iab_text.mxf --embed-xml iab_text.xml --iab iab_24)
+run_cli(ok "text object in the File Package" ${edit_header} text-in-file-package iab_text.mxf iab_text_file.mxf)
+set(text_message "Text object 'urn:bmx:test' is in a File Package only and is not read")
+expect_message(0 "read a text object of the File Package" "${text_message}" ${MXF2RAW} iab_text_file.mxf)
+execute_process(COMMAND ${MXF2RAW} iab_text.mxf OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if("${output}${error_output}" MATCHES "is in a File Package only")
+    message(FATAL_ERROR "a text object of the Material Package is reported as not read\n${output}${error_output}")
+endif()
+run_cli(ok "File Package track without its Sequence" ${edit_header} broken-sequence iab_text_file.mxf iab_text_broken.mxf)
+expect_message(0 "read a File Package track without its Sequence" "Failed to read a Static Track of a File Package"
+               ${MXF2RAW} iab_text_broken.mxf)
+
+# only clip-wrapped IAB may start at another Stream Offset than 0: in other files that is a damaged index table, and
+# nothing is read from the wrong place. The reader stops at an assertion, which ends the process in a Debug build, so
+# any exit status but 0 is right; not on Windows, where a Debug build shows a dialog instead.
+if(NOT WIN32)
+    run_cli(ok "create MPEG-2" ${CREATE_TEST_ESSENCE} -t 14 -d 5 m2v_index)
+    run_cli(ok "raw2bmx MPEG-2" ${RAW2BMX} -t op1a -f 25 -o m2v_index.mxf --mpeg2lg_422p_hl_1080i m2v_index)
+    run_cli(ok "damage the index table" ${edit_header} first-index-offset m2v_index.mxf m2v_index_damaged.mxf)
+    file(REMOVE m2v_index_out_v0.raw)
+    execute_process(COMMAND ${MXF2RAW} --ess-out m2v_index_out m2v_index_damaged.mxf OUTPUT_VARIABLE output
+                    ERROR_VARIABLE error_output RESULT_VARIABLE ret)
+    check_sanitizer_output("damaged first index entry" "${error_output}")
+    set(extracted_size 0)
+    if(EXISTS "${CMAKE_CURRENT_BINARY_DIR}/m2v_index_out_v0.raw")
+        file(SIZE m2v_index_out_v0.raw extracted_size)
+    endif()
+    if(ret STREQUAL "0" OR NOT "${output}${error_output}" MATCHES "cp_file_position == mFilePosition" OR
+       NOT extracted_size EQUAL 0)
+        message(FATAL_ERROR "damaged first index entry: exit status '${ret}', ${extracted_size} bytes read\n"
+                            "${output}${error_output}")
+    endif()
+endif()
+
+# a file without IAB is read as before: the File Package text objects are neither read nor reported
+run_cli(ok "PCM with embedded XML" ${RAW2BMX} -t op1a -o pcm_text.mxf --embed-xml iab_text.xml -q 24 --pcm iab_24)
+foreach(edit text-in-file-package broken-sequence)
+    if(edit STREQUAL "broken-sequence")
+        run_cli(ok "PCM ${edit}" ${edit_header} ${edit} pcm_text-in-file-package.mxf pcm_${edit}.mxf)
+    else()
+        run_cli(ok "PCM ${edit}" ${edit_header} ${edit} pcm_text.mxf pcm_${edit}.mxf)
+    endif()
+    execute_process(COMMAND ${MXF2RAW} pcm_${edit}.mxf OUTPUT_VARIABLE output ERROR_VARIABLE error_output
+                    RESULT_VARIABLE ret)
+    if(NOT ret EQUAL 0 OR "${output}${error_output}" MATCHES "File Package")
+        message(FATAL_ERROR "PCM ${edit}: the reader looks at the File Package text\n${output}${error_output}")
+    endif()
+endforeach()

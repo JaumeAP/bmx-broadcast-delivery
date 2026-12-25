@@ -33,6 +33,7 @@ list(APPEND MXFpp_sources
     metadata/base/JPEGXSSubDescriptorBase.cpp
     metadata/base/LocatorBase.cpp
     metadata/base/MCALabelSubDescriptorBase.cpp
+    metadata/base/IABChannelSubDescriptorBase.cpp
     metadata/base/IABDescriptorBase.cpp
     metadata/base/IABSoundfieldLabelSubDescriptorBase.cpp
     metadata/base/MGAAudioMetadataSubDescriptorBase.cpp
@@ -101,6 +102,7 @@ list(APPEND MXFpp_headers
     metadata/base/JPEGXSSubDescriptorBase.h
     metadata/base/LocatorBase.h
     metadata/base/MCALabelSubDescriptorBase.h
+    metadata/base/IABChannelSubDescriptorBase.h
     metadata/base/IABDescriptorBase.h
     metadata/base/IABSoundfieldLabelSubDescriptorBase.h
     metadata/base/MGAAudioMetadataSubDescriptorBase.h

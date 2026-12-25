@@ -331,6 +331,7 @@ void HeaderMetadata::initialiseObjectFactory()
     REGISTER_CLASS(ContainerConstraintsSubDescriptor);
     REGISTER_CLASS(IABDescriptor);
     REGISTER_CLASS(IABSoundfieldLabelSubDescriptor);
+    REGISTER_CLASS(IABChannelSubDescriptor);
 
     // Add new classes here
 

@@ -514,6 +514,40 @@ def imf_two_elements(mutate):
 
 case("IMF index absent, two elements", imf_two_elements, lambda _: [], "2067-5:5.1.1", "no readable index table")
 
+
+# 5.4, 5.9 and 5.7.1: the Edit Rate of the essence Track, the descriptor Sample Rate and the Index Edit Rate are equal
+RATE_24, RATE_23976 = struct.pack(">ii", 24, 1), struct.pack(">ii", 24000, 1001)
+
+
+def imf_rates(mutate):
+    def run(rep):
+        rates = mutate({"track": RATE_24, "descriptor": RATE_24, "index": RATE_24, "timecode": RATE_24})
+        uid = [bytes([n]) * 16 for n in range(1, 7)]
+        sets = imf_sets()
+        sets[1][1][0x3001] = rates["descriptor"]
+        for track, sequence, component, kind, rate in ((0, 1, 2, k.KIND_SOURCE_CLIP, rates["track"]),
+                                                       (3, 4, 5, k.KIND_TIMECODE, rates["timecode"])):
+            sets += [(k.KIND_TIMELINE_TRACK, {0x3C0A: uid[track], 0x4803: uid[sequence], 0x4B01: rate}),
+                     (k.KIND_SEQUENCE, {0x3C0A: uid[sequence], 0x1001: batch([uid[component]])}),
+                     (kind, {0x3C0A: uid[component]})]
+        number, segment = index(24)
+        m._check_imf(rep, sets, UL_TAGS, [(0, IMF_KEY, 24, len(GOOD))], [], bytes(24) + GOOD,
+                     [(number, dict(segment, edit_rate=rates["index"]))])
+    return run
+
+
+def rates_with(**changes):
+    return lambda rates: dict(rates, **changes)
+
+
+case("descriptor rate", imf_rates, rates_with(descriptor=RATE_23976), "2067-201:5.9", "Track Edit Rate 24, the descriptor")
+case("track rate", imf_rates, rates_with(track=RATE_23976), "2067-201:5.9", "Track Edit Rate 24000/1001, the descriptor")
+case("index rate", imf_rates, rates_with(index=RATE_23976), "2067-201:5.7.1", "Index Edit Rate 24000/1001, the Track")
+for clause in ("2067-201:5.9", "2067-201:5.7.1"):
+    rep = k.Report()
+    imf_rates(rates_with(timecode=RATE_23976, index=struct.pack(">ii", 48, 2)))(rep)
+    expect(rep, "timecode track rate, unreduced index rate", clause, "Edit Rate", False)
+
 # a reserved FrameRate leaves Object content unread, the rules still run and the code is reported
 reserved = frames_of(frame_rate=12, elements=[obj(1), pcm()])
 assert reserved[0]["elements"][0]["meta_id"] == 1

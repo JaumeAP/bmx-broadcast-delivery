@@ -319,6 +319,7 @@ IndexTableHelper::IndexTableHelper(MXFFileReader *file_reader)
     mFileReader = file_reader;
     mFile = file_reader->mFile;
     mIsComplete = false;
+    mFirstOffsetIndexed = false;
     mLastEditUnitSegment = 0;
     mEditUnitSize = 0;
     mEssenceDataSize = 0;
@@ -574,8 +575,8 @@ bool IndexTableHelper::HaveEditUnitOffset(int64_t position) const
 
 int64_t IndexTableHelper::GetEditUnitOffset(int64_t position)
 {
-    // position 0 is known without an index table; the first entry of an IMF IAB Track File is not 0
-    if (position == 0 && !HaveEditUnit(0))
+    // position 0 is known without an index table, except in an IMF IAB Track File
+    if (position == 0 && !(mFirstOffsetIndexed && HaveEditUnit(0)))
         return 0;
 
     int8_t temporal_offset;

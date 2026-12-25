@@ -103,6 +103,37 @@ static const char *RESULT_STRINGS[] = {
         throw result;                                                                                                  \
     } while (0)
 
+// The text object of a Descriptive Metadata Segment, or null
+static TextBasedObject *get_text_object(StructuralComponent *component)
+{
+    DMSegment *dm_segment = dynamic_cast<DMSegment *>(component);
+    if (!dm_segment)
+        return 0;
+    TextBasedDMFramework *text_framework = dynamic_cast<TextBasedDMFramework *>(dm_segment->getDMFrameworkLight());
+    if (!text_framework)
+        return 0;
+    return dynamic_cast<TextBasedObject *>(text_framework->getTextBasedObject());
+}
+
+// Text objects are read from the Material Package only: name those that are just in the File Package Static Track
+static void warn_file_package_text_objects(StaticTrack *track, const set<TextBasedObject *> &material_objects)
+{
+    Sequence *sequence = dynamic_cast<Sequence *>(track->getSequence());
+    if (!sequence)
+        return;
+    vector<StructuralComponent *> components = sequence->getStructuralComponents();
+    size_t i;
+    for (i = 0; i < components.size(); i++) {
+        TextBasedObject *text_object = get_text_object(components[i]);
+        if (!text_object || material_objects.count(text_object))
+            continue;
+        string description;
+        if (text_object->haveTextDataDescription())
+            description = text_object->getTextDataDescription();
+        log_warn("Text object '%s' is in a File Package only and is not read\n", description.c_str());
+    }
+}
+
 static bool compare_track_reader(const MXFTrackReader *left_reader, const MXFTrackReader *right_reader)
 {
     const MXFTrackInfo *left = left_reader->GetTrackInfo();
@@ -1347,6 +1378,7 @@ void MXFFileReader::ProcessMetadata(Partition *partition)
     }
 
     // extract text objects from static tracks in material package
+    set<TextBasedObject *> material_text_objects;
     for (i = 0; i < mp_tracks.size(); i++) {
         StaticTrack *mp_track = dynamic_cast<StaticTrack *>(mp_tracks[i]);
         if (!mp_track)
@@ -1369,19 +1401,35 @@ void MXFFileReader::ProcessMetadata(Partition *partition)
         vector<StructuralComponent *> dm_components = dm_sequence->getStructuralComponents();
         size_t j;
         for (j = 0; j < dm_components.size(); j++) {
-            DMSegment *dm_segment = dynamic_cast<DMSegment *>(dm_components[j]);
-            if (!dm_segment)
-                continue;
-            TextBasedDMFramework *text_framework =
-                dynamic_cast<TextBasedDMFramework *>(dm_segment->getDMFrameworkLight());
-            if (!text_framework)
-                continue;
-            TextBasedObject *text_object = dynamic_cast<TextBasedObject *>(text_framework->getTextBasedObject());
+            TextBasedObject *text_object = get_text_object(dm_components[j]);
             if (!text_object)
                 continue;
+            material_text_objects.insert(text_object);
             mInternalTextObjects.push_back(
                 new MXFTextObject(this, text_object, mMaterialPackageUID, mp_track_id, (uint16_t)j));
             mTextObjects.push_back(mInternalTextObjects.back());
+        }
+    }
+
+    // IAB files only, where products put the ADM and Dolby metadata in the File Package
+    bool have_iab = false;
+    for (i = 0; i < mInternalTrackReaders.size(); i++) {
+        if (mInternalTrackReaders[i]->GetTrackInfo()->essence_type == IAB)
+            have_iab = true;
+    }
+    for (i = 0; have_iab && i < file_source_packages.size(); i++) {
+        vector<GenericTrack *> fsp_tracks = file_source_packages[i]->getTracks();
+        size_t j;
+        for (j = 0; j < fsp_tracks.size(); j++) {
+            StaticTrack *fsp_track = dynamic_cast<StaticTrack *>(fsp_tracks[j]);
+            if (!fsp_track)
+                continue;
+            try {
+                warn_file_package_text_objects(fsp_track, material_text_objects);
+            } catch (const MXFException &ex) {
+                // the essence does not need this track
+                log_warn("Failed to read a Static Track of a File Package: %s\n", ex.getMessage().c_str());
+            }
         }
     }
 
@@ -1847,6 +1895,12 @@ void MXFFileReader::ProcessDescriptor(mxfpp::FileDescriptor *file_descriptor, MX
     // set essence_container_label if not already set
     if (track_info->essence_container_label == g_Null_UL)
         track_info->essence_container_label = file_descriptor->getEssenceContainer();
+
+    if (track_info->essence_type == IAB &&
+        !mxf_equals_ul_mod_regver(&track_info->essence_container_label, &MXF_EC_L(IABClipWrapped)) &&
+        !mxf_equals_ul_mod_regver(&track_info->essence_container_label, &MXF_EC_L(IABFrameWrapped))) {
+        log_warn("The IAB Essence Descriptor has an Essence Container label that is not for IAB\n");
+    }
 }
 
 void MXFFileReader::ProcessPictureDescriptor(FileDescriptor *file_descriptor, MXFPictureTrackInfo *picture_track_info)
