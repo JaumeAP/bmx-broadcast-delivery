@@ -10,8 +10,6 @@
 #include "config.h"
 #endif
 
-#define __STDC_FORMAT_MACROS
-
 #include <bmx/essence_parser/IMFIABConstraints.h>
 #include <bmx/BMXException.h>
 #include <bmx/Logging.h>
