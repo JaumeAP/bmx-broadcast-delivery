@@ -28,7 +28,13 @@ COLOURS = {
               0x321A: ("Coding Equations", "0401010102020000")},
     "bt2020-hlg": {0x3219: ("Color Primaries", "0401010103040000"), 0x3210: ("Transfer Characteristic", "04010101010b0000"),
                    0x321A: ("Coding Equations", "0401010102060000")},
+    # AMWA AS-11 X1: BT.2020 with the PQ (ST 2084), HLG or SDR (BT.2020) transfer characteristic
+    "bt2020": {0x3219: ("Color Primaries", "0401010103040000"),
+               0x3210: ("Transfer Characteristic", ("04010101010a0000", "04010101010b0000", "0401010101090000")),
+               0x321A: ("Coding Equations", "0401010102060000")},
 }
+# AMWA AS-11 X1 Channel Assignment (3D32h) of audio layout modes 0 and 1: bytes 9 to 16 of the UL
+AS11_LAYOUT_MODES = ("0d01080102010000", "0d01080102020000")
 DEFAULT_TABLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "meta", "dolby_e_delivery", "profiles.tsv")
 
 
@@ -125,7 +131,9 @@ def check_profile(rep, profile, sets, header_op, kags):
 
     if profile["channels"] is not None and not _tracks_allowed(len(sound), profile["channels"]):
         rep.error(clause, "%d audio tracks, the profile takes %s" % (len(sound), " or ".join(profile["channels"])))
-    if not ed2:
+    if name == "as11-x1":
+        _check_as11_x1_sound(rep, clause, sound)
+    elif not ed2:
         for kind, items in sound:
             raw = items.get(0x3D07)
             count = struct.unpack(">I", raw)[0] if raw is not None and len(raw) == 4 else None
@@ -167,10 +175,27 @@ def check_profile(rep, profile, sets, header_op, kags):
                 value = items.get(tag)
                 if value is None or len(value) != 16:
                     rep.error(clause, "picture descriptor has no %s (%04Xh), the profile needs %s" % (what, tag, profile["colour"]))
-                elif bytes(value[8:]).hex() != expected:
-                    rep.error(clause, "%s %s, the profile needs %s (%s)" % (what, bytes(value).hex(), profile["colour"], expected))
+                elif bytes(value[8:]).hex() not in ((expected,) if isinstance(expected, str) else expected):
+                    rep.error(clause, "%s %s, the profile needs %s (%s)" % (
+                        what, bytes(value).hex(), profile["colour"], expected if isinstance(expected, str) else " or ".join(expected)))
 
     _check_picture(rep, clause, profile, pictures, sets)
+
+
+def _check_as11_x1_sound(rep, clause, sound):
+    """AMWA AS-11 X1: Wave Audio descriptors only, one per soundfield group, with the Channel Assignment (3D32h) of a layout
+    mode, the same on every track, and no Electro-Spatial Formulation (3D05h). The MCA labels are checked against ST 377-4
+    elsewhere (mxf_mca.py)."""
+    if any(kind != 0x48 for kind, _items in sound):
+        rep.error(clause, "a sound descriptor is not a Wave Audio Essence Descriptor")
+    if any(0x3D05 in items for _kind, items in sound):
+        rep.error(clause, "a sound descriptor has an Electro-Spatial Formulation (3D05h)")
+    layouts = {bytes(items.get(0x3D32, b"")[8:]).hex() for _kind, items in sound}
+    if len(layouts) > 1:
+        rep.error(clause, "the sound tracks have different Channel Assignments (3D32h)")
+    for layout in sorted(layouts):
+        if layout not in AS11_LAYOUT_MODES:
+            rep.error(clause, "Channel Assignment (3D32h) %s, the profile takes audio layout mode 0 or 1" % (layout or "absent"))
 
 
 def _tracks_allowed(count, allowed):

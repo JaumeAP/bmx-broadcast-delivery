@@ -43,6 +43,11 @@ expect_info_item(${out_file} dial_norm 127)
 run_cli(ok "--dial-norm -128" ${op1a} --dial-norm -128 ${audio})
 expect_info_item(${out_file} dial_norm -128)
 
+# --afd takes the 4-bit codes of SMPTE ST 2016-1, 0 (undefined) included
+run_cli(ok "--afd 0" ${RAW2BMX} -t avid -f 25 -o raw2bmx_opt_afd0 --afd 0 --mjpeg21 raw2bmx_opt_unc)
+run_cli(fail "--afd 256" ${op1a} --afd 256 ${audio})
+run_cli(fail "--afd -1" ${op1a} --afd -1 ${audio})
+
 # -s is stored in the int32_t numerator of a rational
 run_cli(fail "-s 0" ${op1a} -s 0 ${audio})
 run_cli(fail "-s 2147483648" ${op1a} -s 2147483648 ${audio})

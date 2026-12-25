@@ -13,11 +13,16 @@
 #            with the 559104-byte coded frame size of 1920x1080 Class 100 at 25 and 50 fps (RDD 32 Table C.2); -g SIZE
 #            overrides it.
 #   ard-hdf  raw2bmx -t rdd9 --ard-zdf-hdf with MPEG-2 422P@HL 1080i/25 video: ARD_ZDF_HDF01a (8 audio tracks) or
-#            HDF01b (16), PCM or Dolby E; marked tracks get the Dolby E Sound Essence Coding.
-#   ard-xdf  raw2bmx -t op1a --ard-zdf-xdf with AVC High 4:2:2 (XAVC Long GOP) 1080p50 video: ARD_ZDF_XDF01, 16 PCM
-#            audio tracks. Not checked against the XDF01 document, which was not available.
+#            HDF01b (16), PCM or Dolby E; marked tracks get the Dolby E Sound Essence Coding. The
+#            Active Format Descriptor is always written (-F).
+#   ard-xdf  raw2bmx -t op1a --ard-zdf-xdf with AVC High 4:2:2 (XAVC Long GOP) 1080p50 video: ARD_ZDF_XDF01, 8 or
+#            16 PCM audio tracks. Not checked against the XDF01 document, which was not available: the track counts
+#            come from the MediaInfo sources and a vendor preset.
 #   as11-dpp raw2bmx -t as11op1a with AVC-Intra Class 100 1080i/25 video: AMWA AS-11 UK DPP HD, 4 or 16 PCM tracks,
 #            with the AS-11 Core (-A), UK DPP (-U) and segmentation (-S) files raw2bmx reads.
+#   as11-x1  raw2bmx -t as11op1a with AVC High 4:2:2 Long GOP 3840x2160 video at 25 or 50 fps: AMWA AS-11 X1 v1.0.0 (UHD
+#            programmes for DPP broadcasters). One sound track per soundfield group, as the MCA labels file (-L) lists
+#            them, with the DM_Programmes XML (-D), segmentation (-S), transfer characteristic (-T) and layout mode (-l).
 #   rtve-hd  RTVE HD emission master (technical specification of 07/07/2026, section 1): hd at 25 fps with exactly 8
 #            tracks, a 24-bit WAVE, BT.709 colour metadata, Dolby E (20 bits, 25 fps) on tracks 5-8 (Castilian) or
 #            3-8 (co-official), and timecode from 00:00:00:00.
@@ -38,6 +43,7 @@ usage() {
     cat <<'EOF'
 usage: dolby_e_delivery.sh hd|op1a-hd|uhd|xavc-hd|ard-hdf|ard-xdf|rtve-hd|rtve-uhd -o OUTPUT.mxf -v VIDEO -a AUDIO.wav -f RATE [options]
        dolby_e_delivery.sh as11-dpp -o OUTPUT.mxf -v VIDEO -a AUDIO.wav -f 25 -A CORE -U UKDPP -S SEGMENTS [options]
+       dolby_e_delivery.sh as11-x1 -o OUTPUT.mxf -v VIDEO -a AUDIO.wav -f 25|50 -D XML -L LABELS -S SEGMENTS -T pq|hlg|sdr [options]
        dolby_e_delivery.sh audio -o OUTPUT.mxf -a AUDIO.wav -f RATE [options]
        dolby_e_delivery.sh ed2 -o OUTPUT.mxf -a AUDIO.wav -b BITS [-r RAW2BMX] [-n]
 
@@ -53,8 +59,10 @@ usage: dolby_e_delivery.sh hd|op1a-hd|uhd|xavc-hd|ard-hdf|ard-xdf|rtve-hd|rtve-u
                       10 audio tracks, 25 or 50 fps
                       ard-hdf: raw2bmx -t rdd9 --ard-zdf-hdf with --mpeg2lg_422p_hl_1080i video at 25 fps;
                       8 (HDF01a) or 16 (HDF01b) audio tracks; marked tracks are Dolby E
-                      ard-xdf: raw2bmx -t op1a --ard-zdf-xdf with --avc_high_422 video at 50 fps; 16 PCM tracks
+                      ard-xdf: raw2bmx -t op1a --ard-zdf-xdf with --avc_high_422 video at 50 fps; 8 or 16 PCM tracks
                       as11-dpp: raw2bmx -t as11op1a with --avci100_1080i video at 25 fps; 4 or 16 PCM tracks; no -m
+                      as11-x1: raw2bmx -t as11op1a with --avc_high_422 3840x2160 video at 25 or 50 fps; PCM only, one
+                      track per soundfield group of the -L file; BT.2020 colour with the -T transfer; no -m
                       rtve-hd: hd with RTVE 1 (07/07/2026): 25 fps, 8 tracks, 24 bits, BT.709; requires -m 5-8
                       (Castilian) or -m 3-8 (co-official), -b 20, -e 25; timecode 00:00:00:00
                       rtve-uhd: uhd with RTVE 2: 50 fps, 16 tracks (5-14 the Dolby Atmos 5.1.4 bed in PCM), 24 bits,
@@ -80,7 +88,17 @@ usage: dolby_e_delivery.sh hd|op1a-hd|uhd|xavc-hd|ard-hdf|ard-xdf|rtve-hd|rtve-u
                       (1920x1080 Class 100 at 25 and 50 fps, Table C.2). Without -g the other profiles use VBE (Intra VBR)
   -A FILE             as11-dpp: AS-11 Core framework text file (raw2bmx --dm-file as11); ShimName must be UK DPP HD
   -U FILE             as11-dpp: UK DPP framework text file (raw2bmx --dm-file dpp)
-  -S FILE             as11-dpp: segmentation text file (raw2bmx --seg)
+  -S FILE             as11-dpp and as11-x1: segmentation text file (raw2bmx --seg)
+  -F AFD              ard-hdf: Active Format Descriptor code of SMPTE ST 2016-1 (raw2bmx --afd): 0 undefined (default),
+                      4 wider than 16:9, 8 full 16:9 frame or 9 4:3 centred
+  -D FILE             as11-x1: descriptive metadata XML document with the root element Programmes_DM (UTF-8 without a
+                      byte-order mark, at most 65535 bytes)
+  -L FILE             as11-x1: MCA labels file (raw2bmx --track-mca-labels, docs/mca_labels_format.md). Each track has a
+                      ch line with chan for every channel, one sg line with lang, and one or more gg lines. The tracks
+                      take the channels of AUDIO.wav in order
+  -T TRANSFER         as11-x1: transfer characteristic pq (ST 2084), hlg or sdr (BT.2020)
+  -l MODE             as11-x1: audio layout mode 0 (default) or 1 (first track the stereo main programme: L R; second
+                      track, if any, the 5.1 main programme: L R C LFE Ls Rs)
   -x FILE             op1a-hd: raw ST 436 ancillary data track (raw2bmx --anc, BSkyB SMPTE 436 track); needs -X
   -X BYTES            op1a-hd: size in bytes of every ancillary frame in FILE (raw2bmx --anc-const)
   -t TIMECODE         start timecode hh:mm:ss:ff (default 00:00:00:00; rtve-hd and rtve-uhd take only 00:00:00:00)
@@ -165,6 +183,10 @@ case ${profile} in
     ard-xdf) clip=op1a; videoOption=--avc_high_422; clipOptions=--ard-zdf-xdf ;;
     # AMWA AS-11 UK DPP HD: OP1a, KAG 1, AVC-Intra Class 100 1080i/25 (50i), PCM, AS-11 Core, UK DPP and segmentation.
     as11-dpp) clip=as11op1a; videoOption=--avci100_1080i; clipOptions= ;;
+    # AMWA AS-11 X1: OP1a, KAG 1, AVC High 4:2:2 Long GOP 2160p25 or 2160p50, one PCM track per soundfield group, embedded
+    # XML and segmentation. Partitions of 60 seconds (1 to 10 minutes are allowed), each followed by its index table, and
+    # at least 4,000,000 bytes of fill after the header metadata.
+    as11-x1) clip=as11op1a; videoOption=--avc_high_422; clipOptions="--spec-id as11-x1 --head-fill 4000000 --part 60s" ;;
     # RTVE technical specification of 07/07/2026: section 1 (XDCAM HD422 in OP1a, 1080i/25) and section 2 (XAVC
     # Intra UHD, 50p), as hd and uhd.
     rtve-hd) clip=rdd9; videoOption=--mpeg2lg_422p_hl_1080i; clipOptions= ;;
@@ -174,7 +196,7 @@ case ${profile} in
     # ED2: audio only, two OP-Atom files (SMPTE ST 390 allows one essence track per file); see the ed2 block below.
     ed2) clip=op1a; videoOption=; clipOptions= ;;
     -h | --help) usage ;;
-    *) fail "profile must be hd, op1a-hd, uhd, xavc-hd, ard-hdf, ard-xdf, as11-dpp, rtve-hd, rtve-uhd, audio or ed2" ;;
+    *) fail "profile must be hd, op1a-hd, uhd, xavc-hd, ard-hdf, ard-xdf, as11-dpp, as11-x1, rtve-hd, rtve-uhd, audio or ed2" ;;
 esac
 [ -r "${profilesFile}" ] || fail "no profile table: ${profilesFile}"
 profileKnown=$(profileField "${profile}" 1)
@@ -198,9 +220,14 @@ rtve=0
 as11Core=
 ukDpp=
 segments=
+activeFormat=
+dmXml=
+mcaLabels=
+transfer=
+layoutMode=
 ancFile=
 ancSize=
-while getopts o:v:a:f:m:b:e:s:g:t:c:r:A:U:S:x:X:nhR option; do
+while getopts o:v:a:f:m:b:e:s:g:t:c:r:A:U:S:F:D:L:T:l:x:X:nhR option; do
     case ${option} in
         o) output=${OPTARG} ;;
         v) video=${OPTARG} ;;
@@ -217,6 +244,11 @@ while getopts o:v:a:f:m:b:e:s:g:t:c:r:A:U:S:x:X:nhR option; do
         A) as11Core=${OPTARG} ;;
         U) ukDpp=${OPTARG} ;;
         S) segments=${OPTARG} ;;
+        F) activeFormat=${OPTARG} ;;
+        D) dmXml=${OPTARG} ;;
+        L) mcaLabels=${OPTARG} ;;
+        T) transfer=${OPTARG} ;;
+        l) layoutMode=${OPTARG} ;;
         x) ancFile=${OPTARG} ;;
         X) ancSize=${OPTARG} ;;
         n) dryRun=1 ;;
@@ -230,7 +262,8 @@ shift $((OPTIND - 1))
 if [ "${profile}" = ed2 ]; then
     [ -n "${output}" ] && [ -n "${audio}" ] || usage
     [ -z "${video}${rate}${tracks}${dataRate}${soundCoding}${cbgSize}${timecode}${as11Core}${ukDpp}${segments}" ] &&
-        [ "${rtve}" -eq 0 ] || fail "ed2 takes no -v, -f, -m, -e, -s, -g, -t, -A, -U, -S or -R"
+        [ -z "${activeFormat}${dmXml}${mcaLabels}${transfer}${layoutMode}" ] && [ "${rtve}" -eq 0 ] ||
+        fail "ed2 takes no -v, -f, -m, -e, -s, -g, -t, -A, -U, -S, -F, -D, -L, -T, -l or -R"
     case ${bits} in 16 | 20 | 24) ;; *) fail "ed2 needs -b 16, 20 or 24" ;; esac
     case ${output} in *.mxf) ;; *) fail "ed2 output must end in .mxf: ${output}" ;; esac
     outputBase=${output%.mxf}
@@ -273,8 +306,54 @@ if [ "${profile}" = as11-dpp ]; then
     done
     tr -d '\r' <"${as11Core}" | grep -q '^ShimName: *UK DPP HD *$' ||
         fail "${as11Core}: ShimName must be UK DPP HD (AMWA AS-11 UK DPP HD)"
-elif [ -n "${as11Core}${ukDpp}${segments}" ]; then
-    fail "-A, -U and -S apply only to as11-dpp"
+elif [ -n "${as11Core}${ukDpp}" ]; then
+    fail "-A and -U apply only to as11-dpp"
+elif [ -n "${segments}" ] && [ "${profile}" != as11-x1 ]; then
+    fail "-S applies only to as11-dpp and as11-x1"
+fi
+# AS-11 X1: PCM only, one embedded XML document (UTF-8 without a byte-order mark, in the header metadata, which holds up to
+# 65535 bytes), one segmentation track, MCA labels on every sound track and a BT.2020 picture.
+transferLabel=
+if [ "${profile}" = as11-x1 ]; then
+    [ -z "${tracks}" ] || fail "as11-x1 carries PCM tracks only: -m does not apply"
+    [ "${rtve}" -eq 0 ] || fail "-R does not apply to as11-x1"
+    [ -n "${dmXml}" ] && [ -n "${mcaLabels}" ] && [ -n "${segments}" ] && [ -n "${transfer}" ] ||
+        fail "as11-x1 needs -D, -L, -S and -T"
+    for metadataFile in "${dmXml}" "${mcaLabels}" "${segments}"; do
+        [ -f "${metadataFile}" ] || fail "no metadata file: ${metadataFile}"
+    done
+    case ${transfer} in
+        pq) transferLabel=st2084 ;;
+        hlg) transferLabel=hlg ;;
+        sdr) transferLabel=bt2020 ;;
+        *) fail "-T takes pq, hlg or sdr" ;;
+    esac
+    layoutMode=${layoutMode:-0}
+    case ${layoutMode} in 0 | 1) ;; *) fail "-l takes the audio layout mode 0 or 1 (AMWA AS-11 X1)" ;; esac
+    dmXmlSize=$(wc -c <"${dmXml}" | tr -d ' ')
+    [ "${dmXmlSize}" -le 65535 ] || fail "${dmXml} has ${dmXmlSize} bytes: at most 65535 fit in the header metadata"
+    dmXmlStart=$(od -An -tx1 -N3 "${dmXml}" | tr -d ' ')
+    [ "${dmXmlStart}" != efbbbf ] || fail "${dmXml} starts with a byte-order mark (AMWA AS-11 X1 does not allow it)"
+    # The first start tag that is not a declaration or a comment is the root element.
+    dmXmlRoot=$(tr '\r\n\t' '   ' <"${dmXml}" |
+        sed -e 's/<!--[^>]*-->//g' -e 's/<[?!][^>]*>//g' -e 's/^[^<]*<\([^>]*\)>.*$/\1/')
+    case ${dmXmlRoot%% *} in
+        Programmes_DM | *:Programmes_DM) ;;
+        *) fail "${dmXml}: the root element must be Programmes_DM (AMWA AS-11 X1)" ;;
+    esac
+    case ${dmXmlRoot} in
+        *http://www.amwa.tv/projects/rules/01/block/DM_Programmes/[\"\']*) ;;
+        *) fail "${dmXml}: the root element is not in the AMWA DM_Programmes namespace" ;;
+    esac
+elif [ -n "${dmXml}${mcaLabels}${transfer}${layoutMode}" ]; then
+    fail "-D, -L, -T and -l apply only to as11-x1"
+fi
+# ARD_ZDF_HDF01a/b: the picture descriptor has an Active Format Descriptor, with one of four codes (MediaInfo sources).
+if [ "${profile}" = ard-hdf ]; then
+    activeFormat=${activeFormat:-0}
+    case ${activeFormat} in 0 | 4 | 8 | 9) ;; *) fail "-F takes 0, 4, 8 or 9 (ARD_ZDF_HDF01)" ;; esac
+elif [ -n "${activeFormat}" ]; then
+    fail "-F applies only to ard-hdf"
 fi
 if [ -n "${soundCoding}" ]; then
     [ -n "${tracks}" ] || fail "-s applies only with -m"
@@ -314,7 +393,7 @@ if [ "${profile}" != ed2 ]; then
     rate="${videoNumerator}/${videoDenominator}"
     # RDD 9 Annex C lists HD422 1920x1080 at 23.98p, 25p, 29.97p, 50i and 59.94i, but the hd profile writes the 1080i
     # picture type, which raw2bmx takes at 25 and 30000/1001 only (a 23.98p file would need the 1080p type).
-    # ARD_ZDF_HDF01a/b 1080i/25, ARD_ZDF_XDF01 1080p50, AS-11 UK DPP 1080i/25, RTVE 1.2 1080i/25, RTVE 2.1 2160p50.
+    # ARD_ZDF_HDF01a/b 1080i/25, ARD_ZDF_XDF01 1080p50, AS-11 UK DPP 1080i/25, X1 2160p25 and p50, RTVE 1.2 1080i/25, RTVE 2.1 2160p50.
     profileRates=$(profileField "${profile}" 4)
     ratesText=$(listText "${profileRates}")
     # inList only runs a case statement, so set -e being off inside it (SC2310) changes nothing.
@@ -375,7 +454,7 @@ if [ "${need24}" -eq 1 ]; then
     [ "${bitsPerSample}" = 24 ] || fail "${profile} needs a 24-bit WAVE; ${audio} has ${bitsPerSample:-no fmt chunk} bits"
 fi
 case ${channels} in '' | *[!0-9]* | 0) fail "invalid channel count: ${channels}" ;; *) ;; esac
-# Audio track counts: RDD 9 takes 2, 4 or 8; ARD_ZDF_HDF01a 8 and HDF01b 16, ARD_ZDF_XDF01 16; AS-11 UK DPP 4 or 16;
+# Audio track counts: RDD 9 takes 2, 4 or 8; ARD_ZDF_HDF01a 8 and HDF01b 16, ARD_ZDF_XDF01 8 or 16; AS-11 UK DPP 4 or 16;
 # RTVE 1.3 "a structure of 8 audios, even if some are empty" and 2.3 16; TV 2 Denmark 5.2 10.
 if [ "${profile}" != ed2 ]; then
     profileChannels=$(profileField "${profile}" 3)
@@ -463,6 +542,80 @@ while [ "${channel}" -lt "${channels}" ]; do
     channel=$((channel + 1))
 done
 
+# AS-11 X1: one track per soundfield group, so the tracks come from the labels file: a track takes as many channels as it
+# has ch lines. awk prints the track map, or "error" and the rule that the file breaks. The rules: a chan from 0 without
+# gaps for each channel, one soundfield group with a spoken language, one or more groups of soundfield groups repeated on
+# every track, and no spoken language on channels and groups of groups. In layout mode 1 the first track is L R and the
+# second L R C LFE Ls Rs.
+if [ "${profile}" = as11-x1 ]; then
+    map=$(tr -d '\r' <"${mcaLabels}" | awk -v total="${channels}" -v mode="${layoutMode}" '
+        function bad(text) { if (!failed) print "error " text; failed = 1; exit 1 }
+        function finish(    i, order, list) {
+            if (track < 0) return
+            if (count == 0) bad("track " track " has no channel labels")
+            for (i = 0; i < count; i++) {
+                if (!(i in names)) bad("track " track ": chan must number its " count " channels from 0")
+                order = order (i ? " " : "") names[i]
+                list = list (i ? "," : "") (next_channel + i)
+            }
+            if (groups != 1) bad("track " track " has " groups " soundfield groups (sg), 1 needed")
+            if (sets < 1) bad("track " track " has no group of soundfield groups (gg)")
+            if (mode == 1 && track == 0 && !(order == "chL chR" && group == "sgST"))
+                bad("layout mode 1: track 0 must be sgST with chL chR")
+            if (mode == 1 && track == 1 && !(order == "chL chR chC chLFE chLs chRs" && group == "sg51"))
+                bad("layout mode 1: track 1 must be sg51 with chL chR chC chLFE chLs chRs")
+            next_channel += count
+            map = map (map == "" ? "" : ";") list
+        }
+        BEGIN { track = -1; next_channel = 0 }
+        {
+            gsub(/\\./, "")
+            gsub(/"[^"]*"/, "q")
+            gsub(/\047[^\047]*\047/, "q")
+            sub(/#.*/, "")
+            gsub(/[ \t]/, "")
+        }
+        $0 == "" { next }
+        /^[0-9]+$/ {
+            finish()
+            if ($0 + 0 != track + 1) bad("track index " $0 ", " (track + 1) " expected")
+            track = $0 + 0; count = 0; groups = 0; sets = 0; group = ""
+            split("", names)
+            next
+        }
+        {
+            if (track < 0) bad("a label comes before the first track index")
+            symbol = $0
+            sub(/,.*/, "", symbol)
+            properties = tolower($0) ","
+            gsub(/_/, "", properties)
+            language = properties ~ /,(lang|rfc5646spokenlanguage)=[^,]/
+            if (properties ~ /,repeat=(false|0|no),/) bad("track " track ": every track carries its groups, repeat=false is not allowed")
+            if (symbol ~ /^ch/) {
+                if (language) bad("track " track ": the language goes on the sg line, not on " symbol)
+                if (!match(properties, /,chan=[0-9]+,/)) bad("track " track ": " symbol " has no chan")
+                number = substr(properties, RSTART + 6, RLENGTH - 7) + 0
+                if (number in names) bad("track " track ": chan " number " given twice")
+                names[number] = symbol
+                count++
+            } else if (symbol ~ /^gg/) {
+                if (language) bad("track " track ": the language goes on the sg line, not on " symbol)
+                sets++
+            } else {
+                if (!language) bad("track " track ": " symbol " has no lang")
+                group = symbol
+                groups++
+            }
+        }
+        END {
+            if (failed) exit 1
+            finish()
+            if (track < 0) bad("no tracks")
+            if (next_channel != total) bad("the labels are for " next_channel " channels, the WAVE has " total)
+            print map
+        }') || fail "${mcaLabels}: ${map#error }"
+fi
+
 # Colour metadata. BT.709 for xavc-hd (TV 2 Denmark 5.2) and, with -R, for hd and op1a-hd (RTVE 1.2). With -R, uhd
 # takes BT.2020 primaries and HLG transfer (RTVE 2.1). Without -R, uhd and the HD profiles pass no colour options; raw2bmx
 # may still map some from the stream (an MPEG-2 hd file gets BT.709 transfer and coding equations, no primaries).
@@ -470,8 +623,15 @@ videoColour=
 case ${profile} in
     uhd | rtve-uhd) [ "${rtve}" -eq 0 ] || videoColour="--color-prim bt2020 --coding-eq bt2020 --transfer-ch hlg" ;;
     # ARD_ZDF_HDF01a: transfer characteristic ITU-R BT.709.
-    xavc-hd | ard-hdf) videoColour="--color-prim bt709 --coding-eq bt709 --transfer-ch bt709" ;;
-    ard-xdf) ;;
+    xavc-hd) videoColour="--color-prim bt709 --coding-eq bt709 --transfer-ch bt709" ;;
+    ard-hdf) videoColour="--color-prim bt709 --coding-eq bt709 --transfer-ch bt709 --afd ${activeFormat}" ;;
+    # AS-11 X1: BT.2020 with 10-bit narrow range levels.
+    as11-x1)
+        videoColour="--color-prim bt2020 --coding-eq bt2020 --transfer-ch ${transferLabel}"
+        videoColour="${videoColour} --black-level 64 --white-level 940 --color-range 897"
+        ;;
+    # ARD_ZDF_XDF01: ITU-R BT.709 (MediaInfo sources).
+    ard-xdf) videoColour="--color-prim bt709 --coding-eq bt709 --transfer-ch bt709" ;;
     *) [ "${rtve}" -eq 0 ] || videoColour="--color-prim bt709 --coding-eq bt709 --transfer-ch bt709" ;;
 esac
 
@@ -498,6 +658,10 @@ fi
 set -- "${raw2bmx}" -t "${clip}" ${clipOptions} -f "${rate}" -y "${timecode}" -o "${output}" --track-map "${map}"
 if [ "${profile}" = as11-dpp ]; then
     set -- "$@" --dm-file as11 "${as11Core}" --dm-file dpp "${ukDpp}" --seg "${segments}"
+fi
+if [ "${profile}" = as11-x1 ]; then
+    set -- "$@" --seg "${segments}" --xml-scheme-id as11 --embed-xml "${dmXml}" \
+        --audio-layout "as11-mode-${layoutMode}" --track-mca-labels as11 "${mcaLabels}"
 fi
 if [ -n "${videoOption}" ]; then
     # shellcheck disable=SC2086

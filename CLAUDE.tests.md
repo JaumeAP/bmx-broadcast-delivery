@@ -71,6 +71,10 @@ One line per test run, newest last. Add a line when a run finishes. Record only 
 | 2026-12-25 | local, Linux   | GCC 13, ASan, UBSan, fixes for malformed files | 183/183 passed, no reports |
 | 2026-12-25 | local, Linux   | GCC 13, Release, `main` and the fixes compared | 1069 raw2bmx, bmxtranswrap and mxf2raw commands on valid files: same exit status and identical media files; only build times and source line numbers in messages differ |
 | 2026-12-25 | local, Linux   | libFuzzer, ASan, UBSan, five targets, with the fixes | 361,000 runs in 7 minutes, clean; the inputs that failed before pass |
+| 2026-12-25 | GitHub Actions | `8984b81`, pull request 126: six build jobs (Linux, macOS, Windows), `quality`, CodeQL, ShellCheck | all passed |
+| 2026-12-25 | local, Linux   | GCC 13, Release, EBU R128, AS-11 X1, XDF, Active Format Descriptor and `ds64` changes, MediaInfo 26.12 and ffprobe on `PATH` | 185/185 passed; MediaInfo reports the 8 and 16 track `ard-xdf` files as compliant with ARD_ZDF_XDF-01 |
+| 2026-12-25 | local, Linux   | GCC 13, Debug, ASan, UBSan, warnings as errors, EBU R128, same code | 184/184 passed, no reports; `bmx_aes3_non_audio_op1a_continuity_wrap` not run |
+| 2026-12-25 | local, Linux   | same code, by hand: MediaInfo 26.12 on an 8-track `ard-hdf` file with PCM and Dolby E marks, from an MPEG-2 422P@HL stream encoded with FFmpeg | compliant with ARD_ZDF_HDF-01a |
 
 # Work log
 
@@ -114,6 +118,9 @@ What was done in this repository, newest last.
 | 2026-12-25 | Malformed files: endless references, crashes and memory leaks of the readers, applications and essence parsers fixed; rational, position and timecode arithmetic safe for zero and very slow rates; test `bmx_cli_malformed_mxf` |
 | 2026-12-25 | SMPTE checker: the findings of `docs/deferred-findings.md` fixed, and malformed ConformsToSpecifications and Random Index Pack reported |
 | 2026-12-25 | Nightly `fuzz` with five targets instead of one, 30 minutes each, with seeds from `test/fuzz/make_seeds.sh`; undefined behaviour stops it |
+| 2026-12-25 | Delivery script: profile `as11-x1` (AMWA AS-11 X1, UHD); `ard-xdf` with 8 or 16 tracks and BT.709; `ard-hdf` with the Active Format Descriptor, found missing by MediaInfo; `--afd 0` accepted |
+| 2026-12-25 | MediaInfo 26.12 as a second verifier of the ARD ZDF files in the tests of the delivery script, when it is installed |
+| 2026-12-25 | Wave reader: `ds64` chunks with a table of chunk sizes or reserved bytes accepted |
 
 # Pending
 

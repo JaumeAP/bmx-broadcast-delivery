@@ -66,7 +66,7 @@ Add `-n` to print the `raw2bmx` command without running it. Run the script with 
 | `hd`, `op1a-hd` | MPEG-2 Long GOP 1080i, RDD 9 or OP-1A |
 | `uhd`, `xavc-hd` | AVC High 4:2:2 Intra, OP-1A (SMPTE RDD 32) |
 | `ard-hdf`, `ard-xdf` | ARD ZDF HDF and XDF |
-| `as11-dpp` | AMWA AS-11 UK DPP HD |
+| `as11-dpp`, `as11-x1` | AMWA AS-11 UK DPP HD and AS-11 X1 (UHD) |
 | `rtve-hd`, `rtve-uhd` | RTVE emission masters |
 | `audio` | sound only, OP-1A |
 | `ed2` | Dolby Atmos over Dolby E, two OP-Atom files |
@@ -82,6 +82,10 @@ python3 tools/smpte_check/mxf_smpte_check.py FILE.mxf --profile rtve-hd
 ```
 
 The result is "no mismatch found", never a certificate.
+
+[MediaInfo](https://mediaarea.net/MediaInfo) 26.12 or later is a second, independent reader. When it is on `PATH`, the
+tests of the delivery script also compare the `ard-hdf` and `ard-xdf` files with its ARD ZDF profiles
+(`mediainfo --MxfProfile=ARD_ZDF_HDF-01a FILE.mxf`, `ARD_ZDF_HDF-01b` and `ARD_ZDF_XDF-01`). Without it they are skipped.
 
 ## Standards and specifications
 
@@ -176,10 +180,11 @@ The `profile` names are those of the [delivery script](./meta/dolby_e_delivery/R
 | CBC program delivery, version 8 (January 2026) | `hd -R` | Partial | Bit rate, stereo layout, 23.976p |
 | BSkyB commissioning specification, version 1.0 | `op1a-hd` | Partial | Dolby E metadata, loudness. Newer Sky rules are not covered |
 | TV 2 Denmark delivery specification 2024, 5.2 | `xavc-hd` | Partial | The 2-track delivery |
-| ARD_ZDF_HDF01a v1.1, HDF01b (IRT) | `ard-hdf` | Partial | Bit rate, track allocation. HDF01a was read in a public copy; HDF01b was not read |
+| ARD_ZDF_HDF01a v1.1, HDF01b (IRT) | `ard-hdf` | Partial | Bit rate, track allocation. HDF01a was read in a public copy; HDF01b was not read. MediaInfo 26.12 reports the files as compliant with version 1.2 |
 | AMWA AS-11 UK DPP HD (n/r) | `as11-dpp` | Partial | Metadata content, audio layout |
+| [AMWA AS-11 X1 v1.0.0](https://github.com/AMWA-TV/AS-11_X1) UHD programmes | `as11-x1` | Partial | The XML against its schema, the video stream (GOP, SPS and PPS), Dolby E metadata in VANC |
 | AMWA AS-02, AS-10, AS-11 (n/r) | `-t as02`, `as10`, `as11op1a`, `as11d10`. Of the AS-10 shims, `HIGH_HD_2014` is tested | Implemented | |
-| ARD_ZDF_XDF01 (IRT) | `ard-xdf` | Referenced | The document was not read, and the 16-track rule may be wrong |
+| ARD_ZDF_XDF01 v1.0 (January 2025) | `ard-xdf` | Partial | The document was not read: the rules come from the MediaInfo sources and a vendor preset. MediaInfo 26.12 reports the files as compliant |
 
 ### Referenced only
 

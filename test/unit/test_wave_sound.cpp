@@ -142,6 +142,75 @@ static void test_wave_rf64_data_size()
     }
 }
 
+static void test_wave_rf64_chunk_table()
+{
+    // the ds64 chunk can have a table with the sizes of other chunks, and reserved bytes after it (EBU Tech 3306)
+    //   0: table with the size of a "big " chunk, which has the size 0xffffffff in its own header
+    //   1: no table, 32 reserved bytes
+    //   2: the table is longer than the chunk, which is refused
+    //   3: the ds64 chunk is shorter than its fixed fields, which is refused
+    int i;
+    for (i = 0; i < 4; i++) {
+        vector<unsigned char> data;
+        append_str(&data, "RF64", 4);
+        append_u32_le(&data, UINT32_MAX);
+        append_str(&data, "WAVE", 4);
+        append_str(&data, "ds64", 4);
+        append_u32_le(&data, i == 0 ? 28 + 2 * 12 + 4 : (i == 1 ? 28 + 32 : (i == 2 ? 28 : 24)));
+        append_u64_le(&data, 0); // riff size
+        append_u64_le(&data, 4); // data size
+        append_u64_le(&data, 2); // sample count
+        if (i != 3)
+            append_u32_le(&data, i == 0 ? 2 : (i == 2 ? 1 : 0)); // table length
+        if (i == 0) {
+            append_str(&data, "none", 4);
+            append_u64_le(&data, UINT64_C(0x100000000));
+            append_str(&data, "big ", 4);
+            append_u64_le(&data, 6);
+            append_u32_le(&data, 0); // reserved
+        } else if (i == 1) {
+            append_str(&data, "", 32); // reserved
+        }
+        append_str(&data, "fmt ", 4);
+        append_u32_le(&data, 16);
+        append_u16_le(&data, 1); // PCM
+        append_u16_le(&data, 1); // channels
+        append_u32_le(&data, 48000);
+        append_u32_le(&data, 48000 * 2);
+        append_u16_le(&data, 2);  // block align
+        append_u16_le(&data, 16); // bits per sample
+        if (i == 0) {
+            append_str(&data, "big ", 4);
+            append_u32_le(&data, UINT32_MAX);
+            append_str(&data, "abcdef", 6);
+        }
+        append_str(&data, "data", 4);
+        append_u32_le(&data, UINT32_MAX);
+        append_u32_le(&data, 0x04030201);
+
+        static const char *const names[4] = {"rf64_table.wav", "rf64_reserved.wav", "rf64_long_table.wav",
+                                             "rf64_short_ds64.wav"};
+        string filename = work_path(names[i]);
+        write_binary_file(filename, data);
+
+        WaveReader *reader = 0;
+        CHECK_NO_THROW(reader = WaveReader::Open(WaveFileIO::OpenRead(filename), true));
+        if (i >= 2) {
+            CHECK(reader == 0);
+        } else {
+            CHECK(reader != 0);
+            if (reader) {
+                CHECK_EQ(reader->GetNumTracks(), 1);
+                CHECK_EQ(reader->GetDuration(), 2);
+                CHECK_EQ(reader->GetNumAdditionalChunks(), (uint32_t)(i == 0 ? 1 : 0));
+                if (i == 0 && reader->GetNumAdditionalChunks() == 1)
+                    CHECK_EQ(reader->GetAdditionalChunk((uint32_t)0)->Size(), 6);
+            }
+        }
+        delete reader;
+    }
+}
+
 static void test_wave_without_data()
 {
     // a file that ends before its data chunk is refused, and nothing that was read from it is kept
@@ -241,9 +310,9 @@ static void test_sound_aes3()
 void unit_test::get_wave_sound_tests(vector<TestCase> *tests)
 {
     const TestCase cases[] = {
-        UNIT_TEST_CASE(test_wave_bext_date),    UNIT_TEST_CASE(test_wave_rf64_data_size),
-        UNIT_TEST_CASE(test_wave_without_data), UNIT_TEST_CASE(test_sound_interleave),
-        UNIT_TEST_CASE(test_sound_aes3),
+        UNIT_TEST_CASE(test_wave_bext_date),        UNIT_TEST_CASE(test_wave_rf64_data_size),
+        UNIT_TEST_CASE(test_wave_rf64_chunk_table), UNIT_TEST_CASE(test_wave_without_data),
+        UNIT_TEST_CASE(test_sound_interleave),      UNIT_TEST_CASE(test_sound_aes3),
     };
     tests->insert(tests->end(), cases, cases + BMX_ARRAY_SIZE(cases));
 }
