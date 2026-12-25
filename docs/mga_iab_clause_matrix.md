@@ -3,7 +3,7 @@
 Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). `mxf_smpte_check.py` has no checks for ST 2067-203 and ST 429-19. ST 2067-201, RDD 60 and ST 429-18 have their own matrices, linked from their sections below. The reasons for the documents without checks are:
 
 - bmx does not write Metadata Guided Audio (MGA, ST 2127-1) essence from a raw input, so there is no positive sample to test a check against. bmx can only read MGA and rewrap it (`bmxtranswrap`), and the test suite has no MGA source file. Immersive Audio Bitstream (IAB) essence is written frame wrapped per RDD 60 (`raw2bmx -t op1a --iab`) and as an IMF Track File per ST 2067-201 (`raw2bmx -t imf --iab`), not as a D-Cinema Track File.
-- ST 2127-1 (MGA in MXF) and ST 2127-10 (S-ADM in MGA) are not in the standards library, and ST 2067-203 builds on both.
+- ST 2067-203 builds on ST 2127-1 (MGA in MXF) and ST 2127-10 (S-ADM in MGA), and the checker has no parser for either.
 - ST 429-19 constrains packaging, the CPL and audio samples, which the checker does not read.
 - A check written only from the text, with no conforming file, could raise false errors on real files.
 
@@ -11,18 +11,18 @@ The general ST 377-1, ST 378 and ST 379-1 checks still run on MGA and IAB files.
 
 ## SMPTE ST 2067-203:2023 IMF Audio with Frame-based S-ADM Metadata Plug-in
 
-Partial matrix, from the standard text only. No check is implemented for this document: MGA frame syntax (ST 2127-1), the MGA descriptor and label ULs (ST 2127-1 Table 13) and ST 2127-10 are not in the standards library, and no MGA sample exists in the repository. Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md); `NOT` means no check.
+Partial matrix, from the standard text only. No check is implemented for this document: the checker does not parse MGA frames (ST 2127-1) or their S-ADM content (ST 2127-10), and no MGA sample exists in the repository. Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md); `NOT` means no check.
 
 | Clause | Subject | Status | Notes |
 |---|---|---|---|
 | 4.1 to 4.3 | MGA S-ADM Signal: one S-ADM Audio Metadata section with index 1, Identifier 0x02, no Identifier 0x01, homogeneous essence | NOT | Needs MGA frame parser (ST 2127-1). |
-| 5.1 | Track File per ST 2067-2 5.1, S-ADM content per ST 2127-10 | NOT | ST 2127-10 not in library. |
+| 5.1 | Track File per ST 2067-2 5.1, S-ADM content per ST 2127-10 | NOT | Needs MGA frame and S-ADM parse. |
 | 5.2 | Index Table present, Random Access flag set for every Edit Unit | NOT | Checker validates Index Table generically but not the RA flag. |
 | 5.3, 5.4 | Single MGA S-ADM Signal in the Essence Container; clip wrapping | NOT | Needs MGA container parse. |
-| 5.5.1, Table 1 | MGA Sound Essence Descriptor: AudioSampleRate 48000 or 96000, QuantizationBits 24, ChannelCount, Electro-Spatial Formulation 15 if present | NOT | Descriptor UL from ST 2127-1 not in library. Values checkable once identified. |
-| 5.5.2, Table 2 | S-ADM Audio Metadata SubDescriptor, SADMProfileLevelULBatch (should) | NOT | ST 2127-10 UL not in library. |
+| 5.5.1, Table 1 | MGA Sound Essence Descriptor: AudioSampleRate 48000 or 96000, QuantizationBits 24, ChannelCount, Electro-Spatial Formulation 15 if present | NOT | Descriptor defined in ST 2127-1. Not implemented. |
+| 5.5.2, Table 2 | S-ADM Audio Metadata SubDescriptor, SADMProfileLevelULBatch (should) | NOT | Not implemented. |
 | 5.6.1 | One MGA Soundfield Group Label per soundfield group; no AudioChannel, SoundfieldGroup or GroupOfSoundfieldGroups label | NOT | Forbidden label kinds are ST 377-4 kinds; candidate for a check via `mxf_mca.py` set kinds. Not implemented. |
-| 5.6.2, Table 3 | MCATagSymbol `MGASf` (or `sg`-prefixed ST 377-42 value), MCATagName `MGA Soundfield` present, RFC5646SpokenLanguage rule, MCAChannelID absent | NOT | Dictionary ID from ST 2127-1 Table 13 not in library. |
+| 5.6.2, Table 3 | MCATagSymbol `MGASf` (or `sg`-prefixed ST 377-42 value), MCATagName `MGA Soundfield` present, RFC5646SpokenLanguage rule, MCAChannelID absent | NOT | Dictionary ID in ST 2127-1 Table 13. Not implemented. |
 | 6 | Composition, MGA S-ADM Virtual Track | INFO | CPL XML, outside the MXF file. |
 | 7.2.2, Table 8 | Operational Mode A: one Label per ADM audioProgramme, MCATitle from audioProgrammeLabel, ADMAudioContentID and ADMAudioObjectID absent | NOT | Needs ADM XML parse (ST 2127-10). |
 | 7.2.3 | Operational Mode A URI `http://www.smpte-ra.org/ns/2067-203/2022#Operational-Mode-A` | INFO | Declared in the CPL, outside the MXF file. |

@@ -28,6 +28,7 @@ One line per test run, newest last. Add a line when a run finishes. Record only 
 | 2026-12-25 | local, macOS   | Apple clang, Release, `feature/iab-imf-writer` with the review fixes, whole suite | 181/181 passed |
 | 2026-12-25 | local, macOS   | Apple clang, Debug, `feature/iab-imf-writer` with the review fixes (IAB, MCA, SMPTE) | 4/4 passed |
 | 2026-12-25 | local, macOS   | Apple clang, Release and Debug, `feature/iab-imf-writer` with the second review fixes (IAB, MCA, SMPTE) | 4/4 passed in each, 273 IAB checker cases passed |
+| 2026-12-25 | local, macOS   | Apple clang, Release, `feature/iab-imf-writer` with the third review fixes (IAB, SMPTE) | 2/2 passed, 273 IAB checker cases passed |
 
 # Work log
 
@@ -51,6 +52,7 @@ What was done in this repository, newest last.
 | 2026-12-25 | IMF IAB review fixes: clear error without an index table, trailing bytes and empty input refused, index coverage rule, MCA label tables in `AppMCALabels.cpp` |
 | 2026-12-25 | IMF IAB second review fixes: the checker reports a missing or incomplete index table (SMPTE ST 2067-5 5.1.1), stricter index tests, line lengths |
 | 2026-12-25 | IMF IAB third review fixes: the checker functions require the index segments, message for an unreadable index, ST 2067-2 notes in the clause matrices |
+| 2026-12-25 | Four checker findings of the last IMF IAB review recorded in `docs/deferred-findings.md`; ST 2127-1 and ST 2127-10 notes corrected in `docs/mga_iab_clause_matrix.md` |
 
 # Pending
 
