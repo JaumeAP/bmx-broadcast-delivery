@@ -405,6 +405,16 @@ static void write_anc_samples(OutputTrack *output_track, Frame *frame, set<ANCDa
     output_track->WriteSamples(0, anc_buffer.GetBytes(), anc_buffer.GetSize(), 1);
 }
 
+// Returns 0 if the timed text comes from more than one segment of a sequence
+static MXFTimedTextTrackReader *get_timed_text_reader(MXFTrackReader *track_reader)
+{
+    MXFSequenceTrackReader *sequence_track = dynamic_cast<MXFSequenceTrackReader *>(track_reader);
+    if (sequence_track && sequence_track->GetNumSegments() == 1)
+        track_reader = sequence_track->GetSegment(0);
+
+    return dynamic_cast<MXFTimedTextTrackReader *>(track_reader);
+}
+
 static void disable_tracks(MXFReader *reader, const set<size_t> &track_indexes, bool disable_audio, bool disable_video,
                            bool disable_data)
 {
@@ -2910,6 +2920,9 @@ int main(int argc, const char **argv)
                              essence_type_to_string(input_essence_type), frame_rate.numerator, frame_rate.denominator,
                              clip_type_to_string(clip_type, clip_sub_type));
                     is_enabled = false;
+                } else if (input_essence_type == TIMED_TEXT && !get_timed_text_reader(track_reader)) {
+                    log_warn("Joining timed text from a sequence of files is not supported\n");
+                    is_enabled = false;
                 } else if (input_essence_type == VBI_DATA) {
                     if (!pass_vbi) {
                         log_warn("Not passing through VBI data track %" PRIszt "\n", i);
@@ -4046,8 +4059,8 @@ int main(int argc, const char **argv)
                     break;
                 case TIMED_TEXT: {
                     const MXFDataTrackInfo *input_data_info = dynamic_cast<const MXFDataTrackInfo *>(input_track_info);
-                    MXFTimedTextTrackReader *tt_track_reader =
-                        dynamic_cast<MXFTimedTextTrackReader *>(input_track_reader);
+                    MXFTimedTextTrackReader *tt_track_reader = get_timed_text_reader(input_track_reader);
+                    BMX_CHECK(tt_track_reader);
                     TimedTextManifest timed_text_manifest = *input_data_info->timed_text_manifest;
                     if (read_start > 0) {
                         // adjust the timed text offset with the sub-clip start offset

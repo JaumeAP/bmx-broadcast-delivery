@@ -58,6 +58,8 @@ One line per test run, newest last. Add a line when a run finishes. Record only 
 | 2026-12-25 | local, Linux   | GCC 13, Release, pull requests 119, 120 and 122 with the sequence and external essence fixes | 181/181 passed, Dolby E carrier tests included |
 | 2026-12-25 | local, Linux   | GCC 13, Debug, ASan, UBSan, warnings as errors, EBU R128, same code | 181/181 passed; `bmx_aes3_non_audio_op1a_continuity_wrap` not run |
 | 2026-12-25 | local, Linux   | GCC 13, Release, sequence and external essence fixes | 1763 bmxtranswrap conversions of valid files identical before and after |
+| 2026-12-25 | local, Linux   | GCC 13, Release, the same code with the timed text sequence fix | 181/181 passed, Dolby E carrier tests included; 1932 bmxtranswrap conversions identical before and after the fix |
+| 2026-12-25 | local, Linux   | GCC 13, Debug, ASan, UBSan, warnings as errors, EBU R128, same code | 181/181 passed; `bmx_aes3_non_audio_op1a_continuity_wrap` not run |
 
 # Work log
 
@@ -93,6 +95,7 @@ What was done in this repository, newest last.
 | 2026-12-25 | MXF reader: the first index offset and the missing index table error of pull request 117 apply to IAB only; a file without IAB and with a damaged first index entry is not read from the wrong place |
 | 2026-12-25 | raw2bmx writes the channels of the first Bed as Channel Count again in OP-1A, as Dolby's repo-muxer does; IMF files keep 0 |
 | 2026-12-25 | CMake configures a clean clone by itself: `expat` and `uriparser` from source when missing, and the `test/frame337` submodule (`BMX_DOWNLOAD_MISSING`) |
+| 2026-12-25 | bmxtranswrap: timed text in a sequence of input files is kept when it is in one segment, and left out with a warning when it is in several; it crashed before |
 
 # Pending
 

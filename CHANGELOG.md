@@ -98,6 +98,7 @@
 * bmxtranswrap and mxf2raw `--group` refuse files with incompatible edit rates with the error message and exit status 1; the group reader used to free the track readers twice after the message, which crashed the program
 * bmxtranswrap and mxf2raw with several input files that cannot form a sequence (for example with a timecode discontinuity) stop with the error message and exit status 1; the sequence reader used to free the input readers twice, which crashed the program
 * bmxtranswrap and mxf2raw read several inputs with essence in external files (AS-02 version files, for example), in a group or a sequence; the file index of the first reader was used after it was freed, which crashed the program
+* bmxtranswrap with several input files and timed text, without `--group`, no longer crashes: files with the same Material Package keep the timed text, and timed text in more than one segment of a sequence is left out with a warning
  
 ## v1.7
 
