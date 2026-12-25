@@ -32,6 +32,8 @@
 #ifndef BMX_AVID_INFO_H_
 #define BMX_AVID_INFO_H_
 
+#include <set>
+
 #include <bmx/avid_mxf/AvidTypes.h>
 
 namespace bmx
@@ -58,7 +60,9 @@ private:
 
     void GetAvidTaggedValues(mxfpp::MetadataSet *parent_set, const mxfKey *item_key,
                              std::vector<AvidTaggedValue *> *tags);
-    AvidTaggedValue *GetAvidTaggedValue(mxfpp::MetadataSet *tag_set);
+    void GetAvidTaggedValues(mxfpp::MetadataSet *parent_set, const mxfKey *item_key,
+                             std::vector<AvidTaggedValue *> *tags, std::set<const ::MXFMetadataSet *> *visited_sets);
+    AvidTaggedValue *GetAvidTaggedValue(mxfpp::MetadataSet *tag_set, std::set<const ::MXFMetadataSet *> *visited_sets);
 
     void ClearAvidTaggedValues(std::vector<AvidTaggedValue *> &tags);
 

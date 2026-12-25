@@ -2864,8 +2864,15 @@ int main(int argc, const char **argv)
                          essence_type_to_string(input_essence_type));
             }
 
+            // The essence type comes from the descriptor and the track information class from the track data definition
+            MXFDataDefEnum input_ddef = convert_essence_type_to_data_def(input_essence_type);
             bool is_enabled = true;
-            if (input_essence_type == WAVE_PCM) {
+            if ((input_ddef == MXF_PICTURE_DDEF && !dynamic_cast<const MXFPictureTrackInfo *>(input_track_info)) ||
+                (input_ddef == MXF_SOUND_DDEF && !input_sound_info) ||
+                (input_ddef == MXF_DATA_DDEF && !input_data_info)) {
+                log_warn("Track %" PRIszt " data definition does not match the essence type\n", i);
+                is_enabled = false;
+            } else if (input_essence_type == WAVE_PCM) {
                 Rational sampling_rate = input_sound_info->sampling_rate;
                 if (!ClipWriterTrack::IsSupported(clip_type, WAVE_PCM, sampling_rate)) {
                     log_warn("Track %" PRIszt " essence type '%s' @%d/%d sps not supported by clip type '%s'\n", i,

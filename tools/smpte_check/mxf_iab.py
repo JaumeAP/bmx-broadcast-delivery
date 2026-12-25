@@ -324,7 +324,7 @@ def _check_imf(rep, sets, ul_tags, klvs, partitions, data, index_segments):
             rep.error("2067-201:C.2", "IAB Soundfield Label carries an MCA Channel ID, shall not")
     prefaces = [items for kind, items in sets if kind == KIND_PREFACE]
     conforms = _Items(prefaces[0], ul_tags).get(UL_CONFORMS_TO) if prefaces else None
-    batch = batch_refs(conforms) if conforms is not None else []
+    batch = (batch_refs(conforms) if conforms is not None else None) or []  # None: absent or malformed
     if not any(_same(b, IMF_IAB_FILE_LABEL) for b in batch):
         rep.error("2067-201:5.2", "Preface ConformsToSpecifications does not list the IMF IAB Track File Level 0 label")
     elements = [k for _, k, _, _ in klvs if k[:4] == bytes.fromhex("060e2b34") and k[4] == 1 and k[8:12] == bytes.fromhex("0d010301")
@@ -337,6 +337,8 @@ def _check_imf(rep, sets, ul_tags, klvs, partitions, data, index_segments):
         if not _is_gc_sound_element(key, IMF_ELEMENT_TYPE):
             rep.error("2067-201:5.5", "Essence Element Key %s is not the IMF IAB element key of Table 2 (0d010301.16cc0Dnn)" % key.hex())
     entries = [e for e in klvs if _is_gc_sound_element(bytes(e[1]), IMF_ELEMENT_TYPE)]
+    if entries:
+        index_segments = _segments_of(index_segments, _body_sid(partitions, entries[0][0]))
     element_frames = _read_frames(rep, entries, data)
     _check_frames(rep, "2067-201", element_frames, descriptors)
     _imf_rate_rules(rep, sets, descriptors, index_segments)
@@ -346,6 +348,18 @@ def _check_imf(rep, sets, ul_tags, klvs, partitions, data, index_segments):
             _imf_index_rule(rep, entries[0][2] - entries[0][0], element_frames[0][1], index_segments)
         elif not index_segments:
             rep.error("2067-5:5.1.1", NO_INDEX)
+
+
+def _body_sid(partitions, position):
+    """BodySID of the partition that holds the KLV at a file position, None when no partition starts before it."""
+    base = partitions[0].get("base", 0) if partitions else 0
+    before = [p for p in partitions if "offset" in p and p["offset"] + base <= position]
+    return before[-1]["body_sid"] if before else None
+
+
+def _segments_of(index_segments, body_sid):
+    """The Index Table Segments of one Essence Container; a segment without a BodySID is kept."""
+    return [(n, s) for n, s in index_segments if body_sid is None or s.get("body_sid") in (None, body_sid)]
 
 
 def _rate(raw):
@@ -377,6 +391,14 @@ def _imf_index_rule(rep, kl_size, frames, index_segments):
     indexed = set()
     for _, segment in index_segments:
         size = segment["entry_len"]
+        if (segment["start"] or 0) < 0:
+            rep.error("2067-201:5.7.2", "Index Start Position is %d, shall not be negative" % segment["start"])
+            return
+        if segment.get("eubc") and not segment["entries"]:
+            # ST 377-1 11.1.9: the offsets are multiples of the Edit Unit Byte Count from 0, so they leave the KL out
+            rep.error("2067-201:5.7.2", "Index Table Segment with an Edit Unit Byte Count of %d and no Index Entries: its "
+                      "Stream Offsets do not count the %d bytes of the KL" % (segment["eubc"], kl_size))
+            return
         for i in range(len(segment["entries"]) // size if size >= 11 else 0):
             position = (segment["start"] or 0) + i
             offset = int.from_bytes(segment["entries"][i * size + 3 : i * size + 11], "big")
@@ -603,7 +625,7 @@ def _check_rdd60(rep, sets, klvs, partitions, data=b""):
         if not _same(raw.get(0x3D06), RDD60_CODING):
             rep.error("rdd60:4.9", "IAB Essence Descriptor Sound Essence Coding %s, Table 4 sets %s" % (
                 bytes(raw[0x3D06]).hex() if 0x3D06 in raw else "absent", RDD60_CODING.hex()))
-    if not any(_same(e, RDD60_CONTAINER) or is_encrypted_label(e) for p in partitions for e in p["ecs"]):
+    if not any(_same(e, RDD60_CONTAINER) or (hidden and is_encrypted_label(e)) for p in partitions for e in p["ecs"]):
         rep.error("rdd60:4.7", "no partition lists the Frame-Wrapped IAB Essence Container label")
     if not entries and not hidden:
         rep.error("rdd60:4.5.1", "no Frame-Wrapped IAB Sound Element (key 0d010301.16kk10nn)")

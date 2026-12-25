@@ -96,14 +96,6 @@ namespace bmx
 extern bool BMX_REGRESSION_TEST;
 };
 
-static int32_t gcd(int32_t a, int32_t b)
-{
-    if (b == 0)
-        return a;
-    else
-        return gcd(b, a % b);
-}
-
 static uint64_t gcd_u64(uint64_t a, uint64_t b)
 {
     while (b != 0) {
@@ -112,6 +104,27 @@ static uint64_t gcd_u64(uint64_t a, uint64_t b)
         b = r;
     }
     return a;
+}
+
+// The number of edit units per second, rounded: 0 for an invalid rate and for a rate below 0.5
+static uint32_t get_rounded_rate(bmx::Rational rate)
+{
+    if (rate.numerator <= 0 || rate.denominator <= 0)
+        return 0;
+
+    return (uint32_t)(((int64_t)rate.numerator + rate.denominator / 2) / rate.denominator);
+}
+
+static void split_seconds(int64_t count, bmx::Rational rate, uint32_t rounded_rate, int64_t *sec, int64_t *edit_unit)
+{
+    if (rounded_rate == 0) {
+        // an edit unit lasts more than a second
+        *sec = bmx::convert_position(count, rate.denominator, rate.numerator, bmx::ROUND_DOWN);
+        *edit_unit = 0;
+    } else {
+        *sec = count / rounded_rate;
+        *edit_unit = count % rounded_rate;
+    }
 }
 
 static void get_xml_prolog_encoding(const char *data, size_t size, bmx::TextEncoding *encoding, bool *prolog_present,
@@ -271,6 +284,8 @@ int64_t bmx::convert_position(int64_t in_position, int64_t factor_top, int64_t f
 {
     if (in_position == 0 || factor_top == factor_bottom)
         return in_position;
+    if (factor_bottom == 0)
+        BMX_EXCEPTION(("Cannot convert a position with a zero edit rate"));
 
     if (in_position < 0) {
         if (rounding == ROUND_UP || (rounding == ROUND_AUTO && factor_top < factor_bottom))
@@ -1003,18 +1018,19 @@ bmx::UUID bmx::create_uuid_from_name(const string &name)
 
 uint16_t bmx::get_rounded_tc_base(Rational rate)
 {
-    return (uint16_t)((rate.numerator + rate.denominator / 2) / rate.denominator);
+    return (uint16_t)get_rounded_rate(rate);
 }
 
 string bmx::get_duration_string(int64_t count, Rational rate)
 {
-    if (count < 0 || rate.numerator == 0 || rate.denominator == 0)
+    if (count < 0 || rate.numerator <= 0 || rate.denominator <= 0)
         return "00:00:00:00";
 
-    uint32_t rounded_rate = (uint32_t)((rate.numerator + rate.denominator / 2) / rate.denominator);
+    uint32_t rounded_rate = get_rounded_rate(rate);
 
-    int64_t frame = count % rounded_rate;
-    int64_t sec = count / rounded_rate;
+    int64_t frame;
+    int64_t sec;
+    split_seconds(count, rate, rounded_rate, &sec, &frame);
     int64_t min = sec / 60;
     sec %= 60;
     int64_t hour = min / 60;
@@ -1048,13 +1064,14 @@ string bmx::get_generic_duration_string(int64_t count, Rational rate)
 
 string bmx::get_generic_duration_string_2(int64_t count, Rational rate)
 {
-    if (count < 0 || rate.numerator == 0 || rate.denominator == 0)
+    if (count < 0 || rate.numerator <= 0 || rate.denominator <= 0)
         return "00:00:00:00";
 
-    uint32_t rounded_rate = (uint32_t)((rate.numerator + rate.denominator / 2) / rate.denominator);
+    uint32_t rounded_rate = get_rounded_rate(rate);
 
-    int64_t edit_unit = count % rounded_rate;
-    int64_t sec = count / rounded_rate;
+    int64_t edit_unit;
+    int64_t sec;
+    split_seconds(count, rate, rounded_rate, &sec, &edit_unit);
     int64_t min = sec / 60;
     sec %= 60;
     int64_t hour = min / 60;
@@ -1136,23 +1153,23 @@ bmx::Rational bmx::reduce_rational(Rational rational)
     if (rational.numerator == 0 || rational.denominator == 0)
         return ZERO_RATIONAL;
 
-    Rational result = rational;
+    // 64 bits: INT32_MIN has no positive int32_t value
+    int64_t numerator = rational.numerator;
+    int64_t denominator = rational.denominator;
+    if (denominator < 0) {
+        numerator = -numerator;
+        denominator = -denominator;
+    }
 
-    int32_t sign = 1;
-    if ((result.numerator < 0) != (result.denominator < 0))
-        sign = -1;
+    int64_t d = (int64_t)gcd_u64((uint64_t)(numerator < 0 ? -numerator : numerator), (uint64_t)denominator);
+    numerator /= d;
+    denominator /= d;
+    if (numerator > INT32_MAX || denominator > INT32_MAX)
+        return rational;
 
-    if (result.numerator < 0)
-        result.numerator = -result.numerator;
-    if (result.denominator < 0)
-        result.denominator = -result.denominator;
-
-    int32_t d = gcd(result.numerator, result.denominator);
-    result.numerator /= d;
-    result.denominator /= d;
-
-    result.numerator *= sign;
-
+    Rational result;
+    result.numerator = (int32_t)numerator;
+    result.denominator = (int32_t)denominator;
     return result;
 }
 

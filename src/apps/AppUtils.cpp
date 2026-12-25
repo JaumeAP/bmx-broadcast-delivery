@@ -379,13 +379,13 @@ bool bmx::parse_frame_rate(const char *rate_str, Rational *frame_rate)
 {
     unsigned int num, den;
     if (parse_int_pair(rate_str, '/', &num, &den)) {
-        if (num > INT32_MAX || den > INT32_MAX)
+        if (num == 0 || den == 0 || num > INT32_MAX || den > INT32_MAX)
             return false;
         frame_rate->numerator = (int32_t)num;
         frame_rate->denominator = (int32_t)den;
         return true;
     } else if (parse_int(rate_str, &num)) {
-        if (num > INT32_MAX)
+        if (num == 0 || num > INT32_MAX)
             return false;
         if (num == 23976) {
             *frame_rate = FRAME_RATE_23976;

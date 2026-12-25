@@ -134,6 +134,7 @@ case("tag name", imf, item(S, TAG_NAME, utf16("ABC")), "2067-201:5.10.4", "Tag N
 case("tag name absent", imf, item(S, TAG_NAME, N), "2067-201:5.10.3", "Tag Name missing")
 case("channel id", imf, item(S, TAG_CHANNEL, struct.pack(">I", 1)), "2067-201:C.2", "MCA Channel ID")
 case("conforms to", imf, item(m.KIND_PREFACE, TAG_CONFORMS, batch([b"\x00" * 16])), "2067-201:5.2", "does not list")
+case("conforms to malformed", imf, item(m.KIND_PREFACE, TAG_CONFORMS, b"\x00" * 5), "2067-201:5.2", "does not list")
 case("conforms to absent", imf, item(m.KIND_PREFACE, TAG_CONFORMS, N), "2067-201:5.2", "does not list")
 case("no preface", imf, drop_kind(m.KIND_PREFACE), "2067-201:5.2", "does not list")
 case("no element", imf, keys(), "2067-201:5.5", "IAB Sound Element is missing")
@@ -493,6 +494,9 @@ for name, valid, bad, text in (
         ("second frame", [index(24, SECOND)], [index(24, SECOND + 1)], "Edit Unit 1 is %d, shall be %d" % (SECOND + 1, SECOND)),
         ("second segment", [index(24), index(SECOND, start=1)], [index(24), index(24, start=1)], "Edit Unit 1 is 24"),
         ("entries with slices", [index(24, SECOND, entry_len=15)], [index(24, 0, entry_len=15)], "Edit Unit 1 is 0"),
+        ("negative start", [index(24, SECOND)], [index(24, SECOND, start=-2)], "Index Start Position is -2"),
+        ("Edit Unit Byte Count", [index(24, SECOND)],
+         [(0, {"start": 0, "entry_len": 0, "entries": b"", "eubc": len(GOOD)})], "and no Index Entries"),
         ("too many entries", [index(24, SECOND)], [index(24, SECOND, SECOND * 2)], "index entry of Edit Unit 2")):
     case("IMF index " + name, imf_indexed(*valid), lambda _, bad=bad: bad, "2067-201:5.7.2", text)
 # ST 2067-5 5.1.1 item 9: the index tables are complete
@@ -501,6 +505,26 @@ for name, bad, text in (
         ("without entries", [(0, {"start": None, "entry_len": 0, "entries": b""})], "mark 0 of the 2"),
         ("absent", [], "no readable index table")):
     case("IMF index " + name, imf_indexed(index(24, SECOND)), lambda _, bad=bad: bad, "2067-5:5.1.1", text)
+
+
+# only the segments with the BodySID of the essence count
+def imf_body_sid(mutate):
+    def run(rep):
+        data = bytes(24) + GOOD + GOOD
+        segments = [(n, dict(s, body_sid=sid)) for (n, s), sid in ((index(24, SECOND), mutate(1)), (index(0, 0), 2))]
+        m._check_imf(rep, imf_sets(), UL_TAGS, [(0, IMF_KEY, 24, len(data) - 24)],
+                     [{"offset": 0, "body_sid": 1, "ecs": []}], data, segments)
+    return run
+
+
+case("IMF index of another BodySID", imf_body_sid, lambda _: 3, "2067-5:5.1.1", "no readable index table")
+rep = k.Report()
+imf_body_sid(lambda sid: sid)(rep)
+expect(rep, "IMF index segment of another BodySID is not read", "2067-201:5.7.2", "", False)
+for clause, standard in (("rdd60:4.7", "RDD 60"), ("2067-5:5.1.1", "ST 2067-5")):
+    count += 1
+    if k.standard_of(clause) != standard:
+        failures.append("standard_of(%s) is %s" % (clause, k.standard_of(clause)))
 
 
 # the index table is required whatever the number of elements
@@ -655,6 +679,7 @@ case("RDD 60 descriptor label absent", rdd60, rdd60_item(0x3004, None), "rdd60:4
 case("RDD 60 sound coding", rdd60, rdd60_item(0x3D06, b"\x00" * 16), "rdd60:4.9", "Table 4 sets")
 case("RDD 60 sound coding absent", rdd60, rdd60_item(0x3D06, None), "rdd60:4.9", "Sound Essence Coding absent")
 case("RDD 60 partition label", rdd60, dci_set(partitions=[{"ecs": []}]), "rdd60:4.7", "no partition lists")
+case("RDD 60 encrypted label in a plaintext file", rdd60, dci_set(partitions=[{"ecs": [EC_ENCRYPTED]}]), "rdd60:4.7", "no partition lists")
 case("RDD 60 no element", rdd60, dci_set(elements=[]), "rdd60:4.5.1", "no Frame-Wrapped IAB Sound Element")
 case("RDD 60 clip-wrapped key", rdd60, dci_set(elements=[(IMF_KEY, GOOD)]), "rdd60:4.5.1", "no Frame-Wrapped IAB Sound Element")
 case("RDD 60 two frames in one element", rdd60, dci_set(elements=[(RDD60_KEY, GOOD + GOOD)]), "rdd60:4.5.3", "holds 2 IAFrames")

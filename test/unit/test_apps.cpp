@@ -40,6 +40,9 @@ static void test_app_utils_frame_rate_and_timecode()
     CHECK(parse_frame_rate("2147483647", &rate));
     CHECK_EQ(rate.numerator, INT32_MAX);
     CHECK(!parse_frame_rate("2147483648", &rate));
+    CHECK(!parse_frame_rate("0", &rate));
+    CHECK(!parse_frame_rate("0/1", &rate));
+    CHECK(!parse_frame_rate("25/0", &rate));
     CHECK(parse_frame_rate("50", &rate));
     CHECK_EQ(rate.numerator, 50);
     CHECK_EQ(rate.denominator, 1);

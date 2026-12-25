@@ -86,6 +86,14 @@ typedef enum
 
 static const NALReference NULL_NAL_REFERENCE = {0, 0, 0};
 
+static int32_t get_max_count(uint64_t log2_max_minus4)
+{
+    if (log2_max_minus4 > 12)
+        BMX_EXCEPTION(("AVC sequence parameter set count size %" PRIu64 " is out of range", log2_max_minus4));
+
+    return 1 << (log2_max_minus4 + 4);
+}
+
 AVCGetBitBuffer::AVCGetBitBuffer(const unsigned char *data, uint32_t data_size) : GetBitBuffer(data, data_size) {}
 
 void AVCGetBitBuffer::GetF(uint8_t num_bits, uint64_t *value)
@@ -737,10 +745,14 @@ void AVCCodedPictureEssenceParser::ParseFrameInfo(const unsigned char *data, uin
     mProfileConstraint = sps->constraint_flags;
     mLevel = sps->level_idc;
 
-    if (sps->have_bit_rate_value_minus1)
-        mMaxBitRate =
-            (uint32_t)((double)(sps->bit_rate_value_minus1_schedselidx0 + 1) * pow(2.0, 6.0 + sps->bit_rate_scale) +
-                       0.5);
+    if (sps->have_bit_rate_value_minus1) {
+        double max_bit_rate =
+            (double)(sps->bit_rate_value_minus1_schedselidx0 + 1) * pow(2.0, 6.0 + sps->bit_rate_scale) + 0.5;
+        if (max_bit_rate <= UINT32_MAX)
+            mMaxBitRate = (uint32_t)max_bit_rate;
+        else
+            log_warn("AVC maximum bit rate is out of range\n");
+    }
     // else could be inferred according to section E.2.2, but is simply set to 0 here
 
     if (sps->timing_info_present_flag) {
@@ -753,9 +765,14 @@ void AVCCodedPictureEssenceParser::ParseFrameInfo(const unsigned char *data, uin
             if (mPrimPicSliceHeader.field_pic_flag)
                 delta_tfi_divisor = 1;
 
-            mFrameRate.numerator = (int32_t)sps->time_scale;
-            mFrameRate.denominator = (int32_t)(sps->num_units_in_tick * delta_tfi_divisor);
-            mFrameRate = normalize_rate(mFrameRate);
+            // the syntax elements have 32 bits: a rate that does not fit is unknown
+            if (reduce_rational_u64(sps->time_scale, sps->num_units_in_tick * delta_tfi_divisor, &mFrameRate)) {
+                mFrameRate = normalize_rate(mFrameRate);
+            } else {
+                log_warn("AVC frame rate %" PRIu64 "/%" PRIu64 " is out of range\n", sps->time_scale,
+                         sps->num_units_in_tick * delta_tfi_divisor);
+                mFrameRate = ZERO_RATIONAL;
+            }
         }
         mFixedFrameRate = (sps->fixed_frame_rate_flag != 0);
     }
@@ -1553,7 +1570,7 @@ void AVCCodedPictureEssenceParser::DecodePOCType0(POCState *poc_state, const POC
 {
     BMX_ASSERT(poc_info->have_active_sps);
 
-    int32_t max_pic_order_cnt_lsb = 1 << (poc_info->active_sps.log2_max_pic_order_cnt_lsb_minus4 + 4);
+    int32_t max_pic_order_cnt_lsb = get_max_count(poc_info->active_sps.log2_max_pic_order_cnt_lsb_minus4);
     int32_t pic_order_cnt_lsb = (int32_t)poc_info->prim_pic_slice_header.pic_order_cnt_lsb;
 
     int32_t prev_pic_order_cnt_msb;
@@ -1620,7 +1637,7 @@ void AVCCodedPictureEssenceParser::DecodePOCType1(POCState *poc_state, const POC
             BMX_EXCEPTION(("frame_num in IDR frame is not zero"));
         frame_num_offset = 0;
     } else {
-        int32_t max_frame_num = 1 << (poc_info->active_sps.log2_max_frame_num_minus4 + 4);
+        int32_t max_frame_num = get_max_count(poc_info->active_sps.log2_max_frame_num_minus4);
 
         int32_t prev_frame_num_offset;
         if (poc_state->prev_have_mmco_5)
@@ -1694,7 +1711,7 @@ void AVCCodedPictureEssenceParser::DecodePOCType2(POCState *poc_state, const POC
         frame_num_offset = 0;
         tmp_pic_order_cnt = 0;
     } else {
-        int32_t max_frame_num = 1 << (poc_info->active_sps.log2_max_frame_num_minus4 + 4);
+        int32_t max_frame_num = get_max_count(poc_info->active_sps.log2_max_frame_num_minus4);
 
         int32_t prev_frame_num_offset;
         if (poc_state->prev_have_mmco_5)
@@ -1940,8 +1957,10 @@ ParsedFrameSize AVCEssenceParser::ParseFrameInfo2(const unsigned char *data, Par
     if (mFrameRate.numerator && IsSeparateFieldPicture()) {
         if ((mFrameRate.numerator % 2) == 0)
             mFrameRate.numerator /= 2;
-        else
+        else if (mFrameRate.denominator <= INT32_MAX / 2)
             mFrameRate.denominator *= 2;
+        else
+            mFrameRate = ZERO_RATIONAL;
     }
 
     // Frame or first field properties

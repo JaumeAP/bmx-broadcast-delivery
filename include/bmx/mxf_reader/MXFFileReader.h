@@ -185,6 +185,9 @@ private:
     bool GetReferencedPackage(mxfpp::Preface *preface, mxfpp::Track *track, int64_t offset_in, PackageType package_type,
                               mxfpp::GenericPackage **ref_package_out, mxfpp::Track **ref_track_out,
                               int64_t *ref_offset_out);
+    bool GetReferencedPackage(mxfpp::Preface *preface, mxfpp::Track *track, int64_t offset_in, PackageType package_type,
+                              mxfpp::GenericPackage **ref_package_out, mxfpp::Track **ref_track_out,
+                              int64_t *ref_offset_out, std::set<mxfpp::Track *> *visited_tracks);
 
     void ProcessDescriptor(mxfpp::FileDescriptor *file_descriptor, MXFTrackInfo *track_info);
     void ProcessPictureDescriptor(mxfpp::FileDescriptor *file_descriptor, MXFPictureTrackInfo *picture_track_info);

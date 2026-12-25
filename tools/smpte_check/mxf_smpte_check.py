@@ -258,6 +258,9 @@ def check_rip(rep, rip, partitions, base, size):
         rip_off, rip_val, rip_total = rip
         if rip_off + rip_total + base != size:
             rep.error("12", "Random Index Pack is not the last KLV of the file")
+        if len(rip_val) < 4:
+            rep.error("12", "Random Index Pack ends after %d bytes, the file is cut off" % len(rip_val))
+            return
         pairs = (len(rip_val) - 4) // 12
         last_len = struct.unpack(">I", rip_val[-4:])[0]
         if last_len != rip_total:
@@ -313,6 +316,7 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=Fa
             except struct.error as e:
                 raise NotMXF("Partition Pack: %s" % e)
             p["offset"] = pos - base
+            p["base"] = base
             p["klv_index"] = idx
             partitions.append(p)
         elif key == RIP_KEY:

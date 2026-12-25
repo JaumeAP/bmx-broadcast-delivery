@@ -91,6 +91,20 @@ To list them: `git diff ee0191d687bbd2f2388184a75fe003d862411a10 HEAD -- deps/li
   exceeds the item length.
 - Input that reproduced it: `test/fuzz/regressions/array_count_beyond_item.mxf`.
 
+### Partitions that lead forward
+
+- Found by the fuzz target `test/fuzz/fuzz_app.cpp`: a file whose partition packs give a wrong own offset made the
+  backwards walk repeat without end, and memory use grew until the system stopped the program.
+- File: `deps/libMXFpp/libMXF++/File.cpp`: the walk stops when the previous partition is not before the one just read.
+- Test: `bmx_cli_malformed_mxf`.
+
+### Index table segment lost at a read error
+
+- Found by the fuzz target `test/fuzz/fuzz_mxf_reader.cpp`: a memory leak when a segment has a wrong length or a wrong
+  delta entry array.
+- Files: `deps/libMXF/mxf/mxf_index_table.c` and `mxf_avid.c`: these checks go to the clean-up that the other checks use.
+- Input that reproduced it: `test/fuzz/regressions/index_delta_entries_leak.mxf`.
+
 ## Integrity of the copied files
 
 The record covers the 524 files tracked under `deps/libMXF` and `deps/libMXFpp`. The aggregate SHA256 is the SHA256 of the sorted-by-`git ls-files` list of `<sha256>  <path>` lines:
@@ -99,7 +113,7 @@ The record covers the 524 files tracked under `deps/libMXF` and `deps/libMXFpp`.
 git ls-files -z deps/libMXF deps/libMXFpp | xargs -0 shasum -a 256 | shasum -a 256
 ```
 
-Expected: `59d3ed4159c443c4c723f9e14f30c2e33c27c5455a8a2df7eb9327d6a7b3ec90`
+Expected: `ac976b697c064dbe9dd34194c07cfb2dbc3ac749fc10d62a154d858a3786713e`
 
 The copies include the whole upstream trees (tests, examples, docs, MSVC projects), not only the parts the bmx build uses. Trimming them is a separate change and is not part of this record.
 

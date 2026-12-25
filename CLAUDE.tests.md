@@ -67,6 +67,10 @@ One line per test run, newest last. Add a line when a run finishes. Record only 
 | 2026-12-25 | GitHub Actions | `5c45fe2`, pull request 123: six build jobs, `quality`, CodeQL, ShellCheck | all passed |
 | 2026-12-25 | local, Linux   | GCC 13, Release, EBU R128, `821d687` with the README table of standards | 183/183 passed, Dolby E carrier tests included |
 | 2026-12-25 | GitHub Actions | `8b141f0`, pull request 125: six build jobs, `quality`, CodeQL, ShellCheck | all passed |
+| 2026-12-25 | local, Linux   | GCC 13, Release, fixes for malformed files | 183/183 passed |
+| 2026-12-25 | local, Linux   | GCC 13, ASan, UBSan, fixes for malformed files | 183/183 passed, no reports |
+| 2026-12-25 | local, Linux   | GCC 13, Release, `main` and the fixes compared | 1069 raw2bmx, bmxtranswrap and mxf2raw commands on valid files: same exit status and identical media files; only build times and source line numbers in messages differ |
+| 2026-12-25 | local, Linux   | libFuzzer, ASan, UBSan, five targets, with the fixes | 361,000 runs in 7 minutes, clean; the inputs that failed before pass |
 
 # Work log
 
@@ -107,6 +111,9 @@ What was done in this repository, newest last.
 | 2026-12-25 | `mxf_smpte_check.py --profile`: accepts the 544 line stored height and reads the Dolby E word length from the channel status; checks the MPEG-2 bit rate and the Dolby E tracks, marks and alignment; test `bmx_cli_rtve_delivery`; `rtve-ad` documented as section 24 (signed video) |
 | 2026-12-25 | RTVE notes: Dolby E at half the video rate with 50, 59.94 and 60 video, and true peak -1 dBTP, recorded as professional practice backed by SMPTE RDD 33, RDD 19 and EBU R 128 |
 | 2026-12-25 | README: table of the standards and delivery specifications, with edition, coverage, status and what is not covered |
+| 2026-12-25 | Malformed files: endless references, crashes and memory leaks of the readers, applications and essence parsers fixed; rational, position and timecode arithmetic safe for zero and very slow rates; test `bmx_cli_malformed_mxf` |
+| 2026-12-25 | SMPTE checker: the findings of `docs/deferred-findings.md` fixed, and malformed ConformsToSpecifications and Random Index Pack reported |
+| 2026-12-25 | Nightly `fuzz` with five targets instead of one, 30 minutes each, with seeds from `test/fuzz/make_seeds.sh`; undefined behaviour stops it |
 
 # Pending
 
@@ -114,9 +121,8 @@ In order. Remove a line when it is done and add it to the work log.
 
 1. Clean up the 312 `clang-tidy` reports of the existing code (the workflow fails only on changed lines).
 2. Owner: empty the texts of the old pull requests from their own computer.
-3. IMF IAB: fix the findings in `docs/deferred-findings.md`.
-4. IAB: test with a cinema file (ST 429-18, unencrypted) from another product; the IMF files of Dolby and asdcplib are done.
-5. `cc-audit` scan of the `IABDescriptor` files vendored from Dolby's fork (pull request 116).
+3. IAB: test with a cinema file (ST 429-18, unencrypted) from another product; the IMF files of Dolby and asdcplib are done.
+4. `cc-audit` scan of the `IABDescriptor` files vendored from Dolby's fork (pull request 116).
 
 Proposals, not started, one pull request per format: S-ADM, ISXD, HEVC.
 

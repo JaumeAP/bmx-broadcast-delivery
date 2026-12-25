@@ -101,7 +101,12 @@ SoundMXFDescriptorHelper *SoundMXFDescriptorHelper::Create(FileDescriptor *file_
     else
         helper = new SoundMXFDescriptorHelper();
 
-    helper->Initialize(file_descriptor, mxf_version, alternative_ec_label);
+    try {
+        helper->Initialize(file_descriptor, mxf_version, alternative_ec_label);
+    } catch (...) {
+        delete helper;
+        throw;
+    }
 
     return helper;
 }

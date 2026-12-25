@@ -211,8 +211,8 @@ void MPEG2EssenceParser::ParseFrameInfo(const unsigned char *data, uint32_t data
                 mLowDelay = get_bits(data, data_size, (offset - 3) * 8 + 72, 1);
 
                 if (mFrameRate.numerator > 0) {
-                    mFrameRate.numerator *= (int32_t)(get_bits(data, data_size, (offset - 3) * 8 + 73, 2) + 1);
-                    mFrameRate.denominator *= (int32_t)(get_bits(data, data_size, (offset - 3) * 8 + 75, 5) + 1);
+                    ExtendFrameRate(get_bits(data, data_size, (offset - 3) * 8 + 73, 2) + 1,
+                                    get_bits(data, data_size, (offset - 3) * 8 + 75, 5) + 1);
                 }
 
                 mProfileAndLevel = (uint8_t)get_bits(data, data_size, (offset - 3) * 8 + 36, 8);
@@ -314,8 +314,8 @@ void MPEG2EssenceParser::ParseFrameAllInfo(const unsigned char *data, uint32_t d
                 mLowDelay = get_bits(data, data_size, (offset - 3) * 8 + 72, 1);
 
                 if (mFrameRate.numerator > 0) {
-                    mFrameRate.numerator *= (int32_t)(get_bits(data, data_size, (offset - 3) * 8 + 73, 2) + 1);
-                    mFrameRate.denominator *= (int32_t)(get_bits(data, data_size, (offset - 3) * 8 + 75, 5) + 1);
+                    ExtendFrameRate(get_bits(data, data_size, (offset - 3) * 8 + 73, 2) + 1,
+                                    get_bits(data, data_size, (offset - 3) * 8 + 75, 5) + 1);
                 }
 
                 mProfileAndLevel = (uint8_t)get_bits(data, data_size, (offset - 3) * 8 + 36, 8);
@@ -405,4 +405,19 @@ void MPEG2EssenceParser::ResetFrameInfo()
     mTemporalReference = 0;
     mVBVDelay = 0xffffffff;
     mIsTFF = false;
+}
+
+void MPEG2EssenceParser::ExtendFrameRate(uint32_t numerator, uint32_t denominator)
+{
+    int64_t new_numerator = (int64_t)mFrameRate.numerator * numerator;
+    int64_t new_denominator = (int64_t)mFrameRate.denominator * denominator;
+    if (new_numerator > INT32_MAX || new_denominator > INT32_MAX) { // only after many sequence extensions
+        log_warn("MPEG-2 frame rate is out of range\n");
+        mFrameRate = ZERO_RATIONAL;
+        mHaveKnownFrameRate = false;
+        return;
+    }
+
+    mFrameRate.numerator = (int32_t)new_numerator;
+    mFrameRate.denominator = (int32_t)new_denominator;
 }

@@ -176,6 +176,9 @@ void Timecode::AddOffset(int64_t offset, Rational rate)
 
 void Timecode::AddDuration(bool drop_frame, int16_t hour, int16_t min, int16_t sec, int16_t frame)
 {
+    if (mRoundedTCBase == 0)
+        return;
+
     // convert 'this' timecode to the same drop_frame, add the time elements and then re-init 'this' with the result
 
     Timecode adj_tc(mRoundedTCBase, drop_frame, mOffset);

@@ -163,11 +163,17 @@ def rip_entries(rip_pack, partitions, size):
     return rip_pack, partitions + [dict(partitions[-1])], size
 
 
+def rip_cut(rip_pack, partitions, size):
+    off, val, total = rip_pack
+    return (off, val[:3], total), partitions, size
+
+
 def rip_unchanged(rip_pack, partitions, size):
     return rip_pack, partitions, size
 
 
 expect_rip = [("RIP not last", rip_size, "12", "is not the last KLV"), ("RIP length", rip_length, "12.2", "differs from the pack length"),
+              ("RIP cut off", rip_cut, "12", "ends after 3 bytes"),
               ("RIP entry count", rip_entries, "12.2", "RIP has")]
 for name, fn, clause, text in expect_rip:
     expect(rip(rip_unchanged), name + " (valid)", clause, text, False)

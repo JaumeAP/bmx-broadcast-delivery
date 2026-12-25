@@ -102,6 +102,13 @@
 * bmxtranswrap and mxf2raw read several inputs with essence in external files (AS-02 version files, for example), in a group or a sequence; the file index of the first reader was used after it was freed, which crashed the program
 * bmxtranswrap with several input files and timed text, without `--group`, no longer crashes: files with the same Material Package keep the timed text, and timed text in more than one segment of a sequence is left out with a warning
  
+* Malformed MXF files no longer hang, crash or use all the memory: packages, external files, Avid tagged values and partitions that refer back to themselves, a descriptor with several locators, a track whose data definition does not match its essence, and a zero or very slow edit rate end with a message. Found by fuzzing; test `bmx_cli_malformed_mxf`
+* raw2bmx and bmxtranswrap refuse a frame rate with a zero numerator or denominator (`-f 0`)
+* The essence parsers ignore or refuse values that do not fit: the AVC frame rate, bit rate and picture order count sizes, the MPEG-2 frame rate extension and the JPEG XS marker sizes
+* The memory leaks of the MXF and WAVE readers at a read error are fixed
+* `mxf_smpte_check.py`: a Random Index Pack that is cut off, a malformed ConformsToSpecifications and an index segment of another essence stream are reported instead of stopping the checker or giving a wrong result; the encrypted container label is accepted only when the keys are hidden; results of SMPTE RDD 60 and ST 2067-5 carry their own title; an index table with a constant edit unit size reports the missing index entries
+* The nightly fuzzing covers the essence parsers, mxf2raw, bmxtranswrap and raw2bmx, and no longer the MXF reader only
+
 ## v1.7
 
 ### Breaking changes

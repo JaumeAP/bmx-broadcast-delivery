@@ -38,6 +38,8 @@
 #endif
 #include <cstring>
 
+#include <algorithm>
+
 #include <bmx/mxf_reader/MXFPackageResolver.h>
 #include <bmx/mxf_reader/MXFFileReader.h>
 #include <bmx/MXFUtils.h>
@@ -49,6 +51,9 @@
 using namespace std;
 using namespace bmx;
 using namespace mxfpp;
+
+// Also ends references that name the same file differently at every level, e.g. through a symbolic link
+static const size_t MAX_EXTERNAL_FILE_DEPTH = 16;
 
 ResolvedPackage::ResolvedPackage()
 {
@@ -205,11 +210,21 @@ vector<ResolvedPackage> DefaultMXFPackageResolver::ResolveSourceClip(SourceClip 
         // check whether file has already been opened
         size_t j;
         for (j = 0; j < mExternalReaders.size(); j++) {
-            if (mExternalReaders[i]->GetAbsoluteURI() == uri)
+            if (mExternalReaders[j]->GetAbsoluteURI() == uri)
                 break;
         }
         if (j < mExternalReaders.size() || mFileReader->GetAbsoluteURI() == uri)
             continue;
+
+        // a file that is being opened can't be opened again: external files that refer to each other would not end
+        if (find(mParentURIs.begin(), mParentURIs.end(), uri) != mParentURIs.end()) {
+            log_warn("External MXF file '%s' refers back to a file that is being opened\n", url.c_str());
+            continue;
+        }
+        if (mParentURIs.size() >= MAX_EXTERNAL_FILE_DEPTH) {
+            log_warn("Not opening external MXF file '%s': too many levels of external files\n", url.c_str());
+            continue;
+        }
 
         string file_location;
         if (uri.IsAbsFile())
@@ -218,6 +233,10 @@ vector<ResolvedPackage> DefaultMXFPackageResolver::ResolveSourceClip(SourceClip 
             file_location = uri.ToString();
         MXFFileReader *file_reader = new MXFFileReader();
         file_reader->SetFileFactory(mFileFactory, false);
+        DefaultMXFPackageResolver *package_resolver = new DefaultMXFPackageResolver();
+        package_resolver->mParentURIs = mParentURIs;
+        package_resolver->mParentURIs.push_back(mFileReader->GetAbsoluteURI());
+        file_reader->SetPackageResolver(package_resolver, true);
         MXFFileReader::OpenResult result = file_reader->Open(file_location);
         if (result != MXFFileReader::MXF_RESULT_SUCCESS) {
             log_warn("Failed to open external MXF file '%s'\n", url.c_str());

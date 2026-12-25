@@ -195,7 +195,7 @@ OP1AFile::OP1AFile(int flavour, mxfpp::File *mxf_file, mxfRational frame_rate)
         SetPrimaryPackage(true);
         SetAddTimecodeTrack(false);
         SetIndexFollowsEssence(true);
-        SetPartitionInterval((int64_t)(60 * frame_rate.numerator / frame_rate.denominator));
+        SetPartitionInterval((int64_t)60 * frame_rate.numerator / frame_rate.denominator);
     } else if ((flavour & OP1A_SYSTEM_ITEM_FLAVOUR)) {
         SetAddSystemItem(true);
         // Above 30 Hz the system item's timecode runs at half the frame rate; the field mark flag tells the two

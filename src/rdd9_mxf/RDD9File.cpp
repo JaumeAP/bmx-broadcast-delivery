@@ -118,7 +118,7 @@ RDD9File::RDD9File(int flavour, File *mxf_file, Rational frame_rate)
 
     // Target 10 seconds partition duration and use the "should" values from
     // RDD 9 2013, Table B.2 if a compliant frame rate is set.
-    mPartitionInterval = 10 * frame_rate.numerator / frame_rate.denominator;
+    mPartitionInterval = (int64_t)10 * frame_rate.numerator / frame_rate.denominator;
     for (size_t i = 0; i < BMX_ARRAY_SIZE(RDD9_PARTITION_INTERVAL); i++) {
         if (frame_rate == RDD9_PARTITION_INTERVAL[i].frame_rate) {
             mPartitionInterval = RDD9_PARTITION_INTERVAL[i].partition_interval;

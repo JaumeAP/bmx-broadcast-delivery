@@ -89,7 +89,9 @@ public:
     WaveFileChunk *GetAdditionalChunk(WaveChunkId id) const;
 
 private:
-    WaveReader(WaveIO *input, bool take_ownership, bool require_ds64, uint32_t riff_size);
+    WaveReader(WaveIO *input);
+
+    void ReadHeader(bool require_ds64, uint32_t riff_size);
 
     void ReadChunks(bool require_ds64, uint32_t riff_size);
 

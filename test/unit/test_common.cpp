@@ -10,6 +10,7 @@
 
 #include <cstring>
 #include <cinttypes>
+#include <cstdio>
 
 #include <libMXF++/MXF.h>
 
@@ -18,6 +19,8 @@
 #include <bmx/BitBuffer.h>
 #include <bmx/ByteArray.h>
 #include <bmx/ByteBuffer.h>
+#include <bmx/MXFUtils.h>
+#include <bmx/SHA1.h>
 #include <bmx/URI.h>
 #include <bmx/Utils.h>
 #include <bmx/st436/RDD6BitBuffer.h>
@@ -29,6 +32,7 @@
 
 using namespace std;
 using namespace bmx;
+using namespace unit_test;
 
 static string timestamp_text(const Timestamp &ts)
 {
@@ -192,6 +196,70 @@ static void test_utils_reduce_rational_u64()
     CHECK_EQ(get_system_item_cp_rate(rate_2997), (3 << 1) | 1);
 }
 
+static void test_utils_reduce_rational()
+{
+    const int32_t values[][4] = {
+        {50, 2, 25, 1},
+        {-50, 2, -25, 1},
+        {50, -2, -25, 1},
+        {-50, -2, 25, 1},
+        {0, 5, 0, 1},
+        {5, 0, 0, 1},
+        {30000, 1001, 30000, 1001},
+        // INT32_MIN / -1 has no int32_t result; the value is returned as it is when the reduced one does not fit
+        {INT32_MIN, 2, INT32_MIN / 2, 1},
+        {INT32_MIN, 1, INT32_MIN, 1},
+        {INT32_MIN, INT32_MIN, 1, 1},
+        {INT32_MIN, -1, INT32_MIN, -1},
+        {1, INT32_MIN, 1, INT32_MIN},
+        {2, INT32_MIN, -1, 1 << 30},
+    };
+    size_t i;
+    for (i = 0; i < BMX_ARRAY_SIZE(values); i++) {
+        Rational input = {values[i][0], values[i][1]};
+        Rational expected = {values[i][2], values[i][3]};
+        CHECK_EQ(reduce_rational(input), expected);
+    }
+}
+
+static void test_utils_slow_rate()
+{
+    // less than one edit unit per two seconds: the rounded rate is 0, which was a divisor
+    Rational rate_slow = {1, 3};
+    Rational rate_25 = {25, 1};
+    CHECK_EQ(get_rounded_tc_base(rate_slow), 0);
+    CHECK_EQ(get_duration_string(25, rate_slow), "00:01:15:00");
+    CHECK_EQ(get_generic_duration_string_2(25, rate_slow), "00:01:15:00 @0Hz");
+    CHECK_EQ(get_duration_string(1526, rate_25), "00:01:01:01");
+    CHECK_EQ(get_generic_duration_string_2(1526, rate_25), "00:01:01:01 @25Hz");
+    CHECK_EQ(convert_tc_offset(rate_slow, 2, 25), 150);
+    CHECK_EQ(convert_tc_offset(rate_25, 2, 50), 4);
+
+    Timecode tc(rate_slow, false, 10, 0, 0, 0);
+    tc.AddDuration(false, 0, 0, 1, 1);
+    CHECK_EQ(tc.GetOffset(), 0);
+
+    Rational rate_zero = {0, 1};
+    Rational rate_no_denominator = {25, 0};
+    CHECK_EQ(get_rounded_tc_base(rate_no_denominator), 0);
+    CHECK_THROWS(convert_position(rate_zero, 5, rate_25, ROUND_AUTO));
+    CHECK_EQ(convert_position(rate_zero, 0, rate_25, ROUND_AUTO), 0);
+}
+
+static void test_sha1_file()
+{
+    // the digest has 20 bytes and was written to a buffer of 16
+    string filename = work_path("unit_sha1.bin");
+    FILE *file = fopen(filename.c_str(), "wb");
+    CHECK(file != 0);
+    if (!file)
+        return;
+    CHECK_EQ(fwrite("abc", 1, 3, file), (size_t)3);
+    fclose(file);
+    CHECK_EQ(sha1_calc_file(filename), "a9993e364706816aba3e25717850c26c9cd0d89d"); // FIPS 180 example
+    remove(filename.c_str());
+}
+
 static void test_utils_sign_extend()
 {
     // no bits: no sign bit
@@ -300,6 +368,15 @@ static void test_bit_buffer()
         CHECK_EQ(i8, (int8_t)0xa5);
         CHECK(buffer.GetBits(8, &i16));
         CHECK_EQ(i16, 0x5a);
+    }
+    {
+        // more bits than the value holds, although the buffer has them
+        unsigned char long_data[16] = {0};
+        GetBitBuffer buffer(long_data, sizeof(long_data));
+        uint64_t u64 = 0;
+        CHECK(!buffer.GetBits(65, &u64));
+        CHECK(!buffer.GetBits(100, &u64));
+        CHECK(buffer.GetBits(64, &u64));
     }
     {
         RDD6GetBitBuffer buffer(data, 4, &data[4], 4);
@@ -454,6 +531,9 @@ void unit_test::get_common_tests(vector<TestCase> *tests)
         UNIT_TEST_CASE(test_utils_sequence_conversion),
         UNIT_TEST_CASE(test_utils_init_timestamp),
         UNIT_TEST_CASE(test_utils_reduce_rational_u64),
+        UNIT_TEST_CASE(test_utils_reduce_rational),
+        UNIT_TEST_CASE(test_utils_slow_rate),
+        UNIT_TEST_CASE(test_sha1_file),
         UNIT_TEST_CASE(test_utils_sign_extend),
         UNIT_TEST_CASE(test_utils_strings),
         UNIT_TEST_CASE(test_utils_smpte_timecode),

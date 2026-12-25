@@ -121,6 +121,10 @@ protected:
 
     std::vector<MXFWaveChunk *> mWaveChunks;
     WaveCHNA *mWaveCHNA;
+
+private:
+    void ReadWaveChunks();
+    void DeleteWaveChunks();
 };
 
 }; // namespace bmx

@@ -36,6 +36,7 @@
 #define __STDC_FORMAT_MACROS
 
 #include <cstring>
+#include <memory>
 
 #include <bmx/wave/WaveReader.h>
 #include <bmx/wave/WaveWriter.h>
@@ -72,7 +73,10 @@ WaveReader *WaveReader::Open(WaveIO *input, bool take_ownership)
             throw false;
         }
 
-        return new WaveReader(input, take_ownership, require_ds64, size);
+        unique_ptr<WaveReader> reader(new WaveReader(input));
+        reader->ReadHeader(require_ds64, size);
+        reader->mOwnInput = take_ownership;
+        return reader.release();
     } catch (const BMXException &ex) {
         log_error("Wave file open exception: %s\n", ex.what());
         if (take_ownership)
@@ -96,10 +100,10 @@ bool WaveReader::IsBuiltinChunk(WaveChunkId id)
     return WaveWriter::IsBuiltinChunk(id);
 }
 
-WaveReader::WaveReader(WaveIO *input, bool take_ownership, bool require_ds64, uint32_t riff_size)
+WaveReader::WaveReader(WaveIO *input)
 {
     mInput = input;
-    mOwnInput = take_ownership;
+    mOwnInput = false;
     mQuantizationBits = 0;
     mSamplingRate = ZERO_RATIONAL;
     mChannelCount = 0;
@@ -112,16 +116,6 @@ WaveReader::WaveReader(WaveIO *input, bool take_ownership, bool require_ds64, ui
     mReadDuration = 0;
     mDataStartFilePosition = 0;
     mPosition = 0;
-
-    ReadChunks(require_ds64, riff_size);
-
-    // 1 track per channel
-    uint16_t i;
-    for (i = 0; i < mChannelCount; i++)
-        mTracks.push_back(new WaveTrackReader(this, i, 1));
-
-    // default read everything and position at start of sample data
-    SetReadLimits();
 }
 
 WaveReader::~WaveReader()
@@ -279,6 +273,19 @@ WaveFileChunk *WaveReader::GetAdditionalChunk(WaveChunkId id) const
     }
 
     return 0;
+}
+
+void WaveReader::ReadHeader(bool require_ds64, uint32_t riff_size)
+{
+    ReadChunks(require_ds64, riff_size);
+
+    // 1 track per channel
+    uint16_t i;
+    for (i = 0; i < mChannelCount; i++)
+        mTracks.push_back(new WaveTrackReader(this, i, 1));
+
+    // default read everything and position at start of sample data
+    SetReadLimits();
 }
 
 void WaveReader::ReadChunks(bool require_ds64, uint32_t riff_size)
