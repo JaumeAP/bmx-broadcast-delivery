@@ -749,7 +749,7 @@ elseif(AES3_TEST STREQUAL "delivery_refusals")
     set(v -v ${prefix}_video)
     set(w8 -a ${prefix}_8.wav)
     foreach(case
-            "hd;${v};${w8};-f;25;-g;1250304|-g applies only to the uhd, rtve-uhd and xavc-hd profiles"
+            "hd;${v};${w8};-f;25;-g;1250304|-g applies only to the uhd, xavc-hd, rtve-uhd, rtve-promo-uhd and rtve-com-uhd profiles"
             "uhd;${v};${w8};-f;50;-g;0|-g takes a size in bytes"
             "uhd;${v};${w8};-f;50;-g;12ab|-g takes a size in bytes"
             "xavc-hd;${v};${w8};-f;25;-g;600000|xavc-hd takes 10 audio tracks"

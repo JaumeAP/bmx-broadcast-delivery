@@ -18,6 +18,8 @@ Exit status: 0 when there is no ERROR, 1 when there is one or more,
 --rdd32 adds the SMPTE RDD 32:2017 constraints (XAVC MXF mapping).
 --imf-adm adds the SMPTE ST 2067-204:2026 ADM Audio Track File constraints (IMF Audio with ADM Metadata).
 --cinema-profile NAME --cinema-table FILE checks an ST 429-18 file against a row of a cinema profile table (see mxf_cinema_profile.py).
+--profile NAME compares the file with a row of the delivery profile table (see mxf_profile.py). The rows of sound files take a
+WAVE file (see wave_profile.py).
 --dcinema adds the SMPTE ST 429-3 D-Cinema Track File constraints (also run for ST 429-18 files).
 """
 
@@ -42,8 +44,9 @@ from mxf_iab import check_iab  # noqa: E402
 from mxf_st429_3 import check_st429_3  # noqa: E402
 from mxf_st429_6 import check_st429_6, is_encrypted_triplet, read_triplet  # noqa: E402
 from mxf_cinema_profile import check_cinema_profile, load_cinema_profile  # noqa: E402
-from mxf_profile import check_profile, load_profile, wants_rdd9  # noqa: E402
+from mxf_profile import check_profile, is_wave, load_profile, wants_rdd9  # noqa: E402
 from mxf_profile_essence import check_profile_essence  # noqa: E402
+from wave_profile import NotWave, check_wave_profile  # noqa: E402
 
 
 
@@ -456,13 +459,16 @@ def main(argv):
     worst = 0
     for path in paths:
         try:
-            rep, summary = check(path, rdd9=rdd9, rdd32=rdd32, imf_adm=imf_adm, profile=profile, dcinema=dcinema, cinema_profile=cinema_profile)
+            if profile is not None and is_wave(profile):
+                rep, summary = check_wave_profile(Report(), profile, path), None
+            else:
+                rep, summary = check(path, rdd9=rdd9, rdd32=rdd32, imf_adm=imf_adm, profile=profile, dcinema=dcinema, cinema_profile=cinema_profile)
         except OSError as e:
             print("%s: %s" % (path, e))
             worst = max(worst, 2)
             continue
-        except NotMXF as e:
-            print("== %s\n   not MXF: %s" % (path, e))
+        except (NotMXF, NotWave) as e:
+            print("== %s\n   not %s: %s" % (path, "MXF" if isinstance(e, NotMXF) else "WAVE", e))
             worst = max(worst, 2)
             continue
         except Exception as e:  # checker bug: never report PASS or FAIL for the file

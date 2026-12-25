@@ -9,7 +9,7 @@
     "startTimecode": "00:00:00:00",
     "notes": [
       "Sixteen audio tracks even when some are empty.",
-      "XAVC Long GOP 200 and ProRes are not written by the script: rtve-uhd wraps AVC High 4:2:2 Intra.",
+      "rtve-uhd wraps AVC High 4:2:2 Intra, or XAVC Long GOP 200 with -G. ProRes is not written by the script.",
       "A UHD master always comes with an HD copy (rtve-hd.json)."
     ]
   },

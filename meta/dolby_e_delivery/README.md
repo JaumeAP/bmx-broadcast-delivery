@@ -17,19 +17,34 @@ calls it.
 | `as11-dpp` | `as11op1a` (AMWA AS-11 UK DPP HD), 25 fps | `--avci100_1080i` (AVC-Intra Class 100, 1080i/25) | 4 or 16 PCM | none |
 | `as11-x1` | `as11op1a` (AMWA AS-11 X1), 25 or 50 fps | `--avc_high_422` (Long GOP, 3840x2160) | one per soundfield group of the MCA labels file, PCM | always: BT.2020 with PQ, HLG or SDR (`-T`) |
 | `rtve-hd` | `rdd9` (RTVE section 1), 25 fps | `--mpeg2lg_422p_hl_1080i` | 8; Dolby E on 5-8 or 3-8 | always: BT.709 |
-| `rtve-uhd` | as `uhd` (RTVE section 2), 50 fps | `--avc_high_422_intra` | 16; Dolby E on 3-4 | always: BT.2020, HLG |
+| `rtve-uhd` | as `uhd` (RTVE section 2), 50 fps | `--avc_high_422_intra`, or `--avc_high_422` with `-G` | 16; Dolby E on 3-4 | always: BT.2020, HLG |
+| `rtve-signed` | `rdd9` (RTVE section 24, signed video), 25 fps | `--mpeg2lg_422p_hl_1080i` | 2, 4 or 8 PCM | always: BT.709 |
+| `rtve-promo` | `rdd9` (RTVE 12.1.1, promos; also `.mxf` trailers, screening copy and making of), 25 fps | `--mpeg2lg_422p_hl_1080i` | 2, 4 or 8 PCM | always: BT.709 |
+| `rtve-promo-uhd` | as `uhd` (RTVE 12.1.2), 50 fps | `--avc_high_422_intra` | 2 or more, PCM | always: BT.2020, HLG |
+| `rtve-com-hd` | `op1a` (RTVE section 31, commercial master), 25 fps | `--mpeg2lg_422p_hl_1080i` | 16 PCM | always: BT.709 |
+| `rtve-com-uhd` | as `uhd` (RTVE section 31), 50 fps | `--avc_high_422_intra`, or `--avc_high_422` with `-G` | 16 PCM | always: BT.2020, HLG |
+| `rtve-com-wav` | `wave` (RTVE section 31, 5.1.4 soundtrack for dubbing) | none | 10 channels, 24 bits | none |
+| `rtve-ad` | `wave` (RTVE section 23, audio description) | none | 1 channel, 16 bits | none |
 | `audio` | `op1a`, frame wrapped at the `-f` edit rate | none | as many as the WAVE has | none |
 
-`op1a-hd`, `xavc-hd`, `ard-hdf`, `ard-xdf`, `as11-dpp`, `as11-x1`, `rtve-hd` and `rtve-uhd` need a 24-bit WAVE; so does any
-profile with `-R`.
+`op1a-hd`, `xavc-hd`, `ard-hdf`, `ard-xdf`, `as11-dpp`, `as11-x1` and the RTVE profiles need a 24-bit WAVE, except `rtve-ad`,
+which needs a 16-bit one; so does any profile with `-R`.
 
-The audio track count, edit rates, 24-bit WAVE, KAG size and colour of each profile are in `profiles.tsv`, one table that the script and `tools/smpte_check/mxf_smpte_check.py --profile NAME` both read (`DOLBY_E_PROFILES` names another table). The checker reads those values from the MXF metadata and reports consistency with the table, never a certificate of the broadcaster's specification. For the RTVE profiles it also reads the essence: the MPEG-2 bit rate, and which tracks carry Dolby E, whether they are marked and whether each burst is aligned with the picture. The `-m` and `-e` options and the AS-11 framework files are kept by the script alone.
+The audio track count, edit rates, 24-bit WAVE, KAG size and colour of each profile are in `profiles.tsv`, one table that the script and `tools/smpte_check/mxf_smpte_check.py --profile NAME` both read (`DOLBY_E_PROFILES` names another table). The checker reads those values from the MXF metadata and reports consistency with the table, never a certificate of the broadcaster's specification. For the RTVE profiles it also reads the essence: the MPEG-2 bit rate, the XAVC coding with its picture sizes or rate, and which tracks carry Dolby E, whether they are marked and whether each burst is aligned with the picture. The `-m` and `-e` options and the AS-11 framework files are kept by the script alone.
 
 ## RTVE
 
 ```sh
 dolby_e_delivery.sh rtve-hd -o OUTPUT.mxf -v VIDEO.m2v -a AUDIO8.wav -f 25 -m 5-8 -b 20 -e 25
 dolby_e_delivery.sh rtve-uhd -o OUTPUT.mxf -v VIDEO.h264 -a AUDIO16.wav -f 50 -m 3-4 -b 20 -e 25
+dolby_e_delivery.sh rtve-uhd -G -o OUTPUT.mxf -v LONG_GOP.h264 -a AUDIO16.wav -f 50 -m 3-4 -b 20 -e 25
+dolby_e_delivery.sh rtve-signed -o OUTPUT.mxf -v VIDEO.m2v -a STEREO.wav -f 25
+dolby_e_delivery.sh rtve-promo -o OUTPUT.mxf -v VIDEO.m2v -a STEREO.wav -f 25
+dolby_e_delivery.sh rtve-promo-uhd -o OUTPUT.mxf -v VIDEO.h264 -a STEREO.wav -f 50
+dolby_e_delivery.sh rtve-com-hd -o OUTPUT.mxf -v VIDEO.m2v -a AUDIO16.wav -f 25
+dolby_e_delivery.sh rtve-com-uhd -o OUTPUT.mxf -v VIDEO.h264 -a AUDIO16.wav -f 50
+dolby_e_delivery.sh rtve-com-wav -o OUTPUT.wav -a AUDIO10.wav
+dolby_e_delivery.sh rtve-ad -o OUTPUT.wav -a MONO16BIT.wav
 ```
 
 `rtve-hd` and `rtve-uhd` follow the RTVE technical specification of 07/07/2026 (sections 1 and 2). They write what
@@ -47,11 +62,24 @@ dolby_e_delivery.sh rtve-uhd -o OUTPUT.mxf -v VIDEO.h264 -a AUDIO16.wav -f 50 -m
    and 2.3 ask for Dolby E at the video rate), the timecode from 00:00:00:00 (RTVE 1.1, 2.1; `-t` takes no other
    value), the colour metadata of `-R`. `-R` itself is refused.
 
+The other RTVE profiles carry PCM only and refuse `-m`:
+
+1. `rtve-signed`: the signed video (section 24). The programme sound goes on tracks 1-2; the timecode starts at
+   00:00:00:00, where the programme master starts.
+2. `rtve-promo` and `rtve-promo-uhd`: promos (section 12). `rtve-promo` also fits the `.mxf` trailers, screening copy
+   and making of (sections 28, 29, 35 and 36). The timecode is free. UHD promos are XAVC Intra 300 only.
+3. `rtve-com-hd` and `rtve-com-uhd`: the commercial master (section 31), 16 tracks. The contract says which of the two
+   RTVE layouts applies; the script does not check it. `rtve-com-wav` is the 5.1.4 soundtrack for dubbing.
+4. `rtve-ad`: the audio description (section 23), a Broadcast Wave file and not an MXF file. Until this version the
+   name `rtve-ad` meant the signed video in the profile table.
+
+`rtve-com-wav` and `rtve-ad` copy the samples: they refuse a WAVE with another bit depth or channel count.
+
 Not checked by the script: loudness (EBU R 128), the Dolby E metadata, the 2 s of black before the first picture with Dolby E 5.1,
 the 10 s of black before textless material, the file name, the video bit rate, and what each track holds. Check the finished file with
-`python3 tools/smpte_check/mxf_smpte_check.py --profile rtve-hd OUTPUT.mxf` (or `rtve-uhd`): bit rate of the HD video,
-Dolby E marks, tracks and alignment. XAVC
-Long GOP 200 and ProRes, which RTVE also accepts for UHD, are not written.
+`python3 tools/smpte_check/mxf_smpte_check.py --profile rtve-hd OUTPUT.mxf` (or any other RTVE profile; the WAVE
+ones too): bit rate of the HD video, XAVC coding, Dolby E marks, tracks and alignment. ProRes in `.mov`, which RTVE also
+accepts for UHD, and the `.mp4` files are not written.
 
 The MXF side of the RTVE HD and UHD masters (container, video, track count, marked tracks and the command line) is
 in [profiles](profiles/README.md).
@@ -163,10 +191,10 @@ must equal the video rate, or be half of it with 50, 59.94 or 60 video only (25 
 `audio` it must equal the edit rate; never above 30, which Dolby E does not have), `-s` (`audio` only, with `-m`) the marked tracks' Sound Essence Coding
 (`raw2bmx --sound-coding`, SMPTE ST 382 7.2.1; RDD 9 and RDD 32 files carry none, except `ard-hdf`, which writes the
 Dolby E label on its marked tracks by itself; the video profiles refuse `-s`),
-`-g` (`uhd`, `rtve-uhd` and `xavc-hd`) XAVC Intra CBG with the given coded frame size in bytes
+`-g` (`uhd`, `xavc-hd`, `rtve-uhd`, `rtve-promo-uhd` and `rtve-com-uhd`; the RTVE ones take only `1250304`) XAVC Intra CBG with the given coded frame size in bytes
 (`raw2bmx --xavc-intra-cbg`; SMPTE RDD 32 Tables C.2 and C.3, e.g. `1250304` for 4K Class 300, `1999872` for 4K Class 480;
 `xavc-hd` defaults to `559104`, the 1920x1080 Class 100 size at 25 and 50 fps of Table C.2; without `-g` the other
-profiles use the VBE index, as for Intra VBR), `-t` the start timecode
+profiles use the VBE index, as for Intra VBR), `-G` (`rtve-uhd` and `rtve-com-uhd`, not with `-g`) the video is XAVC Long GOP 200, `-t` the start timecode
 (default `00:00:00:00`), `-c` the channel count when the WAVE header cannot be read, `-r` the `raw2bmx` binary,
 `-n` dry run, `-R` (not with `audio`) RTVE MXF settings (RTVE technical specification of 07/07/2026, sections 1 and 2): colour
 metadata (`hd`, `op1a-hd`: BT.709 primaries, coding equations and transfer; `uhd`: BT.2020 primaries and coding

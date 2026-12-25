@@ -1,6 +1,6 @@
 # Delivery profiles shared by dolby_e_delivery.sh (writer) and tools/smpte_check/mxf_smpte_check.py --profile (checker).
 # Tab separated. Lists are comma separated, "*" means no constraint.
-# profile  clip (raw2bmx -t)  audio tracks  edit rates (num/den)  24-bit WAVE (1 = required)  KAG size  colour (bt709, bt2020-hlg,
+# profile  clip (raw2bmx -t; bwf: wave, with a bext chunk)  audio tracks  edit rates (num/den)  WAVE bits (1: 24, 16: 16, 0: any)  KAG size  colour (bt709, bt2020-hlg,
 #          bt2020: BT.2020 with PQ, HLG or SDR transfer)
 # as11-x1: one multichannel track per soundfield group; the script takes the tracks from the MCA labels file.
 # ed2: per output file (OP-Atom, one 2-channel track); the script checks the 4-channel input WAVE itself.
@@ -8,8 +8,9 @@
 # optional columns (after colour, '*' or absent = no constraint): size (WxH), scan (p progressive, i interlaced), chroma (422,
 # 444: subsampling of the picture descriptor), video bits (8,10: Component Depth), tc (1: a Timecode Component in the file).
 # video Mbps: MPEG-2 bit rate, stated in the sequence header and measured. Dolby E tracks: accepted layouts, whole pairs;
-# the pairs of the layout carry Dolby E, marked as non-audio and aligned with the picture (SMPTE RDD 33), or are silent.
-# profile  clip  channels  rates  bits24  kag  colour  size  scan  chroma  video bits  tc  tc start (frames)  Dolby E bits  video Mbps  Dolby E tracks
+# the pairs of the layout carry Dolby E, marked as non-audio and aligned with the picture (SMPTE RDD 33), or are silent;
+# none: every track is PCM. video coding: xavc-intra-300, xavc-longgop-200 (SMPTE RDD 32 labels and Annex C sizes and rates).
+# profile  clip  channels  rates  bits24  kag  colour  size  scan  chroma  video bits  tc  tc start (frames)  Dolby E bits  video Mbps  Dolby E tracks  video coding
 # channels: a count, a list, or N+ for at least N tracks
 # Rules the script keeps itself (its -m and -e options, timecode, AS-11 framework files) are not here.
 hd	rdd9	2,4,8	25/1,30000/1001	0	*	*
@@ -21,9 +22,13 @@ ard-xdf	op1a	8,16	50/1	1	512	bt709	1920x1080	p	422	10
 as11-dpp	as11op1a	4,16	25/1	1	1	*
 as11-x1	as11op1a	*	25/1,50/1	1	1	bt2020	3840x2160	p	422	10	1
 rtve-hd	rdd9	8	25/1	1	*	bt709	1920x1080	i	422	8,10	1	0	20	50	5-8,3-8
-rtve-uhd	op1a	16	50/1	1	512	bt2020-hlg	3840x2160	p	422,444	10,12	1	0	20	*	3-4
+rtve-uhd	op1a	16	50/1	1	512	bt2020-hlg	3840x2160	p	422,444	10,12	1	0	20	*	3-4	xavc-intra-300,xavc-longgop-200
 audio	op1a	*	*	0	*	*
 ed2	op1a	1	*	0	*	*
-rtve-ad	op1a	2+	25/1	1	*	*	1920x1080	i	422	8	1	0	*	50	*
-rtve-promo	op1a	*	25/1	1	*	bt709	1920x1080	i	422	8	1	*	*	50	*
-rtve-promo-uhd	op1a	*	50/1	1	*	bt2020-hlg	3840x2160	p	422,444	10,12	1	*	*
+rtve-signed	rdd9	2,4,8	25/1	1	*	bt709	1920x1080	i	422	8	1	0	*	50	none	*
+rtve-promo	rdd9	2,4,8	25/1	1	*	bt709	1920x1080	i	422	8	1	*	*	50	none	*
+rtve-promo-uhd	op1a	2+	50/1	1	512	bt2020-hlg	3840x2160	p	422	10	1	*	*	*	none	xavc-intra-300
+rtve-com-hd	op1a	16	25/1	1	*	bt709	1920x1080	i	422	8	1	0	*	50	none	*
+rtve-com-uhd	op1a	16	50/1	1	512	bt2020-hlg	3840x2160	p	422	10	1	0	*	*	none	xavc-intra-300,xavc-longgop-200
+rtve-com-wav	wave	10	*	1	*	*
+rtve-ad	bwf	1	*	16	*	*

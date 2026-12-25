@@ -4,7 +4,8 @@ The profile table meta/dolby_e_delivery/profiles.tsv is shared with the writer (
 reads from the MXF metadata what the table states: clip type, audio track count, edit rate, sample rate, quantization
 bits, KAG and colour (primaries, transfer characteristic, coding equations). A profile result means "consistent with the profile as the checker reads it", never a certificate of
 the broadcaster's specification: rules the table does not hold (loudness, Dolby E metadata) are not checked. The columns
-that need the essence (video bit rate, Dolby E tracks) are checked by mxf_profile_essence.py.
+that need the essence (video bit rate, Dolby E tracks, video coding) are checked by mxf_profile_essence.py, and the rows of
+sound files (clip wave or bwf) by wave_profile.py.
 """
 
 import os
@@ -18,9 +19,12 @@ OP1A_PREFIX = b"\x01\x01"
 COLUMNS = ("profile", "clip", "channels", "rates", "bits24", "kag", "colour")
 # Optional columns (after the first 7 of a row, '*' when absent): picture size WxH, scan p or i, chroma 422 or 444, video bit
 # depth (list), and a Timecode Component (1) in the file. Rows with 7 columns keep their earlier meaning.
-OPTIONAL_COLUMNS = ("size", "scan", "chroma", "video_bits", "tc_track", "tc_start", "dolbye_bits", "video_mbps", "dolbye_tracks")
+OPTIONAL_COLUMNS = ("size", "scan", "chroma", "video_bits", "tc_track", "tc_start", "dolbye_bits", "video_mbps", "dolbye_tracks",
+                    "video_coding")
 SCAN_LAYOUTS = {"p": 0, "i": 1}  # Frame Layout 320Ch: 0 full frame (progressive), 1 separate fields (interlaced)
 CHROMA_SUBSAMPLING = {"422": (2, 1), "444": (1, 1)}  # (Horizontal Subsampling 3302h, Vertical Subsampling 3308h)
+WAVE_CLIPS = ("wave", "bwf")  # rows of sound files, not MXF
+VIDEO_CODINGS = ("xavc-intra-300", "xavc-longgop-200")
 KIND_TIMECODE = 0x14  # ST 377-1 Table 17, Timecode Component set (Start Timecode 1501h: frame count, 8 bytes)
 # Picture descriptor Items 3219h Color Primaries, 3210h Transfer Characteristic, 321Ah Coding Equations: bytes 9 to 16 of the UL
 COLOURS = {
@@ -52,19 +56,20 @@ def load_profile(name, path=None):
                 raise ValueError("%s: row with %d columns, expected %d to %d: %r" % (
                     path, len(fields), len(COLUMNS), len(COLUMNS) + len(OPTIONAL_COLUMNS), line))
             fields = fields + ["*"] * (len(COLUMNS) + len(OPTIONAL_COLUMNS) - len(fields))
-            if fields[4] not in ("0", "1"):
-                raise ValueError("%s: 24-bit column of %s is %r, expected 0 or 1" % (path, fields[0], fields[4]))
+            if fields[4] not in ("0", "1", "16") or (fields[4] == "16" and fields[1] not in WAVE_CLIPS):
+                raise ValueError("%s: WAVE bits column of %s is %r, expected 0 or 1, or 16 for a sound file" % (path, fields[0], fields[4]))
             if fields[6] != "*" and fields[6] not in COLOURS:
                 raise ValueError("%s: colour column of %s is %r, expected * or one of %s" % (path, fields[0], fields[6], ", ".join(COLOURS)))
-            size, scan, chroma, bits, tc, tc_start, dolbye, mbps, layouts = fields[7:]
+            size, scan, chroma, bits, tc, tc_start, dolbye, mbps, layouts, codings = fields[7:]
             if size != "*" and not re.fullmatch(r"[0-9]+x[0-9]+", size):
                 raise ValueError("%s: size column of %s is %r, expected * or WxH" % (path, fields[0], size))
             if scan not in ("*", "p", "i") or chroma not in ("*", "422", "444", "422,444") or not (bits == "*" or re.fullmatch(r"[0-9]+(,[0-9]+)*", bits)) or tc not in ("*", "0", "1") or not (tc_start == "*" or re.fullmatch(r"[0-9]+", tc_start)) or not (dolbye == "*" or re.fullmatch(r"[0-9]+", dolbye)):
                 raise ValueError("%s: optional columns of %s (scan %r, chroma %r, bits %r, tc %r) out of range" % (
                     path, fields[0], scan, chroma, bits, tc))
-            if not (mbps == "*" or re.fullmatch(r"[1-9][0-9]*", mbps)) or not (layouts == "*" or _valid_layouts(layouts)):
-                raise ValueError("%s: optional columns of %s (video Mbps %r, Dolby E tracks %r) out of range" % (
-                    path, fields[0], mbps, layouts))
+            if not (mbps == "*" or re.fullmatch(r"[1-9][0-9]*", mbps)) or not (layouts in ("*", "none") or _valid_layouts(layouts)) \
+                    or not (codings == "*" or set(codings.split(",")) <= set(VIDEO_CODINGS)):
+                raise ValueError("%s: optional columns of %s (video Mbps %r, Dolby E tracks %r, video coding %r) out of range" % (
+                    path, fields[0], mbps, layouts, codings))
             if fields[0] in rows:
                 raise ValueError("%s: profile %s twice" % (path, fields[0]))
             rows[fields[0]] = fields
@@ -73,6 +78,7 @@ def load_profile(name, path=None):
     row = dict(zip(COLUMNS + OPTIONAL_COLUMNS, rows[name]))
     for key in ("channels", "rates", "kag"):
         row[key] = None if row[key] == "*" else row[key].split(",")
+    row["wave_bits"] = {"0": None, "1": 24}.get(row["bits24"], 16)
     row["bits24"] = row["bits24"] == "1"
     row["colour"] = None if row["colour"] == "*" else row["colour"]
     row["size"] = None if row["size"] == "*" else row["size"]
@@ -83,7 +89,8 @@ def load_profile(name, path=None):
     row["tc_start"] = None if row["tc_start"] == "*" else int(row["tc_start"])
     row["dolbye_bits"] = None if row["dolbye_bits"] == "*" else int(row["dolbye_bits"])
     row["video_mbps"] = None if row["video_mbps"] == "*" else int(row["video_mbps"])
-    row["dolbye_tracks"] = None if row["dolbye_tracks"] == "*" else row["dolbye_tracks"].split(",")
+    row["dolbye_tracks"] = {"*": None, "none": []}.get(row["dolbye_tracks"], row["dolbye_tracks"].split(","))
+    row["video_coding"] = None if row["video_coding"] == "*" else row["video_coding"].split(",")
     return row
 
 
@@ -94,6 +101,10 @@ def _valid_layouts(text):
         if not found or int(found[1]) % 2 != 1 or int(found[2]) % 2 != 0 or int(found[1]) > int(found[2]):
             return False
     return True
+
+
+def is_wave(profile):
+    return profile["clip"] in WAVE_CLIPS
 
 
 def wants_rdd9(profile):

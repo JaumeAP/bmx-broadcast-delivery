@@ -75,6 +75,8 @@ One line per test run, newest last. Add a line when a run finishes. Record only 
 | 2026-12-25 | local, Linux   | GCC 13, Release, EBU R128, AS-11 X1, XDF, Active Format Descriptor and `ds64` changes, MediaInfo 26.12 and ffprobe on `PATH` | 185/185 passed; MediaInfo reports the 8 and 16 track `ard-xdf` files as compliant with ARD_ZDF_XDF-01 |
 | 2026-12-25 | local, Linux   | GCC 13, Debug, ASan, UBSan, warnings as errors, EBU R128, same code | 184/184 passed, no reports; `bmx_aes3_non_audio_op1a_continuity_wrap` not run |
 | 2026-12-25 | local, Linux   | same code, by hand: MediaInfo 26.12 on an 8-track `ard-hdf` file with PCM and Dolby E marks, from an MPEG-2 422P@HL stream encoded with FFmpeg | compliant with ARD_ZDF_HDF-01a |
+| 2026-12-25 | GitHub Actions | `aa4c431`, pull request 127: six build jobs, `quality`, CodeQL, ShellCheck | all passed |
+| 2026-12-25 | local, Linux   | GCC 13, Release, EBU R128, the other RTVE deliveries | 185/185 passed, `bmx_aes3_non_audio_op1a_continuity_wrap` in 437 s; generated essence only |
 
 # Work log
 
@@ -121,6 +123,7 @@ What was done in this repository, newest last.
 | 2026-12-25 | Delivery script: profile `as11-x1` (AMWA AS-11 X1, UHD); `ard-xdf` with 8 or 16 tracks and BT.709; `ard-hdf` with the Active Format Descriptor, found missing by MediaInfo; `--afd 0` accepted |
 | 2026-12-25 | MediaInfo 26.12 as a second verifier of the ARD ZDF files in the tests of the delivery script, when it is installed |
 | 2026-12-25 | Wave reader: `ds64` chunks with a table of chunk sizes or reserved bytes accepted |
+| 2026-12-25 | Delivery script and checker: RTVE signed video, promos, commercial master, 5.1.4 WAVE and audio description WAVE; XAVC Long GOP 200 with `-G`; `rtve-ad` is now the audio description and `rtve-signed` the signed video; the checker reads the XAVC coding and WAVE files |
 
 # Pending
 
