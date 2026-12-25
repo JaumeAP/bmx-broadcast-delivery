@@ -3,7 +3,7 @@
 # No licence is granted. Without the prior written permission of the copyright
 # holder, no one may use, copy, modify, merge, publish, distribute, sublicense
 # or sell this file or any part of it.
-"""Essence side of the delivery profile check (--profile NAME): MPEG-2 video bit rate and Dolby E tracks.
+"""Essence side of the delivery profile check (--profile NAME): video bit rate and coding, and Dolby E tracks.
 
 mxf_profile.py compares the header metadata with the profile table; this module reads the essence itself. Dolby E is
 looked for as SMPTE ST 337 data bursts (data type 28) in pairs of frame-wrapped 24-bit mono sound tracks. The Dolby E
@@ -32,17 +32,28 @@ IDEAL_25 = (650, 810)
 
 SEQUENCE_HEADER = b"\x00\x00\x01\xb3"
 SEQUENCE_EXTENSION = b"\x00\x00\x01\xb5"
-RATE_TOLERANCE = 0.1  # of the measured mean: the rate control of a constant bit rate stream moves it in a short file
-MIN_RATE_SECONDS = 1
+RATE_TOLERANCE = 0.1  # of the measured mean
+# A constant bit rate stream may run ahead of or behind its rate by its decoder buffer, which moves the mean of a short file
+MPEG2_BUFFER = 47185920  # bits, 422P@HL (ISO/IEC 13818-2 Table 8-14)
+LONG_GOP_BUFFER = 200000000  # bits, one second at 200 Mbps
+
+# RDD 32 Tables 3 and 5: Picture Essence Coding (3201h) bytes 9 to 16 of 4:2:2 XAVC 4K
+XAVC_LABELS = {"xavc-intra-300": bytes.fromhex("0401020201323001"), "xavc-longgop-200": bytes.fromhex("0401020201316001")}
+INTRA_300_MAX_FRAME = 1250304  # RDD 32 Tables C.3 (CBG) and C.4 (VBR, the largest coded frame)
+LONG_GOP_MBPS = 200  # RDD 32 Table C.11
 
 
 def check_profile_essence(rep, profile, sets, klvs, data):
-    """The columns video_mbps and dolbye_tracks of the profile table row. Findings have the clause 'profile:NAME'."""
+    """The columns video_mbps, video_coding and dolbye_tracks of the profile table row. Findings have the clause 'profile:NAME'."""
     clause = "profile:%s" % profile["profile"]
     rate = _picture_rate(sets)
     if profile.get("video_mbps") is not None:
         _check_bit_rate(rep, clause, profile["video_mbps"], rate, klvs, data)
-    if profile.get("dolbye_tracks") is not None:
+    if profile.get("video_coding") is not None:
+        _check_coding(rep, clause, profile["video_coding"], rate, sets, klvs)
+    if profile.get("dolbye_tracks") == []:
+        _check_no_dolby_e(rep, clause, sets, klvs, data)
+    elif profile.get("dolbye_tracks") is not None:
         _check_dolby_e(rep, clause, profile, rate, sets, klvs, data)
 
 
@@ -85,12 +96,33 @@ def _check_bit_rate(rep, clause, mbps, rate, klvs, data):
         return
     for value in sorted(stated - {wanted}):
         rep.error(clause, "MPEG-2 sequence header states %.3f Mbps, the profile takes %d" % (value / 1e6, mbps))
-    if rate is None or count < rate * MIN_RATE_SECONDS:
-        rep.info(clause, "less than %d second of video: the mean bit rate is not measured" % MIN_RATE_SECONDS)
+    if rate is None:
         return
     mean = total * 8 * rate / count
-    if abs(mean - wanted) > wanted * RATE_TOLERANCE:
+    if abs(mean - wanted) > wanted * RATE_TOLERANCE + MPEG2_BUFFER * rate / count:
         rep.error(clause, "video essence runs at %.1f Mbps on average, the profile takes %d" % (mean / 1e6, mbps))
+
+
+def _check_coding(rep, clause, codings, rate, sets, klvs):
+    """The Picture Essence Coding label, and what tells the class: the largest frame (Intra) or the mean rate (Long GOP)."""
+    labels = [bytes(items.get(0x3201, b"")[8:]) for kind, items in sets if kind in (0x28, 0x29, 0x51)]
+    found = [name for name in codings if XAVC_LABELS[name] in labels]
+    if not found:
+        rep.error(clause, "Picture Essence Coding %s, the profile takes %s" % (
+            " and ".join(label.hex() or "absent" for label in labels) or "absent", " or ".join(codings)))
+        return
+    sizes = [length for _pos, key, _vpos, length in klvs
+             if key[:4] == b"\x06\x0e\x2b\x34" and key[4:6] == b"\x01\x02" and key[12] == GC_PICTURE_FRAME]
+    if found[0] == "xavc-intra-300":
+        if max(sizes, default=0) > INTRA_300_MAX_FRAME:
+            rep.error(clause, "a picture of %d bytes, XAVC Intra Class 300 takes at most %d (RDD 32 Table C.4)" % (
+                max(sizes), INTRA_300_MAX_FRAME))
+    elif rate is not None and sizes:
+        mean = sum(sizes) * 8 * rate / len(sizes) / 1e6
+        if mean > LONG_GOP_MBPS * (1 + RATE_TOLERANCE) + LONG_GOP_BUFFER / 1e6 * rate / len(sizes):
+            rep.error(clause, "video essence runs at %.1f Mbps on average, XAVC Long GOP 200 takes at most %d" % (mean, LONG_GOP_MBPS))
+        else:
+            rep.info(clause, "XAVC Long GOP video at %.1f Mbps on average" % mean)
 
 
 def _sound_tracks(sets):
@@ -209,6 +241,21 @@ def _check_dolby_e(rep, clause, profile, rate, sets, klvs, data):
             ",".join(str(i + 1) for i in sorted(marked)) or "none", " or ".join(profile["dolbye_tracks"])))
     for first, pair in sorted(pairs.items()):
         _check_pair(rep, clause, profile, _name(first), pair, bool({first, first + 1} & marked))
+
+
+def _check_no_dolby_e(rep, clause, sets, klvs, data):
+    """Every sound track is PCM: none is marked as non-audio, and no pair carries Dolby E."""
+    tracks = _sound_tracks(sets)
+    marked = [i + 1 for i, (_number, kind, items) in enumerate(tracks) if kind == 0x47 and _non_audio(items)]
+    if marked:
+        rep.error(clause, "tracks marked as non-audio: %s, the profile takes PCM only" % ",".join(str(i) for i in marked))
+    pairs, readable = _read_pairs(tracks, klvs, data, 1)
+    if not readable:
+        rep.info(clause, "sound essence is not frame-wrapped 24-bit mono: Dolby E is not looked for")
+        return
+    for first, pair in sorted(pairs.items()):
+        if pair.dolby_e:
+            rep.error(clause, "%s carry Dolby E, the profile takes PCM only" % _name(first))
 
 
 def _check_pair(rep, clause, profile, name, pair, marked):

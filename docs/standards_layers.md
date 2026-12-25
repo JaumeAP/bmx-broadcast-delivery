@@ -140,7 +140,7 @@ Tech 3342 cases 1 to 3 (±1 LU) and a true peak signal (+0.2 / -0.4 dB).
 |---|---|---|
 | MXF OP1a wrapper | SMPTE | `-t op1a` / `-t rdd9` |
 | SMPTE timecode, synchronous with the audio | SMPTE | `-t` start timecode, ST 12-1 |
-| XAVC Intra 300 / XAVC Long GOP 200 | SMPTE (RDD 32) | `uhd` profile of the delivery script |
+| XAVC Intra 300 / XAVC Long GOP 200 | SMPTE (RDD 32) | `rtve-uhd` profile of the delivery script; `-G` for Long GOP |
 | R 128 loudness, -23 LUFS ±1 LU, true peak limit | EBU | `bmxloudness --target -23 --tolerance 1 --max-tp -1` on the stereo mix (tracks 1-2); the RTVE text reads "1 dBTP", R 128 sets -1 dBTP, the stricter value |
 | EBU-STL subtitles (Tech 3264) | EBU | outside bmx |
-| Audio description as BWF | EBU | `-t wave` |
+| Audio description as BWF | EBU | `rtve-ad` profile of the delivery script (`-t wave`) |

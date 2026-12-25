@@ -71,6 +71,7 @@ if(Python3_Interpreter_FOUND)
                 $<TARGET_FILE:raw2bmx>
                 "${PROJECT_SOURCE_DIR}/meta/dolby_e_delivery/dolby_e_delivery.sh"
                 "${PROJECT_SOURCE_DIR}/tools/smpte_check/mxf_smpte_check.py"
+                "${CMAKE_CURRENT_SOURCE_DIR}/../aes3_non_audio/avc_longgop_2160p50.h264"
                 "${CMAKE_CURRENT_BINARY_DIR}/rtve_delivery"
         )
     endif()

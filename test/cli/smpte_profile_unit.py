@@ -5,7 +5,7 @@
 # holder, no one may use, copy, modify, merge, publish, distribute, sublicense
 # or sell this file or any part of it.
 
-"""Negative unit test of tools/smpte_check/mxf_profile.py and mxf_profile_essence.py, and of the profile table checks.
+"""Negative unit test of tools/smpte_check/mxf_profile.py, mxf_profile_essence.py and wave_profile.py, and of the profile table checks.
 Picture descriptors and essence elements are built by hand; the valid variant of each case must not raise the mismatch.
 Usage: smpte_profile_unit.py CHECKER_DIR
 """
@@ -17,6 +17,7 @@ import tempfile
 sys.path.insert(0, sys.argv[1])
 import mxf_profile as p  # noqa: E402
 import mxf_profile_essence as e  # noqa: E402
+import wave_profile as w  # noqa: E402
 import mxf_smpte_check as c  # noqa: E402
 
 failures = []
@@ -225,7 +226,8 @@ for byte2, bits in ((0x08, 16), (0x10, 18), (0x18, None), (0x20, 19), (0x30, 17)
 expect("AES3 audio is not Dolby E", direct({"dolbye_bits": 20}, [aes3(0x2C, False)]), "Dolby E", False)
 
 for row, ok in (("50\t5-8,3-8", True), ("*\t3-4", True), ("0\t*", False), ("x\t*", False), ("*\t4-7", False), ("*\t3-5", False),
-                ("*\t7-4", False), ("*\t5", False), ("*\t5-8,", False)):
+                ("*\t7-4", False), ("*\t5", False), ("*\t5-8,", False), ("*\tnone", True),
+                ("*\tnone,3-4", False), ("*\t*\txavc-intra-300,xavc-longgop-200", True), ("*\t*\txavc", False)):
     path = table_row("*\t*\t*\t*\t*\t*\t*\t" + row)
     count += 1
     try:
@@ -262,7 +264,7 @@ def burst(samples, at=35, width=20, data_type=28):
     return bytes(first), bytes(second)
 
 
-def essence(extra, rate=25, pictures=30, picture=None, pairs=None, marked=(5, 6, 7, 8), kind=0x03, linked=True):
+def essence(extra, rate=25, pictures=30, picture=None, pairs=None, marked=(5, 6, 7, 8), kind=0x03, linked=True, coding=None):
     """Runs the check on 8 tracks. pairs: {first track: function(picture index) -> two elements}; the others are silent."""
     chunks, klvs, at = [], [], 0
     silence = bytes(PERIOD[25 if rate not in PERIOD else rate] * 3)
@@ -280,7 +282,7 @@ def essence(extra, rate=25, pictures=30, picture=None, pairs=None, marked=(5, 6,
             a, b = (pairs or {}).get(first, lambda i: (silence, silence))(index)
             add(element(0x16, kind, first - 1), a)
             add(element(0x16, kind, first), b)
-    sets = [(0x51, {0x3001: u32(rate) + u32(1)})]
+    sets = [(0x51, {0x3001: u32(rate) + u32(1), **({} if coding is None else {0x3201: ul(coding)})})]
     for track in range(1, 9):
         sets.append((0x3B, {0x4801: u32(track), 0x4804: bytes([0x16, 8, kind, track - 1])}))
         descriptor = aes3(0x28, track in marked)[1]
@@ -309,9 +311,10 @@ RATE = {"video_mbps": 50}
 clean("50 Mbps (valid)", essence(RATE, picture=mpeg(50)))
 expect("stated 25 Mbps", essence(RATE, picture=mpeg(25)), "sequence header states 25.000 Mbps", True)
 expect("stated rate above 18 bits", essence(RATE, picture=mpeg(120)), "sequence header states 120.000 Mbps", True)
-expect("measured 25 Mbps", essence(RATE, picture=mpeg(50, 125000)), "runs at 25.0 Mbps on average", True)
-expect("measured 60 Mbps", essence(RATE, picture=mpeg(50, 300000)), "runs at 60.0 Mbps on average", True)
-expect("short file, mean not measured", essence(RATE, pictures=10, picture=mpeg(50, 125000)), "on average", False)
+expect("measured 25 Mbps", essence(RATE, pictures=150, picture=mpeg(50, 125000)), "runs at 25.0 Mbps on average", True)
+expect("measured 70 Mbps", essence(RATE, pictures=150, picture=mpeg(50, 350000)), "runs at 70.0 Mbps on average", True)
+expect("short file within the decoder buffer", essence(RATE, pictures=10, picture=mpeg(50, 125000)), "on average", False)
+clean("no picture rate, mean not measured", essence(RATE, rate=0, picture=mpeg(50, 125000)))
 expect("not MPEG-2", essence(RATE, picture=mpeg(50, header=False)), "no MPEG-2 sequence header", True)
 
 LAYOUT = {"dolbye_tracks": ["5-8", "3-8"], "dolbye_bits": 20}
@@ -343,6 +346,75 @@ in_first = {3: lambda i: burst(960, None if i % 2 else 35)}
 clean("Dolby E at 25 in 50p (valid)", essence(UHD, rate=50, pictures=60, pairs=in_first, marked=(3, 4)))
 late = essence(UHD, rate=50, pictures=60, pairs={3: lambda i: burst(960, 35 if i % 2 else None)}, marked=(3, 4))
 expect("burst in the second picture of the pair", late, "30 Dolby E bursts start in the second picture of their pair, the first in picture 1", True)
+
+PCM_ONLY = {"dolbye_tracks": []}
+clean("PCM only (valid)", essence(PCM_ONLY, pairs={1: pcm_pair}, marked=()))
+expect("a marked track in a PCM profile", essence(PCM_ONLY, pairs={1: pcm_pair}, marked=(3, 4)), "tracks marked as non-audio: 3,4, the profile takes PCM only", True)
+expect("unmarked Dolby E in a PCM profile", essence(PCM_ONLY, pairs={5: ok_pair}, marked=()), "tracks 5-6 carry Dolby E, the profile takes PCM only", True)
+clean("PCM only, clip-wrapped sound", essence(PCM_ONLY, pairs={5: ok_pair}, marked=(), kind=0x04))
+
+INTRA, LONG_GOP = "0401020201323001", "0401020201316001"
+BOTH = {"video_coding": ["xavc-intra-300", "xavc-longgop-200"]}
+clean("XAVC Intra 300 (valid)", essence(BOTH, rate=50, pictures=2, picture=bytes(1250304), coding=INTRA))
+expect("XAVC Intra over Class 300", essence(BOTH, rate=50, pictures=2, picture=bytes(1250305), coding=INTRA), "a picture of 1250305 bytes", True)
+clean("XAVC Long GOP 200 (valid)", essence(BOTH, rate=50, pictures=100, picture=bytes(500000), coding=LONG_GOP))
+expect("XAVC Long GOP at 500 Mbps", essence(BOTH, rate=50, pictures=100, picture=bytes(1250000), coding=LONG_GOP), "video essence runs at 500.0 Mbps", True)
+expect("Long GOP where Intra is asked", essence({"video_coding": ["xavc-intra-300"]}, coding=LONG_GOP), "Picture Essence Coding %s, the profile takes xavc-intra-300" % LONG_GOP, True)
+expect("no Picture Essence Coding", essence(BOTH), "Picture Essence Coding absent", True)
+
+
+def riff(channels=1, bits=16, rate=48000, tag=1, sound=b"\1\0" * 48, bext=602, sub=None, magic=b"RIFF", align=None, cut=0):
+    """The bytes of a WAVE file; bext None leaves the chunk out, and cut drops bytes at the end."""
+    align = channels * bits // 8 if align is None else align
+    fmt = tag.to_bytes(2, "little") + channels.to_bytes(2, "little") + rate.to_bytes(4, "little")
+    fmt += (rate * align).to_bytes(4, "little") + align.to_bytes(2, "little") + bits.to_bytes(2, "little")
+    if sub is not None:
+        fmt += b"\x16\0" + bits.to_bytes(2, "little") + bytes(4) + sub
+    parts = []
+    if magic != b"RIFF":
+        parts.append((b"ds64", bytes(8) + len(sound).to_bytes(8, "little") + bytes(12), None))
+    if bext is not None:
+        parts.append((b"bext", bytes(bext), None))
+    parts += [(b"fmt ", fmt, None), (b"data", sound, None if magic == b"RIFF" else 0xFFFFFFFF)]
+    body = b"".join(n + (len(v) if s is None else s).to_bytes(4, "little") + v + bytes(len(v) % 2) for n, v, s in parts)
+    data = magic + (4 + len(body)).to_bytes(4, "little") + b"WAVE" + body
+    return data[:len(data) - cut]
+
+
+def wave(data, **extra):
+    f = tempfile.NamedTemporaryFile(suffix=".wav", delete=False)
+    f.write(data)
+    f.close()
+    try:
+        row = {**profile(None), "clip": "bwf", "channels": ["1"], "wave_bits": 16, **extra}
+        return w.check_wave_profile(c.Report(), row, f.name)
+    finally:
+        os.unlink(f.name)
+
+
+clean("audio description (valid)", wave(riff()))
+clean("RF64 (valid)", wave(riff(magic=b"RF64")))
+clean("extensible PCM (valid)", wave(riff(tag=0xFFFE, sub=w.PCM_SUBFORMAT)))
+clean("wave without bext (valid)", wave(riff(bext=None), clip="wave"))
+clean("no constraint (valid)", wave(riff(channels=2), clip="wave", channels=None, wave_bits=None))
+expect("extensible, not PCM", wave(riff(tag=0xFFFE, sub=bytes(16))), "format tag FFFEh is not PCM", True)
+expect("float samples", wave(riff(tag=3)), "format tag 0003h is not PCM", True)
+expect("44.1 kHz", wave(riff(rate=44100)), "sample rate 44100 Hz", True)
+expect("24 bits", wave(riff(bits=24)), "24 bits per sample, the profile takes 16", True)
+expect("stereo", wave(riff(channels=2)), "2 channels, the profile takes 1", True)
+expect("wrong block align", wave(riff(align=4)), "4 bytes per sample frame", True)
+expect("empty sound", wave(riff(sound=b"")), "no sound", True)
+expect("cut off file", wave(riff(cut=10)), "the file is cut off: the data chunk states 96 bytes, 86 are left", True)
+expect("half a sample at the end", wave(riff(sound=bytes(95))), "does not end with a whole sample frame", True)
+expect("no bext chunk", wave(riff(bext=None)), "no bext chunk", True)
+expect("short bext chunk", wave(riff(bext=100)), "no bext chunk", True)
+for name, data in (("not a WAVE file", b"MXF"), ("no fmt chunk", b"RIFF\4\0\0\0WAVE")):
+    count += 1
+    try:
+        wave(data)
+        failures.append("%s: accepted" % name)
+    except w.NotWave:
+        pass
 
 if failures:
     print("\n".join(failures))

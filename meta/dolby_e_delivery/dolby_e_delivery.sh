@@ -28,7 +28,14 @@
 #            3-8 (co-official), and timecode from 00:00:00:00.
 #   rtve-uhd RTVE UHD HDR emission master (section 2): uhd at 50 fps with exactly 16 tracks, a 24-bit WAVE, BT.2020
 #            and HLG colour metadata, Dolby E (20 bits, 25 fps, 2:1) on tracks 3-4, and timecode from 00:00:00:00.
-#            Tracks 5-14 carry the Dolby Atmos 5.1.4 bed as PCM.
+#            Tracks 5-14 carry the Dolby Atmos 5.1.4 bed as PCM. -G takes XAVC Long GOP 200 video, not XAVC Intra 300.
+#   rtve-signed     RTVE signed video (section 24): hd at 25 fps with 2, 4 or 8 PCM tracks, the programme sound on 1 and 2.
+#   rtve-promo      RTVE HD promos (12.1.1), .mxf trailers (28, 29), screening (35) and making of (36): as rtve-signed.
+#   rtve-promo-uhd  RTVE UHD promos (12.1.2): uhd at 50 fps, XAVC Intra 300, with at least 2 PCM tracks.
+#   rtve-com-hd     RTVE commercial master (section 31) in HD: op1a-hd at 25 fps with 16 PCM tracks.
+#   rtve-com-uhd    RTVE commercial master in UHD: uhd at 50 fps with 16 PCM tracks; -G as rtve-uhd.
+#   rtve-com-wav    RTVE commercial master, 5.1.4 soundtrack for dubbing (section 31): a WAVE file of 10 channels, 24 bits.
+#   rtve-ad         RTVE audio description (section 23): a mono 16-bit Broadcast Wave file.
 #   audio    raw2bmx -t op1a without video: frame-wrapped sound at the -f edit rate, unmarked tracks as Broadcast
 #            Wave elements and marked tracks as AES3 elements. -s UL sets the marked tracks' Sound Essence Coding.
 #   ed2      no video. Dolby Atmos over Dolby E (ED2): a 4-channel WAVE holding two AES3 non-audio pairs (AES1, AES2)
@@ -42,6 +49,8 @@ set -eu
 usage() {
     cat <<'EOF'
 usage: dolby_e_delivery.sh hd|op1a-hd|uhd|xavc-hd|ard-hdf|ard-xdf|rtve-hd|rtve-uhd -o OUTPUT.mxf -v VIDEO -a AUDIO.wav -f RATE [options]
+       dolby_e_delivery.sh rtve-signed|rtve-promo|rtve-promo-uhd|rtve-com-hd|rtve-com-uhd -o OUTPUT.mxf -v VIDEO -a AUDIO.wav -f RATE [options]
+       dolby_e_delivery.sh rtve-ad|rtve-com-wav -o OUTPUT.wav -a AUDIO.wav [-t TIMECODE] [-r RAW2BMX] [-n]
        dolby_e_delivery.sh as11-dpp -o OUTPUT.mxf -v VIDEO -a AUDIO.wav -f 25 -A CORE -U UKDPP -S SEGMENTS [options]
        dolby_e_delivery.sh as11-x1 -o OUTPUT.mxf -v VIDEO -a AUDIO.wav -f 25|50 -D XML -L LABELS -S SEGMENTS -T pq|hlg|sdr [options]
        dolby_e_delivery.sh audio -o OUTPUT.mxf -a AUDIO.wav -f RATE [options]
@@ -67,10 +76,22 @@ usage: dolby_e_delivery.sh hd|op1a-hd|uhd|xavc-hd|ard-hdf|ard-xdf|rtve-hd|rtve-u
                       (Castilian) or -m 3-8 (co-official), -b 20, -e 25; timecode 00:00:00:00
                       rtve-uhd: uhd with RTVE 2: 50 fps, 16 tracks (5-14 the Dolby Atmos 5.1.4 bed in PCM), 24 bits,
                       BT.2020 and HLG; requires -m 3-4, -b 20, -e 25; timecode 00:00:00:00
+                      rtve-signed: hd with RTVE 24 (signed video): 25 fps, 2, 4 or 8 PCM tracks (1-2 the programme),
+                      24 bits, BT.709; timecode 00:00:00:00; no -m
+                      rtve-promo: hd with RTVE 12.1.1 (promos, .mxf trailers, screening, making of): as rtve-signed,
+                      any timecode
+                      rtve-promo-uhd: uhd with RTVE 12.1.2: 50 fps, XAVC Intra 300, 2 or more PCM tracks, 24 bits,
+                      BT.2020 and HLG; no -m
+                      rtve-com-hd: op1a-hd with RTVE 31 (commercial master): 25 fps, 16 PCM tracks, 24 bits, BT.709;
+                      timecode 00:00:00:00; no -m
+                      rtve-com-uhd: uhd with RTVE 31: 50 fps, 16 PCM tracks, 24 bits, BT.2020 and HLG; timecode
+                      00:00:00:00; no -m
+                      rtve-com-wav: raw2bmx -t wave, no video: 10 channels (5.1.4), 24 bits
+                      rtve-ad: raw2bmx -t wave, no video: RTVE 23 (audio description), mono, 16 bits, with a bext chunk
                       audio: raw2bmx -t op1a with no video; Broadcast Wave elements, AES3 elements for marked tracks
   -o OUTPUT.mxf       output file (must not exist)
-  -v VIDEO            raw video elementary stream for the profile (every profile but audio)
-  -a AUDIO.wav        24-bit 48 kHz WAVE; channel N becomes track N
+  -v VIDEO            raw video elementary stream for the profile (not with audio, ed2, rtve-ad and rtve-com-wav)
+  -a AUDIO.wav        24-bit 48 kHz WAVE (16-bit for rtve-ad); channel N becomes track N
   -f RATE             video frame rate, or with audio the edit rate: num, num/den, 23976, 2997, 5994 (as raw2bmx -f
                       takes it) or a decimal such as 29.97 or 59.94
   -m TRACKS           tracks (1-based) to mark as AES3 non-audio: a comma-separated list of numbers and ranges,
@@ -82,10 +103,13 @@ usage: dolby_e_delivery.sh hd|op1a-hd|uhd|xavc-hd|ard-hdf|ard-xdf|rtve-hd|rtve-u
                       At most 30: Dolby E has no higher rate. Without -e nothing is checked
   -s UL               audio only: Sound Essence Coding of the marked tracks (raw2bmx --sound-coding, SMPTE ST 382
                       7.2.1), e.g. urn:smpte:ul:060e2b34.04010101.04020202.03021c00 for Dolby E (requires -m)
-  -g SIZE             uhd, rtve-uhd and xavc-hd: XAVC Intra CBG (raw2bmx --xavc-intra-cbg, SMPTE RDD 32 7.3.1.1): every frame
+  -g SIZE             uhd, the RTVE UHD profiles and xavc-hd: XAVC Intra CBG (raw2bmx --xavc-intra-cbg, SMPTE RDD 32 7.3.1.1): every frame
                       padded to SIZE bytes, the coded frame size of the operating point (RDD 32 Tables C.2, C.3 for
                       uhd, e.g. 1250304 for 4K Class 300 or 1999872 for 4K Class 480). xavc-hd defaults to 559104
-                      (1920x1080 Class 100 at 25 and 50 fps, Table C.2). Without -g the other profiles use VBE (Intra VBR)
+                      (1920x1080 Class 100 at 25 and 50 fps, Table C.2). Without -g the other profiles use VBE (Intra VBR).
+                      The RTVE UHD profiles take only 1250304 (Class 300)
+  -G                  rtve-uhd and rtve-com-uhd: VIDEO is XAVC Long GOP 200 (AVC High 4:2:2 Long GOP), not XAVC Intra
+                      300 (RTVE 2.2)
   -A FILE             as11-dpp: AS-11 Core framework text file (raw2bmx --dm-file as11); ShimName must be UK DPP HD
   -U FILE             as11-dpp: UK DPP framework text file (raw2bmx --dm-file dpp)
   -S FILE             as11-dpp and as11-x1: segmentation text file (raw2bmx --seg)
@@ -101,14 +125,14 @@ usage: dolby_e_delivery.sh hd|op1a-hd|uhd|xavc-hd|ard-hdf|ard-xdf|rtve-hd|rtve-u
                       track, if any, the 5.1 main programme: L R C LFE Ls Rs)
   -x FILE             op1a-hd: raw ST 436 ancillary data track (raw2bmx --anc, BSkyB SMPTE 436 track); needs -X
   -X BYTES            op1a-hd: size in bytes of every ancillary frame in FILE (raw2bmx --anc-const)
-  -t TIMECODE         start timecode hh:mm:ss:ff (default 00:00:00:00; rtve-hd and rtve-uhd take only 00:00:00:00)
+  -t TIMECODE         start timecode hh:mm:ss:ff (default 00:00:00:00, the only one for the RTVE masters and rtve-signed)
   -c CHANNELS         channel count of AUDIO.wav when its header cannot be read
   -r RAW2BMX          raw2bmx binary (default: raw2bmx on PATH)
   -n                  print the raw2bmx command instead of running it
   -R                  not with audio: RTVE MXF settings (RTVE technical specification of 07/07/2026, sections 1 and
                       2): colour metadata (hd: BT.709 primaries, coding equations and transfer; uhd: BT.2020
                       primaries and coding equations, HLG transfer) and a 24-bit WAVE. Timecode is 00:00:00:00
-                      unless -t says otherwise. rtve-hd and rtve-uhd apply these settings themselves and refuse -R
+                      unless -t says otherwise. The rtve-* profiles apply these settings themselves and refuse -R
 EOF
     exit 2
 }
@@ -189,14 +213,20 @@ case ${profile} in
     as11-x1) clip=as11op1a; videoOption=--avc_high_422; clipOptions="--spec-id as11-x1 --head-fill 4000000 --part 60s" ;;
     # RTVE technical specification of 07/07/2026: section 1 (XDCAM HD422 in OP1a, 1080i/25) and section 2 (XAVC
     # Intra UHD, 50p), as hd and uhd.
-    rtve-hd) clip=rdd9; videoOption=--mpeg2lg_422p_hl_1080i; clipOptions= ;;
-    rtve-uhd) clip=op1a; videoOption=--avc_high_422_intra; clipOptions="--aes-3 --kag-size-512 --system-item" ;;
+    # The signed video (24) and the HD promos (12.1.1) are encoded as the HD master.
+    rtve-hd | rtve-signed | rtve-promo) clip=rdd9; videoOption=--mpeg2lg_422p_hl_1080i; clipOptions= ;;
+    # Commercial master (31): the video of the masters with 16 tracks, more than RDD 9 takes.
+    rtve-com-hd) clip=op1a; videoOption=--mpeg2lg_422p_hl_1080i; clipOptions= ;;
+    rtve-uhd | rtve-promo-uhd | rtve-com-uhd) clip=op1a; videoOption=--avc_high_422_intra; clipOptions="--aes-3 --kag-size-512 --system-item" ;;
+    # RTVE sound files: a Broadcast Wave file.
+    rtve-ad | rtve-com-wav) clip=wave; videoOption=; clipOptions= ;;
     # Sound only: OP-1A frame-wrapped at the -f edit rate, Broadcast Wave elements unless a track is marked.
     audio) clip=op1a; videoOption=; clipOptions= ;;
     # ED2: audio only, two OP-Atom files (SMPTE ST 390 allows one essence track per file); see the ed2 block below.
     ed2) clip=op1a; videoOption=; clipOptions= ;;
     -h | --help) usage ;;
-    *) fail "profile must be hd, op1a-hd, uhd, xavc-hd, ard-hdf, ard-xdf, as11-dpp, as11-x1, rtve-hd, rtve-uhd, audio or ed2" ;;
+    *) fail "profile must be hd, op1a-hd, uhd, xavc-hd, ard-hdf, ard-xdf, as11-dpp, as11-x1, rtve-hd, rtve-uhd, rtve-signed, rtve-promo," \
+        "rtve-promo-uhd, rtve-com-hd, rtve-com-uhd, rtve-com-wav, rtve-ad, audio or ed2" ;;
 esac
 [ -r "${profilesFile}" ] || fail "no profile table: ${profilesFile}"
 profileKnown=$(profileField "${profile}" 1)
@@ -211,6 +241,7 @@ bits=
 dataRate=
 soundCoding=
 cbgSize=
+longGop=0
 timecode=
 channels=
 bitsPerSample=
@@ -227,7 +258,7 @@ transfer=
 layoutMode=
 ancFile=
 ancSize=
-while getopts o:v:a:f:m:b:e:s:g:t:c:r:A:U:S:F:D:L:T:l:x:X:nhR option; do
+while getopts o:v:a:f:m:b:e:s:g:Gt:c:r:A:U:S:F:D:L:T:l:x:X:nhR option; do
     case ${option} in
         o) output=${OPTARG} ;;
         v) video=${OPTARG} ;;
@@ -238,6 +269,7 @@ while getopts o:v:a:f:m:b:e:s:g:t:c:r:A:U:S:F:D:L:T:l:x:X:nhR option; do
         e) dataRate=${OPTARG} ;;
         s) soundCoding=${OPTARG} ;;
         g) cbgSize=${OPTARG} ;;
+        G) longGop=1 ;;
         t) timecode=${OPTARG} ;;
         c) channels=${OPTARG} ;;
         r) raw2bmx=${OPTARG} ;;
@@ -262,8 +294,8 @@ shift $((OPTIND - 1))
 if [ "${profile}" = ed2 ]; then
     [ -n "${output}" ] && [ -n "${audio}" ] || usage
     [ -z "${video}${rate}${tracks}${dataRate}${soundCoding}${cbgSize}${timecode}${as11Core}${ukDpp}${segments}" ] &&
-        [ -z "${activeFormat}${dmXml}${mcaLabels}${transfer}${layoutMode}" ] && [ "${rtve}" -eq 0 ] ||
-        fail "ed2 takes no -v, -f, -m, -e, -s, -g, -t, -A, -U, -S, -F, -D, -L, -T, -l or -R"
+        [ -z "${activeFormat}${dmXml}${mcaLabels}${transfer}${layoutMode}" ] && [ "${rtve}" -eq 0 ] &&
+        [ "${longGop}" -eq 0 ] || fail "ed2 takes no -v, -f, -m, -e, -s, -g, -G, -t, -A, -U, -S, -F, -D, -L, -T, -l or -R"
     case ${bits} in 16 | 20 | 24) ;; *) fail "ed2 needs -b 16, 20 or 24" ;; esac
     case ${output} in *.mxf) ;; *) fail "ed2 output must end in .mxf: ${output}" ;; esac
     outputBase=${output%.mxf}
@@ -272,6 +304,8 @@ if [ "${profile}" = ed2 ]; then
     done
 else
     timecode=${timecode:-00:00:00:00}
+    # A sound file has no pictures: the rate only counts the frames of -t.
+    [ "${clip}" != wave ] || rate=${rate:-25}
     [ -n "${output}" ] && [ -n "${audio}" ] && [ -n "${rate}" ] || usage
     [ -e "${output}" ] && fail "output exists: ${output}"
 fi
@@ -280,6 +314,9 @@ if [ "${profile}" = ed2 ]; then
 elif [ "${profile}" = audio ]; then
     [ -z "${video}" ] || fail "-v does not apply to the audio profile"
     [ "${rtve}" -eq 0 ] || fail "-R applies only to the video profiles"
+elif [ "${clip}" = wave ]; then
+    [ -z "${video}${tracks}${soundCoding}" ] && [ "${rtve}" -eq 0 ] || fail "${profile} takes no -v, -m, -s or -R"
+    case ${output} in *.wav) ;; *) fail "${profile} output must end in .wav: ${output}" ;; esac
 else
     [ -n "${video}" ] || usage
     [ -f "${video}" ] || fail "no video file: ${video}"
@@ -287,13 +324,27 @@ else
     case ${profile} in
         ard-hdf | ard-xdf) [ "${rtve}" -eq 0 ] || fail "-R does not apply to the ARD ZDF profiles" ;;
         # The RTVE profiles apply the -R settings themselves.
-        rtve-hd | rtve-uhd)
+        rtve-*)
             [ "${rtve}" -eq 0 ] || fail "${profile} applies the RTVE settings itself: -R does not apply"
             rtve=1
             ;;
         *) ;;
     esac
-    [ "${profile}" != ard-xdf ] || [ -z "${tracks}" ] || fail "ard-xdf carries PCM tracks only: -m does not apply"
+    # RTVE 12.2 and 24 (PCM) and the two layouts of 31, which have no Dolby E.
+    case ${profile} in
+        ard-xdf | rtve-signed | rtve-promo | rtve-promo-uhd | rtve-com-hd | rtve-com-uhd)
+            [ -z "${tracks}" ] || fail "${profile} carries PCM tracks only: -m does not apply"
+            ;;
+        *) ;;
+    esac
+fi
+# XAVC Long GOP 200 (RTVE 2.2), by the choice of the RTVE executive producer. The UHD promos are XAVC Intra 300 (12.1.2).
+if [ "${longGop}" -eq 1 ]; then
+    case ${profile} in rtve-uhd | rtve-com-uhd) ;; *) fail "-G applies only to rtve-uhd and rtve-com-uhd" ;; esac
+    [ -z "${cbgSize}" ] || fail "-g is for XAVC Intra: it does not apply with -G"
+    videoOption=--avc_high_422
+    # SMPTE RDD 32 B.3: the Container Constraints Sub Descriptor.
+    clipOptions="${clipOptions} --st379-2"
 fi
 # AS-11 UK DPP HD: uncompressed PCM only (Dolby E metadata goes in VANC, not in a sound track), the AS-11 Core and
 # UK DPP frameworks and the segmentation are required, and the shim is "UK DPP HD".
@@ -372,7 +423,14 @@ if [ "${profile}" = xavc-hd ] && [ -z "${cbgSize}" ]; then
     cbgSize=559104
 fi
 if [ -n "${cbgSize}" ]; then
-    case ${profile} in uhd | rtve-uhd | xavc-hd) ;; *) fail "-g applies only to the uhd, rtve-uhd and xavc-hd profiles" ;; esac
+    case ${profile} in
+        uhd | xavc-hd) ;;
+        rtve-uhd | rtve-promo-uhd | rtve-com-uhd)
+            # RTVE 2.2 and 12.1.2 name Class 300 (SMPTE RDD 32 Table C.3).
+            [ "${cbgSize}" = 1250304 ] || fail "${profile} is XAVC Intra 300: -g takes only 1250304"
+            ;;
+        *) fail "-g applies only to the uhd, xavc-hd, rtve-uhd, rtve-promo-uhd and rtve-com-uhd profiles" ;;
+    esac
     case ${cbgSize} in '' | *[!0-9]* | 0*) fail "-g takes a size in bytes, e.g. 1250304" ;; *) ;; esac
     clipOptions="${clipOptions} --xavc-intra-cbg ${cbgSize}"
 fi
@@ -427,8 +485,9 @@ fi
 
 # 24-bit audio: RTVE (-R) and the broadcaster profiles op1a-hd (BSkyB), xavc-hd (TV 2 Denmark) and ard-hdf
 # (ARD_ZDF_HDF01a quantization bits 24) state it; ard-xdf follows ard-hdf.
-need24=$(profileField "${profile}" 5)
-[ "${rtve}" -eq 0 ] || need24=1
+# The column is 0 (any), 1 (24 bits) or 16.
+needBits=$(profileField "${profile}" 5)
+[ "${needBits}" != 1 ] && [ "${rtve}" -eq 0 ] || needBits=24
 
 # WAVE header, found by walking the chunk headers of a RIFF, RF64 or BW64 file: the fmt chunk gives the channel count
 # (unless -c), the sample rate and the word length. Every profile takes 48 kHz audio (AES3 channel status 0x85 is 48 kHz).
@@ -450,8 +509,8 @@ while [ $((at + 8)) -le "${size}" ]; do
 done
 [ -n "${channels}" ] || fail "cannot read the channel count of ${audio}; give it with -c"
 [ "${sampleRate}" = 48000 ] || fail "${audio} must be 48 kHz; it is ${sampleRate:-unknown} Hz"
-if [ "${need24}" -eq 1 ]; then
-    [ "${bitsPerSample}" = 24 ] || fail "${profile} needs a 24-bit WAVE; ${audio} has ${bitsPerSample:-no fmt chunk} bits"
+if [ "${needBits}" -ne 0 ]; then
+    [ "${bitsPerSample}" = "${needBits}" ] || fail "${profile} needs a ${needBits}-bit WAVE; ${audio} has ${bitsPerSample:-no fmt chunk} bits"
 fi
 case ${channels} in '' | *[!0-9]* | 0) fail "invalid channel count: ${channels}" ;; *) ;; esac
 # Audio track counts: RDD 9 takes 2, 4 or 8; ARD_ZDF_HDF01a 8 and HDF01b 16, ARD_ZDF_XDF01 8 or 16; AS-11 UK DPP 4 or 16;
@@ -459,9 +518,12 @@ case ${channels} in '' | *[!0-9]* | 0) fail "invalid channel count: ${channels}"
 if [ "${profile}" != ed2 ]; then
     profileChannels=$(profileField "${profile}" 3)
     channelsText=$(listText "${profileChannels}")
-    # inList only runs a case statement, so set -e being off inside it (SC2310) changes nothing.
+    # "N+" is at least N tracks. inList only runs a case statement, so set -e being off inside it (SC2310) changes nothing.
     # shellcheck disable=SC2310
-    inList "${profileChannels}" "${channels}" ||
+    case ${profileChannels} in
+        *+) [ "${channels}" -ge "${profileChannels%+}" ] ;;
+        *) inList "${profileChannels}" "${channels}" ;;
+    esac ||
         fail "${profile} takes ${channelsText} audio tracks, not ${channels}"
 fi
 # ED2: two AES3 pairs, AES1 (channels 1-2) and AES2 (channels 3-4). The data words must fit the WAVE word length.
@@ -497,10 +559,16 @@ done
 # the Castilian Lt/Rt in PCM; Dolby E takes AES 3-4 (5-8, the Castilian layout) or AES 2-4 (3-8, with the co-official
 # 2+2+2+2 on 3-4). UHD (2.3): Dolby E on 3-4 only; 1-2, the Dolby Atmos 5.1.4 bed on 5-14 and the audio description
 # on 15-16 are PCM. The timecode starts at 0:00:00:00 (1.1, 2.1).
+# The commercial master follows the video rules of the masters (31), and the signed video starts where its master does (24).
 case ${profile} in
-    rtve-hd | rtve-uhd)
+    rtve-hd | rtve-uhd | rtve-com-hd | rtve-com-uhd | rtve-signed)
         [ "${timecode}" = 00:00:00:00 ] ||
             fail "${profile}: the timecode starts at 00:00:00:00 (RTVE 1.1, 2.1), not ${timecode}"
+        ;;
+    *) ;;
+esac
+case ${profile} in
+    rtve-hd | rtve-uhd)
         # The marked tracks as positional parameters, to count them; the raw2bmx command line is built later with set --.
         # shellcheck disable=SC2086
         set -- ${marked}
@@ -621,7 +689,7 @@ fi
 # may still map some from the stream (an MPEG-2 hd file gets BT.709 transfer and coding equations, no primaries).
 videoColour=
 case ${profile} in
-    uhd | rtve-uhd) [ "${rtve}" -eq 0 ] || videoColour="--color-prim bt2020 --coding-eq bt2020 --transfer-ch hlg" ;;
+    uhd | rtve-uhd | rtve-promo-uhd | rtve-com-uhd) [ "${rtve}" -eq 0 ] || videoColour="--color-prim bt2020 --coding-eq bt2020 --transfer-ch hlg" ;;
     # ARD_ZDF_HDF01a: transfer characteristic ITU-R BT.709.
     xavc-hd) videoColour="--color-prim bt709 --coding-eq bt709 --transfer-ch bt709" ;;
     ard-hdf) videoColour="--color-prim bt709 --coding-eq bt709 --transfer-ch bt709 --afd ${activeFormat}" ;;
@@ -650,6 +718,17 @@ if [ "${profile}" = ed2 ]; then
         fi
         pair=$((pair + 1))
     done
+    exit 0
+fi
+
+# RTVE sound files: every channel in one WAVE file, with the bext chunk that raw2bmx writes (EBU Tech 3285).
+if [ "${clip}" = wave ]; then
+    set -- "${raw2bmx}" -t wave -f "${rate}" -y "${timecode}" -o "${output}" --wave "${audio}"
+    if [ "${dryRun}" -eq 1 ]; then
+        printf '%s\n' "$*"
+    else
+        "$@"
+    fi
     exit 0
 fi
 
