@@ -1,0 +1,238 @@
+# Copyright (C) 2026, Jaume Puig. All rights reserved.
+#
+# No licence is granted. Without the prior written permission of the copyright
+# holder, no one may use, copy, modify, merge, publish, distribute, sublicense
+# or sell this file or any part of it.
+"""Essence side of the delivery profile check (--profile NAME): MPEG-2 video bit rate and Dolby E tracks.
+
+mxf_profile.py compares the header metadata with the profile table; this module reads the essence itself. Dolby E is
+looked for as SMPTE ST 337 data bursts (data type 28) in pairs of frame-wrapped 24-bit mono sound tracks. The Dolby E
+frame is not decoded: its metadata, its CRCs and its audio are not checked.
+"""
+
+from mxf_klv import KIND_TIMELINE_TRACK
+from mxf_profile import _non_audio
+
+GC_PICTURE_FRAME, GC_SOUND_FRAME = 0x15, 0x16  # ST 379-1 Table 2 byte 13
+SOUND_FRAME_TYPES = (0x01, 0x03)  # ST 382 Table 1 byte 15: Wave frame-wrapped, AES3 frame-wrapped
+SAMPLE_RATE = 48000
+SAMPLE_BYTES = 3
+DATA_TYPE_DOLBY_E = 28  # ST 338
+
+# ST 337 burst preamble words Pa and Pb per word length, left justified in 24 bits, as little endian sample bytes
+PREAMBLES = {
+    16: (bytes.fromhex("0072f8"), bytes.fromhex("001f4e")),
+    20: (bytes.fromhex("20876f"), bytes.fromhex("f0e154")),
+    24: (bytes.fromhex("72f896"), bytes.fromhex("1f4ea5")),
+}
+# RDD 33 Table 4: earliest and latest valid start of a burst after the start of the picture, in microseconds, and the
+# ideal position (within 80 microseconds), for Dolby E at 25 frames per second
+WINDOW_25 = (450, 1860)
+IDEAL_25 = (650, 810)
+
+SEQUENCE_HEADER = b"\x00\x00\x01\xb3"
+SEQUENCE_EXTENSION = b"\x00\x00\x01\xb5"
+RATE_TOLERANCE = 0.1  # of the measured mean: the rate control of a constant bit rate stream moves it in a short file
+MIN_RATE_SECONDS = 1
+
+
+def check_profile_essence(rep, profile, sets, klvs, data):
+    """The columns video_mbps and dolbye_tracks of the profile table row. Findings have the clause 'profile:NAME'."""
+    clause = "profile:%s" % profile["profile"]
+    rate = _picture_rate(sets)
+    if profile.get("video_mbps") is not None:
+        _check_bit_rate(rep, clause, profile["video_mbps"], rate, klvs, data)
+    if profile.get("dolbye_tracks") is not None:
+        _check_dolby_e(rep, clause, profile, rate, sets, klvs, data)
+
+
+def _picture_rate(sets):
+    """Pictures per second from the picture descriptor's Sample Rate (3001h), or None."""
+    for kind, items in sets:
+        raw = items.get(0x3001)
+        if kind in (0x28, 0x29, 0x51) and raw is not None and len(raw) == 8:
+            num, den = int.from_bytes(raw[:4], "big"), int.from_bytes(raw[4:], "big")
+            if num and den:
+                return num / den
+    return None
+
+
+def sequence_bit_rate(picture):
+    """bit_rate of the MPEG-2 sequence header of a coded picture in bit/s (ISO/IEC 13818-2 6.3.3 and 6.3.5), or None."""
+    at = picture.find(SEQUENCE_HEADER)
+    if at < 0 or at + 12 > len(picture):
+        return None
+    value = int.from_bytes(picture[at + 8 : at + 11], "big") >> 6
+    ext = picture.find(SEQUENCE_EXTENSION, at)
+    if ext >= 0 and ext + 8 <= len(picture) and picture[ext + 4] >> 4 == 1:
+        value |= (int.from_bytes(picture[ext + 6 : ext + 8], "big") >> 1 & 0xFFF) << 18
+    return value * 400
+
+
+def _check_bit_rate(rep, clause, mbps, rate, klvs, data):
+    """The rate the MPEG-2 sequence headers state, and the mean of the picture elements."""
+    wanted = mbps * 1000000
+    count = total = 0
+    stated = set()
+    for _pos, key, vpos, length in klvs:
+        if key[:4] == b"\x06\x0e\x2b\x34" and key[4:6] == b"\x01\x02" and key[12] == GC_PICTURE_FRAME:
+            count += 1
+            total += length
+            stated.add(sequence_bit_rate(data[vpos : vpos + min(length, 256)]))
+    stated.discard(None)
+    if not stated:
+        rep.error(clause, "no MPEG-2 sequence header in the picture essence, the profile takes MPEG-2 at %d Mbps" % mbps)
+        return
+    for value in sorted(stated - {wanted}):
+        rep.error(clause, "MPEG-2 sequence header states %.3f Mbps, the profile takes %d" % (value / 1e6, mbps))
+    if rate is None or count < rate * MIN_RATE_SECONDS:
+        rep.info(clause, "less than %d second of video: the mean bit rate is not measured" % MIN_RATE_SECONDS)
+        return
+    mean = total * 8 * rate / count
+    if abs(mean - wanted) > wanted * RATE_TOLERANCE:
+        rep.error(clause, "video essence runs at %.1f Mbps on average, the profile takes %d" % (mean / 1e6, mbps))
+
+
+def _sound_tracks(sets):
+    """[(essence element number bytes, descriptor set)] of the sound tracks in Track Number order. The descriptor is found
+    with its Linked Track ID (3006h) and the Track ID and Track Number (4801h, 4804h) of the File Package."""
+    numbers = {}
+    for kind, items in sets:
+        number = items.get(0x4804)
+        if kind == KIND_TIMELINE_TRACK and number is not None and len(number) == 4 and number[0] == GC_SOUND_FRAME:
+            numbers[items.get(0x4801)] = number
+    tracks = [(numbers[items[0x3006]], kind, items) for kind, items in sets
+              if kind in (0x42, 0x47, 0x48) and items.get(0x3006) in numbers]
+    return sorted(tracks, key=lambda track: track[0][3])
+
+
+def _find_burst(first, second):
+    """(sample index, word length) of the first Dolby E burst (ST 337, data type 28) of a pair of mono elements, or None."""
+    best = None
+    for width, (pa, pb) in PREAMBLES.items():
+        at = first.find(pa)
+        while at >= 0 and (best is None or at < best[0] * SAMPLE_BYTES):
+            # Pc is a 16-bit value in the most significant bits of its word, for every word length; bits 0 to 4 are the data type
+            pc = first[at + SAMPLE_BYTES : at + 2 * SAMPLE_BYTES]
+            if at % SAMPLE_BYTES == 0 and second[at : at + SAMPLE_BYTES] == pb and len(pc) == SAMPLE_BYTES \
+                    and pc[1] & 0x1F == DATA_TYPE_DOLBY_E:
+                best = (at // SAMPLE_BYTES, width)
+                break
+            at = first.find(pa, at + 1)
+    return best
+
+
+class _Pair:
+    """What the essence of two consecutive tracks holds."""
+
+    def __init__(self):
+        self.silent = True
+        self.bursts = 0
+        self.missing = []  # Dolby E frame periods with no Dolby E burst
+        self.outside = []  # (picture, microseconds) of the bursts outside the window
+        self.far = 0  # bursts in the window, more than 80 microseconds from the ideal position
+        self.second_picture = []  # pictures of the bursts that start in the second picture of a period
+        self.widths = set()
+
+    def feed(self, picture, per_frame, first, second):
+        if self.silent and (first.count(0) != len(first) or second.count(0) != len(second)):
+            self.silent = False
+        burst = _find_burst(first, second)
+        if picture % per_frame:
+            if burst is not None:
+                self.second_picture.append(picture)
+            return
+        if burst is None:
+            self.missing.append(picture)
+            return
+        self.bursts += 1
+        self.widths.add(burst[1])
+        start = burst[0] * 1000000 / SAMPLE_RATE
+        if not WINDOW_25[0] <= start <= WINDOW_25[1]:
+            self.outside.append((picture, start))
+        elif not IDEAL_25[0] <= start <= IDEAL_25[1]:
+            self.far += 1
+
+    @property
+    def dolby_e(self):
+        return bool(self.bursts or self.second_picture)
+
+
+def _read_pairs(tracks, klvs, data, per_frame):
+    """{index of the first track: _Pair} of the tracks 1-2, 3-4 and so on, and whether every element could be read."""
+    numbers = {number: index for index, (number, _kind, _items) in enumerate(tracks)}
+    pairs = {index: _Pair() for index in range(0, len(tracks) - 1, 2)}
+    waiting, pictures = {}, {}
+    for _pos, key, vpos, length in klvs:
+        index = numbers.get(key[12:16])
+        if index is None or key[4:6] != b"\x01\x02" or index - index % 2 not in pairs:
+            continue
+        if key[14] not in SOUND_FRAME_TYPES or length % SAMPLE_BYTES:
+            return pairs, False
+        element = data[vpos : vpos + length]
+        first = index - index % 2
+        if index == first:
+            waiting[first] = element
+            continue
+        picture = pictures.get(first, 0)
+        pairs[first].feed(picture, per_frame, waiting.pop(first, b""), element)
+        pictures[first] = picture + 1
+    return pairs, True
+
+
+def _name(first):
+    return "tracks %d-%d" % (first + 1, first + 2)
+
+
+def _expand(layout):
+    """'3-8' as the set of track indexes 2 to 7."""
+    low, high = (int(v) for v in layout.split("-"))
+    return set(range(low - 1, high))
+
+
+def _check_dolby_e(rep, clause, profile, rate, sets, klvs, data):
+    per_frame = {25: 1, 50: 2}.get(rate)
+    if per_frame is None:
+        rep.error(clause, "Dolby E at 25 frames per second does not fit pictures at %s per second" % rate)
+        return
+    tracks = _sound_tracks(sets)
+    pairs, readable = _read_pairs(tracks, klvs, data, per_frame)
+    if not readable:
+        rep.error(clause, "sound essence is not frame-wrapped 24-bit mono: the Dolby E tracks cannot be read")
+        return
+    marked = {i for i, (_number, kind, items) in enumerate(tracks) if kind == 0x47 and _non_audio(items)}
+    silent = {i for first, pair in pairs.items() if pair.silent for i in (first, first + 1)}
+    # RTVE 1.3 and 2.3: a track may be empty, so a layout holds when what is not marked in it is silent
+    layouts = [_expand(layout) for layout in profile["dolbye_tracks"]]
+    if not any(marked <= layout and layout - marked <= silent for layout in layouts):
+        rep.error(clause, "tracks marked as non-audio (Dolby E): %s, the profile takes %s" % (
+            ",".join(str(i + 1) for i in sorted(marked)) or "none", " or ".join(profile["dolbye_tracks"])))
+    for first, pair in sorted(pairs.items()):
+        _check_pair(rep, clause, profile, _name(first), pair, bool({first, first + 1} & marked))
+
+
+def _check_pair(rep, clause, profile, name, pair, marked):
+    if not marked:
+        if pair.dolby_e:
+            rep.error(clause, "%s carry Dolby E and are not marked as non-audio (ST 337 6.2)" % name)
+        return
+    if pair.silent:
+        rep.info(clause, "%s are marked as Dolby E and are silent" % name)
+        return
+    if not pair.dolby_e:
+        rep.error(clause, "%s are marked as Dolby E and carry none (no ST 337 burst of data type 28)" % name)
+        return
+    if pair.second_picture:
+        rep.error(clause, "%s: %d Dolby E bursts start in the second picture of their pair, the first in picture %d (RDD 19)" % (
+            name, len(pair.second_picture), pair.second_picture[0]))
+    if pair.missing:
+        rep.error(clause, "%s: %d Dolby E frames have no burst, the first at picture %d" % (name, len(pair.missing), pair.missing[0]))
+    if pair.outside:
+        rep.error(clause, "%s: %d Dolby E bursts are not aligned with the picture, the first in picture %d at %d microseconds; RDD 33 Table 4 takes %d to %d" % (
+            (name, len(pair.outside), pair.outside[0][0], round(pair.outside[0][1])) + WINDOW_25))
+    if pair.far:
+        rep.warn(clause, "%s: %d Dolby E bursts are more than 80 microseconds from the ideal position of RDD 33 Table 4" % (name, pair.far))
+    wanted = profile.get("dolbye_bits")
+    if wanted is not None and pair.widths - {wanted}:
+        rep.error(clause, "%s: Dolby E bursts of %s bits, the profile takes %d" % (
+            name, ",".join(str(w) for w in sorted(pair.widths)), wanted))

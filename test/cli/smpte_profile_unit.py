@@ -5,8 +5,8 @@
 # holder, no one may use, copy, modify, merge, publish, distribute, sublicense
 # or sell this file or any part of it.
 
-"""Negative unit test of the colour column of tools/smpte_check/mxf_profile.py, and of the profile table checks.
-Picture descriptors are built by hand; the valid variant of each case must not raise the mismatch.
+"""Negative unit test of tools/smpte_check/mxf_profile.py and mxf_profile_essence.py, and of the profile table checks.
+Picture descriptors and essence elements are built by hand; the valid variant of each case must not raise the mismatch.
 Usage: smpte_profile_unit.py CHECKER_DIR
 """
 
@@ -16,6 +16,7 @@ import tempfile
 
 sys.path.insert(0, sys.argv[1])
 import mxf_profile as p  # noqa: E402
+import mxf_profile_essence as e  # noqa: E402
 import mxf_smpte_check as c  # noqa: E402
 
 failures = []
@@ -127,6 +128,11 @@ opt_case("stored size", {"size": "1920x1080"}, PIC, {**PIC, 0x3203: u32(1280)}, 
 opt_case("stored height is the frame height for full frame", {"size": "1920x1080"}, {**PIC, 0x320C: b"\x00", 0x3202: u32(1080)}, {**PIC, 0x320C: b"\x00", 0x3202: u32(540)}, "picture stored size 1920x540, the profile takes 1920x1080", sets=[TC_SET])
 opt_case("stored size absent", {"size": "1920x1080"}, PIC, without(PIC, 0x3202), "picture stored size absent")
 expect("stored height without layout 1", opt_run({"size": "1920x1080"}, {**PIC, 0x320C: b"\x00"}), "picture stored size 1920x540", True)
+MB = {**PIC, 0x3202: u32(544), 0x3209: u32(1920), 0x3208: u32(540)}  # RDD 9 Annex B, HD422 1080i
+opt_case("stored height of whole macroblocks per field", {"size": "1920x1080"}, MB, {**MB, 0x3202: u32(545)}, "picture stored size 1920x545", sets=[TC_SET])
+opt_case("stored height of whole macroblocks per frame", {"size": "1920x1080"}, {**MB, 0x320C: b"\x00", 0x3202: u32(1088), 0x3208: u32(1080)}, {**MB, 0x320C: b"\x00"}, "picture stored size", sets=[TC_SET])
+opt_case("display height", {"size": "1920x1080"}, MB, {**MB, 0x3208: u32(544)}, "picture display size 1920x544", sets=[TC_SET])
+opt_case("whole macroblocks without a display height", {"size": "1920x1080"}, MB, without(without(MB, 0x3208), 0x3209), "picture display size absent", sets=[TC_SET])
 opt_case("frame layout", {"scan": "i"}, PIC, {**PIC, 0x320C: b"\x00"}, "Frame Layout 0, the profile takes i")
 opt_case("progressive layout", {"scan": "p"}, {**PIC, 0x320C: b"\x00"}, PIC, "Frame Layout 1, the profile takes p")
 opt_case("chroma 4:2:2", {"chroma": ["422"]}, PIC, {**PIC, 0x3308: u32(2)}, "chroma subsampling 2:2")
@@ -176,17 +182,144 @@ expect("timecode start 0 (valid)", direct({"tc_start": 0}, [TC(0)]), "Start Time
 expect("timecode start 5 frames", direct({"tc_start": 0}, [TC(5)]), "Start Timecode 5 frames, the profile takes 0", True)
 
 
-def aes3(bits, non_audio):
-    fixed = bytes([0x02 if non_audio else 0x01]) + bytes(23)
-    items = {0x3D01: u32(bits), 0x3D07: u32(1), 0x3D03: bytes(8)}
+def aes3(byte2, non_audio):
+    """The container words are 24 bits (RDD 9 Annex B); channel status byte 2 states the word length of the data."""
+    fixed = bytes([0x02 if non_audio else 0x01, 0, byte2]) + bytes(21)
+    items = {0x3D01: u32(24), 0x3D07: u32(1), 0x3D03: bytes(8)}
     if non_audio:
         items[0x3D11] = u32(1) + u32(24) + fixed
     return (0x47, items)
 
 
-expect("Dolby E 20 bits (valid)", direct({"dolbye_bits": 20}, [aes3(20, True)]), "Dolby E", False)
-expect("Dolby E 24 bits", direct({"dolbye_bits": 20}, [aes3(24, True)]), "Dolby E (non-audio AES3) Quantization Bits 24", True)
-expect("AES3 audio is not Dolby E", direct({"dolbye_bits": 20}, [aes3(24, False)]), "Dolby E", False)
+TEXT = "Dolby E (non-audio AES3) channel status word length "
+expect("Dolby E 20 bits (valid)", direct({"dolbye_bits": 20}, [aes3(0x28, True)]), "Dolby E", False)
+# EBU Tech 3250 byte 2: bits 0-2 the maximum length, bits 3-5 the length
+for byte2, bits in ((0x08, 16), (0x10, 18), (0x18, None), (0x20, 19), (0x30, 17), (0x0C, 20), (0x2C, 24), (0x2A, 20), (0x29, None), (0x00, None)):
+    if bits == 20:
+        expect("channel status %02x" % byte2, direct({"dolbye_bits": 20}, [aes3(byte2, True)]), "Dolby E", False)
+    else:
+        expect("channel status %02x" % byte2, direct({"dolbye_bits": 20}, [aes3(byte2, True)]), TEXT + str(bits), True)
+expect("AES3 audio is not Dolby E", direct({"dolbye_bits": 20}, [aes3(0x2C, False)]), "Dolby E", False)
+
+for row, ok in (("50\t5-8,3-8", True), ("*\t3-4", True), ("0\t*", False), ("x\t*", False), ("*\t4-7", False), ("*\t3-5", False),
+                ("*\t7-4", False), ("*\t5", False), ("*\t5-8,", False)):
+    path = table_row("*\t*\t*\t*\t*\t*\t*\t" + row)
+    count += 1
+    try:
+        p.load_profile("t", path)
+        loaded = True
+    except ValueError:
+        loaded = False
+    os.unlink(path)
+    if loaded != ok:
+        failures.append("table essence columns %r: %s" % (row, "rejected" if ok else "accepted"))
+
+# mxf_profile_essence.py: the picture and sound elements, as (position, key, value position, length) over a buffer
+PERIOD = {25: 1920, 50: 960}
+
+
+def element(item, kind, number):
+    return bytes.fromhex("060e2b34010201010d010301") + bytes([item, 8, kind, number])
+
+
+def mpeg(mbps, size=250000, header=True):
+    value = mbps * 1000000 // 400
+    head = b"\x00\x00\x01\xb3" + bytes(4) + ((value & 0x3FFFF) << 6).to_bytes(3, "big") + bytes(1)
+    head += b"\x00\x00\x01\xb5\x10\x00" + ((value >> 18) << 1).to_bytes(2, "big")
+    return (head if header else b"").ljust(size, b"\x01")
+
+
+def burst(samples, at=35, width=20, data_type=28):
+    """A pair of mono elements with one ST 337 burst at sample `at`; None is a pair of PCM elements."""
+    first, second = bytearray(b"\x11\x22\x03" * samples), bytearray(b"\x33\x22\x01" * samples)
+    if at is not None:
+        pa, pb = e.PREAMBLES[width]
+        first[at * 3 : at * 3 + 6] = pa + bytes([0, data_type, 0])
+        second[at * 3 : at * 3 + 3] = pb
+    return bytes(first), bytes(second)
+
+
+def essence(extra, rate=25, pictures=30, picture=None, pairs=None, marked=(5, 6, 7, 8), kind=0x03, linked=True):
+    """Runs the check on 8 tracks. pairs: {first track: function(picture index) -> two elements}; the others are silent."""
+    chunks, klvs, at = [], [], 0
+    silence = bytes(PERIOD[25 if rate not in PERIOD else rate] * 3)
+
+    def add(key, value):
+        nonlocal at
+        klvs.append((at, key, at, len(value)))
+        chunks.append(value)
+        at += len(value)
+
+    for index in range(pictures):
+        if picture is not None:
+            add(element(0x15, 0x05, 0), picture)
+        for first in (1, 3, 5, 7):
+            a, b = (pairs or {}).get(first, lambda i: (silence, silence))(index)
+            add(element(0x16, kind, first - 1), a)
+            add(element(0x16, kind, first), b)
+    sets = [(0x51, {0x3001: u32(rate) + u32(1)})]
+    for track in range(1, 9):
+        sets.append((0x3B, {0x4801: u32(track), 0x4804: bytes([0x16, 8, kind, track - 1])}))
+        descriptor = aes3(0x28, track in marked)[1]
+        sets.append((0x47, {**descriptor, 0x3006: u32(track)} if linked else descriptor))
+    rep = c.Report()
+    e.check_profile_essence(rep, {**profile(None), **extra}, sets, klvs, b"".join(chunks))
+    return rep
+
+
+def clean(name, rep):
+    global count
+    count += 1
+    bad = [i for i in rep.items if i[0] != "INFO"]
+    if bad:
+        failures.append("%s: raised on valid input %s" % (name, bad[:4]))
+
+
+def warns(name, rep, text):
+    global count
+    count += 1
+    if not any(i[0] == "WARN" and text in i[2] for i in rep.items):
+        failures.append("%s: %r not warned, got %s" % (name, text, rep.items[:4]))
+
+
+RATE = {"video_mbps": 50}
+clean("50 Mbps (valid)", essence(RATE, picture=mpeg(50)))
+expect("stated 25 Mbps", essence(RATE, picture=mpeg(25)), "sequence header states 25.000 Mbps", True)
+expect("stated rate above 18 bits", essence(RATE, picture=mpeg(120)), "sequence header states 120.000 Mbps", True)
+expect("measured 25 Mbps", essence(RATE, picture=mpeg(50, 125000)), "runs at 25.0 Mbps on average", True)
+expect("measured 60 Mbps", essence(RATE, picture=mpeg(50, 300000)), "runs at 60.0 Mbps on average", True)
+expect("short file, mean not measured", essence(RATE, pictures=10, picture=mpeg(50, 125000)), "on average", False)
+expect("not MPEG-2", essence(RATE, picture=mpeg(50, header=False)), "no MPEG-2 sequence header", True)
+
+LAYOUT = {"dolbye_tracks": ["5-8", "3-8"], "dolbye_bits": 20}
+ok_pair = lambda i: burst(1920)
+pcm_pair = lambda i: burst(1920, None)
+good = {1: pcm_pair, 3: pcm_pair, 5: ok_pair, 7: ok_pair}
+clean("Dolby E on 5-8 (valid)", essence(LAYOUT, pairs=good))
+clean("Dolby E on 3-8 (valid)", essence(LAYOUT, pairs={**good, 3: ok_pair}, marked=(3, 4, 5, 6, 7, 8)))
+clean("a marked pair is silent (valid)", essence(LAYOUT, pairs={1: pcm_pair, 5: ok_pair}))
+clean("an unmarked pair of the layout is silent (valid)", essence(LAYOUT, pairs={1: pcm_pair, 5: ok_pair}, marked=(5, 6)))
+expect("nothing marked", essence(LAYOUT, pairs=good, marked=()), "tracks marked as non-audio (Dolby E): none, the profile takes 5-8 or 3-8", True)
+expect("unmarked Dolby E", essence(LAYOUT, pairs=good, marked=(5, 6)), "tracks 7-8 carry Dolby E and are not marked", True)
+expect("Dolby E marked on 1-2", essence(LAYOUT, pairs={**good, 1: ok_pair}, marked=(1, 2, 5, 6, 7, 8)), "(Dolby E): 1,2,5,6,7,8", True)
+expect("PCM marked as Dolby E", essence(LAYOUT, pairs={**good, 7: pcm_pair}), "tracks 7-8 are marked as Dolby E and carry none", True)
+expect("another data type", essence(LAYOUT, pairs={**good, 7: lambda i: burst(1920, data_type=1)}), "tracks 7-8 are marked as Dolby E and carry none", True)
+expect("late bursts", essence(LAYOUT, pairs={**good, 5: lambda i: burst(1920, 515)}), "tracks 5-6: 30 Dolby E bursts are not aligned with the picture, the first in picture 0 at 10729 microseconds", True)
+expect("burst at the start of the frame", essence(LAYOUT, pairs={**good, 5: lambda i: burst(1920, 0)}), "at 0 microseconds", True)
+for at, ok in ((21, False), (22, True), (89, True), (90, False)):  # 450 to 1860 microseconds
+    expect("window at sample %d" % at, essence(LAYOUT, pairs={**good, 5: lambda i, at=at: burst(1920, at)}), "are not aligned", not ok)
+warns("burst far from the ideal position", essence(LAYOUT, pairs={**good, 5: lambda i: burst(1920, 60)}), "tracks 5-6: 30 Dolby E bursts are more than 80 microseconds")
+expect("a dropped frame", essence(LAYOUT, pairs={**good, 5: lambda i: burst(1920, None if i == 7 else 35)}), "tracks 5-6: 1 Dolby E frames have no burst, the first at picture 7", True)
+expect("16-bit bursts", essence(LAYOUT, pairs={**good, 5: lambda i: burst(1920, width=16)}), "tracks 5-6: Dolby E bursts of 16 bits", True)
+expect("24-bit bursts", essence(LAYOUT, pairs={**good, 5: lambda i: burst(1920, width=24)}), "tracks 5-6: Dolby E bursts of 24 bits", True)
+expect("clip-wrapped sound", essence(LAYOUT, pairs=good, kind=0x04), "is not frame-wrapped 24-bit mono", True)
+expect("descriptors without a track", essence(LAYOUT, pairs=good, linked=False), "(Dolby E): none", True)
+expect("30 pictures per second", essence(LAYOUT, rate=30, pairs=good), "does not fit pictures at 30.0", True)
+UHD = {"dolbye_tracks": ["3-4"], "dolbye_bits": 20}
+in_first = {3: lambda i: burst(960, None if i % 2 else 35)}
+clean("Dolby E at 25 in 50p (valid)", essence(UHD, rate=50, pictures=60, pairs=in_first, marked=(3, 4)))
+late = essence(UHD, rate=50, pictures=60, pairs={3: lambda i: burst(960, 35 if i % 2 else None)}, marked=(3, 4))
+expect("burst in the second picture of the pair", late, "30 Dolby E bursts start in the second picture of their pair, the first in picture 1", True)
 
 if failures:
     print("\n".join(failures))
