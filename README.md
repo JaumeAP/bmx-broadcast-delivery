@@ -83,6 +83,119 @@ python3 tools/smpte_check/mxf_smpte_check.py FILE.mxf --profile rtve-hd
 
 The result is "no mismatch found", never a certificate.
 
+## Standards and specifications
+
+What this repository implements of each document, and how far that is shown by a check or a test. No document is
+covered in full, and no official validator exists for these standards, so nothing here is a certificate of conformance.
+
+| Status | Meaning |
+|---|---|
+| **Partial** | Some of its rules are checked, by `mxf_smpte_check.py` or by a test. The last column says what is left out |
+| **Implemented** | The tools write or read it and tests cover the output, but its rules are not checked one by one |
+| **Referenced** | Cited or studied only. No conformance is claimed |
+
+The year is the edition used; "n/r" means that the repository does not record it. The links lead to the clause by clause
+detail. [Requirements matrix](./docs/requirements-matrix.md) has the code and the test of each delivery rule.
+
+### MXF container
+
+| Document | What it covers here | Status | Not covered |
+|---|---|---|---|
+| [SMPTE ST 377-1:2019](./docs/st377-1_clause_matrix.md) MXF file format | Partitions, header metadata, index tables, Random Index Pack. D-10 and Avid files follow SMPTE 377M-2004 | Partial | KAG alignment, some references, index offsets against the essence |
+| [SMPTE ST 377-4:2021](./docs/st377-4_clause_matrix.md) Multichannel audio labels | `--track-mca-labels` | Partial | The label values against a dictionary |
+| [SMPTE ST 378:2004](./docs/st378_clause_matrix.md) OP1a | `-t op1a`, `rdd9`, `d10`, `as11op1a` | Partial | The streamable qualifier bit |
+| [SMPTE ST 379-1:2009](./docs/st379_clause_matrix.md) Generic Container | Element keys, order and track links | Partial | System Item contents |
+| [SMPTE ST 379-2:2010](./docs/st379_clause_matrix.md) Constrained Generic Container | `--st379-2`; checked when the file signals it | Partial | Wrapping types, index semantics |
+| [SMPTE ST 390:2011](./docs/st390_clause_matrix.md) OP-Atom | `-t op1a --opatom`. `-t avid` deviates on purpose | Partial | Constant values over the file, recommended layout |
+| SMPTE ST 12-1:2014 Timecode | Start timecode, drop frame, field mark | Partial | The rest of the document |
+| SMPTE ST 385, ST 326 (n/r) CP System Item | `--system-item`, as SMPTE RDD 32 describes it | Implemented | The two documents were not read |
+| SMPTE RP 2057, ST 410 (n/r) Text objects, Generic Streams | `--embed-xml`, timed text resources, ADM chunks | Implemented | |
+
+### Picture and data
+
+| Document | What it covers here | Status | Not covered |
+|---|---|---|---|
+| [SMPTE ST 381-1:2005](./docs/st381-1_clause_matrix.md) MPEG in MXF | MPEG-2 Long GOP: labels, keys, index flags | Partial | Access unit boundaries, descriptor values |
+| [SMPTE ST 381-3:2025](./docs/st381-3_clause_matrix.md) AVC in MXF | Labels, keys, AVC Sub Descriptor, index flags | Partial | NAL unit contents, writing field wrapping |
+| [SMPTE ST 2019-4:2016](./docs/st2019-4_clause_matrix.md) VC-3 in MXF | Labels, descriptor values, index | Partial | Horizontal subsampling, alpha depth, some raster ranges |
+| [SMPTE RDD 9:2013](./docs/rdd9_clause_matrix.md) Sony MPEG Long GOP (XDCAM) | `-t rdd9`; checker option `--rdd9` | Partial | System Metadata Pack and ST 436 contents |
+| [SMPTE RDD 32:2017](./docs/rdd32_clause_matrix.md) XAVC | `--xavc-intra-cbg`, `--system-item`; checker option `--rdd32` | Partial | The CBG size for each frame rate; no Sony file compared |
+| ITU-R BT.709, BT.2020, BT.2100 HLG (n/r) | Colour labels of the picture descriptor | Partial | The picture itself |
+| ITU-T H.264 (n/r) | Parser, filler data of XAVC Intra CBG | Partial | The rest of the bitstream |
+| ISO/IEC 21122-2 (n/r) JPEG XS | Profile codes and subsampling of the descriptor | Partial | The rest of the bitstream |
+| ITU-T H.262 (n/r) MPEG-2 | Parser and wrapping | Implemented | |
+| SMPTE ST 386:2004, ST 356:2001 D-10 | `-t d10`; the MXF structure is checked as ST 377-1 | Implemented | |
+| SMPTE RP 2027:2012 AVC-Intra | Classes 50, 100 and 200 | Implemented | |
+| SMPTE ST 422:2022, ISO/IEC 15444-1 (n/r) JPEG 2000 | [OP-1A and IMF files](./docs/imf_jpeg_2000_track_files.md), progressive only | Implemented | |
+| [SMPTE RDD 36:2022](./docs/rdd36_clause_matrix.md), RDD 44:2022 ProRes | Parser, wrapping, stored size | Implemented | |
+| SMPTE ST 2042-1 (n/r) VC-2 | Parser and wrapping | Implemented | |
+| SMPTE ST 436-1:2013 ANC and VBI | `--anc`, `--vbi` | Implemented | |
+| SMPTE RDD 6:2008, ST 2020 (n/r) Dolby E metadata in ANC | [XML import and export](./meta/rdd6_xml_creator/README.md) | Implemented | |
+| W3C IMSC 1.0.1 and 1.1, SMPTE ST 429-5:2017 | [Timed text](./docs/timed_text.md) | Implemented | The TTML document is not validated |
+
+### Sound and loudness
+
+| Document | What it covers here | Status | Not covered |
+|---|---|---|---|
+| [SMPTE ST 382:2023](./docs/st382_clause_matrix.md) AES3 and BWF in MXF | Keys, labels, sample sequences, descriptors, channel status | Partial | `bext`, peak and quality chunks, ST 339 time stamps |
+| SMPTE ST 337:2015 Non-PCM data in AES3 | [Channel status](./docs/dolby_e_delivery.md) of `--aes3-non-audio`; bursts, in the RTVE profiles | Partial | The rest of the document |
+| SMPTE ST 338 (n/r) Data types | Data type 28, Dolby E | Partial | All other types |
+| SMPTE RDD 33:2015 Dolby E in ST 337 | Frame rates; burst position, in the RTVE profiles | Partial | The Dolby E payload is not decoded |
+| SMPTE RDD 19:2011 Dolby E above 30 Hz | Half the video rate at 50, 59.94 and 60 | Partial | The rest of the document |
+| EBU Tech 3250 (n/r) AES/EBU interface | Channel status bytes 0 and 2, CRCC | Partial | The other channel status fields |
+| [SMPTE ST 2131:2026](./docs/st2131_clause_matrix.md) RIFF chunks and ADM in MXF | `--adm-wave-chunk`, `--audio-layout adm` | Partial | XML validity, recommended vocabularies |
+| [EBU R 128, Tech 3341, Tech 3342 (n/r), ITU-R BS.1770-4](./docs/standards_layers.md#bmxloudness) | `bmxloudness`, optional: Tech 3341 cases 1 to 5, Tech 3342 cases 1 to 3 | Partial | The other test cases; loudness is not measured inside MXF files |
+| EBU Tech 3285, Tech 3306, ITU-R BS.2088 (n/r) | Broadcast Wave, RF64 and BW64 files | Implemented | |
+| SMPTE ST 428-12:2013, ST 2067-8:2013 | [Channel and soundfield labels](./docs/mca_labels_format.md) | Implemented | |
+
+### Immersive audio, IMF and digital cinema
+
+| Document | What it covers here | Status | Not covered |
+|---|---|---|---|
+| [SMPTE ST 2098-1:2018](./docs/st2098-1_clause_matrix.md), ST 2098-2 (n/r) Immersive audio | Bitstream structure, down to Beds and Objects | Partial | Audio samples, positions, gains, zones |
+| [SMPTE RDD 60:2025](./docs/rdd60_clause_matrix.md) IAB in MXF | `-t op1a --iab` | Partial | Clip and custom wrapping |
+| [SMPTE ST 2067-201:2026](./docs/st2067-201_clause_matrix.md) IMF IAB | `-t imf --iab` | Partial | Some label values, the CPL |
+| [SMPTE ST 2067-204:2026](./docs/st2067-204_clause_matrix.md) IMF audio with ADM | `-t imf --audio-layout adm`; checker option `--imf-adm` | Partial | The ADM model against the audio, the CPL |
+| SMPTE ST 2067-2:2016, ST 2067-5:2013 IMF | [`-t imf`](./docs/imf_track_files.md) | Partial | Only the complete index table of IAB files is checked |
+| SMPTE ST 2067-21:2023 IMF Application 2E | JPEG 2000 track files and display metadata | Implemented | Conformance is not enforced |
+| SMPTE RDD 45:2022, RDD 59-1:2022 IMF ProRes | [ProRes track files](./docs/imf_prores_track_files.md) | Implemented | Conformance is not enforced |
+| [SMPTE ST 429-3:2023](./docs/st429-3_clause_matrix.md) D-Cinema track file | Checker only, `--dcinema` | Partial | bmx does not write it |
+| [SMPTE ST 429-6:2023](./docs/st429-6_clause_matrix.md) Encryption | Checker only, structure | Partial | Decryption, MIC; bmx does not write it |
+| [SMPTE ST 429-18:2023](./docs/st429-18_clause_matrix.md) D-Cinema immersive audio | Checker only | Partial | Some descriptor items; bmx does not write it |
+| [SMPTE ST 429-19:2023](./docs/st429-19_clause_matrix.md) Immersive audio in a DCP | Checker only, clause 7.2 | Partial | Everything else |
+| [SMPTE RDD 57:2021](./docs/rdd57_clause_matrix.md) IAB profile for DCP | Checker only, `--cinema-profile` | Partial | Most bitstream limits, the CPL |
+
+### Broadcaster and industry specifications
+
+The `profile` names are those of the [delivery script](./meta/dolby_e_delivery/README.md) and of the checker. More in
+[Broadcaster delivery profiles](./docs/broadcaster-delivery-profiles.md).
+
+| Document | What it covers here | Status | Not covered |
+|---|---|---|---|
+| [RTVE technical specification, 07/07/2026](./docs/rtve_clause_matrix.md) | `rtve-hd`, `rtve-uhd`, `rtve-ad`, `rtve-promo`, `rtve-promo-uhd`: MXF values, HD bit rate, Dolby E tracks | Partial | Loudness, Dolby E metadata, content, XAVC class. The document is not public |
+| CBC program delivery, version 8 (January 2026) | `hd -R` | Partial | Bit rate, stereo layout, 23.976p |
+| BSkyB commissioning specification, version 1.0 | `op1a-hd` | Partial | Dolby E metadata, loudness. Newer Sky rules are not covered |
+| TV 2 Denmark delivery specification 2024, 5.2 | `xavc-hd` | Partial | The 2-track delivery |
+| ARD_ZDF_HDF01a v1.1, HDF01b (IRT) | `ard-hdf` | Partial | Bit rate, track allocation. HDF01a was read in a public copy; HDF01b was not read |
+| AMWA AS-11 UK DPP HD (n/r) | `as11-dpp` | Partial | Metadata content, audio layout |
+| AMWA AS-02, AS-10, AS-11 (n/r) | `-t as02`, `as10`, `as11op1a`, `as11d10`. Of the AS-10 shims, `HIGH_HD_2014` is tested | Implemented | |
+| ARD_ZDF_XDF01 (IRT) | `ard-xdf` | Referenced | The document was not read, and the 16-track rule may be wrong |
+
+### Referenced only
+
+| Document | Why it is here |
+|---|---|
+| [SMPTE ST 377-2:2019](./docs/st377-2_clause_matrix.md) MXF extension syntax | Clause matrix only: extension sets are read but not interpreted |
+| [SMPTE 380M-2004](./docs/st380m_clause_matrix.md), [EG 42:2015](./docs/eg42_clause_matrix.md) Descriptive metadata | Clause matrices only |
+| [SMPTE RDD 29:2019](./docs/rdd29_clause_matrix.md) Dolby Atmos bitstream | Clause matrix only |
+| [SMPTE ST 2067-203:2023](./docs/mga_iab_clause_matrix.md), ST 2127-1, ST 2127-10 (n/r) S-ADM | bmx can rewrap this essence, but nothing is tested or checked |
+| [SMPTE ST 429-20:2023](./docs/st429-20_clause_matrix.md) D-Cinema MXF constraints | Clause matrix only |
+| SMPTE ST 2051:2014 Two-frame marker | Source for the half rate rule of non-PCM sound |
+| SMPTE ST 377-41, ITU-R BS.2076, BS.2168 (n/r) ADM vocabulary | Labels that the caller can set |
+| SMPTE 274M, ITU-R BT.2390-8, BT.2408, EBU Tech 3264, UNE 153010, UNE 153020 | Cited by RTVE, outside what bmx checks |
+| EBU R 123, EBU R 154 | Audio layouts and XAVC recommendation, not applied |
+| Channel 4 programme delivery, version 5.2 | Not read; it asks for AS-11 UK DPP HD |
+
 ## Applications
 
 * **raw2bmx**: create MXF files from raw essence files
@@ -132,6 +245,7 @@ library.
 
 Delivery and standards:
 
+* [Table of standards and specifications](#standards-and-specifications)
 * [Dolby E in MXF deliveries](./docs/dolby_e_delivery.md)
 * [Broadcaster delivery profiles](./docs/broadcaster-delivery-profiles.md)
 * [Requirements matrix](./docs/requirements-matrix.md)
