@@ -62,6 +62,7 @@ One line per test run, newest last. Add a line when a run finishes. Record only 
 | 2026-12-25 | local, Linux   | GCC 13, Debug, ASan, UBSan, warnings as errors, EBU R128, same code | 181/181 passed; `bmx_aes3_non_audio_op1a_continuity_wrap` not run |
 | 2026-12-25 | GitHub Actions | `82cb4cc`, pull request 119: six build jobs, `quality`, CodeQL, ShellCheck | all passed |
 | 2026-12-25 | GitHub Actions | `e6e3a6b`, pull request 120: six build jobs, `quality`, CodeQL, ShellCheck | all passed |
+| 2026-12-25 | GitHub Actions | `34a563d`, pull request 122: six build jobs, `quality`, CodeQL, ShellCheck | all passed |
 
 # Work log
 
@@ -98,6 +99,7 @@ What was done in this repository, newest last.
 | 2026-12-25 | raw2bmx writes the channels of the first Bed as Channel Count again in OP-1A, as Dolby's repo-muxer does; IMF files keep 0 |
 | 2026-12-25 | CMake configures a clean clone by itself: `expat` and `uriparser` from source when missing, and the `test/frame337` submodule (`BMX_DOWNLOAD_MISSING`) |
 | 2026-12-25 | bmxtranswrap: timed text in a sequence of input files is kept when it is in one segment, and left out with a warning when it is in several; it crashed before |
+| 2026-12-25 | Removed `tools/hooks` and `tools/setup-hooks.sh` |
 
 # Pending
 

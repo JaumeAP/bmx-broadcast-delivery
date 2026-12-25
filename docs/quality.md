@@ -7,7 +7,7 @@ What checks this repository has, when they run and how to run them by hand. Resu
 
 | Moment                           | Workflow          | Checks |
 |----------------------------------|-------------------|--------|
-| Commit                           | none              | the commit message hook in `tools/hooks` |
+| Commit                           | none              | |
 | Push to a branch                 | none              | |
 | Pull request, push to `main`     | `build_and_test`  | build and tests on six configurations |
 | Pull request, push to `main`     | `codeql`, `shellcheck` | static analysis of the code, the workflows and the scripts |
