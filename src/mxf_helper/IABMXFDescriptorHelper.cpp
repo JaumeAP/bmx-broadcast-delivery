@@ -42,15 +42,17 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
-// Immersive Audio Coding label (SMPTE RDD 60 4.9, defined in SMPTE ST 429-18)
+// Immersive Audio Coding label (SMPTE RDD 60 4.9 and SMPTE ST 2067-201 Table 6, defined in SMPTE ST 429-18)
 static const mxfUL IMMERSIVE_AUDIO_CODING_LABEL = {0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x05,
                                                    0x0e, 0x09, 0x06, 0x04, 0x00, 0x00, 0x00, 0x00};
 
 EssenceType IABMXFDescriptorHelper::IsSupported(FileDescriptor *file_descriptor, mxfUL alternative_ec_label)
 {
     mxfUL ec_label = file_descriptor->getEssenceContainer();
-    if (CompareECULs(ec_label, alternative_ec_label, MXF_EC_L(IABFrameWrapped)))
+    if (CompareECULs(ec_label, alternative_ec_label, MXF_EC_L(IABFrameWrapped)) ||
+        CompareECULs(ec_label, alternative_ec_label, MXF_EC_L(IABClipWrapped))) {
         return IAB;
+    }
 
     return UNKNOWN_ESSENCE_TYPE;
 }
@@ -75,7 +77,8 @@ void IABMXFDescriptorHelper::Initialize(FileDescriptor *file_descriptor, uint16_
     SoundMXFDescriptorHelper::Initialize(file_descriptor, mxf_version, alternative_ec_label);
 
     mEssenceType = IAB;
-    mFrameWrapped = true;
+    mFrameWrapped =
+        CompareECULs(file_descriptor->getEssenceContainer(), alternative_ec_label, MXF_EC_L(IABFrameWrapped));
 }
 
 FileDescriptor *IABMXFDescriptorHelper::CreateFileDescriptor(mxfpp::HeaderMetadata *header_metadata)
@@ -103,6 +106,5 @@ uint32_t IABMXFDescriptorHelper::GetSampleSize()
 
 mxfUL IABMXFDescriptorHelper::ChooseEssenceContainerUL() const
 {
-    BMX_CHECK_M(mFrameWrapped, ("IAB essence is frame wrapped only (SMPTE RDD 60)"));
-    return MXF_EC_L(IABFrameWrapped);
+    return mFrameWrapped ? MXF_EC_L(IABFrameWrapped) : MXF_EC_L(IABClipWrapped);
 }

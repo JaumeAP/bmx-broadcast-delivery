@@ -44,20 +44,28 @@ using namespace std;
 using namespace bmx;
 using namespace mxfpp;
 
+static const uint8_t IAB_ELEMENT_CW_LLEN = 8;
+
+// The ConformsToSpecifications value of an IMF IAB Track File (SMPTE ST 2067-201 5.2)
+static const mxfUL IMF_IAB_TRACK_FILE_LEVEL_0_LABEL = {0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x0d,
+                                                       0x01, 0x01, 0x02, 0x01, 0x02, 0x00, 0x00, 0x00};
+
 OP1AIABTrack::OP1AIABTrack(OP1AFile *file, uint32_t track_index, uint32_t track_id, uint8_t track_type_number,
                            mxfRational frame_rate, EssenceType essence_type)
     : OP1ATrack(file, track_index, track_id, track_type_number, frame_rate, essence_type)
 {
     BMX_ASSERT(essence_type == IAB);
 
-    // Frame-Wrapped IAB Sound Element key (SMPTE RDD 60 Table 1); the element count and number are completed
-    // in PrepareWrite
-    mEssenceElementKey = MXF_IAB_EE_K(0x01, MXF_IAB_FRAME_WRAPPED_EE_TYPE, 0x00);
-    mTrackNumber = MXF_IAB_TRACK_NUM(0x01, MXF_IAB_FRAME_WRAPPED_EE_TYPE, 0x00);
+    // IAB Sound Element key, SMPTE RDD 60 Table 1 or SMPTE ST 2067-201 Table 2; the element count and number are
+    // completed in PrepareWrite
+    uint8_t element_type = (file->IsFrameWrapped() ? MXF_IAB_FRAME_WRAPPED_EE_TYPE : MXF_IAB_CLIP_WRAPPED_EE_TYPE);
+    mEssenceElementKey = MXF_IAB_EE_K(0x01, element_type, 0x00);
+    mTrackNumber = MXF_IAB_TRACK_NUM(0x01, element_type, 0x00);
 
     mIABDescriptorHelper = dynamic_cast<IABMXFDescriptorHelper *>(mDescriptorHelper);
     BMX_ASSERT(mIABDescriptorHelper);
 
+    mIABSoundfieldLabel = 0;
     mPosition = 0;
 }
 
@@ -78,11 +86,35 @@ void OP1AIABTrack::SetChannelCount(uint32_t count)
     mIABDescriptorHelper->SetChannelCount(count);
 }
 
+void OP1AIABTrack::AddHeaderMetadata(HeaderMetadata *header_metadata, MaterialPackage *material_package,
+                                     SourcePackage *file_source_package)
+{
+    OP1ATrack::AddHeaderMetadata(header_metadata, material_package, file_source_package);
+
+    if (mOP1AFile->IsClipWrapped()) {
+        header_metadata->getPreface()->appendConformsToSpecifications(IMF_IAB_TRACK_FILE_LEVEL_0_LABEL);
+
+        // SMPTE ST 2067-201 5.10
+        mIABSoundfieldLabel = new IABSoundfieldLabelSubDescriptor(header_metadata);
+        mIABSoundfieldLabel->setMCALinkID(generate_uuid());
+        mIABSoundfieldLabel->setMCALabelDictionaryID(IAB_SOUNDFIELD_DICT_ID);
+        mIABSoundfieldLabel->setMCATagSymbol("IAB");
+        mIABSoundfieldLabel->setMCATagName("IAB");
+        mDescriptorHelper->GetFileDescriptor()->appendSubDescriptors(mIABSoundfieldLabel);
+    }
+}
+
 void OP1AIABTrack::PrepareWrite(uint8_t track_count)
 {
     CompleteEssenceKeyAndTrackNum(track_count);
 
-    mCPManager->RegisterVBESoundTrackElement(mTrackIndex, mEssenceElementKey);
+    if (mOP1AFile->IsFrameWrapped()) {
+        mCPManager->RegisterVBESoundTrackElement(mTrackIndex, mEssenceElementKey);
+    } else {
+        mCPManager->RegisterSoundTrackElement(mTrackIndex, mEssenceElementKey, IAB_ELEMENT_CW_LLEN);
+        // the index entries count the KL of the clip-wrapped element (SMPTE ST 2067-201 5.7.2)
+        mIndexTable->SetIndexEntryOffset(mxfKey_extlen + IAB_ELEMENT_CW_LLEN);
+    }
     mIndexTable->RegisterSoundTrackElement(mTrackIndex, false);
 }
 
@@ -93,15 +125,16 @@ void OP1AIABTrack::WriteSamplesInt(const unsigned char *data, uint32_t size, uin
 
     CheckFrame(data, size);
 
-    mCPManager->WriteSamples(mTrackIndex, data, size, num_samples);
+    // before WriteSamples, which already uses the index entry when clip wrapped
     mIndexTable->AddIndexEntry(mTrackIndex, mPosition, 0, 0, 0x80, true, false);
+    mCPManager->WriteSamples(mTrackIndex, data, size, num_samples);
 
     mPosition++;
 }
 
 void OP1AIABTrack::CheckFrame(const unsigned char *data, uint32_t size)
 {
-    // SMPTE RDD 60 4.5.3: the value of an IAB Sound Element is exactly one frame
+    // SMPTE RDD 60 4.5.3 and SMPTE ST 2067-201 5.4: an edit unit is exactly one frame
     uint32_t frame_size = mParser.ParseFrameSize(data, size);
     if (frame_size != size) {
         BMX_EXCEPTION(("IAB frame at position %" PRId64 " is not exactly one Preamble and IAFrame: %u bytes given",
@@ -128,4 +161,7 @@ void OP1AIABTrack::CheckFrame(const unsigned char *data, uint32_t size)
                        mIABDescriptorHelper->GetSamplingRate().denominator,
                        mIABDescriptorHelper->GetQuantizationBits()));
     }
+
+    if (mOP1AFile->IsClipWrapped())
+        mIMFConstraints.CheckFrame(data, mParser, mPosition);
 }

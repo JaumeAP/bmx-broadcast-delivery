@@ -574,7 +574,8 @@ bool IndexTableHelper::HaveEditUnitOffset(int64_t position) const
 
 int64_t IndexTableHelper::GetEditUnitOffset(int64_t position)
 {
-    if (position == 0)
+    // position 0 is known without an index table; the first entry of an IMF IAB Track File is not 0
+    if (position == 0 && !HaveEditUnit(0))
         return 0;
 
     int8_t temporal_offset;

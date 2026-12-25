@@ -28,6 +28,7 @@ list(APPEND MXFpp_sources
     metadata/GenericTrack.cpp
     metadata/GroupOfSoundfieldGroupsLabelSubDescriptor.cpp
     metadata/IABDescriptor.cpp
+    metadata/IABSoundfieldLabelSubDescriptor.cpp
     metadata/Identification.cpp
     metadata/InterchangeObject.cpp
     metadata/JPEG2000SubDescriptor.cpp
@@ -95,6 +96,7 @@ list(APPEND MXFpp_headers
     metadata/GenericTrack.h
     metadata/GroupOfSoundfieldGroupsLabelSubDescriptor.h
     metadata/IABDescriptor.h
+    metadata/IABSoundfieldLabelSubDescriptor.h
     metadata/Identification.h
     metadata/InterchangeObject.h
     metadata/JPEG2000SubDescriptor.h

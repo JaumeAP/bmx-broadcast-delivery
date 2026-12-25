@@ -151,6 +151,9 @@ public:
     void SetRepeatIndexTable(bool enable);
     void ForceWriteCBEDuration0(bool enable);
     void ForceWriteEmptyIndexEntryArray(bool enable);
+    // Adds a number of bytes to the Stream Offset of every VBE index entry; GetStreamOffset() does not include it.
+    // For clip-wrapped essence whose index counts the KL of the element, unlike SMPTE ST 377-1 11.1.4.
+    void SetIndexEntryOffset(uint32_t offset);
 
     void RegisterSystemItem();
     void RegisterPictureTrackElement(uint32_t track_index, bool is_cbe, bool apply_temporal_reordering);
@@ -238,6 +241,7 @@ private:
     std::vector<OP1AIndexTableSegment *> mIndexSegments;
     int64_t mDuration;
     int64_t mStreamOffset;
+    uint32_t mIndexEntryOffset;
 
     std::vector<OP1AIndexTableSegment *> mWrittenVBEIndexSegments;
     bool mHaveWritten;

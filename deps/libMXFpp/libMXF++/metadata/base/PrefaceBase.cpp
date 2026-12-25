@@ -135,6 +135,16 @@ bool PrefaceBase::getIsRIPPresent() const
     return getBooleanItem(&MXF_ITEM_K(Preface, IsRIPPresent));
 }
 
+bool PrefaceBase::haveConformsToSpecifications() const
+{
+    return haveItem(&MXF_ITEM_K(Preface, ConformsToSpecifications));
+}
+
+std::vector<mxfUL> PrefaceBase::getConformsToSpecifications() const
+{
+    return getULArrayItem(&MXF_ITEM_K(Preface, ConformsToSpecifications));
+}
+
 void PrefaceBase::setLastModifiedDate(mxfTimestamp value)
 {
     setTimestampItem(&MXF_ITEM_K(Preface, LastModifiedDate), value);
@@ -199,5 +209,15 @@ void PrefaceBase::appendDMSchemes(mxfUL value)
 void PrefaceBase::setIsRIPPresent(bool value)
 {
     setBooleanItem(&MXF_ITEM_K(Preface, IsRIPPresent), value);
+}
+
+void PrefaceBase::setConformsToSpecifications(const std::vector<mxfUL> &value)
+{
+    setULArrayItem(&MXF_ITEM_K(Preface, ConformsToSpecifications), value);
+}
+
+void PrefaceBase::appendConformsToSpecifications(mxfUL value)
+{
+    appendULArrayItem(&MXF_ITEM_K(Preface, ConformsToSpecifications), value);
 }
 

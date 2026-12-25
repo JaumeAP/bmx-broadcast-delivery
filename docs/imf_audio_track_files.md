@@ -31,4 +31,33 @@ chR, chan=1
 sgST, lang=en-GB, mcaaudiocontentkind=PRM, mcaaudioelementkind=FCMP, mcatitle=n/a, mcatitleversion=n/a
 ```
 
+## Immersive Audio Bitstream
+
+An IAB Track File (SMPTE ST 2067-201) is written from a raw Immersive Audio Bitstream (SMPTE ST 2098-2):
+
+```bash
+raw2bmx -o {Type}_{fp_uuid}.mxf \
+-t imf \
+--track-mca-labels imf labels.txt \
+--iab source.iab
+```
+
+where `labels.txt` contains, for example,
+
+```text
+0
+IAB, lang=en-GB, title=Example, title_version=v1, content=PRM, use_class=FCMP
+```
+
+* The label file is optional. Without it, the required IAB Soundfield label is written without a language or title.
+* The edit rate is the FrameRate of the bitstream. The IAB track is the only track of the file.
+* raw2bmx checks every IAFrame against ST 2067-201 5.6 and stops at the first one that does not follow it: 24-bit AudioDataPCM only, no BedRemap or other child elements, the same Beds in every IAFrame, conditional elements only with UseCase 0xFF, and constant Object properties per MetaID. A cinema bitstream with AudioDataDLC (lossless coded audio) is therefore refused; raw2bmx does not convert it.
+* The optional IAB Max Object Count item and the recommended IAB Channel SubDescriptors are not written. `--ref-audio-align-level` sets the recommended Reference Audio Alignment Level.
+* `--file-md5` and `--single-pass` cannot be used, as with other clip-wrapped sound.
+* mxf2raw needs the index table, which follows the essence, to find the IAFrames. It cannot extract the bitstream from a pipe or from a file with a damaged index: it reports the error and reads 0 samples, with exit status 0.
+
+The clauses and their checks are listed in [st2067-201_clause_matrix.md](./st2067-201_clause_matrix.md).
+
+## Image Track Files
+
 Creation of the corresponding Image Track File is described in [imf_prores_track_files.md](./imf_prores_track_files.md).

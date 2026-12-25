@@ -8,6 +8,7 @@ list(APPEND bmx_sources
     essence_parser/FileEssenceSource.cpp
     essence_parser/FilePatternEssenceSource.cpp
     essence_parser/IABEssenceParser.cpp
+    essence_parser/IMFIABConstraints.cpp
     essence_parser/J2CEssenceParser.cpp
     essence_parser/KLVEssenceReader.cpp
     essence_parser/KLVEssenceSource.cpp

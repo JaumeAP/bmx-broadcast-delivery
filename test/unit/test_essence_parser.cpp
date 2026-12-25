@@ -14,6 +14,7 @@
 #include <bmx/Utils.h>
 #include <bmx/essence_parser/AVCEssenceParser.h>
 #include <bmx/essence_parser/IABEssenceParser.h>
+#include <bmx/essence_parser/IMFIABConstraints.h>
 #include <bmx/essence_parser/J2CEssenceParser.h>
 #include <bmx/essence_parser/JXSEssenceParser.h>
 #include <bmx/essence_parser/VC2EssenceParser.h>
@@ -648,6 +649,188 @@ static void test_iab_frame_info_errors()
     CHECK_MSG(message.find("IAB frame ends inside") != string::npos, "got '" + message + "'");
 }
 
+// The bytes of a string of '0' and '1', with zero bits up to the next byte; spaces are ignored
+static vector<unsigned char> iab_bits(const string &bits)
+{
+    vector<unsigned char> data;
+    size_t count = 0;
+    size_t i;
+    for (i = 0; i < bits.size(); i++) {
+        if (bits[i] == ' ')
+            continue;
+        if (count % 8 == 0)
+            data.push_back(0);
+        if (bits[i] == '1')
+            data.back() = (unsigned char)(data.back() | (0x80 >> (count % 8)));
+        count++;
+    }
+    return data;
+}
+
+// BedDefinition or ObjectDefinition: the bits before AlignBits, then AudioDescription (with its text) and
+// SubElementCount
+static vector<unsigned char> iab_definition(uint32_t element_id, const string &bits, const string &description,
+                                            unsigned char sub_element_count = 0)
+{
+    vector<unsigned char> payload = iab_bits(bits);
+    payload.insert(payload.end(), description.begin(), description.end());
+    payload.push_back(sub_element_count);
+    return iab_element(element_id, payload);
+}
+
+static const char IAB_NO_DESCRIPTION[] = "\x01";
+
+// SMPTE ST 2098-2 Table 6, one channel: MetaID, ConditionalBed, ChannelCount, ChannelID, AudioDataID,
+// ChannelGainPrefix, ChannelDecorInfoExists, reserved
+static const char IAB_BED_1[] = "00000001 0 0001 0000 00000001 00 0 0110000000";
+static const char IAB_BED_1_CHANNEL_2[] = "00000001 0 0001 0010 00000001 00 0 0110000000";
+static const char IAB_BED_1_ALWAYS[] = "00000001 1 11111111 0001 0000 00000001 00 0 0110000000";
+static const char IAB_BED_1_HI[] = "00000001 1 00010000 0001 0000 00000001 00 0 0110000000";
+// the same Bed with other audio metadata: a coded ChannelGain and a coded ChannelDecorCoef
+static const char IAB_BED_1_GAIN[] = "00000001 0 0001 0000 00000010 10 0000000001 1 0000 10 00000001 0110000000";
+static const char IAB_BED_2[] = "00000010 0 0001 0000 00000001 00 0 0110000000";
+
+// SMPTE ST 2098-2 Table 8: MetaID, AudioDataID, ConditionalObject, reserved, then the pan sub blocks
+static const char IAB_OBJECT_1[] = "00000001 00000001 0 0 ";
+static const char IAB_OBJECT_1_ALWAYS[] = "00000001 00000001 1 1 11111111 0 ";
+static const char IAB_OBJECT_1_HI[] = "00000001 00000001 1 1 00010000 0 ";
+
+// Sub blocks after the first start with PanInfoExists. "rich" codes every optional field and changes the spread mode.
+static string iab_pan_blocks(int count, bool rich)
+{
+    const string position(48, '0');
+    string bits = "00 001 " + position + " 0 0 01 0000 00";
+    int i;
+    for (i = 1; i < count; i++) {
+        if (!rich) {
+            bits += " 0";
+            continue;
+        }
+        bits += " 1 10 0000000001 001 " + position;
+        bits += (i % 2) ? " 1 1 000000000001 0" : " 1 0 0";            // ObjectSnap, with and without a tolerance
+        bits += " 1 00 01 10 0000000001 00 00 00 00 00 10 0000000001"; // ObjectZoneControl, nine zones
+        const string spreads[] = {"00 00000001", "10 000000000001", "11 " + string(36, '1')};
+        bits += " " + spreads[i % 3] + " 0000 10 00000001";
+    }
+    return bits;
+}
+
+typedef vector<vector<unsigned char>> IABSubElements;
+
+// Checks frames with the given sub-elements in order. Returns the message of the first refusal, or "accepted".
+static string check_imf_iab(const vector<IABSubElements> &frames, uint8_t frame_rate_code = 0,
+                            uint8_t bit_depth_code = 1)
+{
+    IMFIABConstraints constraints;
+    IABEssenceParser parser;
+    size_t i;
+    for (i = 0; i < frames.size(); i++) {
+        IABTestFrame frame;
+        frame.frame_rate_code = frame_rate_code;
+        frame.bit_depth_code = bit_depth_code;
+        frame.sub_elements = frames[i];
+        vector<unsigned char> data = iab_frame(frame);
+        try {
+            parser.ParseFrameInfo(data.data(), (uint32_t)data.size());
+            constraints.CheckFrame(data.data(), parser, (int64_t)i);
+        } catch (const BMXException &ex) {
+            return ex.what();
+        }
+    }
+    return "accepted";
+}
+
+#define CHECK_IMF_IAB(expected, ...)                                                                                   \
+    do {                                                                                                               \
+        string result = check_imf_iab(__VA_ARGS__);                                                                    \
+        CHECK_MSG(result.find(expected) != string::npos, "expected '" + string(expected) + "', got '" + result + "'"); \
+    } while (0)
+
+static void test_imf_iab_constraints()
+{
+    const vector<unsigned char> bed = iab_definition(0x10, IAB_BED_1, IAB_NO_DESCRIPTION);
+    const vector<unsigned char> bed_2 = iab_definition(0x10, IAB_BED_2, IAB_NO_DESCRIPTION);
+    const vector<unsigned char> pcm = iab_element(0x400, vector<unsigned char>(10, 0));
+    const IABSubElements good = {bed, pcm};
+
+    CHECK_IMF_IAB("accepted", {good, good});
+    CHECK_IMF_IAB("requires 24 (SMPTE ST 2067-201 5.6.2)", {good}, 0, 0);
+    CHECK_IMF_IAB("has an AudioDataDLC element", {good, {bed, iab_element(0x200, {0x01})}});
+    CHECK_IMF_IAB("has a BedRemap element", {good, {bed, iab_element(0x20, {0x01})}});
+    CHECK_IMF_IAB("has child elements in the BedDefinition with MetaID 1",
+                  {{iab_definition(0x10, IAB_BED_1, IAB_NO_DESCRIPTION, 1), pcm}});
+    CHECK_IMF_IAB("two BedDefinition elements with MetaID 1", {{bed, bed}});
+
+    // Beds: gain and decorrelation may change, the configuration may not
+    CHECK_IMF_IAB("accepted", {good, {iab_definition(0x10, IAB_BED_1_GAIN, IAB_NO_DESCRIPTION)}});
+    CHECK_IMF_IAB("accepted", {{bed, bed_2}, {bed_2, bed}});
+    const char *other_beds = "at position 1 has other BedDefinition elements than the first frame";
+    CHECK_IMF_IAB(other_beds, {good, {pcm}});
+    CHECK_IMF_IAB(other_beds, {good, {bed, bed_2}});
+    CHECK_IMF_IAB(other_beds, {good, {bed_2}});
+    CHECK_IMF_IAB(other_beds, {good, {iab_definition(0x10, IAB_BED_1_CHANNEL_2, IAB_NO_DESCRIPTION)}});
+    CHECK_IMF_IAB(other_beds, {good, {iab_definition(0x10, IAB_BED_1_ALWAYS, IAB_NO_DESCRIPTION)}});
+    CHECK_IMF_IAB(other_beds, {good, {iab_definition(0x10, IAB_BED_1, "\x02")}});
+    const string text_a("\x80"
+                        "A\0",
+                        3);
+    const string text_b("\x80"
+                        "B\0",
+                        3);
+    CHECK_IMF_IAB("accepted", {{iab_definition(0x10, IAB_BED_1, text_a)}, {iab_definition(0x10, IAB_BED_1, text_a)}});
+    CHECK_IMF_IAB(other_beds, {{iab_definition(0x10, IAB_BED_1, text_a)}, {iab_definition(0x10, IAB_BED_1, text_b)}});
+
+    // conditional elements: Always Use only
+    CHECK_IMF_IAB("accepted", {{iab_definition(0x10, IAB_BED_1_ALWAYS, IAB_NO_DESCRIPTION)}});
+    CHECK_IMF_IAB("conditional BedDefinition with UseCase 0x10",
+                  {{iab_definition(0x10, IAB_BED_1_HI, IAB_NO_DESCRIPTION)}});
+
+    // Objects: 8, 4 and 2 pan sub blocks (ST 2098-2 Table 23) for the FrameRate codes 24, 48, 96 and 24000/1001
+    const uint8_t rate_codes[] = {0, 3, 6, 9};
+    const int block_counts[] = {8, 4, 2, 8};
+    size_t r;
+    for (r = 0; r < BMX_ARRAY_SIZE(rate_codes); r++) {
+        const string plain = iab_pan_blocks(block_counts[r], false);
+        const string rich = iab_pan_blocks(block_counts[r], true);
+        const vector<unsigned char> object = iab_definition(0x40, IAB_OBJECT_1 + plain, IAB_NO_DESCRIPTION);
+
+        // the pan metadata may change, and an Object may come and go
+        CHECK_IMF_IAB("accepted",
+                      {{object}, {iab_definition(0x40, IAB_OBJECT_1 + rich, IAB_NO_DESCRIPTION)}, {}, {object}},
+                      rate_codes[r]);
+        CHECK_IMF_IAB("of the ObjectDefinition with MetaID 1",
+                      {{object}, {}, {iab_definition(0x40, IAB_OBJECT_1 + rich, "\x02")}}, rate_codes[r]);
+        CHECK_IMF_IAB("of the ObjectDefinition with MetaID 1",
+                      {{object}, {iab_definition(0x40, IAB_OBJECT_1_ALWAYS + plain, IAB_NO_DESCRIPTION)}},
+                      rate_codes[r]);
+        CHECK_IMF_IAB("conditional ObjectDefinition with UseCase 0x10",
+                      {{iab_definition(0x40, IAB_OBJECT_1_HI + plain, IAB_NO_DESCRIPTION)}}, rate_codes[r]);
+        CHECK_IMF_IAB("two ObjectDefinition elements with MetaID 1", {{object, object}}, rate_codes[r]);
+        CHECK_IMF_IAB("has child elements in the ObjectDefinition with MetaID 1",
+                      {{iab_definition(0x40, IAB_OBJECT_1 + rich, IAB_NO_DESCRIPTION, 1)}}, rate_codes[r]);
+        // a Bed and an Object may share a MetaID
+        CHECK_IMF_IAB("accepted", {{bed, object}}, rate_codes[r]);
+    }
+
+    // definitions that end early
+    CHECK_IMF_IAB("at position 1 has an unreadable ObjectDefinition", {{}, {iab_element(0x40, {0x01})}});
+    CHECK_IMF_IAB("at position 0 has an unreadable BedDefinition", {{iab_definition(0x10, IAB_BED_1, "\x80")}});
+    // and late: 3 bytes in the element after a SubElementCount of 0
+    CHECK_IMF_IAB("has 3 bytes after the end of the BedDefinition with MetaID 1",
+                  {{iab_definition(0x10, IAB_BED_1, string("\x01\0\0\0", 4))}});
+
+    // an element beyond the SubElementCount of the IAFrame
+    IABTestFrame frame;
+    frame.sub_elements = {bed, iab_element(0x200, {0x01})};
+    frame.sub_element_count_delta = -1;
+    vector<unsigned char> data = iab_frame(frame);
+    IABEssenceParser parser;
+    CHECK_NO_THROW(parser.ParseFrameInfo(data.data(), (uint32_t)data.size()));
+    CHECK_EQ(parser.GetTrailingSize(), 5u); // ElementID 0x200 takes 3 bytes, ElementSize 1 and the value 1
+    IMFIABConstraints constraints;
+    CHECK_THROWS(constraints.CheckFrame(data.data(), parser, 0));
+}
+
 void unit_test::get_essence_parser_tests(vector<TestCase> *tests)
 {
     const TestCase cases[] = {
@@ -660,6 +843,7 @@ void unit_test::get_essence_parser_tests(vector<TestCase> *tests)
         UNIT_TEST_CASE(test_iab_frame_size),
         UNIT_TEST_CASE(test_iab_frame_info),
         UNIT_TEST_CASE(test_iab_frame_info_errors),
+        UNIT_TEST_CASE(test_imf_iab_constraints),
     };
     tests->insert(tests->end(), cases, cases + BMX_ARRAY_SIZE(cases));
 }

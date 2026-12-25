@@ -403,8 +403,10 @@ OP1ATrack *OP1AFile::CreateTrack(EssenceType essence_type)
     if (essence_type == TIMED_TEXT) {
         mTimedTextTrackCount++;
     }
-    if (essence_type == IAB && !mFrameWrapped)
-        BMX_EXCEPTION(("IAB essence is frame wrapped only (SMPTE RDD 60)"));
+    if (essence_type == IAB && mFrameWrapped == ((mFlavour & OP1A_IMF_FLAVOUR) != 0)) {
+        BMX_EXCEPTION(("IAB essence is clip wrapped, on its own, in an IMF Track File (SMPTE ST 2067-201) and frame "
+                       "wrapped in any other OP-1A file (SMPTE RDD 60)"));
+    }
 
     MXFDataDefEnum data_def = convert_essence_type_to_data_def(essence_type);
     // a picture, sound or data item holds at most 127 essence elements (SMPTE ST 379-1 5.1.2 to 5.1.5)

@@ -70,6 +70,7 @@ typedef enum
     UNC_INDICATOR,
     D10_D11_INDICATOR,
     AES_BWF_INDICATOR,
+    IAB_INDICATOR,
 } WrappingIndicatorType;
 
 typedef struct
@@ -141,6 +142,8 @@ static const ECLabelInfo EC_LABEL_INFO[] =
     {{GC_PREFIX, 0x0d, 0x0d, 0x01, 0x03, 0x01, 0x02, 0x1b, 0x00, 0x00}, 14, COMMON_INDICATOR},
     // Pro Res Picture (RDD 44)
     {{GC_PREFIX, 0x0d, 0x0d, 0x01, 0x03, 0x01, 0x02, 0x1c, 0x00, 0x00}, 14, COMMON_INDICATOR},
+    // Immersive Audio Bitstream (ST 2067-201 and RDD 60)
+    {{GC_PREFIX, 0x0d, 0x0d, 0x01, 0x03, 0x01, 0x02, 0x1d, 0x01, 0x00}, 15, IAB_INDICATOR},
 };
 
 
@@ -767,6 +770,12 @@ MXFEssenceWrappingType mxf_get_essence_wrapping_type(const mxfUL *label)
                     return MXF_FRAME_WRAPPED;
                 else if (indicator_byte == 0x02 || indicator_byte == 0x04)
                     return MXF_CLIP_WRAPPED;
+            } else if (EC_LABEL_INFO[i].indicator_type == IAB_INDICATOR) {
+                // the opposite of COMMON_INDICATOR
+                if (indicator_byte == 0x01)
+                    return MXF_CLIP_WRAPPED;
+                else if (indicator_byte == 0x02)
+                    return MXF_FRAME_WRAPPED;
             }
             break;
         }

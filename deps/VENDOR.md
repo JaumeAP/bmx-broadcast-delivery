@@ -55,6 +55,19 @@ To list them: `git diff ee0191d687bbd2f2388184a75fe003d862411a10 HEAD -- deps/li
   - `deps/libMXFpp/libMXF++/metadata/Metadata.h`, `metadata/CMakeLists.txt`, `metadata/base/CMakeLists.txt`, `HeaderMetadata.cpp`: the class is included, built and registered.
 - Caller: `src/mxf_helper/IABMXFDescriptorHelper.cpp` and `src/mxf_op1a/OP1AIABTrack.cpp`. Files without IAB essence are unchanged.
 
+### IMF IAB Track File: labels, element type, Soundfield label and ConformsToSpecifications (SMPTE ST 2067-201)
+
+- Commit: the squash commit of the pull request "Add raw2bmx -t imf --iab: IMF IAB Track File (SMPTE ST 2067-201)".
+- Purpose: libMXF and libMXF++ had no definition of the clip-wrapped IAB Essence Container label and element type, of the IAB Soundfield Label SubDescriptor (set key `060E2B34.02530101.0D010101.01017C00`) or of the Preface item ConformsToSpecifications (`060E2B34.0101010E.01020210.02040000`), and did not know the wrapping of the two IAB container labels.
+- Files (+54/-2 lines in existing files, the two lines are comments; 4 new files):
+  - `deps/libMXF/mxf/mxf_labels_and_keys.h`: `MXF_EC_L(IABClipWrapped)`, `MXF_IAB_CLIP_WRAPPED_EE_TYPE`.
+  - `deps/libMXF/mxf/mxf_baseline_data_model.h`: item `ConformsToSpecifications` of the Preface, set definition `IABSoundfieldLabelSubDescriptor`, a subclass of `MCALabelSubDescriptor` with no items of its own.
+  - `deps/libMXF/mxf/mxf_utils.c`, `mxf_get_essence_wrapping_type`: clip or frame wrapping from byte 16 of an IAB container label.
+  - `deps/libMXFpp/libMXF++/metadata/base/PrefaceBase.h` and `.cpp`: accessors of ConformsToSpecifications.
+  - `deps/libMXFpp/libMXF++/metadata/IABSoundfieldLabelSubDescriptor.h` and `.cpp`, `metadata/base/IABSoundfieldLabelSubDescriptorBase.h` and `.cpp`: new class, adapted from `GroupOfSoundfieldGroupsLabelSubDescriptor`, whose copyright header it keeps.
+  - `deps/libMXFpp/libMXF++/metadata/Metadata.h`, `metadata/CMakeLists.txt`, `metadata/base/CMakeLists.txt`, `HeaderMetadata.cpp`: the class is included, built and registered.
+- Caller: `src/mxf_op1a/OP1AIABTrack.cpp`, `src/mxf_op1a/OP1AFile.cpp` and `src/mxf_helper/IABMXFDescriptorHelper.cpp`. Files without IAB essence are unchanged.
+
 ### InstanceUID item shorter than a UUID
 
 - Found by the fuzz target `test/fuzz/fuzz_mxf_reader.cpp`: a heap buffer over-read in `mxf_read_and_return_set`.
@@ -70,13 +83,13 @@ To list them: `git diff ee0191d687bbd2f2388184a75fe003d862411a10 HEAD -- deps/li
 
 ## Integrity of the copied files
 
-The record covers the 516 files tracked under `deps/libMXF` and `deps/libMXFpp`. The aggregate SHA256 is the SHA256 of the sorted-by-`git ls-files` list of `<sha256>  <path>` lines:
+The record covers the 520 files tracked under `deps/libMXF` and `deps/libMXFpp`. The aggregate SHA256 is the SHA256 of the sorted-by-`git ls-files` list of `<sha256>  <path>` lines:
 
 ```
 git ls-files -z deps/libMXF deps/libMXFpp | xargs -0 shasum -a 256 | shasum -a 256
 ```
 
-Expected: `bfcf77498628d830d656b76a966f68bcf4012357c1a9a197823049c320176834`
+Expected: `b763dc8e8902806a053305324fd306f7f361be21329e13519a2459c83cef608b`
 
 The copies include the whole upstream trees (tests, examples, docs, MSVC projects), not only the parts the bmx build uses. Trimming them is a separate change and is not part of this record.
 

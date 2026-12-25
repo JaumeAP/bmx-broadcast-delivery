@@ -33,14 +33,20 @@
 #define BMX_OP1A_IAB_TRACK_H_
 
 #include <bmx/essence_parser/IABEssenceParser.h>
+#include <bmx/essence_parser/IMFIABConstraints.h>
 #include <bmx/mxf_helper/IABMXFDescriptorHelper.h>
 #include <bmx/mxf_op1a/OP1ATrack.h>
 
 namespace bmx
 {
 
-// Frame-wrapped Immersive Audio Bitstream track (SMPTE RDD 60): one IAFrame per edit unit, in a variable size
-// IAB Sound Element.
+// MCA Label Dictionary ID of the IAB Soundfield label (SMPTE ST 2067-201 Table 9)
+static const UL IAB_SOUNDFIELD_DICT_ID = {0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x0d,
+                                          0x03, 0x02, 0x02, 0x21, 0x00, 0x00, 0x00, 0x00};
+
+// Immersive Audio Bitstream track with one IAFrame per edit unit. Frame wrapped (SMPTE RDD 60): each IAFrame in a
+// variable size IAB Sound Element. Clip wrapped, in an IMF Track File only (SMPTE ST 2067-201): all IAFrames in a
+// single IAB Sound Element.
 class OP1AIABTrack : public OP1ATrack
 {
 public:
@@ -53,11 +59,17 @@ public:
     void SetQuantizationBits(uint32_t bits);
     void SetChannelCount(uint32_t count);
 
+    // The label required by SMPTE ST 2067-201 5.10.2, for adding optional properties such as the spoken language.
+    // Null when frame wrapped and before the file's header metadata is prepared.
+    mxfpp::IABSoundfieldLabelSubDescriptor *GetIABSoundfieldLabel() const { return mIABSoundfieldLabel; }
+
 protected:
+    virtual void AddHeaderMetadata(mxfpp::HeaderMetadata *header_metadata, mxfpp::MaterialPackage *material_package,
+                                   mxfpp::SourcePackage *file_source_package);
     virtual void PrepareWrite(uint8_t track_count);
     // Writes one frame. Throws a BMXException when the data is not exactly one well-formed frame (SMPTE RDD 60
     // 4.5.3), or when its FrameRate differs from the edit rate or its SampleRate or BitDepth from the descriptor's.
-    // All frames written therefore share the three values (4.6).
+    // All frames written therefore share the three values (4.6). Clip-wrapped frames also follow IMFIABConstraints.
     virtual void WriteSamplesInt(const unsigned char *data, uint32_t size, uint32_t num_samples);
 
 private:
@@ -66,6 +78,8 @@ private:
 private:
     IABMXFDescriptorHelper *mIABDescriptorHelper;
     IABEssenceParser mParser;
+    IMFIABConstraints mIMFConstraints;
+    mxfpp::IABSoundfieldLabelSubDescriptor *mIABSoundfieldLabel;
     int64_t mPosition;
 };
 

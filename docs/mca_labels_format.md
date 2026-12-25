@@ -22,7 +22,7 @@ An empty line is used to signal the start of a new audio track.
 
  A label line consists of the value of the MCA Tag Symbol label property, followed by a comma and a comma-separated list of name`=`value pairs of properties for that label.
 
- The label identifies either a CH (e.g. `chL` for Left), SG (e.g. `sg51` for 5.1) or GOSG (e.g. `ggMPg` for Main Program). The list of supported labels can be found in the [AppMCALabelHelper.cpp](../src/apps/AppMCALabelHelper.cpp) source code file.
+ The label identifies either a CH (e.g. `chL` for Left), SG (e.g. `sg51` for 5.1) or GOSG (e.g. `ggMPg` for Main Program). The list of supported labels can be found in the [AppMCALabels.cpp](../src/apps/AppMCALabels.cpp) source code file.
 
  The label properties are described in the next section, including how to insert characters such as commas into values.
 
@@ -74,12 +74,22 @@ The `\` escape character can be used before special characters, e.g. characters 
 
 See [audio_definition_model.md](./audio_definition_model.md) for an explanation, and examples, of using the ADM properties (those with the "ADM" prefix) and the `chunk_id` property.
 
+### IAB label
+
+The label `IAB` is for the track of an IMF IAB Track File (`raw2bmx -t imf --iab`). raw2bmx always writes the IAB Soundfield Label SubDescriptor that SMPTE ST 2067-201 requires; a label line `IAB` adds properties to it. It is the only label line of its track, it has no `chan`, `chunk_id`, `id` or `repeat` property, and the track index counts IAB tracks only, so it is always 0:
+
+```text
+0
+IAB, lang=en, title=Example, title_version=v1, content=PRM, use_class=FCMP
+```
+
+ST 2067-201 5.10.3 requires the spoken language when the track has a primary spoken language, and recommends the title, title version, content and use class. raw2bmx does not know them and gives no warning when they are missing.
 
 ## Differences from MediaInfo's controlled vocabulary
 
 MediaInfo 26.10 checks MCA labels against its own vocabulary (`File_Mxf.cpp`, `Mca_Vocabulary_Check` and the
 soundfield group and group of soundfield groups tables). Read from its source, not run against files written by
-bmx. bmx writes the names and symbols of `AppMCALabelHelper.cpp` unchanged; these differ:
+bmx. bmx writes the names and symbols of `AppMCALabels.cpp` unchanged; these differ:
 
 - `sgM` is written with the tag name "Monoaural"; MediaInfo expects "1.0 Monaural".
 - `sgADSS` is written with the tag name "AD Studio Signal"; MediaInfo expects "Audio Description Studio Signal".
@@ -87,8 +97,8 @@ bmx. bmx writes the names and symbols of `AppMCALabelHelper.cpp` unchanged; thes
 - `ggAPg`, `ggADPgMx`, `ggAD`, `ggME`, `ggUnAu` and `chADSSdc` are not in MediaInfo's vocabulary. MediaInfo applies
   its vocabulary only to soundfield groups of the ADM subclass and to the groups they reference.
 - MediaInfo's vocabulary has soundfield groups bmx has no label for: 514, 714, 914, 916, 60HT, 80HT, 91OH, 91HT,
-  101HT, 111HT, 131HT, 151HT, 120CH, 121CH, 60CH, 61CH, 222 and IAB, and groups of soundfield groups MESP, DME and
-  NDME.
+  101HT, 111HT, 131HT, 151HT, 120CH, 121CH, 60CH, 61CH and 222, and groups of soundfield groups MESP, DME and NDME.
+  Its soundfield group IAB is the `IAB` label of bmx, which is not a soundfield group (see above).
 - `MCAContent` and `MCAUseClass` are copied as free text. MediaInfo warns for a value outside its list of 27
   contents and 4 use classes, and for `MCAPartitionKind` `FL` with a number other than 1.
 

@@ -7,9 +7,9 @@
 
 """Negative unit test of tools/smpte_check/mxf_iab.py (ST 2067-201, ST 429-18 and RDD 60, structure and labels).
 
-bmx writes no ST 2067-201 or ST 429-18 file, so the Header Metadata sets, partitions and KLV list are built by hand in
-memory, checked once as valid and then broken one rule at a time. The RDD 60 cases are built the same way; files written
-by raw2bmx --iab are checked in test_raw2bmx_iab.cmake. The valid variant of each case must not raise the clause.
+The Header Metadata sets, partitions and KLV list are built by hand in memory, checked once as valid and then broken one
+rule at a time. Files written by raw2bmx --iab (RDD 60 and ST 2067-201) are checked in test_raw2bmx_iab.cmake; bmx writes
+no ST 429-18 file. The valid variant of each case must not raise the clause.
 Usage: smpte_iab_unit.py CHECKER_DIR
 """
 
@@ -82,7 +82,7 @@ def imf(mutate):
     def run(rep):
         sets, klvs = imf_sets(), [(0, IMF_KEY, 0, 0)]
         sets, klvs = mutate((sets, klvs))
-        m._check_imf(rep, sets, UL_TAGS, klvs, [])
+        m._check_imf(rep, sets, UL_TAGS, klvs, [], b"", [])
     return run
 
 
@@ -168,7 +168,7 @@ def dci(mutate):
             data += st["element"]
         m._check_dci(rep, raw, UL_TAGS, klvs, st["partitions"], data)
         # detection and the full entry point
-        m.check_iab(rep, hm, data, [], UL_TAGS, st["partitions"], klvs)
+        m.check_iab(rep, hm, data, [], UL_TAGS, st["partitions"], klvs, [])
     return run
 
 
@@ -452,6 +452,52 @@ imf_rules(objects, [{}])(rep)
 expect(rep, "Max Object Count absent", "2067-201:5.8.2", "Max Object Count", False)
 imf_rules([], [{TAG_MAXOBJ: struct.pack(">H", 0)}])(k.Report())
 
+# 5.6.3.2: the configuration of a Bed is constant, and Beds and Objects have no child elements
+def one_channel(channel_id):
+    return {"count": 1, "channels": format(channel_id, "04b") + "00000001" + "00" + "0"}
+
+
+for name, base, other in (("ConditionalBed", bed(1), bed(1, True)), ("BedUseCase", bed(1, True), bed(1, True, 0xFE)),
+                          ("ChannelCount", bed(1), bed(1, **one_channel(0))),
+                          ("ChannelID", bed(1, **one_channel(0)), bed(1, **one_channel(2))),
+                          ("AudioDescription", bed(1), bed(1, text=b"X"))):
+    check("Bed " + name, frames_of(elements=[base, pcm()]) + frames_of(elements=[other, pcm()]),
+          "2067-201:5.6.3.2", "BedDefinition MetaID 1 changes", frames_of(elements=[base, pcm()]) * 2)
+check("child of a Bed", frames_of(elements=[bed(1, kids=[bed(2)]), pcm()]), "2067-201:5.6.3.2", "BedDefinition MetaID 1 has a child", one)
+check("child of an Object", frames_of(elements=[obj(2, kids=[(m.ID_ZONE19, b"")]), pcm()]),
+      "2067-201:5.6.3.2", "ObjectDefinition MetaID 2 has a child", one)
+
+
+# 5.7.2: the Stream Offset of an index entry includes the KL of the element (here 16 + 8 bytes)
+def index(*offsets, start=0, entry_len=11):
+    entries = b"".join(b"\x00\x00\x80" + struct.pack(">Q", offset) + bytes(entry_len - 11) for offset in offsets)
+    return (0, {"start": start, "entry_len": entry_len, "entries": entries})
+
+
+def imf_indexed(*segments):
+    def run(mutate):
+        def go(rep):
+            data = bytes(24) + GOOD + GOOD
+            m._check_imf(rep, imf_sets(), UL_TAGS, [(0, IMF_KEY, 24, len(data) - 24)], [], data, mutate(list(segments)))
+        return go
+    return run
+
+
+SECOND = 24 + len(GOOD)
+for name, valid, bad, text in (
+        ("without the KL", [index(24, SECOND)], [index(0, len(GOOD))], "Edit Unit 0 is 0, shall be 24"),
+        ("second frame", [index(24, SECOND)], [index(24, SECOND + 1)], "Edit Unit 1 is %d, shall be %d" % (SECOND + 1, SECOND)),
+        ("second segment", [index(24), index(SECOND, start=1)], [index(24), index(24, start=1)], "Edit Unit 1 is 24"),
+        ("entries with slices", [index(24, SECOND, entry_len=15)], [index(24, 0, entry_len=15)], "Edit Unit 1 is 0"),
+        ("too many entries", [index(24, SECOND)], [index(24, SECOND, SECOND * 2)], "index entry of Edit Unit 2")):
+    case("IMF index " + name, imf_indexed(*valid), lambda _, bad=bad: bad, "2067-201:5.7.2", text)
+# ST 2067-5 5.1.1 item 9: the index tables are complete
+for name, bad, text in (
+        ("too few entries", [index(24)], "mark 1 of the 2 IAFrames"),
+        ("without entries", [(0, {"start": None, "entry_len": 0, "entries": b""})], "mark 0 of the 2"),
+        ("absent", [], "no readable index table")):
+    case("IMF index " + name, imf_indexed(index(24, SECOND)), lambda _, bad=bad: bad, "2067-5:5.1.1", text)
+
 # a reserved FrameRate leaves Object content unread, the rules still run and the code is reported
 reserved = frames_of(frame_rate=12, elements=[obj(1), pcm()])
 assert reserved[0]["elements"][0]["meta_id"] == 1
@@ -479,13 +525,13 @@ imf(lambda state: (state[0], [(0, ul("060e2b34.0204.0101.0d010301.027e0100"), 0,
 expect(rep, "IMF encrypted file", "2067-201:5.5", "IAB Sound Element is missing", False)
 # check_iab detection: neither label nor descriptor, nothing is checked
 rep = k.Report()
-m.check_iab(rep, [], b"", [], UL_TAGS, [{"ecs": []}], [])
+m.check_iab(rep, [], b"", [], UL_TAGS, [{"ecs": []}], [], [])
 count += 1
 if rep.items:
     failures.append("check_iab raised on a file without IAB: %s" % rep.items)
 # check_iab on the IMF container label alone
 rep = k.Report()
-m.check_iab(rep, [], b"", [], UL_TAGS, [{"ecs": [m.IMF_IAB_CONTAINER]}], [])
+m.check_iab(rep, [], b"", [], UL_TAGS, [{"ecs": [m.IMF_IAB_CONTAINER]}], [], [])
 expect(rep, "IMF by label", "2067-201:5.9", "0 IAB Essence Descriptors", True)
 
 # SMPTE RDD 60: frame-wrapped IAB in the Generic Container. Values from RDD 60 Tables 1 to 4.
@@ -508,7 +554,7 @@ def rdd60(mutate):
         for key, value in st["elements"]:
             klvs.append((len(data), key, len(data), len(value)))
             data += value
-        facts = m.check_iab(rep, [], data, st["sets"], UL_TAGS, st["partitions"], klvs)
+        facts = m.check_iab(rep, [], data, st["sets"], UL_TAGS, st["partitions"], klvs, [])
         assert facts["rdd60"] and not facts["imf"] and not facts["dci"], facts
     return run
 

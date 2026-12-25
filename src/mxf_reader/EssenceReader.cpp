@@ -281,6 +281,11 @@ EssenceReader::EssenceReader(MXFFileReader *file_reader, bool file_is_complete, 
         if (mFileReader->mIndexSID)
             mIndexTableHelper.ExtractIndexTable();
 
+        // the index table of clip-wrapped IAB starts at the KL of the element (SMPTE ST 2067-201 5.7.2); a first
+        // offset of 0 means that the file follows SMPTE ST 377-1 11.1.4 instead
+        if (mFileReader->GetInternalTrackReader(0)->GetTrackInfo()->essence_type == IAB)
+            mEssenceChunkHelper.SetClipOffsetsIncludeKL(mIndexTableHelper.GetEditUnitOffset(0) > 0);
+
         // first edit unit size is used to determine the essence wrapping type
         int64_t first_edit_unit_size = 0;
         if (mIndexTableHelper.HaveEditUnitSize(0)) {
@@ -490,6 +495,11 @@ uint32_t EssenceReader::ReadClipWrappedSamples(uint32_t num_samples)
     // for incomplete clip wrapped files only support seeking to position 0
     if (!IsComplete() && mPosition == 0 && !SeekEssence(mPosition))
         return 0;
+
+    if (!mIndexTableHelper.HaveEditUnitSize(0)) {
+        BMX_EXCEPTION(("Clip wrapped essence with a variable or unknown edit unit size can't be read without an index "
+                       "table; the index table is missing, damaged or not yet read"));
+    }
 
     Frame *frame = mReadFrameBuffer.GetFrame(0);
 

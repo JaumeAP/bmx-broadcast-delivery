@@ -67,6 +67,7 @@ EssenceChunkHelper::EssenceChunkHelper(MXFFileReader *file_reader)
 {
     mFileReader = file_reader;
     mAvidFirstFrameOffset = 0;
+    mClipOffsetsIncludeKL = false;
     mLastEssenceChunk = 0;
     mNumIndexedPartitions = 0;
     mIsComplete = false;
@@ -258,6 +259,10 @@ void EssenceChunkHelper::AppendChunk(size_t partition_id, int64_t file_position,
         if (mAvidFirstFrameOffset > 0 && mEssenceChunks.empty()) {
             essence_chunk.file_position += mAvidFirstFrameOffset;
             essence_chunk.size -= mAvidFirstFrameOffset;
+        }
+        if (mClipOffsetsIncludeKL && mEssenceChunks.empty()) {
+            essence_chunk.file_position -= mxfKey_extlen + element_llen;
+            essence_chunk.size += mxfKey_extlen + element_llen;
         }
         BMX_CHECK(essence_chunk.size >= 0);
         essence_chunk.is_complete = true;
