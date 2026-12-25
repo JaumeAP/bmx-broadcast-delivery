@@ -330,6 +330,7 @@ void HeaderMetadata::initialiseObjectFactory()
     REGISTER_CLASS(MGASoundfieldGroupLabelSubDescriptor);
     REGISTER_CLASS(ContainerConstraintsSubDescriptor);
     REGISTER_CLASS(IABDescriptor);
+    REGISTER_CLASS(IABSoundfieldLabelSubDescriptor);
 
     // Add new classes here
 

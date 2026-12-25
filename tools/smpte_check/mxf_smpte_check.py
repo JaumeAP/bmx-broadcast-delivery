@@ -338,7 +338,7 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=Fa
     ul_tags = primer_map(header_hm, data)
     check_mca(rep, sets, ul_tags)
     check_adm(rep, sets, ul_tags, partitions, klvs, data, index_segments)
-    iab = check_iab(rep, header_hm, data, sets, ul_tags, partitions, klvs)
+    iab = check_iab(rep, header_hm, data, sets, ul_tags, partitions, klvs, index_segments)
     if dcinema or iab["dci"]:
         check_st429_3(rep, partitions, sets, klvs, rip is not None)
     check_st429_6(rep, interleave.encrypted, interleave.encrypted_bad, sets, ul_tags, partitions)

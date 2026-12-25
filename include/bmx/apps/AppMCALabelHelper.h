@@ -52,6 +52,7 @@ typedef enum
     AUDIO_CHANNEL_LABEL,
     SOUNDFIELD_GROUP_LABEL,
     GROUP_OF_SOUNDFIELD_GROUP_LABEL,
+    IAB_SOUNDFIELD_LABEL,
 } MCALabelType;
 
 typedef struct
@@ -133,9 +134,11 @@ private:
     public:
         uint32_t track_index;
         std::vector<SoundfieldGroup> soundfield_groups;
+        LabelLine iab_label_line; // 'null' if the track is not an IAB track
     };
 
 private:
+    void InsertIABTrackLabel(ClipWriter *clip, TrackLabels *track_labels);
     void SetLabelProperties(mxfpp::MCALabelSubDescriptor *descriptor, LabelLine *label_line);
     void CheckPropertiesEqual(mxfpp::MCALabelSubDescriptor *descriptor, LabelLine *label_line);
 

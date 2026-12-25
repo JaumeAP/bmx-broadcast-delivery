@@ -60,6 +60,10 @@ public:
     EssenceChunkHelper(MXFFileReader *file_reader);
     ~EssenceChunkHelper();
 
+    // The index table offsets of clip-wrapped essence count from the start of the element's KL (SMPTE ST 2067-201
+    // 5.7.2) and not from the start of its value (SMPTE ST 377-1 11.1.4, the default). Set before creating the index.
+    void SetClipOffsetsIncludeKL(bool enable) { mClipOffsetsIncludeKL = enable; }
+
     void CreateEssenceChunkIndex(int64_t first_edit_unit_size);
 
     void AppendChunk(size_t partition_id, int64_t file_position, const mxfKey *element_key, uint8_t element_llen,
@@ -86,6 +90,7 @@ private:
 private:
     MXFFileReader *mFileReader;
     uint32_t mAvidFirstFrameOffset;
+    bool mClipOffsetsIncludeKL;
     std::vector<EssenceChunk> mEssenceChunks;
     size_t mLastEssenceChunk;
     size_t mNumIndexedPartitions;

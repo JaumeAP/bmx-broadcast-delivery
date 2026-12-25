@@ -48,10 +48,6 @@ using namespace bmx;
 // tag (1 byte) and length (4 bytes) in front of the Preamble and of the IAFrame
 #define IAB_TAG_LENGTH_SIZE 5
 
-// SMPTE ST 2098-2 ElementID values used here
-#define IAB_ELEMENT_IA_FRAME 0x08
-#define IAB_ELEMENT_BED_DEFINITION 0x10
-
 #define IAB_VERSION 0x01
 
 // The rates indexed by the FrameRate and SampleRate codes
@@ -69,7 +65,7 @@ static uint32_t get_uint32_be(const unsigned char *data)
     return ((uint32_t)data[0] << 24) | ((uint32_t)data[1] << 16) | ((uint32_t)data[2] << 8) | (uint32_t)data[3];
 }
 
-static uint32_t read_bits(GetBitBuffer *buffer, uint8_t num_bits)
+uint32_t bmx::read_iab_bits(GetBitBuffer *buffer, uint8_t num_bits)
 {
     uint32_t value = 0;
     if (!buffer->GetBits(num_bits, &value))
@@ -78,12 +74,11 @@ static uint32_t read_bits(GetBitBuffer *buffer, uint8_t num_bits)
     return value;
 }
 
-// Plex(n): a field of n bits; the value with all bits set escapes to a field of twice the size, up to 32 bits
-static uint32_t read_plex(GetBitBuffer *buffer, uint8_t num_bits)
+uint32_t bmx::read_iab_plex(GetBitBuffer *buffer, uint8_t num_bits)
 {
     uint8_t field_size = num_bits;
     while (true) {
-        uint32_t value = read_bits(buffer, field_size);
+        uint32_t value = read_iab_bits(buffer, field_size);
         if (field_size >= 32 || value != ((uint32_t)1 << field_size) - 1)
             return value;
         field_size = (uint8_t)(field_size * 2);
@@ -153,36 +148,37 @@ void IABEssenceParser::ParseFrameInfo(const unsigned char *data, uint32_t data_s
     uint32_t iaframe_value_offset = IAB_TAG_LENGTH_SIZE + get_uint32_be(&data[1]) + IAB_TAG_LENGTH_SIZE;
     GetBitBuffer buffer(&data[iaframe_value_offset], frame_size - iaframe_value_offset);
 
-    uint32_t element_id = read_plex(&buffer, 8);
+    uint32_t element_id = read_iab_plex(&buffer, 8);
     if (element_id != IAB_ELEMENT_IA_FRAME)
         BMX_EXCEPTION(("IAB frame starts with ElementID 0x%x, not the IAFrame ElementID 0x08", element_id));
-    uint32_t element_size = read_plex(&buffer, 8);
+    uint32_t element_size = read_iab_plex(&buffer, 8);
     uint32_t rem_size = (uint32_t)(buffer.GetRemBitSize() / 8);
     if (element_size != rem_size)
         BMX_EXCEPTION(("IAFrame ElementSize is %u but %u bytes follow", element_size, rem_size));
 
-    uint32_t version = read_bits(&buffer, 8);
+    uint32_t version = read_iab_bits(&buffer, 8);
     if (version != IAB_VERSION)
         BMX_EXCEPTION(("IAFrame Version is %u, not %u", version, IAB_VERSION));
-    uint32_t sample_rate = read_bits(&buffer, 2);
+    uint32_t sample_rate = read_iab_bits(&buffer, 2);
     if (sample_rate >= BMX_ARRAY_SIZE(IAB_SAMPLE_RATES))
         BMX_EXCEPTION(("IAFrame SampleRate code %u is reserved", sample_rate));
-    uint32_t bit_depth = read_bits(&buffer, 2);
+    uint32_t bit_depth = read_iab_bits(&buffer, 2);
     if (bit_depth >= BMX_ARRAY_SIZE(IAB_BIT_DEPTHS))
         BMX_EXCEPTION(("IAFrame BitDepth code %u is reserved", bit_depth));
-    uint32_t frame_rate = read_bits(&buffer, 4);
+    uint32_t frame_rate = read_iab_bits(&buffer, 4);
     if (frame_rate >= BMX_ARRAY_SIZE(IAB_FRAME_RATES))
         BMX_EXCEPTION(("IAFrame FrameRate code %u is reserved", frame_rate));
 
-    read_plex(&buffer, 8); // MaxRendered
-    uint32_t sub_element_count = read_plex(&buffer, 8);
+    read_iab_plex(&buffer, 8); // MaxRendered
+    uint32_t sub_element_count = read_iab_plex(&buffer, 8);
 
     uint32_t channel_count = 0;
     bool have_bed = false;
+    vector<IABSubElement> sub_elements;
     uint32_t i;
     for (i = 0; i < sub_element_count; i++) {
-        uint32_t sub_element_id = read_plex(&buffer, 8);
-        uint32_t sub_element_size = read_plex(&buffer, 8);
+        uint32_t sub_element_id = read_iab_plex(&buffer, 8);
+        uint32_t sub_element_size = read_iab_plex(&buffer, 8);
         if (sub_element_size > buffer.GetRemBitSize() / 8) {
             BMX_EXCEPTION(("IAFrame sub-element %u with ElementID 0x%x and ElementSize %u runs past the IAFrame", i,
                            sub_element_id, sub_element_size));
@@ -190,12 +186,18 @@ void IABEssenceParser::ParseFrameInfo(const unsigned char *data, uint32_t data_s
 
         if (sub_element_id == IAB_ELEMENT_BED_DEFINITION && !have_bed) {
             GetBitBuffer bed_buffer(buffer.GetData() + buffer.GetPos(), sub_element_size);
-            read_plex(&bed_buffer, 8);     // MetaID
-            if (read_bits(&bed_buffer, 1)) // ConditionalBed
-                read_bits(&bed_buffer, 8); // BedUseCase
-            channel_count = read_plex(&bed_buffer, 4);
+            read_iab_plex(&bed_buffer, 8);     // MetaID
+            if (read_iab_bits(&bed_buffer, 1)) // ConditionalBed
+                read_iab_bits(&bed_buffer, 8); // BedUseCase
+            channel_count = read_iab_plex(&bed_buffer, 4);
             have_bed = true;
         }
+
+        IABSubElement sub_element;
+        sub_element.element_id = sub_element_id;
+        sub_element.offset = iaframe_value_offset + buffer.GetPos();
+        sub_element.size = sub_element_size;
+        sub_elements.push_back(sub_element);
 
         buffer.SetBitPos(buffer.GetBitPos() + (uint64_t)sub_element_size * 8);
     }
@@ -204,6 +206,7 @@ void IABEssenceParser::ParseFrameInfo(const unsigned char *data, uint32_t data_s
     mBitDepth = IAB_BIT_DEPTHS[bit_depth];
     mFrameRate = IAB_FRAME_RATES[frame_rate];
     mChannelCount = channel_count;
+    mSubElements.swap(sub_elements);
 }
 
 Rational IABEssenceParser::GetFrameRate() const
@@ -230,4 +233,5 @@ void IABEssenceParser::ResetFrameInfo()
     mSampleRate = g_Null_Rational;
     mBitDepth = 0;
     mChannelCount = 0;
+    mSubElements.clear();
 }

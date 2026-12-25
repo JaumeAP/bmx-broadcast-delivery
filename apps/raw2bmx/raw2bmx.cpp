@@ -1035,8 +1035,9 @@ static void usage(const char *cmd)
     printf(
         "  --iab <name>            Raw Immersive Audio Bitstream (SMPTE ST 2098-2) input file, a sequence of Preamble "
         "and IAFrame pairs.\n");
-    printf("                          It is frame wrapped as SMPTE RDD 60 and is supported in the plain op1a clip type "
-           "only\n");
+    printf("                          It is frame wrapped as SMPTE RDD 60 in the plain op1a clip type and clip wrapped "
+           "as SMPTE ST 2067-201,\n");
+    printf("                          as the only track, in the imf clip type. No other clip type supports it\n");
     printf("  --anc <name>            Raw ST 436 Ancillary data. Requires the --anc-const option or frame wrapped in "
            "KLV and the --klv option\n");
     printf("  --vbi <name>            Raw ST 436 Vertical Blanking Interval data. Requires the --vbi-const option or "
@@ -4394,7 +4395,7 @@ int main(int argc, const char **argv)
             if (input->disabled)
                 continue;
 
-            if (input->essence_type == WAVE_PCM) {
+            if (input->essence_type == WAVE_PCM || input->essence_type == IAB) {
                 have_sound = true;
             } else if (input->essence_type != TIMED_TEXT) { // timed text is in a separate container
                 sound_only_container = false;
@@ -4427,10 +4428,11 @@ int main(int argc, const char **argv)
                     throw false;
                 }
             } else {
-                // IAB is written as SMPTE RDD 60 only: not in an IMF Track File (SMPTE ST 2067-201 is clip wrapped,
-                // with other labels) and not in the other OP-1A flavours, which do not provide for it
+                // IAB is written as SMPTE RDD 60 or in an IMF Track File (SMPTE ST 2067-201): the other OP-1A flavours
+                // do not provide for it
                 if (!ClipWriterTrack::IsSupported(clip_type, input->essence_type, frame_rate) ||
-                    (input->essence_type == IAB && clip_sub_type != NO_CLIP_SUB_TYPE)) {
+                    (input->essence_type == IAB && clip_sub_type != NO_CLIP_SUB_TYPE &&
+                     clip_sub_type != IMF_CLIP_SUB_TYPE)) {
                     log_error("Essence type '%s' @%d/%d Hz not supported for clip type '%s'\n",
                               essence_type_to_string(input->essence_type), frame_rate.numerator, frame_rate.denominator,
                               clip_type_to_string(clip_type, clip_sub_type));

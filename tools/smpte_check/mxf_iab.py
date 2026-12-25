@@ -107,8 +107,9 @@ def _bed(sub):
     element = {"meta_id": sub.plex(8), "conditional": sub.read(1)}
     element["use_case"] = sub.read(8) if element["conditional"] else None
     element["channels"] = sub.plex(4)
+    element["channel_ids"] = []
     for _ in range(element["channels"]):
-        sub.plex(4)
+        element["channel_ids"].append(sub.plex(4))
         sub.plex(8)
         _gain(sub)
         if sub.read(1):
@@ -237,9 +238,11 @@ def walk(elements):
 
 
 def parse_bitstream(value):
-    """Frames of one Generic Container element value: Preamble (tag 1) and IAFrame (tag 2) pairs, Table 2."""
+    """Frames of one Generic Container element value: Preamble (tag 1) and IAFrame (tag 2) pairs, Table 2. "offset" is the
+    position of the frame's Preamble in the value."""
     frames, pos = [], 0
     while pos < len(value):
+        offset = pos
         for tag, name in ((1, "Preamble"), (2, "IAFrame")):
             if pos + 5 > len(value):
                 raise ValueError("frame %d ends inside the %s header" % (len(frames) + 1, name))
@@ -251,7 +254,7 @@ def parse_bitstream(value):
             body = value[pos + 5 : pos + 5 + length]
             pos += 5 + length
         try:
-            frames.append(parse_iaframe(body))
+            frames.append(dict(parse_iaframe(body), offset=offset))
         except ValueError as e:
             raise ValueError("frame %d: %s" % (len(frames) + 1, e))
     return frames
@@ -275,7 +278,7 @@ def _raw_sets(header_hm, data):
     return out
 
 
-def _check_imf(rep, sets, ul_tags, klvs, partitions, data=b""):
+def _check_imf(rep, sets, ul_tags, klvs, partitions, data=b"", index_segments=()):
     descriptors = [items for kind, items in sets if kind == KIND_IAB_DESCRIPTOR]
     labels = [items for kind, items in sets if kind == KIND_IAB_SOUNDFIELD]
     rep.info("2067-201:5", "IAB Track File: ST 2067-201 applies (audio samples not decoded)")
@@ -333,6 +336,25 @@ def _check_imf(rep, sets, ul_tags, klvs, partitions, data=b""):
     _check_frames(rep, "2067-201", element_frames, descriptors)
     if element_frames:
         _imf_frame_rules(rep, [f for _, fs in element_frames for f in fs], descriptors, ul_tags)
+        if len(entries) == 1:
+            _imf_index_rule(rep, entries[0][2] - entries[0][0], element_frames[0][1], index_segments)
+
+
+def _imf_index_rule(rep, kl_size, frames, index_segments):
+    """ST 2067-201 5.7.2: each Stream Offset marks the start of an IAFrame's Edit Unit and counts the KL of the element."""
+    for _, segment in index_segments:
+        size = segment["entry_len"]
+        for i in range(len(segment["entries"]) // size if size >= 11 else 0):
+            position = (segment["start"] or 0) + i
+            offset = int.from_bytes(segment["entries"][i * size + 3 : i * size + 11], "big")
+            if position >= len(frames):
+                rep.error("2067-201:5.7.2", "index entry of Edit Unit %d, the element holds %d IAFrames" % (position, len(frames)))
+                return
+            want = kl_size + frames[position]["offset"]
+            if offset != want:
+                rep.error("2067-201:5.7.2", "Stream Offset of Edit Unit %d is %d, shall be %d, with the %d bytes of the KL" % (
+                    position, offset, want, kl_size))
+                return
 
 
 def _read_frames(rep, entries, data):
@@ -413,8 +435,8 @@ UL_MAX_OBJECT_COUNT = _ul("060e2b34.0101010e.0402030c.05000000")  # ST 2067-201 
 
 
 def _imf_frame_rules(rep, frames, descriptors=(), ul_tags=None):
-    """ST 2067-201 5.6.2, 5.6.3 and 5.8.2, ST 2098-2 10.3.1: AudioDataPCM only, BedRemap absent, Bed counts, conditional
-    elements Always Use, same Object attributes per MetaID, Max Object Count."""
+    """ST 2067-201 5.6.2, 5.6.3 and 5.8.2, ST 2098-2 10.3.1: AudioDataPCM only, BedRemap absent, same Beds in all frames, no
+    child elements, conditional elements Always Use, same Object attributes per MetaID, Max Object Count."""
     flat = [list(walk(f["elements"])) for f in frames]
     kinds = {e["id"] for elements in flat for e in elements}
     if ID_DLC in kinds:
@@ -424,6 +446,16 @@ def _imf_frame_rules(rep, frames, descriptors=(), ul_tags=None):
     beds = {tuple(sorted(e["meta_id"] for e in elements if e["id"] == ID_BED)) for elements in flat}
     if len(beds) > 1:
         rep.error("2067-201:5.6.3.2", "the BedDefinition elements (MetaIDs) differ between IAFrames")
+    signature = {}
+    changed = next((e["meta_id"] for elements in flat for e in elements if e["id"] == ID_BED
+                    and signature.setdefault(e["meta_id"], (e["conditional"], e["use_case"], e["channel_ids"], e["description"]))
+                    != (e["conditional"], e["use_case"], e["channel_ids"], e["description"])), None)
+    if changed is not None:
+        rep.error("2067-201:5.6.3.2", "BedDefinition MetaID %d changes ConditionalBed, BedUseCase, ChannelID or AudioDescription" % changed)
+    parent = next((e for elements in flat for e in elements if e["id"] in (ID_BED, ID_OBJECT) and e["children"]), None)
+    if parent is not None:
+        rep.error("2067-201:5.6.3.2", "%s MetaID %d has a child element, shall not" % (
+            "BedDefinition" if parent["id"] == ID_BED else "ObjectDefinition", parent["meta_id"]))
     for number, elements in enumerate(flat):
         seen = set()
         for e in elements:
@@ -540,7 +572,7 @@ def _check_rdd60(rep, sets, klvs, partitions, data=b""):
         _check_frames(rep, "rdd60", element_frames, ())
 
 
-def check_iab(rep, header_hm, data, sets, ul_tags, partitions, klvs):
+def check_iab(rep, header_hm, data, sets, ul_tags, partitions, klvs, index_segments=()):
     raw_sets = _raw_sets(header_hm, data)
     # RDD 60 and ST 2067-201 share the IAB Essence Descriptor; the Essence Container label tells them apart
     rdd60 = any(_same(e, RDD60_CONTAINER) for p in partitions for e in p["ecs"]) or any(
@@ -550,7 +582,7 @@ def check_iab(rep, header_hm, data, sets, ul_tags, partitions, klvs):
     dci = any(_same(k, DCI_DESCRIPTOR_KEY) for k, _ in raw_sets) or any(
         _same(e, DCI_CONTAINER) for p in partitions for e in p["ecs"])
     if imf:
-        _check_imf(rep, sets, ul_tags, klvs, partitions, data)
+        _check_imf(rep, sets, ul_tags, klvs, partitions, data, index_segments)
     if rdd60:
         _check_rdd60(rep, sets, klvs, partitions, data)
     facts = {"dci": dci, "imf": imf, "rdd60": rdd60, "frames": [], "sub": None}

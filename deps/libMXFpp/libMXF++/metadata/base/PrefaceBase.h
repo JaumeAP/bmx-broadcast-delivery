@@ -67,6 +67,8 @@ public:
    std::vector<mxfUL> getDMSchemes() const;
    bool haveIsRIPPresent() const;
    bool getIsRIPPresent() const;
+   bool haveConformsToSpecifications() const;
+   std::vector<mxfUL> getConformsToSpecifications() const;
 
 
    // setters
@@ -84,6 +86,8 @@ public:
    void setDMSchemes(const std::vector<mxfUL> &value);
    void appendDMSchemes(mxfUL value);
    void setIsRIPPresent(bool value);
+   void setConformsToSpecifications(const std::vector<mxfUL> &value);
+   void appendConformsToSpecifications(mxfUL value);
 
 
 protected:

@@ -32,10 +32,33 @@
 #ifndef BMX_IAB_ESSENCE_PARSER_H_
 #define BMX_IAB_ESSENCE_PARSER_H_
 
+#include <vector>
+
+#include <bmx/BitBuffer.h>
 #include <bmx/essence_parser/EssenceParser.h>
 
 namespace bmx
 {
+
+// ElementID values (SMPTE ST 2098-2 Table 14)
+#define IAB_ELEMENT_IA_FRAME 0x08
+#define IAB_ELEMENT_BED_DEFINITION 0x10
+#define IAB_ELEMENT_BED_REMAP 0x20
+#define IAB_ELEMENT_OBJECT_DEFINITION 0x40
+#define IAB_ELEMENT_AUDIO_DATA_DLC 0x200
+
+// Read a field of num_bits, or a Plex(num_bits) field: a value with all bits set escapes to a field of twice the size,
+// up to 32 bits. Both throw a BMXException when the buffer ends inside the field.
+uint32_t read_iab_bits(GetBitBuffer *buffer, uint8_t num_bits);
+uint32_t read_iab_plex(GetBitBuffer *buffer, uint8_t num_bits);
+
+// A direct sub-element of the IAFrame: the offset of its payload from the start of the frame data, and its size
+struct IABSubElement
+{
+    uint32_t element_id;
+    uint32_t offset;
+    uint32_t size;
+};
 
 // Parser of an IABitstream (SMPTE ST 2098-2): a sequence of frames, each a Preamble (tag 0x01) followed by an
 // IAFrame (tag 0x02), both with a 32-bit length.
@@ -67,6 +90,7 @@ public:
     uint32_t GetBitDepth() const;
     // ChannelCount of the first BedDefinition sub-element of the IAFrame; 0 when the frame has none
     uint32_t GetChannelCount() const { return mChannelCount; }
+    const std::vector<IABSubElement> &GetSubElements() const { return mSubElements; }
 
 private:
     void ResetFrameInfo();
@@ -77,6 +101,7 @@ private:
     Rational mSampleRate;
     uint32_t mBitDepth;
     uint32_t mChannelCount;
+    std::vector<IABSubElement> mSubElements;
 };
 
 }; // namespace bmx

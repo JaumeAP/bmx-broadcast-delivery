@@ -286,6 +286,7 @@ OP1AIndexTable::OP1AIndexTable(uint32_t index_sid, uint32_t body_sid, mxfRationa
     mAVCIFirstIndexSegment = 0;
     mDuration = 0;
     mStreamOffset = 0;
+    mIndexEntryOffset = 0;
     mHaveWritten = false;
 }
 
@@ -329,6 +330,11 @@ void OP1AIndexTable::ForceWriteCBEDuration0(bool enable)
 void OP1AIndexTable::ForceWriteEmptyIndexEntryArray(bool enable)
 {
     mForceWriteEmptyIndexEntryArray = enable;
+}
+
+void OP1AIndexTable::SetIndexEntryOffset(uint32_t offset)
+{
+    mIndexEntryOffset = offset;
 }
 
 void OP1AIndexTable::SetInputDuration(int64_t duration)
@@ -735,7 +741,7 @@ void OP1AIndexTable::UpdateVBEIndex(vector<uint32_t> &element_sizes)
             mSingleIndexLocation, mSingleEssenceLocation, mForwardIndexDirection));
     }
 
-    mIndexSegments.back()->AddIndexEntry(&entry, mStreamOffset, slice_cp_offsets);
+    mIndexSegments.back()->AddIndexEntry(&entry, mStreamOffset + mIndexEntryOffset, slice_cp_offsets);
 }
 
 void OP1AIndexTable::WriteCBESegments(File *mxf_file, Partition *partition, bool final_write)

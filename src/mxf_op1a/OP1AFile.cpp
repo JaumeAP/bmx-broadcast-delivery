@@ -67,6 +67,10 @@ static const char TIMECODE_TRACK_NAME[] = "TC1";
 static const uint8_t MIN_LLEN = 4;
 static const uint32_t MEMORY_WRITE_CHUNK_SIZE = 8192;
 
+// The ConformsToSpecifications value of an IMF IAB Track File (SMPTE ST 2067-201 5.2)
+static const mxfUL IMF_IAB_TRACK_FILE_LEVEL_0_LABEL = {0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x0d,
+                                                       0x01, 0x01, 0x02, 0x01, 0x02, 0x00, 0x00, 0x00};
+
 // The edit rate of the timecode tracks. A sound-only OP-Atom file is clip wrapped at the sound sample rate, so its
 // edit rate is not the timecode frame rate: the timecode tracks then run at the frame rate, which is the rate of the
 // timecode component's rounded timecode base, and their duration and origin are converted from the edit rate.
@@ -403,8 +407,10 @@ OP1ATrack *OP1AFile::CreateTrack(EssenceType essence_type)
     if (essence_type == TIMED_TEXT) {
         mTimedTextTrackCount++;
     }
-    if (essence_type == IAB && !mFrameWrapped)
-        BMX_EXCEPTION(("IAB essence is frame wrapped only (SMPTE RDD 60)"));
+    if (essence_type == IAB && mFrameWrapped == ((mFlavour & OP1A_IMF_FLAVOUR) != 0)) {
+        BMX_EXCEPTION(("IAB essence is clip wrapped, on its own, in an IMF Track File (SMPTE ST 2067-201) and frame "
+                       "wrapped in any other OP-1A file (SMPTE RDD 60)"));
+    }
 
     MXFDataDefEnum data_def = convert_essence_type_to_data_def(essence_type);
     // a picture, sound or data item holds at most 127 essence elements (SMPTE ST 379-1 5.1.2 to 5.1.5)
@@ -918,6 +924,8 @@ void OP1AFile::CreateHeaderMetadata()
         preface->appendDMSchemes(MXF_DM_L(RP2057));
     if ((mFlavour & OP1A_ARD_ZDF_HDF_PROFILE_FLAVOUR))
         preface->setIsRIPPresent(true);
+    if ((mFlavour & OP1A_IMF_FLAVOUR) && mTracks[0]->mEssenceType == IAB)
+        preface->appendConformsToSpecifications(IMF_IAB_TRACK_FILE_LEVEL_0_LABEL);
 
     // Preface - Identification
     Identification *ident = new Identification(mHeaderMetadata);

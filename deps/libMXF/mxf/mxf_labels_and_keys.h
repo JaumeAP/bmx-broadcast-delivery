@@ -618,12 +618,13 @@ static const mxfUL MXF_EC_L(MGAFrameWrapped)  = MXF_MGA_EC_L(0x01);
 static const mxfUL MXF_EC_L(MGAClipWrapped)   = MXF_MGA_EC_L(0x02);
 
 
-/* Immersive Audio Bitstream, SMPTE RDD 60 */
+/* Immersive Audio Bitstream, frame-wrapped: SMPTE RDD 60, clip-wrapped: SMPTE ST 2067-201 */
 
 #define MXF_IAB_EC_L(regver, byte16) \
     MXF_GENERIC_CONTAINER_LABEL(regver, 0x1d, 0x01, byte16)
 
 static const mxfUL MXF_EC_L(IABFrameWrapped) = MXF_IAB_EC_L(0x0d, 0x02);
+static const mxfUL MXF_EC_L(IABClipWrapped)  = MXF_IAB_EC_L(0x0d, 0x01);
 
 
 
@@ -956,7 +957,7 @@ static const mxfKey MXF_EE_K(SDTI_CP_System_Pack) =
 #define MXF_JPEGXS_CLIP_WRAPPED_EE_TYPE       0x1B
 
 
-/* Immersive Audio Bitstream, SMPTE RDD 60 */
+/* Immersive Audio Bitstream, frame-wrapped: SMPTE RDD 60, clip-wrapped: SMPTE ST 2067-201 */
 
 #define MXF_IAB_EE_K(elecount, eletype, elenum) \
     MXF_GENERIC_CONTAINER_ELEMENT_KEY(0x01, 0x16, elecount, eletype, elenum)
@@ -965,6 +966,7 @@ static const mxfKey MXF_EE_K(SDTI_CP_System_Pack) =
     MXF_TRACK_NUM(0x16, elecount, eletype, elenum)
 
 #define MXF_IAB_FRAME_WRAPPED_EE_TYPE         0x10
+#define MXF_IAB_CLIP_WRAPPED_EE_TYPE          0x0D
 
 
 /* Data mappings */

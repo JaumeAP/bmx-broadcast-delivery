@@ -4,8 +4,8 @@
 # holder, no one may use, copy, modify, merge, publish, distribute, sublicense
 # or sell this file or any part of it.
 
-# raw2bmx --iab: frame-wrapped Immersive Audio Bitstream in OP-1A (SMPTE RDD 60). The input is written by
-# create_test_iab.py, so the expected values below come from its arguments and from the code tables of
+# raw2bmx --iab: Immersive Audio Bitstream, frame wrapped in OP-1A (SMPTE RDD 60) and clip wrapped in an IMF Track File
+# (SMPTE ST 2067-201). The input is written by create_test_iab.py, so the expected values below come from its arguments and from the code tables of
 # SMPTE ST 2098-2 (FrameRate, SampleRate, BitDepth), not from the writer. Each output is read back with mxf2raw,
 # extracted and compared byte for byte with the input, and passed to the SMPTE checker.
 
@@ -40,20 +40,30 @@ function(expect_refused description regex)
     endif()
 endfunction()
 
-# expect_rdd60_checked(<description> <mxf filename> <IAFrame count of each IAB track>)
-#   The SMPTE checker passes the file, and its RDD 60 rules ran on it and read the frames.
-function(expect_rdd60_checked description filename frame_count)
+# expect_checked(<description> <mxf filename> <text> [<text>...])
+#   The SMPTE checker passes the file and its output has every text.
+function(expect_checked description filename)
     execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK} ${filename}
         OUTPUT_VARIABLE output ERROR_VARIABLE error_output RESULT_VARIABLE ret)
     if(NOT ret STREQUAL "0")
         message(FATAL_ERROR "${description}: exit status '${ret}', expected 0\n${output}${error_output}")
     endif()
-    foreach(text "SMPTE RDD 60 applies" "rdd60:bitstream: ${frame_count} IAFrames read")
+    foreach(text ${ARGN})
         string(FIND "${output}" "${text}" index)
         if(index LESS 0)
             message(FATAL_ERROR "${description}: the checker output lacks '${text}'\n${output}")
         endif()
     endforeach()
+endfunction()
+
+# expect_rdd60_checked(<description> <mxf filename> <IAFrame count of each IAB track>), expect_imf_checked(...)
+#   The rules of RDD 60, or of ST 2067-201, ran on the file and read the frames.
+function(expect_rdd60_checked description filename frame_count)
+    expect_checked("${description}" ${filename} "SMPTE RDD 60 applies" "rdd60:bitstream: ${frame_count} IAFrames read")
+endfunction()
+function(expect_imf_checked description filename frame_count)
+    expect_checked("${description}" ${filename} "ST 2067-201 applies"
+                   "2067-201:bitstream: ${frame_count} IAFrames read")
 endfunction()
 
 # wrap_iab(<name> <FrameRate code> <SampleRate code> <BitDepth code> <channels>
@@ -103,10 +113,10 @@ if(BMXPARSE)
     expect_refused("bmxparse iab bad-tag" "not the Preamble tag" ${BMXPARSE} iab iab_bad-tag)
 endif()
 
-# RDD 60 frame wrapping only, in plain OP-1A only: not in an IMF Track File or another OP-1A flavour
-expect_refused("--iab --clip-wrap" "IAB essence is frame wrapped only"
-               ${RAW2BMX} -t op1a --clip-wrap -o iab_clip.mxf --iab iab_24)
-foreach(clip_type imf as11op1a as02 rdd9 d10 avid wave)
+# frame wrapped in plain OP-1A, clip wrapped in an IMF Track File, and in no other clip type
+set(imf_only "IAB essence is clip wrapped, on its own, in an IMF Track File")
+expect_refused("--iab --clip-wrap" "${imf_only}" ${RAW2BMX} -t op1a --clip-wrap -o iab_clip.mxf --iab iab_24)
+foreach(clip_type as11op1a as02 rdd9 d10 avid wave)
     expect_refused("--iab -t ${clip_type}" "Essence type 'Immersive Audio Bitstream' @24/1 Hz not supported for clip type"
                    ${RAW2BMX} -t ${clip_type} -o iab_${clip_type} --iab iab_24)
 endforeach()
@@ -149,3 +159,88 @@ expect_refused("two --iab at different rates" "${rate_mismatch}"
                ${RAW2BMX} -t op1a -o iab_two_rates.mxf --iab iab_24 --iab iab_25_16bit)
 run_cli(ok "two --iab at one rate" ${RAW2BMX} -t op1a -o iab_two.mxf --iab iab_24 --iab iab_24)
 expect_rdd60_checked("SMPTE check two IAB tracks" iab_two.mxf 5)
+
+
+# IMF Track File (SMPTE ST 2067-201): all IAFrames in one clip-wrapped element
+
+# wrap_imf_iab(<name> <frame count> <edit rate> <sampling rate> <duration> [<create_test_iab.py args>...])
+function(wrap_imf_iab name frame_count edit_rate sampling_rate duration)
+    run_cli(ok "create ${name}" ${create_iab} --frames ${frame_count} ${ARGN} iab_${name})
+    run_cli(ok "raw2bmx -t imf --iab ${name}" ${RAW2BMX} -t imf -o iab_${name}.mxf --iab iab_${name})
+    expect_essence_type(iab_${name}.mxf IAB)
+    expect_info_item(iab_${name}.mxf ec_label urn:smpte:ul:060e2b34.0401010d.0d010301.021d0101)    # Table 5
+    expect_info_item(iab_${name}.mxf frame_wrapped false)
+    expect_info_item(iab_${name}.mxf edit_rate ${edit_rate})
+    expect_info_item(iab_${name}.mxf sampling_rate ${sampling_rate})
+    expect_info_item(iab_${name}.mxf bits_per_sample 24)
+    expect_info_item(iab_${name}.mxf duration "${duration}")
+    run_cli(ok "extract ${name}" ${MXF2RAW} --ess-out iab_${name}_ext iab_${name}.mxf)
+    compare_files(same "round trip ${name}" iab_${name} iab_${name}_ext_a0.raw)
+    expect_imf_checked("SMPTE check ${name}" iab_${name}.mxf ${frame_count})
+endfunction()
+
+wrap_imf_iab(imf 5 24/1 48000/1 "00:00:00:05 (count='5')")
+wrap_imf_iab(imf_one 1 24/1 48000/1 "00:00:00:01 (count='1')")
+wrap_imf_iab(imf_many 60 25/1 48000/1 "00:00:02:10 (count='60')" --frame-rate-code 1)
+wrap_imf_iab(imf_objects 5 48/1 96000/1 "00:00:00:05 (count='5')" --frame-rate-code 3 --sample-rate-code 1 --objects 3)
+wrap_imf_iab(imf_23976 5 24000/1001 48000/1 "00:00:00:05 (count='5')" --frame-rate-code 9 --channels 6)
+
+# one frame in the middle, found with the index table: the IAFrames have different sizes
+run_cli(ok "extract one frame" ${MXF2RAW} --start 2 --dur 1 --ess-out iab_imf_third iab_imf.mxf)
+run_cli(ok "create two frames" ${create_iab} --frames 2 iab_first_2)
+run_cli(ok "create three frames" ${create_iab} --frames 3 iab_first_3)
+file(READ iab_first_2 first_2 HEX)
+file(READ iab_first_3 first_3 HEX)
+file(READ iab_imf_third_a0.raw third HEX)
+if(NOT "${first_2}${third}" STREQUAL "${first_3}" OR third STREQUAL "")
+    message(FATAL_ERROR "the third edit unit of iab_imf.mxf is not the third IAFrame of the input")
+endif()
+
+# the properties of the IAB Soundfield label, as UTF-16 text in the header metadata
+file(WRITE iab_labels.txt "0\nIAB, lang=ca, title=Titol, title_version=V7, content=PRM, use_class=FCMP\n")
+run_cli(ok "-t imf --iab with a label file" ${RAW2BMX} -t imf --track-mca-labels imf iab_labels.txt -o iab_labels.mxf
+        --iab iab_imf)
+expect_imf_checked("SMPTE check labels" iab_labels.mxf 5)
+file(READ iab_labels.mxf labels_hex LIMIT 30000 HEX)
+file(READ iab_imf.mxf no_labels_hex LIMIT 30000 HEX)
+foreach(text 005400690074006f006c 00560037 00500052004d 00460043004d0050)    # "Titol", "V7", "PRM", "FCMP"
+    if(NOT labels_hex MATCHES ${text} OR no_labels_hex MATCHES ${text})
+        message(FATAL_ERROR "the IAB label property ${text} is not only in the file written with the label file")
+    endif()
+endforeach()
+file(WRITE iab_labels_bad.txt "0\nIAB, lang=ca\nchL, chan=0\nsg51\n")
+expect_refused("IAB label beside a channel label" "The 'IAB' label must be the only label of its track"
+               ${RAW2BMX} -t imf --track-mca-labels imf iab_labels_bad.txt -o iab_labels_bad.mxf --iab iab_imf)
+file(WRITE iab_labels_bad.txt "0\nchL, chan=0\nIAB\n")
+expect_refused("IAB label after a channel label" "The 'IAB' label must be the only label of its track"
+               ${RAW2BMX} -t imf --track-mca-labels imf iab_labels_bad.txt -o iab_labels_bad.mxf --iab iab_imf)
+file(WRITE iab_labels_bad.txt "0\nIAB, chan=0\n")
+expect_refused("IAB label with a channel" "The 'IAB' label has no 'chan' or 'chunk_id' property"
+               ${RAW2BMX} -t imf --track-mca-labels imf iab_labels_bad.txt -o iab_labels_bad.mxf --iab iab_imf)
+file(WRITE iab_labels_bad.txt "1\nIAB\n")
+expect_refused("IAB label of another track" "IAB \\(only\\) output track index 1 does not exist"
+               ${RAW2BMX} -t imf --track-mca-labels imf iab_labels_bad.txt -o iab_labels_bad.mxf --iab iab_imf)
+expect_refused("IAB label in a frame-wrapped file" "IAB \\(only\\) output track index 0 does not exist"
+               ${RAW2BMX} -t op1a --track-mca-labels imf iab_labels.txt -o iab_labels_bad.mxf --iab iab_imf)
+
+# what ST 2098-2 allows and ST 2067-201 5.6 does not: written frame wrapped, refused in an IMF Track File
+set(message_dlc "has an AudioDataDLC element")
+set(message_bed-remap "shall not have child elements")
+set(message_bed-change "at position 2 has other BedDefinition elements than the first frame")
+set(message_use-case "has a conditional BedDefinition with UseCase 0x01")
+set(message_object-change "of the ObjectDefinition with MetaID 10")
+foreach(fault dlc bed-remap bed-change use-case object-change)
+    run_cli(ok "create ${fault}" ${create_iab} --objects 2 --fault ${fault} iab_${fault})
+    run_cli(ok "raw2bmx -t op1a --iab ${fault}" ${RAW2BMX} -t op1a -o iab_${fault}.mxf --iab iab_${fault})
+    expect_refused("raw2bmx -t imf --iab ${fault}" "${message_${fault}}"
+                   ${RAW2BMX} -t imf -o iab_imf_${fault}.mxf --iab iab_${fault})
+endforeach()
+expect_refused("-t imf --iab with 16 bits" "requires 24" ${RAW2BMX} -t imf -o iab_imf_16.mxf --iab iab_25_16bit)
+
+# the IAB track is the only track of the file
+expect_refused("-t imf --iab with picture" "${imf_only}"
+               ${RAW2BMX} -t imf -f 25 -o iab_imf_mix.mxf --avci100_1080i iab_avci --iab iab_imf_many)
+set(one_track "OP-1A clip wrapping only supported for a single sound track")
+expect_refused("-t imf with two --iab" "${one_track}" ${RAW2BMX} -t imf -o iab_imf_two.mxf --iab iab_imf --iab iab_imf)
+expect_refused("-t imf --iab with PCM" "${one_track}"
+               ${RAW2BMX} -t imf -f 24 -o iab_imf_pcm.mxf --iab iab_imf -q 24 --pcm iab_pcm)

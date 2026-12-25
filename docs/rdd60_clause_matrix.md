@@ -2,7 +2,7 @@
 
 Checker: `tools/smpte_check/mxf_iab.py`, always on, active when a partition lists the Frame-Wrapped IAB Essence Container label of Table 2 or the IAB Essence Descriptor carries it. The ST 2067-201 (IMF, clip-wrapped) rules do not run on such a file. The file may hold other essence beside the IAB track (`raw2bmx --iab` with picture and PCM inputs), so only the elements under the Table 1 key are read as IAB. The bitstream is read down to Bed and Object metadata; the audio samples and the DLC payload are not decoded. Generic layers run too. The result is "no mismatch found", never a certificate. Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md).
 
-Writer: `raw2bmx -t op1a --iab <file>` (`src/mxf_op1a/OP1AIABTrack.cpp`) writes the frame-wrapped form only. Clip wrapping and custom wrapping are refused.
+Writer: `raw2bmx -t op1a --iab <file>` (`src/mxf_op1a/OP1AIABTrack.cpp`) writes the frame-wrapped form. Clip wrapping is written only with `-t imf`, as SMPTE ST 2067-201 ([st2067-201_clause_matrix.md](st2067-201_clause_matrix.md)); custom wrapping is not supported.
 
 | Clause | Subject | Status | Checker | Test or note |
 |---|---|---|---|---|

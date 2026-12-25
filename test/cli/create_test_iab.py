@@ -7,11 +7,12 @@
 """Writes a synthetic Immersive Audio Bitstream (SMPTE ST 2098-2) for the IAB tests.
 
 Each frame is a Preamble (tag 0x01) and an IAFrame (tag 0x02). The IAFrame holds one BedDefinition, one AudioDataPCM
-element per Bed channel and one UserData element. The Preamble and UserData sizes change from frame to frame, so the
-frames have different sizes. The bytes are a function of the arguments only.
+element per Bed channel and one UserData element, and with --objects also ObjectDefinition elements. The Preamble and
+UserData sizes change from frame to frame, so the frames have different sizes. The bytes are a function of the arguments
+only.
 
 Usage: create_test_iab.py [--frames N] [--frame-rate-code C] [--sample-rate-code C] [--bit-depth-code C]
-                          [--channels N] [--fault NAME] OUTPUT
+                          [--channels N] [--objects N] [--fault NAME] OUTPUT
 
 Faults, for the negative tests:
   rate-change    the third frame has another FrameRate code
@@ -20,14 +21,23 @@ Faults, for the negative tests:
   bad-version    the third frame has Version 2
   short-element  the BedDefinition of the third frame has an ElementSize past the end of the IAFrame
   truncated      the last frame lacks its last 10 bytes
+
+Faults that ST 2098-2 allows and an IMF IAB Track File does not (SMPTE ST 2067-201 5.6), all in the third frame:
+  dlc            an AudioDataDLC element
+  bed-remap      the BedDefinition has a BedRemap child element
+  bed-change     the BedDefinition has other ChannelID values
+  use-case       the BedDefinition is conditional, with a UseCase other than Always Use
+  object-change  the first ObjectDefinition has another AudioDescription (needs --objects)
 """
 
 import argparse
 import struct
 
 SAMPLE_COUNT = {0: 2000, 1: 1920, 2: 1600, 3: 1000, 4: 960, 5: 800, 6: 500, 7: 480, 8: 400, 9: 2002}  # at 48 kHz
-ID_FRAME, ID_BED, ID_USER, ID_PCM = 0x08, 0x10, 0x101, 0x400
-FAULTS = ("rate-change", "depth-change", "bad-tag", "bad-version", "short-element", "truncated")
+ID_FRAME, ID_BED, ID_BED_REMAP, ID_OBJECT, ID_USER, ID_DLC, ID_PCM = 0x08, 0x10, 0x20, 0x40, 0x101, 0x200, 0x400
+PAN_SUB_BLOCKS = {0: 8, 1: 8, 2: 8, 3: 4, 4: 4, 5: 4, 6: 2, 7: 2, 8: 2, 9: 8}
+FAULTS = ("rate-change", "depth-change", "bad-tag", "bad-version", "short-element", "truncated",
+          "dlc", "bed-remap", "bed-change", "use-case", "object-change")
 FAULT_FRAME = 2  # the third frame
 
 
@@ -72,19 +82,48 @@ def bitstream_frame(preamble, iaframe, preamble_tag=0x01, iaframe_tag=0x02, prea
             + bytes([iaframe_tag]) + struct.pack(">I", len(iaframe) if iaframe_length is None else iaframe_length) + iaframe)
 
 
-def bed_definition(channels):
+def bed_definition(channels, fault=None):
     bits = Bits()
     bits.plex(8, 1)  # MetaID
-    bits.put(1, 0)  # ConditionalBed
+    bits.put(1, 1 if fault == "use-case" else 0)  # ConditionalBed
+    if fault == "use-case":
+        bits.put(8, 0x01)  # BedUseCase
     bits.plex(4, channels)
     for channel in range(channels):
-        bits.plex(4, channel)  # ChannelID
+        bits.plex(4, channel + 1 if fault == "bed-change" else channel)  # ChannelID
         bits.plex(8, channel + 1)  # AudioDataID
         bits.put(2, 0)  # ChannelGainPrefix
         bits.put(1, 0)  # ChannelDecorInfoExists
     bits.put(10, 0x180)  # reserved
     bits.align()
     bits.put(8, 0)  # AudioDescription
+    if fault == "bed-remap":
+        return bits.bytes() + plex8(1) + element(ID_BED_REMAP, plex8(1))
+    bits.plex(8, 0)  # SubElementCount
+    return bits.bytes()
+
+
+def object_definition(meta_id, frame_rate, audio_description):
+    bits = Bits()
+    bits.plex(8, meta_id)
+    bits.plex(8, 1)  # AudioDataID
+    bits.put(1, 0)  # ConditionalObject
+    bits.put(1, 0)  # reserved
+    for block in range(PAN_SUB_BLOCKS[frame_rate]):
+        if block:
+            bits.put(1, 1)  # PanInfoExists
+        bits.put(2, 0)  # ObjectGainPrefix
+        bits.put(3, 1)  # reserved
+        for position in (0x1000 * block, 0x2000, 0x3000):  # ObjectPosX, Y, Z
+            bits.put(16, position)
+        bits.put(1, 0)  # ObjectSnap
+        bits.put(1, 0)  # ObjectZoneControl
+        bits.put(2, 0)  # ObjectSpreadMode
+        bits.put(8, block)  # ObjectSpread
+        bits.put(4, 0)  # reserved
+        bits.put(2, 0)  # ObjectDecorCoefPrefix
+    bits.align()
+    bits.put(8, audio_description)
     bits.plex(8, 0)  # SubElementCount
     return bits.bytes()
 
@@ -103,8 +142,13 @@ def frame(number, args, fault):
         version = 2
 
     sample_count = SAMPLE_COUNT[frame_rate] * (sample_rate + 1)
-    bed = bed_definition(args.channels)
+    bed = bed_definition(args.channels, fault)
     subs = [element(ID_BED, bed, len(bed) + 100000 if fault == "short-element" else None)]
+    for number_of_object in range(args.objects):
+        description = 2 if fault == "object-change" and number_of_object == 0 else 1
+        subs.append(element(ID_OBJECT, object_definition(10 + number_of_object, frame_rate, description)))
+    if fault == "dlc":
+        subs.append(element(ID_DLC, plex8(1)))
     for channel in range(args.channels):
         subs.append(element(ID_PCM, audio_data_pcm(channel + 1, sample_count, 2 + bit_depth, number + channel)))
     subs.append(element(ID_USER, bytes(16) + bytes((number + i) & 0xFF for i in range(3 + number * 5))))
@@ -129,6 +173,7 @@ def main():
     parser.add_argument("--sample-rate-code", type=int, default=0, choices=range(2))
     parser.add_argument("--bit-depth-code", type=int, default=1, choices=range(2))
     parser.add_argument("--channels", type=int, default=2)
+    parser.add_argument("--objects", type=int, default=0)
     parser.add_argument("--fault", choices=FAULTS)
     parser.add_argument("output")
     args = parser.parse_args()

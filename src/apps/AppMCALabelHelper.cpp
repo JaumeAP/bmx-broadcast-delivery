@@ -41,6 +41,7 @@
 #include <fstream>
 
 #include <bmx/clip_writer/ClipWriter.h>
+#include <bmx/mxf_op1a/OP1AIABTrack.h>
 #include <bmx/mxf_op1a/OP1APCMTrack.h>
 #include <bmx/rdd9_mxf/RDD9PCMTrack.h>
 #include <bmx/as11/AS11Labels.h>
@@ -169,6 +170,12 @@ static const UL ADM_SG_DICT_ID = {0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x0d
 static const MCALabelEntry ADM_MCA_LABELS[] = {
     // Soundfield Groups
     {SOUNDFIELD_GROUP_LABEL, "ADM", "ADM", ADM_SG_DICT_ID},
+};
+
+// Label of an IMF IAB Track File, SMPTE ST 2067-201 Table 9
+
+static const MCALabelEntry IAB_MCA_LABELS[] = {
+    {IAB_SOUNDFIELD_LABEL, "IAB", "IAB", DC_SOUNDFIELD_GROUP_LABEL(0x21)},
 };
 
 #define PROPERTY_FUNCTIONS(name)                                                                                       \
@@ -304,6 +311,7 @@ AppMCALabelHelper::AppMCALabelHelper(bool is_as11)
     if (is_as11)
         IndexLabels(AS11_OVERRIDE_MCA_LABELS, BMX_ARRAY_SIZE(AS11_OVERRIDE_MCA_LABELS), true);
     IndexLabels(ADM_MCA_LABELS, BMX_ARRAY_SIZE(ADM_MCA_LABELS), true);
+    IndexLabels(IAB_MCA_LABELS, BMX_ARRAY_SIZE(IAB_MCA_LABELS), true);
 
     // Generate numbered source audio labels
     char buffer[32];
@@ -440,6 +448,10 @@ void AppMCALabelHelper::InsertTrackLabels(ClipWriter *clip)
 
     for (i = 0; i < mTrackLabels.size(); i++) {
         TrackLabels *track_labels = mTrackLabels[i];
+        if (track_labels->iab_label_line.label) {
+            InsertIABTrackLabel(clip, track_labels);
+            continue;
+        }
         if (track_labels->soundfield_groups.empty())
             continue;
 
@@ -607,6 +619,24 @@ void AppMCALabelHelper::InsertTrackLabels(ClipWriter *clip)
     }
 }
 
+void AppMCALabelHelper::InsertIABTrackLabel(ClipWriter *clip, TrackLabels *track_labels)
+{
+    // the track itself creates the label, because SMPTE ST 2067-201 5.10.2 requires it; only properties are added
+    vector<IABSoundfieldLabelSubDescriptor *> iab_labels;
+    uint32_t i;
+    for (i = 0; i < clip->GetNumTracks(); i++) {
+        OP1AIABTrack *iab_track = dynamic_cast<OP1AIABTrack *>(clip->GetTrack(i)->GetOP1ATrack());
+        if (iab_track && iab_track->GetIABSoundfieldLabel())
+            iab_labels.push_back(iab_track->GetIABSoundfieldLabel());
+    }
+
+    if (track_labels->track_index >= iab_labels.size()) {
+        BMX_EXCEPTION(("IAB (only) output track index %u does not exist in an IMF Track File (SMPTE ST 2067-201)",
+                       track_labels->track_index));
+    }
+    SetLabelProperties(iab_labels[track_labels->track_index], &track_labels->iab_label_line);
+}
+
 void AppMCALabelHelper::SetLabelProperties(MCALabelSubDescriptor *descriptor, LabelLine *label_line)
 {
     size_t i;
@@ -653,7 +683,17 @@ void AppMCALabelHelper::ParseTrackLines(const vector<string> &lines)
             if (!label_line.label)
                 continue;
 
-            if (label_line.label->type == AUDIO_CHANNEL_LABEL) {
+            if (label_line.label->type == IAB_SOUNDFIELD_LABEL || track_labels->iab_label_line.label) {
+                if (track_labels->iab_label_line.label || !sgs.empty() || !next_sg.c_label_lines.empty() ||
+                    !track_labels->soundfield_groups.empty()) {
+                    throw BMXException("The 'IAB' label must be the only label of its track");
+                }
+                if (label_line.channel_index != (uint32_t)(-1) || label_line.adm_sg_subdesc)
+                    throw BMXException("The 'IAB' label has no 'chan' or 'chunk_id' property");
+
+                track_labels->iab_label_line = label_line;
+
+            } else if (label_line.label->type == AUDIO_CHANNEL_LABEL) {
                 // Add all the SGs created for this track before this CH
                 if (!sgs.empty()) {
                     track_labels->soundfield_groups.insert(track_labels->soundfield_groups.end(), sgs.begin(),
