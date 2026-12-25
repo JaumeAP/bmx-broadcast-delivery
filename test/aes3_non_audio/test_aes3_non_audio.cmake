@@ -70,6 +70,65 @@ function(hex_value value digits out_var)
     set(${out_var} "${zeros}${hex}" PARENT_SCOPE)
 endfunction()
 
+# Two more readers. MediaInfo must parse the file with no error or warning line. ffprobe (FFmpeg) must read it with
+# no error line; it is looked up in PATH, and each check is skipped when its tool is missing.
+find_program(MEDIAINFO mediainfo)
+find_program(FFPROBE ffprobe)
+foreach(reader MEDIAINFO FFPROBE)
+    if(NOT ${reader})
+        message(STATUS "${reader} not found: its read check is skipped")
+    endif()
+endforeach()
+
+function(expect_read_ok file)
+    if(MEDIAINFO)
+        execute_process(COMMAND ${MEDIAINFO} --Full ${file}
+            OUTPUT_VARIABLE mi_out ERROR_VARIABLE mi_err RESULT_VARIABLE ret)
+        if(NOT ret EQUAL 0 OR mi_err OR mi_out MATCHES "Error|Warning")
+            message(FATAL_ERROR "${file}: MediaInfo reports an error (${ret}): ${mi_err}${mi_out}")
+        endif()
+    endif()
+    if(FFPROBE)
+        execute_process(COMMAND ${FFPROBE} -v error -show_entries stream=codec_type -of compact ${file}
+            OUTPUT_QUIET ERROR_VARIABLE ff_err RESULT_VARIABLE ret)
+        if(NOT ret EQUAL 0 OR NOT ff_err STREQUAL "")
+            message(FATAL_ERROR "${file}: ffprobe reports an error (${ret}): ${ff_err}")
+        endif()
+    endif()
+endfunction()
+
+# MediaInfo 26.12 compares a file with an ARD ZDF profile (--MxfProfile). `accepted` is a regular expression of the
+# findings that come from the test essence and not from the file bmx writes, or "" for none. Skipped without MediaInfo or
+# with an earlier version, which ignores the option.
+function(expect_mediainfo_profile file profile accepted)
+    if(NOT MEDIAINFO)
+        return()
+    endif()
+    execute_process(COMMAND ${MEDIAINFO} --Version OUTPUT_VARIABLE version)
+    if(NOT version MATCHES "v([0-9]+[.][0-9]+)" OR CMAKE_MATCH_1 VERSION_LESS 26.12)
+        message(STATUS "MediaInfo ${CMAKE_MATCH_1} has no ARD ZDF profile check: skipped")
+        return()
+    endif()
+    execute_process(COMMAND ${MEDIAINFO} --MxfProfile=${profile} ${file}
+        OUTPUT_VARIABLE mi_out ERROR_VARIABLE mi_err RESULT_VARIABLE ret)
+    if(ret EQUAL 0 AND mi_out MATCHES "Compliant with *: ${profile}\n")
+        return()
+    endif()
+    string(REGEX MATCHALL "MxfProfile *: [^\n]*" lines "${mi_out}")
+    if(NOT ret EQUAL 0 OR lines STREQUAL "" OR mi_out MATCHES "More conformance errors")
+        message(FATAL_ERROR "${file}: MediaInfo gives no ${profile} result (${ret}): ${mi_err}${mi_out}")
+    endif()
+    foreach(line ${lines})
+        string(REGEX REPLACE "^MxfProfile *: " "" line "${line}")
+        string(REPLACE " / " ";" findings "${line}")
+        foreach(finding ${findings})
+            if(accepted STREQUAL "" OR NOT finding MATCHES "${accepted}")
+                message(FATAL_ERROR "${file}: MediaInfo ${profile}: ${finding}")
+            endif()
+        endforeach()
+    endforeach()
+endfunction()
+
 # Channel Status Mode arrays of one entry: FIXED (03), as written for the mark.
 set(fixed_mode "0000000100000001" "03")
 string(CONCAT fixed_mode ${fixed_mode})
@@ -864,8 +923,8 @@ elseif(AES3_TEST STREQUAL "delivery_audio")
 elseif(AES3_TEST STREQUAL "delivery_ard")
     # The delivery script's ARD ZDF profiles. ard-hdf: an RDD 9 file with the ARD ZDF HDF settings, BT.709, the PCM
     # and Dolby E channel status of ARD_ZDF_HDF01a v1.1 and the Dolby E label on the marked tracks, with 8 (HDF01a) or
-    # 16 (HDF01b) tracks at 25 fps. ard-xdf: the raw2bmx command only (no XAVC Long GOP test essence here), and its
-    # refusals.
+    # 16 (HDF01b) tracks at 25 fps. ard-xdf: OP1a files with 8 and 16 PCM tracks from a small XAVC Long GOP stream
+    # (48 grey pictures with the stream settings of the profile), BT.709, and the refusals.
     set(script "${TEST_SOURCE_DIR}/../../meta/dolby_e_delivery/dolby_e_delivery.sh")
     set(label "060e2b34040101010402020203021c00")
     string(REPEAT "00" 20 zeros)
@@ -892,12 +951,22 @@ elseif(AES3_TEST STREQUAL "delivery_ard")
     if(NOT ret EQUAL 0 OR NOT marks STREQUAL "aes3_non_audio       : 24;aes3_non_audio       : 24")
         message(FATAL_ERROR "ARD Dolby E tracks are not read back as 24 bits (${ret}): ${marks}")
     endif()
+    # The Active Format Descriptor (3218h, bits 3-6 the code and bit 2 the 16:9 aspect ratio), 0 (undefined) unless -F
+    # says otherwise.
+    expect_count(${prefix}_hdf01a.mxf "3218000104" 1 "Active Format Descriptor 0")
+    file(REMOVE ${prefix}_afd8.mxf)
+    run_command(sh ${script} ard-hdf -r ${RAW2BMX} -o ${prefix}_afd8.mxf -v ${prefix}_video -a ${prefix}_8.wav -f 25 -F 8)
+    expect_count(${prefix}_afd8.mxf "3218000144" 1 "Active Format Descriptor 8")
+    # The pictures of create_test_essence are not decodable MPEG-2, and their sequence extension sets low_delay.
+    set(hdf_essence "^Video stream is not present|^MPEG Low Delay Indicator")
+    expect_mediainfo_profile(${prefix}_hdf01a.mxf ARD_ZDF_HDF-01a "${hdf_essence}")
     # BT.709 primaries, transfer characteristic and coding equations, once each in the picture descriptor.
     expect_count(${prefix}_hdf01a.mxf "060e2b34040101[0-9a-f][0-9a-f]0401010103030000" 1 "BT.709 colour primaries")
     expect_count(${prefix}_hdf01a.mxf "060e2b34040101[0-9a-f][0-9a-f]0401010101020000" 1 "BT.709 transfer characteristic")
     expect_count(${prefix}_hdf01a.mxf "060e2b34040101[0-9a-f][0-9a-f]0401010102020000" 1 "BT.709 coding equations")
     run_command(sh ${script} ard-hdf -r ${RAW2BMX} -o ${prefix}_hdf01b.mxf -v ${prefix}_video -a ${prefix}_16.wav -f 25)
     expect_count(${prefix}_hdf01b.mxf "0000000100000018850004${zeros}60" 16 "ARD ZDF PCM channel status, 16 tracks")
+    expect_mediainfo_profile(${prefix}_hdf01b.mxf ARD_ZDF_HDF-01b "${hdf_essence}")
 
     execute_process(COMMAND sh ${script} ard-xdf -n -r ${RAW2BMX} -o ${prefix}_xdf.mxf -v ${prefix}_video
         -a ${prefix}_16.wav -f 50
@@ -905,13 +974,23 @@ elseif(AES3_TEST STREQUAL "delivery_ard")
     if(NOT ret EQUAL 0 OR NOT dry MATCHES "-t op1a --ard-zdf-xdf -f 50/1 [^\n]*--avc_high_422 ")
         message(FATAL_ERROR "ard-xdf -n (${ret}): ${dry}${err}")
     endif()
+    foreach(count 8 16)
+        file(REMOVE ${prefix}_xdf${count}.mxf)
+        run_command(sh ${script} ard-xdf -r ${RAW2BMX} -o ${prefix}_xdf${count}.mxf
+            -v ${TEST_SOURCE_DIR}/xavc_longgop_1080p50.h264 -a ${prefix}_${count}.wav -f 50)
+        expect_count(${prefix}_xdf${count}.mxf "0000000100000018850000${zeros}00" ${count} "XDF PCM channel status")
+        expect_count(${prefix}_xdf${count}.mxf "060e2b34040101[0-9a-f][0-9a-f]0401010101020000" 1 "XDF BT.709 transfer")
+        expect_mediainfo_profile(${prefix}_xdf${count}.mxf ARD_ZDF_XDF-01 "")
+    endforeach()
 
     foreach(case
             "ard-hdf;-a;${prefix}_8.wav;-f;50|ard-hdf runs at 25 fps"
             "ard-hdf;-a;${prefix}_4.wav;-f;25|ard-hdf takes 8"
             "ard-hdf;-a;${prefix}_8.wav;-f;25;-R|-R does not apply to the ARD ZDF profiles"
             "ard-xdf;-a;${prefix}_16.wav;-f;25|ard-xdf runs at 50 fps"
-            "ard-xdf;-a;${prefix}_8.wav;-f;50|ard-xdf takes 16 audio tracks"
+            "ard-xdf;-a;${prefix}_4.wav;-f;50|ard-xdf takes 8 or 16 audio tracks"
+            "ard-xdf;-a;${prefix}_8.wav;-f;50;-F;8|-F applies only to ard-hdf"
+            "ard-hdf;-a;${prefix}_8.wav;-f;25;-F;10|-F takes 0, 4, 8 or 9"
             "ard-xdf;-a;${prefix}_16.wav;-f;50;-m;1-2;-b;20|ard-xdf carries PCM tracks only")
         string(REPLACE "|" ";" parts "${case}")
         list(GET parts -1 message_text)
@@ -1080,9 +1159,117 @@ elseif(AES3_TEST STREQUAL "delivery_as11")
     execute_process(COMMAND sh ${script} hd -n -r ${RAW2BMX} -o ${prefix}_refused.mxf -v ${prefix}_video
         -a ${prefix}_4.wav -f 25 -A ${as11_dir}/as11_core_framework.txt
         OUTPUT_QUIET ERROR_VARIABLE err RESULT_VARIABLE ret)
-    if(ret EQUAL 0 OR NOT err MATCHES "-A, -U and -S apply only to as11-dpp")
+    if(ret EQUAL 0 OR NOT err MATCHES "-A and -U apply only to as11-dpp")
         message(FATAL_ERROR "hd with -A was not refused (${ret}): ${err}")
     endif()
+
+elseif(AES3_TEST STREQUAL "delivery_as11_x1")
+    # The delivery script's as11-x1 profile (AMWA AS-11 X1 v1.0.0): an AS-11 OP1a file from a small AVC High 4:2:2 Long
+    # GOP 2160p50 stream (48 grey pictures) and an 8-channel WAVE, as a stereo and a 5.1 track. Then the refusals.
+    set(script "${TEST_SOURCE_DIR}/../../meta/dolby_e_delivery/dolby_e_delivery.sh")
+    set(video ${TEST_SOURCE_DIR}/avc_longgop_2160p50.h264)
+    set(pcm4)
+    foreach(channel RANGE 1 4)
+        list(APPEND pcm4 -q 24 --pcm ${prefix}_audio)
+    endforeach()
+    run_command(${RAW2BMX} --regtest -t wave -f 25 -o ${prefix}_4.wav ${pcm4})
+    run_command(${RAW2BMX} --regtest -t wave -f 25 -o ${prefix}_8.wav ${pcm4} ${pcm4})
+    file(WRITE ${prefix}_segments.txt "1/1\t00:00:00:02 00:00:00:40\n")
+    set(namespace "http://www.amwa.tv/projects/rules/01/block/DM_Programmes/")
+    file(WRITE ${prefix}.xml "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!-- test -->\n"
+        "<pg0:Programmes_DM\n    xmlns:pg0=\"${namespace}\"/>\n")
+    file(WRITE ${prefix}_other.xml "<Programmes_DM xmlns=\"http://example.com/\"/>\n")
+    file(WRITE ${prefix}_root.xml "<Other xmlns=\"${namespace}\"/>\n")
+    string(REPEAT " " 65535 spaces)
+    file(WRITE ${prefix}_long.xml "<Programmes_DM xmlns=\"${namespace}\"/>${spaces}\n")
+    execute_process(COMMAND sh -c "printf '\\357\\273\\277' | cat - '${prefix}.xml' >'${prefix}_bom.xml'")
+
+    set(stereo "0\nchL, chan=0\nchR, chan=1\nsgST, lang=en # stereo\nggMPg\n")
+    set(surround "\n1\nchL, chan=0\nchR, chan=1\nchC, chan=2\nchLFE, chan=3\nchLs, chan=4\nchRs, chan=5\nsg51, lang=en\nggMPg\n")
+    file(WRITE ${prefix}_labels.txt "${stereo}${surround}")
+    file(WRITE ${prefix}_stereo.txt "${stereo}")
+    string(REPLACE "chR, chan=1\nchC, chan=2" "chC, chan=1\nchR, chan=2" other_order "${stereo}${surround}")
+    file(WRITE ${prefix}_order.txt "${other_order}")
+    string(REPLACE "sgST, lang=en" "sgST" text "${stereo}${surround}")
+    file(WRITE ${prefix}_nolang.txt "${text}")
+    string(REPLACE "sg51, lang=en\nggMPg" "sg51, lang=en" text "${stereo}${surround}")
+    file(WRITE ${prefix}_nogroup.txt "${text}")
+    string(REPLACE "chRs, chan=5" "chRs, chan=6" text "${stereo}${surround}")
+    file(WRITE ${prefix}_gap.txt "${text}")
+    string(REPLACE "chRs, chan=5" "chRs, chan=5, lang=en" text "${stereo}${surround}")
+    file(WRITE ${prefix}_chlang.txt "${text}")
+
+    set(xml -D ${prefix}.xml)
+    set(rest -S ${prefix}_segments.txt)
+    set(metadata ${xml} -L ${prefix}_labels.txt ${rest})
+    find_program(PYTHON3 python3)
+    foreach(case "hlg;1;0b" "pq;0;0a" "sdr;0;09")
+        list(GET case 0 transfer)
+        list(GET case 1 mode)
+        list(GET case 2 transfer_byte)
+        set(output ${prefix}_${transfer}.mxf)
+        file(REMOVE ${output})
+        run_command(sh ${script} as11-x1 -r ${RAW2BMX} -o ${output} -v ${video} -a ${prefix}_8.wav -f 50 ${metadata}
+            -T ${transfer} -l ${mode})
+        expect_count(${output} "060e2b34040101[0-9a-f][0-9a-f]0401010103040000" 1
+            "BT.2020 colour primaries")
+        expect_count(${output} "060e2b34040101[0-9a-f][0-9a-f]0401010101${transfer_byte}0000" 1 "${transfer} transfer characteristic")
+        expect_count(${output} "060e2b34040101[0-9a-f][0-9a-f]0401010102060000" 1 "BT.2020 coding equations")
+        execute_process(COMMAND ${MXF2RAW} --info --as11 --mca-detail ${output}
+            OUTPUT_VARIABLE info ERROR_VARIABLE info_err RESULT_VARIABLE ret)
+        string(REGEX MATCHALL "channel_assignment *: urn:smpte:ul:060e2b34.04010101.0d010801.020[1-9]0000" modes "${info}")
+        string(REGEX MATCHALL "channel_count *: [0-9]+" counts "${info}")
+        string(REGEX REPLACE "[^0-9;]" "" counts "${counts}")
+        list(LENGTH modes mode_count)
+        list(REMOVE_DUPLICATES modes)
+        math(EXPR mode_byte "${mode} + 1")
+        if(NOT ret EQUAL 0 OR NOT counts STREQUAL "2;6" OR NOT mode_count EQUAL 2 OR NOT modes MATCHES "020${mode_byte}0000$"
+           OR NOT info MATCHES "essence_type *: AVC_High_422" OR NOT info MATCHES "stored_width *: 3840"
+           OR NOT info MATCHES "channel_summary *: chL; chR\n" OR NOT info MATCHES "channel_summary *: chL; chR; chC; chLFE; chLs; chRs\n"
+           OR NOT info MATCHES "description *: ${namespace}" OR NOT info MATCHES "generic_stream *: false"
+           OR NOT info MATCHES "spec_identifier *: urn:smpte:ul:060e2b34.04010101.0d010801.05010000"
+           OR NOT info MATCHES "som *: 00:00:00:02\n *duration *: 00:00:00:40")
+            message(FATAL_ERROR "as11-x1 ${transfer} (${ret}, channels ${counts}, ${modes}): ${info}${info_err}")
+        endif()
+        if(PYTHON3)
+            run_command(${PYTHON3} ${TEST_SOURCE_DIR}/../../tools/smpte_check/mxf_smpte_check.py --profile as11-x1 ${output})
+        endif()
+        expect_read_ok(${output})
+    endforeach()
+
+    foreach(case
+            "-a;${prefix}_8.wav;-f;30;${metadata};-T;hlg|as11-x1 runs at 25 or 50 fps"
+            "-a;${prefix}_4.wav;-f;50;${metadata};-T;hlg|the labels are for 8 channels, the WAVE has 4"
+            "-a;${prefix}_8.wav;-f;50;${metadata}|as11-x1 needs -D, -L, -S and -T"
+            "-a;${prefix}_8.wav;-f;50;${metadata};-T;bt709|-T takes pq, hlg or sdr"
+            "-a;${prefix}_8.wav;-f;50;${metadata};-T;hlg;-l;2|audio layout mode 0 or 1"
+            "-a;${prefix}_8.wav;-f;50;${metadata};-T;hlg;-m;1-2;-b;20|as11-x1 carries PCM tracks only"
+            "-a;${prefix}_8.wav;-f;50;${metadata};-T;hlg;-R|-R does not apply to as11-x1"
+            "-a;${prefix}_8.wav;-f;50;${metadata};-T;hlg;-A;${prefix}.xml|-A and -U apply only to as11-dpp"
+            "-a;${prefix}_8.wav;-f;50;-D;${prefix}_missing.xml;-L;${prefix}_labels.txt;${rest};-T;hlg|no metadata file"
+            "-a;${prefix}_8.wav;-f;50;-D;${prefix}_other.xml;-L;${prefix}_labels.txt;${rest};-T;hlg|not in the AMWA DM_Programmes namespace"
+            "-a;${prefix}_8.wav;-f;50;-D;${prefix}_root.xml;-L;${prefix}_labels.txt;${rest};-T;hlg|root element must be Programmes_DM"
+            "-a;${prefix}_8.wav;-f;50;-D;${prefix}_long.xml;-L;${prefix}_labels.txt;${rest};-T;hlg|at most 65535 fit"
+            "-a;${prefix}_8.wav;-f;50;-D;${prefix}_bom.xml;-L;${prefix}_labels.txt;${rest};-T;hlg|byte-order mark"
+            "-a;${prefix}_8.wav;-f;50;${xml};-L;${prefix}_stereo.txt;${rest};-T;hlg|the labels are for 2 channels, the WAVE has 8"
+            "-a;${prefix}_8.wav;-f;50;${xml};-L;${prefix}_order.txt;${rest};-T;hlg;-l;1|track 1 must be sg51"
+            "-a;${prefix}_8.wav;-f;50;${xml};-L;${prefix}_nolang.txt;${rest};-T;hlg|track 0: sgST has no lang"
+            "-a;${prefix}_8.wav;-f;50;${xml};-L;${prefix}_nogroup.txt;${rest};-T;hlg|track 1 has no group of soundfield groups"
+            "-a;${prefix}_8.wav;-f;50;${xml};-L;${prefix}_gap.txt;${rest};-T;hlg|track 1: chan must number its 6 channels from 0"
+            "-a;${prefix}_8.wav;-f;50;${xml};-L;${prefix}_chlang.txt;${rest};-T;hlg|not on chRs")
+        string(REPLACE "|" ";" parts "${case}")
+        list(GET parts -1 message_text)
+        list(REMOVE_AT parts -1)
+        expect_refused("as11-x1 ${message_text}" "${message_text}"
+            sh ${script} as11-x1 -n ${parts} -r ${RAW2BMX} -o ${prefix}_refused.mxf -v ${video})
+    endforeach()
+    # Layout mode 0 sets no channel order, so the other order passes there.
+    run_command(sh ${script} as11-x1 -n -a ${prefix}_8.wav -f 50 ${xml} -L ${prefix}_order.txt ${rest} -T hlg -r ${RAW2BMX}
+        -o ${prefix}_refused.mxf -v ${video})
+    expect_refused("-D on hd" "-D, -L, -T and -l apply only to as11-x1"
+        sh ${script} hd -n -r ${RAW2BMX} -o ${prefix}_refused.mxf -v ${video} -a ${prefix}_8.wav -f 25 ${xml})
+    expect_refused("-S on hd" "-S applies only to as11-dpp and as11-x1"
+        sh ${script} hd -n -r ${RAW2BMX} -o ${prefix}_refused.mxf -v ${video} -a ${prefix}_8.wav -f 25 ${rest})
 
 elseif(AES3_TEST STREQUAL "delivery_rtve")
     # The delivery script's RTVE profiles (RTVE technical specification of 07/07/2026). rtve-hd: RDD 9 at 25 fps with
@@ -1383,33 +1570,6 @@ elseif(AES3_TEST STREQUAL "delivery_hd")
     set(bt709_primaries "060e2b34040101[0-9a-f][0-9a-f]0401010103030000")
     set(bt709_transfer "060e2b34040101[0-9a-f][0-9a-f]0401010101020000")
     set(bt709_coding "060e2b34040101[0-9a-f][0-9a-f]0401010102020000")
-
-    # Two more readers. MediaInfo must parse the file with no error or warning line. ffprobe (FFmpeg) must read it with
-    # no error line; it is looked up in PATH, and each check is skipped when its tool is missing.
-    find_program(MEDIAINFO mediainfo)
-    find_program(FFPROBE ffprobe)
-    foreach(reader MEDIAINFO FFPROBE)
-        if(NOT ${reader})
-            message(STATUS "${reader} not found: its read check is skipped")
-        endif()
-    endforeach()
-
-    function(expect_read_ok file)
-        if(MEDIAINFO)
-            execute_process(COMMAND ${MEDIAINFO} --Full ${file}
-                OUTPUT_VARIABLE mi_out ERROR_VARIABLE mi_err RESULT_VARIABLE ret)
-            if(NOT ret EQUAL 0 OR mi_err OR mi_out MATCHES "Error|Warning")
-                message(FATAL_ERROR "${file}: MediaInfo reports an error (${ret}): ${mi_err}${mi_out}")
-            endif()
-        endif()
-        if(FFPROBE)
-            execute_process(COMMAND ${FFPROBE} -v error -show_entries stream=codec_type -of compact ${file}
-                OUTPUT_QUIET ERROR_VARIABLE ff_err RESULT_VARIABLE ret)
-            if(NOT ret EQUAL 0 OR NOT ff_err STREQUAL "")
-                message(FATAL_ERROR "${file}: ffprobe reports an error (${ret}): ${ff_err}")
-            endif()
-        endif()
-    endfunction()
 
     file(REMOVE ${prefix}_hd2.mxf ${prefix}_hd8.mxf ${prefix}_op1a_hd12.mxf ${prefix}_hd8_tc.mxf)
     run_command(sh ${script} hd -r ${RAW2BMX} -o ${prefix}_hd2.mxf -v ${prefix}_video -a ${prefix}_2.wav -f 25 -R)

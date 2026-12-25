@@ -2072,7 +2072,7 @@ int main(int argc, const char **argv)
                 fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
                 return 1;
             }
-            if (!parse_int(argv[cmdln_index + 1], &value) || value <= 0 || value > 255) {
+            if (!parse_int(argv[cmdln_index + 1], &value) || value < 0 || value > 255) {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
                 return 1;

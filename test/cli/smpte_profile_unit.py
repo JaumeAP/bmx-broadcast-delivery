@@ -68,6 +68,12 @@ for tag, what in ((0x3219, "Color Primaries"), (0x3210, "Transfer Characteristic
     case("bt709 with a wrong " + what, "bt709", BT709, replaced(BT709, tag, BT2020_HLG[tag]), "%s %s" % (what, BT2020_HLG[tag].hex()))
     case("bt2020-hlg without " + what, "bt2020-hlg", BT2020_HLG, without(BT2020_HLG, tag), "has no %s" % what)
     case("bt2020-hlg with a wrong " + what, "bt2020-hlg", BT2020_HLG, replaced(BT2020_HLG, tag, BT709[tag]), "%s %s" % (what, BT709[tag].hex()))
+# AS-11 X1 takes the three transfer characteristics of BT.2020 pictures
+for name, tail in (("PQ", "04010101010a0000"), ("HLG", "04010101010b0000"), ("SDR", "0401010101090000")):
+    expect("bt2020 with " + name, run("bt2020", replaced(BT2020_HLG, 0x3210, ul(tail))), "Transfer Characteristic", False)
+case("bt2020 with a wrong Transfer Characteristic", "bt2020", BT2020_HLG, replaced(BT2020_HLG, 0x3210, BT709[0x3210]),
+     "Transfer Characteristic")
+case("bt2020 with wrong Color Primaries", "bt2020", BT2020_HLG, replaced(BT2020_HLG, 0x3219, BT709[0x3219]), "Color Primaries")
 case("colour item of 8 bytes", "bt709", BT709, replaced(BT709, 0x3219, bytes(8)), "has no Color Primaries")
 expect("no colour requirement (valid)", run(None, {}), "Color", False)
 
@@ -79,7 +85,7 @@ def table(colour_value):
     return f.name
 
 
-for value, ok in (("*", True), ("bt709", True), ("bt2020-hlg", True), ("bt601", False), ("", False)):
+for value, ok in (("*", True), ("bt709", True), ("bt2020-hlg", True), ("bt2020", True), ("bt601", False), ("", False)):
     path = table(value)
     count += 1
     try:
@@ -176,6 +182,23 @@ for allowed, n, ok in ((["2+"], 1, False), (["2+"], 2, True), (["2+"], 5, True),
     count += 1
     if p._tracks_allowed(n, allowed) != ok:
         failures.append("tracks %d against %s: expected %s" % (n, allowed, ok))
+
+
+
+def x1_sound(name, sound, text, present):
+    rep = c.Report()
+    p._check_as11_x1_sound(rep, "profile:t", sound)
+    expect(name, rep, text, present)
+
+
+MODE0, MODE1 = ({0x3D32: ul("0d010801020%d0000" % n)} for n in (1, 2))
+x1_sound("as11-x1 layout mode 0 (valid)", [(0x48, MODE0), (0x48, MODE0)], "", False)
+x1_sound("as11-x1 layout mode 1 (valid)", [(0x48, MODE1)], "", False)
+x1_sound("as11-x1 different layout modes", [(0x48, MODE0), (0x48, MODE1)], "different Channel Assignments", True)
+x1_sound("as11-x1 no layout mode", [(0x48, {})], "absent", True)
+x1_sound("as11-x1 layout mode 2", [(0x48, {0x3D32: ul("0d01080102030000")})], "layout mode 0 or 1", True)
+x1_sound("as11-x1 AES3 descriptor", [(0x47, MODE0)], "not a Wave Audio", True)
+x1_sound("as11-x1 Electro-Spatial Formulation", [(0x48, {**MODE0, 0x3D05: b"\x00"})], "Electro-Spatial", True)
 
 TC = lambda frames: (0x14, {0x1501: frames.to_bytes(8, "big")})
 expect("timecode start 0 (valid)", direct({"tc_start": 0}, [TC(0)]), "Start Timecode", False)

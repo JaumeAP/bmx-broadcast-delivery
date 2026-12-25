@@ -1,7 +1,7 @@
 # Dolby E delivery script
 
 `dolby_e_delivery.sh` wraps a video elementary stream and a multichannel WAVE into an MXF file with `raw2bmx`: one
-mono track per WAVE channel, in order, and the tracks named with `-m` marked as AES3 non-audio
+mono track per WAVE channel (`as11-x1`: one track per soundfield group), in order, and the tracks named with `-m` marked as AES3 non-audio
 (`--aes3-non-audio`), for SMPTE ST 337 data such as Dolby E. The `audio` profile wraps the WAVE alone. The script
 assigns nothing: which channel holds what, and which tracks are data, is decided by whoever prepares the WAVE and
 calls it.
@@ -13,13 +13,14 @@ calls it.
 | `uhd` | `op1a --aes-3 --kag-size-512 --system-item` (SMPTE RDD 32 structure) | `--avc_high_422_intra` (the XAVC Intra class) | as many as the WAVE has | with `-R` only: BT.2020, HLG |
 | `xavc-hd` | `op1a` (XAVC HD Intra, class 100 CBG, 1920x1080) | `--avc_high_422_intra` with CBG 559104 bytes (`-g SIZE` overrides) | exactly 10 (TV 2 Denmark 5.2), 25 or 50 fps | always: BT.709 |
 | `ard-hdf` | `rdd9 --ard-zdf-hdf` (ARD_ZDF_HDF01a/b v1.1), 25 fps | `--mpeg2lg_422p_hl_1080i` | 8 (HDF01a) or 16 (HDF01b); marked tracks are Dolby E | always: BT.709 |
-| `ard-xdf` | `op1a --ard-zdf-xdf` (ARD_ZDF_XDF01), 50 fps | `--avc_high_422` (XAVC Long GOP 1080p50) | 16 PCM | none |
+| `ard-xdf` | `op1a --ard-zdf-xdf` (ARD_ZDF_XDF01), 50 fps | `--avc_high_422` (XAVC Long GOP 1080p50) | 8 or 16 PCM | always: BT.709 |
 | `as11-dpp` | `as11op1a` (AMWA AS-11 UK DPP HD), 25 fps | `--avci100_1080i` (AVC-Intra Class 100, 1080i/25) | 4 or 16 PCM | none |
+| `as11-x1` | `as11op1a` (AMWA AS-11 X1), 25 or 50 fps | `--avc_high_422` (Long GOP, 3840x2160) | one per soundfield group of the MCA labels file, PCM | always: BT.2020 with PQ, HLG or SDR (`-T`) |
 | `rtve-hd` | `rdd9` (RTVE section 1), 25 fps | `--mpeg2lg_422p_hl_1080i` | 8; Dolby E on 5-8 or 3-8 | always: BT.709 |
 | `rtve-uhd` | as `uhd` (RTVE section 2), 50 fps | `--avc_high_422_intra` | 16; Dolby E on 3-4 | always: BT.2020, HLG |
 | `audio` | `op1a`, frame wrapped at the `-f` edit rate | none | as many as the WAVE has | none |
 
-`op1a-hd`, `xavc-hd`, `ard-hdf`, `ard-xdf`, `as11-dpp`, `rtve-hd` and `rtve-uhd` need a 24-bit WAVE; so does any
+`op1a-hd`, `xavc-hd`, `ard-hdf`, `ard-xdf`, `as11-dpp`, `as11-x1`, `rtve-hd` and `rtve-uhd` need a 24-bit WAVE; so does any
 profile with `-R`.
 
 The audio track count, edit rates, 24-bit WAVE, KAG size and colour of each profile are in `profiles.tsv`, one table that the script and `tools/smpte_check/mxf_smpte_check.py --profile NAME` both read (`DOLBY_E_PROFILES` names another table). The checker reads those values from the MXF metadata and reports consistency with the table, never a certificate of the broadcaster's specification. For the RTVE profiles it also reads the essence: the MPEG-2 bit rate, and which tracks carry Dolby E, whether they are marked and whether each burst is aligned with the picture. The `-m` and `-e` options and the AS-11 framework files are kept by the script alone.
@@ -67,10 +68,17 @@ marked tracks as `aes3_non_audio: 24`. The ARD/ZDF/ORF production guideline (sec
 what; the script does not check it. The HDF01a document was read through a copy at silo.tips; the IRT download did not
 open.
 
-`ard-xdf` writes `raw2bmx -t op1a --ard-zdf-xdf` with `--avc_high_422` video at 50 fps and 16 PCM tracks, from the
-profile list of the IRT (XAVC Long GOP 50 Mbit/s 1080p50, 16 mono AES3 PCM tracks). The XDF01 document itself was not
-available: the script refuses `-m`, and nothing else of it is checked. The test runs the command line only, for want
-of XAVC Long GOP test essence.
+The picture descriptor always has an Active Format Descriptor: `-F` takes the codes 0 (undefined, the default), 4, 8 and
+9 of SMPTE ST 2016-1, the four that MediaInfo 26.12 accepts for this profile.
+
+`ard-xdf` writes `raw2bmx -t op1a --ard-zdf-xdf` with `--avc_high_422` video at 50 fps, BT.709 colour labels and 8 or 16
+mono AES3 PCM tracks. The XDF01 document itself was not available: the rules come from the source of MediaInfo 26.12,
+which checks the profile (version 1.0, January 2025: XAVC Long GOP 50 Mbit/s 1080p50, 8 or 16 tracks); a vendor preset
+has 8 tracks. The script refuses `-m`.
+
+MediaInfo 26.12 or later checks a finished file: `mediainfo --MxfProfile=ARD_ZDF_HDF-01a OUTPUT.mxf` (`ARD_ZDF_HDF-01b`
+with 16 tracks, or `ARD_ZDF_XDF-01`). It prints `Compliant with` and the profile, or `Conformance errors` with each
+difference; differences in the video bitstream are the encoder's.
 
 ## AS-11 UK DPP HD
 
@@ -85,6 +93,33 @@ PCM track each. `-A`, `-U` and `-S` are the AS-11 Core, UK DPP and segmentation 
 The specification carries Dolby E metadata in VANC (SMPTE 2020 in ST 436), not in a sound track, so `-m` is refused.
 Not checked: that the audio layout matches `AudioTrackLayout` (EBU R 123 4b, 4c, 16c, 16d, 16f or R 48 2a with
 silent tracks 3 and 4), the rest of the metadata, and the video itself.
+
+## AS-11 X1 (UHD)
+
+```sh
+dolby_e_delivery.sh as11-x1 -o OUTPUT.mxf -v VIDEO.h264 -a AUDIO.wav -f 50 -D PROGRAMME.xml -L LABELS.txt \
+    -S SEGMENTS.txt -T hlg -l 1
+```
+
+`as11-x1` follows AMWA AS-11 X1 v1.0.0 (https://github.com/AMWA-TV/AS-11_X1), finished UHD programmes for the
+broadcasters of the Digital Production Partnership: `raw2bmx -t as11op1a` with AVC High 4:2:2 Long GOP video,
+3840x2160 at 25 or 50 fps, and a 24-bit WAVE.
+
+1. `-L` is an MCA labels file ([format](../../docs/mca_labels_format.md)). Each track is one soundfield group and takes as
+   many channels of the WAVE as it has channel labels, in order: with a stereo and a 5.1 track, channels 1-2 and 3-8.
+   Every track needs a `chan` for each channel, one `sg` line with `lang`, and at least one `gg` line; `lang` does not go
+   on the other lines.
+2. `-l` is the audio layout mode. Mode 0 (the default) sets no order. Mode 1 is the stereo main programme (L R) on the
+   first track and the 5.1 main programme (L R C LFE Ls Rs) on the second, if there is one.
+3. `-D` is the descriptive metadata: an XML document with the root element `Programmes_DM`, in UTF-8 without a byte-order
+   mark and of at most 65535 bytes, which goes in the header metadata. The specification has examples.
+4. `-T` is the transfer characteristic: `pq`, `hlg` or `sdr`. Colour primaries and coding equations are BT.2020.
+5. `-S` is the segmentation file, as for `as11-dpp`.
+
+The file has partitions of 60 seconds, each followed by its index table, and 4,000,000 bytes of fill after the header
+metadata. Dolby E tracks (`-m`) are refused: the specification carries PCM only. Not checked: the XML against its schema,
+and the GOP length and parameter sets of the video. The script does not look at the picture size either;
+`python3 tools/smpte_check/mxf_smpte_check.py --profile as11-x1 OUTPUT.mxf` does.
 
 ## ED2 (Dolby Atmos over Dolby E)
 

@@ -298,6 +298,7 @@ void WaveReader::ReadChunks(bool require_ds64, uint32_t riff_size)
     bool have_fact = false;
     bool have_data = false;
     WaveChunkId id;
+    vector<pair<WaveChunkId, uint64_t>> ds64_table; // sizes of chunks other than <data>
 
     while (true) {
         if (!mInput->ReadId(&id))
@@ -306,13 +307,25 @@ void WaveReader::ReadChunks(bool require_ds64, uint32_t riff_size)
         // Use uint64_t for size to allow assignment of actual_data_size and check to skip the WORD alignment byte
         uint64_t size = mInput->ReadSize();
         if (require_ds64 && id == "ds64") {
-            BMX_CHECK(size == 28);
+            // EBU Tech 3306 and ITU-R BS.2088: 28 bytes of fixed fields, then an optional table of chunk sizes and,
+            // in files of some applications, reserved bytes
+            BMX_CHECK(size >= 28);
             mInput->Skip(8); // riff size
             actual_data_size = mInput->ReadUInt64();
             BMX_CHECK(actual_data_size <= INT64_MAX);
             mSampleCount = (int64_t)mInput->ReadUInt64();
             BMX_CHECK(mSampleCount >= 0);
-            mInput->Skip(4);
+            uint32_t table_length = mInput->ReadUInt32();
+            BMX_CHECK(table_length <= (size - 28) / 12);
+            ds64_table.clear();
+            for (uint32_t i = 0; i < table_length; i++) {
+                WaveChunkId table_id;
+                BMX_CHECK(mInput->ReadId(&table_id));
+                uint64_t table_size = mInput->ReadUInt64();
+                BMX_CHECK(table_size <= INT64_MAX);
+                ds64_table.push_back(make_pair(table_id, table_size));
+            }
+            mInput->Skip((int64_t)(size - 28 - (uint64_t)table_length * 12));
             have_ds64 = true;
         } else if (id == "fmt ") {
             BMX_CHECK(size >= 16);
@@ -360,7 +373,22 @@ void WaveReader::ReadChunks(bool require_ds64, uint32_t riff_size)
             mInput->Skip((int64_t)actual_data_size);
             have_data = true;
         } else {
-            if (id != "JUNK")
+            if (have_ds64 && size == UINT32_MAX) {
+                // the size is in the <ds64> table
+                size_t i;
+                for (i = 0; i < ds64_table.size(); i++) {
+                    if (ds64_table[i].first == id)
+                        break;
+                }
+                if (i < ds64_table.size()) {
+                    size = ds64_table[i].second;
+                    ds64_table.erase(ds64_table.begin() + (ptrdiff_t)i); // the next one is for the next such chunk
+                }
+            }
+
+            if (size > UINT32_MAX)
+                log_warn("Ignoring a Wave chunk larger than 4 GB\n");
+            else if (id != "JUNK")
                 mChunks.push_back(new WaveFileChunk(id, mInput, false, mInput->Tell(), (uint32_t)size));
 
             mInput->Skip((int64_t)size);
