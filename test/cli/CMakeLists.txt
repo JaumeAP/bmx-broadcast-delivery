@@ -73,6 +73,7 @@ if(Python3_Interpreter_FOUND)
         list(APPEND args -D BMXPARSE=$<TARGET_FILE:bmxparse>)
     endif()
     list(APPEND args
+        -D CREATE_TEST_ESSENCE=$<TARGET_FILE:create_test_essence>
         -P "${CMAKE_CURRENT_SOURCE_DIR}/test_raw2bmx_iab.cmake"
     )
     setup_test("cli" "bmx_cli_raw2bmx_iab" "${args}")

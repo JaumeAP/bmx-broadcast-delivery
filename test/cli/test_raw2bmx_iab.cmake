@@ -304,6 +304,14 @@ run_cli(ok "File Package track without its Sequence" ${edit_header} broken-seque
 expect_message(0 "read a File Package track without its Sequence" "Failed to read a Static Track of a File Package"
                ${MXF2RAW} iab_text_broken.mxf)
 
+# only clip-wrapped IAB may start at another Stream Offset than 0: in other files that is a damaged index table, and
+# nothing is read from the wrong place
+run_cli(ok "create MPEG-2" ${CREATE_TEST_ESSENCE} -t 14 -d 5 m2v_index)
+run_cli(ok "raw2bmx MPEG-2" ${RAW2BMX} -t op1a -f 25 -o m2v_index.mxf --mpeg2lg_422p_hl_1080i m2v_index)
+run_cli(ok "damage the index table" ${edit_header} first-index-offset m2v_index.mxf m2v_index_damaged.mxf)
+expect_message(1 "read a file with a damaged first index entry" "Read 0 samples"
+               ${MXF2RAW} --ess-out m2v_index_damaged m2v_index_damaged.mxf)
+
 # a file without IAB is read as before: the File Package text objects are neither read nor reported
 run_cli(ok "PCM with embedded XML" ${RAW2BMX} -t op1a -o pcm_text.mxf --embed-xml iab_text.xml -q 24 --pcm iab_24)
 foreach(edit text-in-file-package broken-sequence)

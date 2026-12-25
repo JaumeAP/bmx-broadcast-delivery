@@ -43,6 +43,7 @@ One line per test run, newest last. Add a line when a run finishes. Record only 
 | 2026-12-25 | GitHub Actions | `68b9751`, pull request 119: `quality` | `coverage_and_tidy` failed: `clang-tidy`, null pointer path in `IABMXFDescriptorHelper::IsSupported`; `format`, ShellCheck, CodeQL and the Linux builds passed |
 | 2026-12-25 | local, Linux   | GCC 13, Release, order of the tests in `IsSupported` changed | 12/12 IAB, unit and conformance tests passed; `clang-tidy` on the changed lines gave the CI warning before and none after |
 | 2026-12-25 | local, Linux   | GCC 13, Release, File Package text warning for IAB files only | 167/167 passed (the two slow AES3 tests left to CI); the new PCM case failed with the code before: the file did not open |
+| 2026-12-25 | local, Linux   | GCC 13, Release, first index offset for IAB only | 167/167 passed (the two slow AES3 tests left to CI); 131 files without IAB written by `0beca9d` and by pull request 119 are identical; same results from the 16 IAB files of other products |
 
 # Work log
 
@@ -73,6 +74,7 @@ What was done in this repository, newest last.
 | 2026-12-25 | raw2bmx writes Channel Count 0 in the IAB Essence Descriptor, as Dolby and asdcplib do, and not the channels of the first Bed |
 | 2026-12-25 | `IABMXFDescriptorHelper::IsSupported` compares the label before the descriptor kind, for `clang-tidy` |
 | 2026-12-25 | MXF reader: the File Package Static Tracks are read in IAB files only, and a broken one gives a warning; the previous commits refused such a file, with or without IAB |
+| 2026-12-25 | MXF reader: the first index offset and the missing index table error of pull request 117 apply to IAB only; a file without IAB and with a damaged first index entry is not read from the wrong place |
 
 # Pending
 
