@@ -139,6 +139,10 @@ case("no preface", imf, drop_kind(m.KIND_PREFACE), "2067-201:5.2", "does not lis
 case("no element", imf, keys(), "2067-201:5.5", "IAB Sound Element is missing")
 case("element key", imf, keys(ul("060e2b34.01020101.0d010301.15010d01")), "2067-201:5.5", "not the IMF IAB element key")
 case("element key nn", imf, keys(ul("060e2b34.01020101.0d010301.16010e01")), "2067-201:5.5", "not the IMF IAB element key")
+case("two elements", imf, keys(IMF_KEY, IMF_KEY), "2067-201:5.5", "2 Generic Container elements")
+case("two elements, other number", imf, keys(IMF_KEY, IMF_KEY[:15] + b"\x02"), "2067-201:5.5", "2 Generic Container elements")
+case("element of another kind", imf, keys(IMF_KEY, ul("060e2b34.01020101.0d010301.16010100")), "2067-201:5.5",
+     "2 Generic Container elements")
 
 # ST 429-18
 DESC_UID, SUB_UID = bytes([1]) * 16, bytes([2]) * 16
@@ -497,6 +501,18 @@ for name, bad, text in (
         ("without entries", [(0, {"start": None, "entry_len": 0, "entries": b""})], "mark 0 of the 2"),
         ("absent", [], "no readable index table")):
     case("IMF index " + name, imf_indexed(index(24, SECOND)), lambda _, bad=bad: bad, "2067-5:5.1.1", text)
+
+
+# the index table is required whatever the number of elements
+def imf_two_elements(mutate):
+    def run(rep):
+        data = (bytes(24) + GOOD) * 2
+        klvs = [(at, IMF_KEY, at + 24, len(GOOD)) for at in (0, 24 + len(GOOD))]
+        m._check_imf(rep, imf_sets(), UL_TAGS, klvs, [], data, mutate([index(24)]))
+    return run
+
+
+case("IMF index absent, two elements", imf_two_elements, lambda _: [], "2067-5:5.1.1", "no readable index table")
 
 # a reserved FrameRate leaves Object content unread, the rules still run and the code is reported
 reserved = frames_of(frame_rate=12, elements=[obj(1), pcm()])
