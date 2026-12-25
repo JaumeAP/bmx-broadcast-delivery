@@ -22,7 +22,8 @@ Writer: `raw2bmx -t imf --iab <file>` (`src/mxf_op1a/OP1AIABTrack.cpp`). `IMFIAB
 | 2098-2 10.3.1 | No two elements of one kind with the same MetaID in an IAFrame | `2098-2:10.3.1` | unit |
 | 5.8.2 | IAB Max Object Count, when present, equals the largest ObjectDefinition count of an IAFrame | `2067-201:5.8.2` | unit |
 | 5.7.1 | Index Edit Rate equals track Edit Rate | `377-1` index checks | generic layer, no dedicated test |
-| 5.7.2 | Stream Offset of each Index Entry marks its IAFrame and counts the KL of the element (first entry 24 for a 16-byte key and an 8-byte length), unlike ST 377-1 11.1.4; an index table covers every IAFrame | `2067-201:5.7.2` | unit, file |
+| 5.7.2 | Stream Offset of each Index Entry marks its IAFrame and counts the KL of the element (first entry 24 for a 16-byte key and an 8-byte length), unlike ST 377-1 11.1.4 | `2067-201:5.7.2` | unit, file |
+| 2067-5 5.1.1 item 9 (applied by 2067-2 5.1) | Complete index table: present, with an entry for every IAFrame | `2067-5:5.1.1` | unit, file |
 | 5.8, 5.9 | One IAB Essence Descriptor; Codec item absent; Sound Essence Coding Table 6; Electro-Spatial Formulation 15 when present | `2067-201:5.9` | unit |
 | 5.9, Table 5 | Essence Container label `060E2B34.0401010D.0D010301.021D0101` in the descriptor | `2067-201:5.9` | unit |
 | 5.9 | Audio Sampling Rate equals the IAFrame SampleRate (48000 or 96000) | `2067-201:5.9` | unit |

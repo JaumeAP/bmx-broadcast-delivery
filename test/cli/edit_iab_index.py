@@ -39,6 +39,8 @@ def exclude_kl(data, pos, end):
 
 def main():
     mode, source, target = sys.argv[2:]
+    if mode not in ("exclude-kl", "remove"):
+        sys.exit(__doc__)
     with open(source, "rb") as f:
         data = bytearray(f.read())
     changed = 0

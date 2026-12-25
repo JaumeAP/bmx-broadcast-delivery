@@ -27,17 +27,22 @@ function(compare_files expected description file_a file_b)
     endif()
 endfunction()
 
-# expect_refused(<description> <message regex> <command> [<args>...])
-#   The command exits with status 1 and gives the reason: an exit status alone would pass for any other failure.
-function(expect_refused description regex)
+# expect_message(<exit status> <description> <message regex> <command> [<args>...])
+#   The command exits with the status and gives the message: an exit status alone would pass for any other failure.
+function(expect_message status description regex)
     execute_process(COMMAND ${ARGN} OUTPUT_VARIABLE output ERROR_VARIABLE error_output RESULT_VARIABLE ret)
     check_sanitizer_output("${description}" "${error_output}")
-    if(NOT ret STREQUAL "1")
-        message(FATAL_ERROR "${description}: exit status '${ret}', expected 1\nCommand: ${ARGN}\n${error_output}")
+    if(NOT ret STREQUAL status)
+        message(FATAL_ERROR "${description}: exit status '${ret}', expected ${status}\nCommand: ${ARGN}\n${error_output}")
     endif()
     if(NOT "${output}${error_output}" MATCHES "${regex}")
         message(FATAL_ERROR "${description}: no message matching '${regex}'\nCommand: ${ARGN}\n${output}${error_output}")
     endif()
+endfunction()
+
+# expect_refused(<description> <message regex> <command> [<args>...]): expect_message with exit status 1
+function(expect_refused description regex)
+    expect_message(1 "${description}" "${regex}" ${ARGN})
 endfunction()
 
 # expect_checked(<description> <mxf filename> <text> [<text>...])
@@ -234,11 +239,11 @@ run_cli(ok "index offsets without the KL" ${edit_index} exclude-kl iab_imf.mxf i
 run_cli(ok "extract with index offsets without the KL" ${MXF2RAW} --ess-out iab_st377_ext iab_st377.mxf)
 compare_files(same "round trip with index offsets without the KL" iab_imf iab_st377_ext_a0.raw)
 run_cli(ok "remove the index" ${edit_index} remove iab_imf.mxf iab_no_index.mxf)
-execute_process(COMMAND ${MXF2RAW} --ess-out iab_no_index_ext iab_no_index.mxf
-    OUTPUT_VARIABLE output ERROR_VARIABLE error_output RESULT_VARIABLE ret)
-if(NOT ret MATCHES "^[01]$" OR NOT "${output}${error_output}" MATCHES "can't be read without an index table")
-    message(FATAL_ERROR "extract without an index: status '${ret}'\n${output}${error_output}")
-endif()
+# mxf2raw exits with status 0 after a read error (docs/imf_audio_track_files.md)
+expect_message(0 "extract without an index" "can't be read without an index table"
+               ${MXF2RAW} --ess-out iab_no_index_ext iab_no_index.mxf)
+expect_refused("SMPTE check without an index" "no index table, shall be complete"
+               ${PYTHON3} ${SMPTE_CHECK} iab_no_index.mxf)
 
 # an input without a frame makes no file that claims to follow ST 2067-201
 file(WRITE iab_empty "")

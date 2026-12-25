@@ -342,7 +342,7 @@ def _check_imf(rep, sets, ul_tags, klvs, partitions, data=b"", index_segments=()
 
 def _imf_index_rule(rep, kl_size, frames, index_segments):
     """ST 2067-201 5.7.2: each Stream Offset marks the start of an IAFrame's Edit Unit and counts the KL of the element.
-    An index table covers every IAFrame."""
+    ST 2067-5 5.1.1 item 9, which ST 2067-2 5.1 applies to Track Files: the index tables are complete."""
     indexed = set()
     for _, segment in index_segments:
         size = segment["entry_len"]
@@ -358,8 +358,10 @@ def _imf_index_rule(rep, kl_size, frames, index_segments):
                     position, offset, want, kl_size))
                 return
             indexed.add(position)
-    if index_segments and len(indexed) != len(frames):
-        rep.error("2067-201:5.7.2", "the index entries mark %d of the %d IAFrames" % (len(indexed), len(frames)))
+    if not index_segments:
+        rep.error("2067-5:5.1.1", "no index table, shall be complete")
+    elif len(indexed) != len(frames):
+        rep.error("2067-5:5.1.1", "the index entries mark %d of the %d IAFrames" % (len(indexed), len(frames)))
 
 
 def _read_frames(rep, entries, data):

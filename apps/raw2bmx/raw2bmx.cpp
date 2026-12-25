@@ -4019,7 +4019,8 @@ int main(int argc, const char **argv)
                     if (!frame_rate_set && iab_sets_frame_rate)
                         frame_rate = iab_parser->GetFrameRate();
                 } else if (clip_sub_type == IMF_CLIP_SUB_TYPE) {
-                    log_error("IAB input '%s' has no complete IAFrame to write in an IMF Track File\n", input->filename);
+                    log_error("IAB input '%s' has no complete IAFrame to write in an IMF Track File\n",
+                              input->filename);
                     throw false;
                 }
             } else if (input->essence_type_group == VC3_ESSENCE_GROUP) {

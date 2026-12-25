@@ -27,6 +27,7 @@ One line per test run, newest last. Add a line when a run finishes. Record only 
 | 2026-12-25 | local, macOS   | Apple clang, Debug, `feature/iab-imf-writer`, tests of the touched code (IAB, SMPTE, MCA) | 9/9 passed |
 | 2026-12-25 | local, macOS   | Apple clang, Release, `feature/iab-imf-writer` with the review fixes, whole suite | 181/181 passed |
 | 2026-12-25 | local, macOS   | Apple clang, Debug, `feature/iab-imf-writer` with the review fixes (IAB, MCA, SMPTE) | 4/4 passed |
+| 2026-12-25 | local, macOS   | Apple clang, Release and Debug, `feature/iab-imf-writer` with the second review fixes (IAB, MCA, SMPTE) | 4/4 passed in each, 273 IAB checker cases passed |
 
 # Work log
 
@@ -48,6 +49,7 @@ What was done in this repository, newest last.
 | 2026-12-22 | Fixed the leak in the `EssenceReader` constructor |
 | 2026-12-25 | `raw2bmx -t imf --iab`: clip-wrapped IAB in an IMF Track File (SMPTE ST 2067-201), its reader, checker rules, MCA label and tests |
 | 2026-12-25 | IMF IAB review fixes: clear error without an index table, trailing bytes and empty input refused, index coverage rule, MCA label tables in `AppMCALabels.cpp` |
+| 2026-12-25 | IMF IAB second review fixes: the checker reports a missing or incomplete index table (SMPTE ST 2067-5 5.1.1), stricter index tests, line lengths |
 
 # Pending
 

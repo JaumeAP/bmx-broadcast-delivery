@@ -158,21 +158,20 @@ static const MCALabelEntry ADM_MCA_LABELS[] = {
     {SOUNDFIELD_GROUP_LABEL, "ADM", "ADM", ADM_SG_DICT_ID},
 };
 
-// Label of an IMF IAB Track File, SMPTE ST 2067-201 Table 9. This entry only makes the tag symbol known to the label file:
-// OP1AIABTrack writes the label.
+// Label of an IMF IAB Track File, SMPTE ST 2067-201 Table 9. This entry only makes the tag symbol known to the label
+// file: OP1AIABTrack writes the label.
 
 static const MCALabelEntry IAB_MCA_LABELS[] = {
     {IAB_LABEL, "IAB", "IAB", IAB_SOUNDFIELD_DICT_ID},
 };
 
-#define LABEL_TABLE(labels) {labels, BMX_ARRAY_SIZE(labels)}
-
-const MCALabelTable bmx::DC_MCA_LABEL_TABLE = LABEL_TABLE(DC_MCA_LABELS);
-const MCALabelTable bmx::IMF_MCA_LABEL_TABLE = LABEL_TABLE(IMF_MCA_LABELS);
-const MCALabelTable bmx::AS11_MCA_LABEL_TABLE = LABEL_TABLE(AS11_MCA_LABELS);
-const MCALabelTable bmx::AS11_OVERRIDE_MCA_LABEL_TABLE = LABEL_TABLE(AS11_OVERRIDE_MCA_LABELS);
-const MCALabelTable bmx::ADM_MCA_LABEL_TABLE = LABEL_TABLE(ADM_MCA_LABELS);
-const MCALabelTable bmx::IAB_MCA_LABEL_TABLE = LABEL_TABLE(IAB_MCA_LABELS);
+const MCALabelTable bmx::DC_MCA_LABEL_TABLE = {DC_MCA_LABELS, BMX_ARRAY_SIZE(DC_MCA_LABELS)};
+const MCALabelTable bmx::IMF_MCA_LABEL_TABLE = {IMF_MCA_LABELS, BMX_ARRAY_SIZE(IMF_MCA_LABELS)};
+const MCALabelTable bmx::AS11_MCA_LABEL_TABLE = {AS11_MCA_LABELS, BMX_ARRAY_SIZE(AS11_MCA_LABELS)};
+const MCALabelTable bmx::AS11_OVERRIDE_MCA_LABEL_TABLE = {AS11_OVERRIDE_MCA_LABELS,
+                                                          BMX_ARRAY_SIZE(AS11_OVERRIDE_MCA_LABELS)};
+const MCALabelTable bmx::ADM_MCA_LABEL_TABLE = {ADM_MCA_LABELS, BMX_ARRAY_SIZE(ADM_MCA_LABELS)};
+const MCALabelTable bmx::IAB_MCA_LABEL_TABLE = {IAB_MCA_LABELS, BMX_ARRAY_SIZE(IAB_MCA_LABELS)};
 
 UL bmx::get_numbered_source_channel_label(uint8_t number)
 {
