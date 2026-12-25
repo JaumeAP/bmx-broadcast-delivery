@@ -123,3 +123,29 @@ run_cli(ok "--pass-dm as10" ${BMXTRANSWRAP} -t as10 -o tw_opt_as10_out.mxf --shi
 
 run_cli(fail "--pass-dm as11 multiple inputs" ${BMXTRANSWRAP} -t as11op1a -o tw_opt_as11_out.mxf --pass-dm
         tw_opt_as11.mxf tw_opt_as11.mxf)
+
+# Several input files that the sequence reader refuses give the error and exit status 1, not a crash
+run_cli(ok "create 1st sequence input" ${RAW2BMX} -t op1a -f 25 -y 10:00:00:00 -o tw_opt_seq1.mxf
+        --avci100_1080i tw_opt_avci)
+run_cli(ok "create 2nd sequence input" ${RAW2BMX} -t op1a -f 25 -y 11:00:00:00 -o tw_opt_seq2.mxf
+        --avci100_1080i tw_opt_avci)
+
+function(expect_refused description expected_error)
+    execute_process(COMMAND ${ARGN} OUTPUT_QUIET ERROR_VARIABLE err RESULT_VARIABLE ret)
+    if(NOT ret EQUAL 1 OR NOT err MATCHES "${expected_error}")
+        message(FATAL_ERROR "${description}: not refused with exit status 1 (${ret}): ${err}")
+    endif()
+endfunction()
+
+foreach(tool "${tw}" "${MXF2RAW}")
+    expect_refused("timecode discontinuity" "Timecode discontinuity between sequence track segments"
+        ${tool} tw_opt_seq1.mxf tw_opt_seq2.mxf)
+endforeach()
+
+# Groups with essence in external files (AS-02 version files)
+run_cli(ok "create AS-02 input" ${RAW2BMX} -t as02 -f 25 -o tw_opt_ext --avci100_1080i tw_opt_avci
+        -q 24 --pcm tw_opt_audio)
+foreach(input tw_opt_ext/tw_opt_ext.mxf tw_opt_seq1.mxf)
+    run_cli(ok "group with external essence" ${tw} --group ${input} tw_opt_ext/tw_opt_ext.mxf)
+    run_cli(ok "mxf2raw group with external essence" ${MXF2RAW} --group ${input} tw_opt_ext/tw_opt_ext.mxf)
+endforeach()

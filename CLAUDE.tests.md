@@ -65,6 +65,7 @@ What was done in this repository, newest last.
 | 2026-12-25 | `IMFIABConstraints.cpp`: removed `__STDC_FORMAT_MACROS`, which C++11 and later do not need and `clang-tidy` reports as a reserved identifier |
 | 2026-12-25 | IMF IAB checker: `2067-201:5.5` reports more than one Generic Container element, and a missing index table is reported whatever their number |
 | 2026-12-25 | Group reader: `--group` with incompatible edit rates no longer crashes after the error message; the test checks the exit status |
+| 2026-12-25 | Sequence reader: a refused sequence no longer crashes; file reader: the external readers get the new file index before the old one is freed; tests in `bmx_cli_bmxtranswrap_options` |
 
 # Pending
 

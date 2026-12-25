@@ -92,6 +92,8 @@
 * `raw2bmx` stops a clip-wrapped sound-only OP-Atom file exactly at `--dur`: a read of several samples is limited to the samples left, where it used to write a whole read (up to 1919 samples too many)
 * The OP-1A and RDD 9 writers refuse the 128th track of one kind (picture, sound or data): a content package item holds at most 127 essence elements (SMPTE ST 379-1 5.1.2 to 5.1.5), and the track counter is eight bits, so the 256th track used to wrap
 * bmxtranswrap and mxf2raw `--group` refuse files with incompatible edit rates with the error message and exit status 1; the group reader used to free the track readers twice after the message, which crashed the program
+* bmxtranswrap and mxf2raw with several input files that cannot form a sequence (for example with a timecode discontinuity) stop with the error message and exit status 1; the sequence reader used to free the input readers twice, which crashed the program
+* bmxtranswrap and mxf2raw read several inputs with essence in external files (AS-02 version files, for example), in a group or a sequence; the file index of the first reader was used after it was freed, which crashed the program
  
 ## v1.7
 
