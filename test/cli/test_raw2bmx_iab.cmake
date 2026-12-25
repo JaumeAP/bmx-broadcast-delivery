@@ -215,7 +215,7 @@ file(WRITE iab_labels_bad.txt "0\nchL, chan=0\nIAB\n")
 expect_refused("IAB label after a channel label" "The 'IAB' label must be the only label of its track"
                ${RAW2BMX} -t imf --track-mca-labels imf iab_labels_bad.txt -o iab_labels_bad.mxf --iab iab_imf)
 file(WRITE iab_labels_bad.txt "0\nIAB, chan=0\n")
-expect_refused("IAB label with a channel" "The 'IAB' label has no 'chan' or 'chunk_id' property"
+expect_refused("IAB label with a channel" "The 'IAB' label has no 'chan', 'chunk_id', 'id' or 'repeat' property"
                ${RAW2BMX} -t imf --track-mca-labels imf iab_labels_bad.txt -o iab_labels_bad.mxf --iab iab_imf)
 file(WRITE iab_labels_bad.txt "1\nIAB\n")
 expect_refused("IAB label of another track" "IAB \\(only\\) output track index 1 does not exist"
@@ -223,9 +223,31 @@ expect_refused("IAB label of another track" "IAB \\(only\\) output track index 1
 expect_refused("IAB label in a frame-wrapped file" "IAB \\(only\\) output track index 0 does not exist"
                ${RAW2BMX} -t op1a --track-mca-labels imf iab_labels.txt -o iab_labels_bad.mxf --iab iab_imf)
 
+file(WRITE iab_labels_bad.txt "0\nIAB, id=iab1\n")
+expect_refused("IAB label with an id" "The 'IAB' label has no 'chan', 'chunk_id', 'id' or 'repeat' property"
+               ${RAW2BMX} -t imf --track-mca-labels imf iab_labels_bad.txt -o iab_labels_bad.mxf --iab iab_imf)
+
+# the reader also takes index offsets that do not count the KL (SMPTE ST 377-1 11.1.4), and says so without an index
+get_filename_component(smpte_check_dir ${SMPTE_CHECK} DIRECTORY)
+set(edit_index ${PYTHON3} "${TEST_SOURCE_DIR}/edit_iab_index.py" ${smpte_check_dir})
+run_cli(ok "index offsets without the KL" ${edit_index} exclude-kl iab_imf.mxf iab_st377.mxf)
+run_cli(ok "extract with index offsets without the KL" ${MXF2RAW} --ess-out iab_st377_ext iab_st377.mxf)
+compare_files(same "round trip with index offsets without the KL" iab_imf iab_st377_ext_a0.raw)
+run_cli(ok "remove the index" ${edit_index} remove iab_imf.mxf iab_no_index.mxf)
+execute_process(COMMAND ${MXF2RAW} --ess-out iab_no_index_ext iab_no_index.mxf
+    OUTPUT_VARIABLE output ERROR_VARIABLE error_output RESULT_VARIABLE ret)
+if(NOT ret MATCHES "^[01]$" OR NOT "${output}${error_output}" MATCHES "can't be read without an index table")
+    message(FATAL_ERROR "extract without an index: status '${ret}'\n${output}${error_output}")
+endif()
+
+# an input without a frame makes no file that claims to follow ST 2067-201
+file(WRITE iab_empty "")
+expect_refused("-t imf --iab with an empty input" "has no complete IAFrame"
+               ${RAW2BMX} -t imf -o iab_empty.mxf --iab iab_empty)
+
 # what ST 2098-2 allows and ST 2067-201 5.6 does not: written frame wrapped, refused in an IMF Track File
 set(message_dlc "has an AudioDataDLC element")
-set(message_bed-remap "shall not have child elements")
+set(message_bed-remap "at position 2 has child elements in the BedDefinition with MetaID 1")
 set(message_bed-change "at position 2 has other BedDefinition elements than the first frame")
 set(message_use-case "has a conditional BedDefinition with UseCase 0x01")
 set(message_object-change "of the ObjectDefinition with MetaID 10")

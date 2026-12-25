@@ -46,6 +46,7 @@ private:
 private:
     static void ParseBed(GetBitBuffer *buffer, uint32_t *meta_id, ElementConfig *config);
     static void ParseObject(GetBitBuffer *buffer, uint32_t num_sub_blocks, uint32_t *meta_id, ElementConfig *config);
+    static void ParseAudioDescription(GetBitBuffer *buffer, ElementConfig *config);
 
 private:
     bool mHaveFirstFrame;

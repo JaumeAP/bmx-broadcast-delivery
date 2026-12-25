@@ -207,6 +207,7 @@ void IABEssenceParser::ParseFrameInfo(const unsigned char *data, uint32_t data_s
     mFrameRate = IAB_FRAME_RATES[frame_rate];
     mChannelCount = channel_count;
     mSubElements.swap(sub_elements);
+    mTrailingSize = (uint32_t)(buffer.GetRemBitSize() / 8);
 }
 
 Rational IABEssenceParser::GetFrameRate() const
@@ -234,4 +235,5 @@ void IABEssenceParser::ResetFrameInfo()
     mBitDepth = 0;
     mChannelCount = 0;
     mSubElements.clear();
+    mTrailingSize = 0;
 }

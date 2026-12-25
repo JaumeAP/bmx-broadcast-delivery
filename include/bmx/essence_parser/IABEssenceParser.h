@@ -91,6 +91,8 @@ public:
     // ChannelCount of the first BedDefinition sub-element of the IAFrame; 0 when the frame has none
     uint32_t GetChannelCount() const { return mChannelCount; }
     const std::vector<IABSubElement> &GetSubElements() const { return mSubElements; }
+    // Bytes of the IAFrame after its last sub-element; ST 2098-2 has none
+    uint32_t GetTrailingSize() const { return mTrailingSize; }
 
 private:
     void ResetFrameInfo();
@@ -102,6 +104,7 @@ private:
     uint32_t mBitDepth;
     uint32_t mChannelCount;
     std::vector<IABSubElement> mSubElements;
+    uint32_t mTrailingSize;
 };
 
 }; // namespace bmx

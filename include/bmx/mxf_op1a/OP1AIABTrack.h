@@ -40,6 +40,10 @@
 namespace bmx
 {
 
+// MCA Label Dictionary ID of the IAB Soundfield label (SMPTE ST 2067-201 Table 9)
+static const UL IAB_SOUNDFIELD_DICT_ID = {0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x0d,
+                                          0x03, 0x02, 0x02, 0x21, 0x00, 0x00, 0x00, 0x00};
+
 // Immersive Audio Bitstream track with one IAFrame per edit unit. Frame wrapped (SMPTE RDD 60): each IAFrame in a
 // variable size IAB Sound Element. Clip wrapped, in an IMF Track File only (SMPTE ST 2067-201): all IAFrames in a
 // single IAB Sound Element.

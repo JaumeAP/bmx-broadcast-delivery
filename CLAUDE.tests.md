@@ -25,6 +25,8 @@ One line per test run, newest last. Add a line when a run finishes. Record only 
 | 2026-12-22 | GitHub Actions | `main` `79ead99`: build, CodeQL, ShellCheck, `fuzz` | all passed |
 | 2026-12-25 | local, macOS   | Apple clang, Release, `feature/iab-imf-writer`, tests of the touched code (IAB, SMPTE, MCA, OP-1A) | 36/36 passed |
 | 2026-12-25 | local, macOS   | Apple clang, Debug, `feature/iab-imf-writer`, tests of the touched code (IAB, SMPTE, MCA) | 9/9 passed |
+| 2026-12-25 | local, macOS   | Apple clang, Release, `feature/iab-imf-writer` with the review fixes, whole suite | 181/181 passed |
+| 2026-12-25 | local, macOS   | Apple clang, Debug, `feature/iab-imf-writer` with the review fixes (IAB, MCA, SMPTE) | 4/4 passed |
 
 # Work log
 
@@ -45,6 +47,7 @@ What was done in this repository, newest last.
 | 2026-12-22 | Confirmed the origin of `deps/`; `clang-tidy` fails on changed lines |
 | 2026-12-22 | Fixed the leak in the `EssenceReader` constructor |
 | 2026-12-25 | `raw2bmx -t imf --iab`: clip-wrapped IAB in an IMF Track File (SMPTE ST 2067-201), its reader, checker rules, MCA label and tests |
+| 2026-12-25 | IMF IAB review fixes: clear error without an index table, trailing bytes and empty input refused, index coverage rule, MCA label tables in `AppMCALabels.cpp` |
 
 # Pending
 

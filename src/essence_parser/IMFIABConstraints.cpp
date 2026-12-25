@@ -46,22 +46,6 @@ static void skip_prefixed_coef(GetBitBuffer *buffer, uint8_t coef_bits)
         read_iab_bits(buffer, coef_bits);
 }
 
-// The end of a BedDefinition or ObjectDefinition: AlignBits, AudioDescription, its text and SubElementCount
-static void parse_element_end(GetBitBuffer *buffer, uint32_t *audio_description, string *audio_description_text)
-{
-    buffer->SetBitPos((buffer->GetBitPos() + 7) / 8 * 8);
-
-    *audio_description = read_iab_bits(buffer, 8);
-    if (*audio_description & 0x80) {
-        char c;
-        while ((c = (char)read_iab_bits(buffer, 8)) != 0)
-            audio_description_text->push_back(c);
-    }
-
-    if (read_iab_plex(buffer, 8) != 0)
-        BMX_EXCEPTION(("BedDefinition and ObjectDefinition shall not have child elements (SMPTE ST 2067-201 5.6.3.2)"));
-}
-
 bool IMFIABConstraints::ElementConfig::operator==(const ElementConfig &right) const
 {
     return conditional == right.conditional && use_case == right.use_case && channel_ids == right.channel_ids &&
@@ -79,6 +63,11 @@ void IMFIABConstraints::CheckFrame(const unsigned char *data, const IABEssencePa
         BMX_EXCEPTION(("IAB frame at position %" PRId64 " has BitDepth %u, an IMF IAB Track File requires 24 "
                        "(SMPTE ST 2067-201 5.6.2)",
                        position, parser.GetBitDepth()));
+    }
+
+    if (parser.GetTrailingSize() > 0) {
+        BMX_EXCEPTION(("IAB frame at position %" PRId64 " has %u bytes after the last sub-element", position,
+                       parser.GetTrailingSize()));
     }
 
     ElementConfigMap beds;
@@ -108,10 +97,27 @@ void IMFIABConstraints::CheckFrame(const unsigned char *data, const IABEssencePa
         uint32_t meta_id = 0;
         ElementConfig config;
         GetBitBuffer buffer(&data[sub_element.offset], sub_element.size);
-        if (is_bed)
-            ParseBed(&buffer, &meta_id, &config);
-        else
-            ParseObject(&buffer, get_num_pan_sub_blocks(parser.GetFrameRate()), &meta_id, &config);
+        uint32_t child_count;
+        try {
+            if (is_bed)
+                ParseBed(&buffer, &meta_id, &config);
+            else
+                ParseObject(&buffer, get_num_pan_sub_blocks(parser.GetFrameRate()), &meta_id, &config);
+            ParseAudioDescription(&buffer, &config);
+            child_count = read_iab_plex(&buffer, 8);
+        } catch (const BMXException &ex) {
+            BMX_EXCEPTION(("IAB frame at position %" PRId64 " has an unreadable %s: %s", position, name, ex.what()));
+        }
+
+        if (child_count > 0) {
+            BMX_EXCEPTION(("IAB frame at position %" PRId64 " has child elements in the %s with MetaID %u, an IMF IAB "
+                           "Track File allows none, BedRemap included (SMPTE ST 2067-201 5.6.3.2 and 5.6.3.3)",
+                           position, name, meta_id));
+        }
+        if (buffer.GetRemBitSize() >= 8) {
+            BMX_EXCEPTION(("IAB frame at position %" PRId64 " has %u bytes after the end of the %s with MetaID %u",
+                           position, (uint32_t)(buffer.GetRemBitSize() / 8), name, meta_id));
+        }
 
         if (config.conditional && config.use_case != USE_CASE_ALWAYS) {
             BMX_EXCEPTION(("IAB frame at position %" PRId64 " has a conditional %s with UseCase 0x%02x, an IMF IAB "
@@ -145,7 +151,20 @@ void IMFIABConstraints::CheckFrame(const unsigned char *data, const IABEssencePa
     }
 }
 
-// SMPTE ST 2098-2 Table 6
+// AlignBits, AudioDescription and AudioDescriptionText, the same in a BedDefinition and an ObjectDefinition
+void IMFIABConstraints::ParseAudioDescription(GetBitBuffer *buffer, ElementConfig *config)
+{
+    buffer->SetBitPos((buffer->GetBitPos() + 7) / 8 * 8);
+
+    config->audio_description = read_iab_bits(buffer, 8);
+    if (config->audio_description & 0x80) {
+        char c;
+        while ((c = (char)read_iab_bits(buffer, 8)) != 0)
+            config->audio_description_text.push_back(c);
+    }
+}
+
+// SMPTE ST 2098-2 Table 6, up to AlignBits
 void IMFIABConstraints::ParseBed(GetBitBuffer *buffer, uint32_t *meta_id, ElementConfig *config)
 {
     *meta_id = read_iab_plex(buffer, 8);
@@ -164,11 +183,9 @@ void IMFIABConstraints::ParseBed(GetBitBuffer *buffer, uint32_t *meta_id, Elemen
         }
     }
     read_iab_bits(buffer, 10); // reserved
-
-    parse_element_end(buffer, &config->audio_description, &config->audio_description_text);
 }
 
-// SMPTE ST 2098-2 Table 8
+// SMPTE ST 2098-2 Table 8, up to AlignBits
 void IMFIABConstraints::ParseObject(GetBitBuffer *buffer, uint32_t num_sub_blocks, uint32_t *meta_id,
                                     ElementConfig *config)
 {
@@ -216,6 +233,4 @@ void IMFIABConstraints::ParseObject(GetBitBuffer *buffer, uint32_t num_sub_block
         read_iab_bits(buffer, 4);      // reserved
         skip_prefixed_coef(buffer, 8); // ObjectDecorCoef
     }
-
-    parse_element_end(buffer, &config->audio_description, &config->audio_description_text);
 }

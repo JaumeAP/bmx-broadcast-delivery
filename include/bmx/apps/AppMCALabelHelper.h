@@ -52,7 +52,7 @@ typedef enum
     AUDIO_CHANNEL_LABEL,
     SOUNDFIELD_GROUP_LABEL,
     GROUP_OF_SOUNDFIELD_GROUP_LABEL,
-    IAB_SOUNDFIELD_LABEL,
+    IAB_LABEL,
 } MCALabelType;
 
 typedef struct

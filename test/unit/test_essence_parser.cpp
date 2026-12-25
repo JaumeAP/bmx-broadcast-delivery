@@ -757,7 +757,8 @@ static void test_imf_iab_constraints()
     CHECK_IMF_IAB("requires 24 (SMPTE ST 2067-201 5.6.2)", {good}, 0, 0);
     CHECK_IMF_IAB("has an AudioDataDLC element", {good, {bed, iab_element(0x200, {0x01})}});
     CHECK_IMF_IAB("has a BedRemap element", {good, {bed, iab_element(0x20, {0x01})}});
-    CHECK_IMF_IAB("shall not have child elements", {{iab_definition(0x10, IAB_BED_1, IAB_NO_DESCRIPTION, 1), pcm}});
+    CHECK_IMF_IAB("has child elements in the BedDefinition with MetaID 1",
+                  {{iab_definition(0x10, IAB_BED_1, IAB_NO_DESCRIPTION, 1), pcm}});
     CHECK_IMF_IAB("two BedDefinition elements with MetaID 1", {{bed, bed}});
 
     // Beds: gain and decorrelation may change, the configuration may not
@@ -805,15 +806,29 @@ static void test_imf_iab_constraints()
         CHECK_IMF_IAB("conditional ObjectDefinition with UseCase 0x10",
                       {{iab_definition(0x40, IAB_OBJECT_1_HI + plain, IAB_NO_DESCRIPTION)}}, rate_codes[r]);
         CHECK_IMF_IAB("two ObjectDefinition elements with MetaID 1", {{object, object}}, rate_codes[r]);
-        CHECK_IMF_IAB("shall not have child elements",
+        CHECK_IMF_IAB("has child elements in the ObjectDefinition with MetaID 1",
                       {{iab_definition(0x40, IAB_OBJECT_1 + rich, IAB_NO_DESCRIPTION, 1)}}, rate_codes[r]);
         // a Bed and an Object may share a MetaID
         CHECK_IMF_IAB("accepted", {{bed, object}}, rate_codes[r]);
     }
 
     // definitions that end early
-    CHECK_IMF_IAB("IAB frame ends inside", {{iab_element(0x40, {0x01})}});
-    CHECK_IMF_IAB("IAB frame ends inside", {{iab_definition(0x10, IAB_BED_1, "\x80")}});
+    CHECK_IMF_IAB("at position 1 has an unreadable ObjectDefinition", {{}, {iab_element(0x40, {0x01})}});
+    CHECK_IMF_IAB("at position 0 has an unreadable BedDefinition", {{iab_definition(0x10, IAB_BED_1, "\x80")}});
+    // and late: 3 bytes in the element after a SubElementCount of 0
+    CHECK_IMF_IAB("has 3 bytes after the end of the BedDefinition with MetaID 1",
+                  {{iab_definition(0x10, IAB_BED_1, string("\x01\0\0\0", 4))}});
+
+    // an element beyond the SubElementCount of the IAFrame
+    IABTestFrame frame;
+    frame.sub_elements = {bed, iab_element(0x200, {0x01})};
+    frame.sub_element_count_delta = -1;
+    vector<unsigned char> data = iab_frame(frame);
+    IABEssenceParser parser;
+    CHECK_NO_THROW(parser.ParseFrameInfo(data.data(), (uint32_t)data.size()));
+    CHECK_EQ(parser.GetTrailingSize(), 5u); // ElementID 0x200 takes 3 bytes, ElementSize 1 and the value 1
+    IMFIABConstraints constraints;
+    CHECK_THROWS(constraints.CheckFrame(data.data(), parser, 0));
 }
 
 void unit_test::get_essence_parser_tests(vector<TestCase> *tests)

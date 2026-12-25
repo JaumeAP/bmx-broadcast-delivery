@@ -67,10 +67,6 @@ static const char TIMECODE_TRACK_NAME[] = "TC1";
 static const uint8_t MIN_LLEN = 4;
 static const uint32_t MEMORY_WRITE_CHUNK_SIZE = 8192;
 
-// The ConformsToSpecifications value of an IMF IAB Track File (SMPTE ST 2067-201 5.2)
-static const mxfUL IMF_IAB_TRACK_FILE_LEVEL_0_LABEL = {0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x0d,
-                                                       0x01, 0x01, 0x02, 0x01, 0x02, 0x00, 0x00, 0x00};
-
 // The edit rate of the timecode tracks. A sound-only OP-Atom file is clip wrapped at the sound sample rate, so its
 // edit rate is not the timecode frame rate: the timecode tracks then run at the frame rate, which is the rate of the
 // timecode component's rounded timecode base, and their duration and origin are converted from the edit rate.
@@ -924,8 +920,6 @@ void OP1AFile::CreateHeaderMetadata()
         preface->appendDMSchemes(MXF_DM_L(RP2057));
     if ((mFlavour & OP1A_ARD_ZDF_HDF_PROFILE_FLAVOUR))
         preface->setIsRIPPresent(true);
-    if ((mFlavour & OP1A_IMF_FLAVOUR) && mTracks[0]->mEssenceType == IAB)
-        preface->appendConformsToSpecifications(IMF_IAB_TRACK_FILE_LEVEL_0_LABEL);
 
     // Preface - Identification
     Identification *ident = new Identification(mHeaderMetadata);

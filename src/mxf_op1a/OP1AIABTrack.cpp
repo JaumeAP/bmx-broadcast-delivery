@@ -46,9 +46,9 @@ using namespace mxfpp;
 
 static const uint8_t IAB_ELEMENT_CW_LLEN = 8;
 
-// IAB Soundfield label (SMPTE ST 2067-201 Table 9)
-static const mxfUL IAB_SOUNDFIELD_LABEL = {0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x0d,
-                                           0x03, 0x02, 0x02, 0x21, 0x00, 0x00, 0x00, 0x00};
+// The ConformsToSpecifications value of an IMF IAB Track File (SMPTE ST 2067-201 5.2)
+static const mxfUL IMF_IAB_TRACK_FILE_LEVEL_0_LABEL = {0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x0d,
+                                                       0x01, 0x01, 0x02, 0x01, 0x02, 0x00, 0x00, 0x00};
 
 OP1AIABTrack::OP1AIABTrack(OP1AFile *file, uint32_t track_index, uint32_t track_id, uint8_t track_type_number,
                            mxfRational frame_rate, EssenceType essence_type)
@@ -92,10 +92,12 @@ void OP1AIABTrack::AddHeaderMetadata(HeaderMetadata *header_metadata, MaterialPa
     OP1ATrack::AddHeaderMetadata(header_metadata, material_package, file_source_package);
 
     if (mOP1AFile->IsClipWrapped()) {
+        header_metadata->getPreface()->appendConformsToSpecifications(IMF_IAB_TRACK_FILE_LEVEL_0_LABEL);
+
         // SMPTE ST 2067-201 5.10
         mIABSoundfieldLabel = new IABSoundfieldLabelSubDescriptor(header_metadata);
         mIABSoundfieldLabel->setMCALinkID(generate_uuid());
-        mIABSoundfieldLabel->setMCALabelDictionaryID(IAB_SOUNDFIELD_LABEL);
+        mIABSoundfieldLabel->setMCALabelDictionaryID(IAB_SOUNDFIELD_DICT_ID);
         mIABSoundfieldLabel->setMCATagSymbol("IAB");
         mIABSoundfieldLabel->setMCATagName("IAB");
         mDescriptorHelper->GetFileDescriptor()->appendSubDescriptors(mIABSoundfieldLabel);

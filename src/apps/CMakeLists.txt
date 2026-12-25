@@ -4,6 +4,7 @@ list(APPEND bmx_sources
     apps/AS11Helper.cpp
     apps/AppInfoWriter.cpp
     apps/AppMCALabelHelper.cpp
+    apps/AppMCALabels.cpp
     apps/AppMXFFileFactory.cpp
     apps/AppTextInfoWriter.cpp
     apps/AppUtils.cpp

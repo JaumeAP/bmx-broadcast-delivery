@@ -489,11 +489,10 @@ for name, valid, bad, text in (
         ("second frame", [index(24, SECOND)], [index(24, SECOND + 1)], "Edit Unit 1 is %d, shall be %d" % (SECOND + 1, SECOND)),
         ("second segment", [index(24), index(SECOND, start=1)], [index(24), index(24, start=1)], "Edit Unit 1 is 24"),
         ("entries with slices", [index(24, SECOND, entry_len=15)], [index(24, 0, entry_len=15)], "Edit Unit 1 is 0"),
-        ("too many entries", [index(24, SECOND)], [index(24, SECOND, SECOND * 2)], "index entry of Edit Unit 2")):
+        ("too many entries", [index(24, SECOND)], [index(24, SECOND, SECOND * 2)], "index entry of Edit Unit 2"),
+        ("too few entries", [index(24, SECOND)], [index(24)], "mark 1 of the 2 IAFrames"),
+        ("without entries", [index(24, SECOND)], [(0, {"start": None, "entry_len": 0, "entries": b""})], "mark 0 of the 2")):
     case("IMF index " + name, imf_indexed(*valid), lambda _, bad=bad: bad, "2067-201:5.7.2", text)
-rep = k.Report()
-imf_indexed()(lambda s: [(0, {"start": None, "entry_len": 0, "entries": b""})])(rep)
-expect(rep, "IMF index without entries", "2067-201:5.7.2", "", False)
 
 # a reserved FrameRate leaves Object content unread, the rules still run and the code is reported
 reserved = frames_of(frame_rate=12, elements=[obj(1), pcm()])

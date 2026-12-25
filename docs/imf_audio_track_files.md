@@ -54,6 +54,7 @@ IAB, lang=en-GB, title=Example, title_version=v1, content=PRM, use_class=FCMP
 * raw2bmx checks every IAFrame against ST 2067-201 5.6 and stops at the first one that does not follow it: 24-bit AudioDataPCM only, no BedRemap or other child elements, the same Beds in every IAFrame, conditional elements only with UseCase 0xFF, and constant Object properties per MetaID. A cinema bitstream with AudioDataDLC (lossless coded audio) is therefore refused; raw2bmx does not convert it.
 * The optional IAB Max Object Count item and the recommended IAB Channel SubDescriptors are not written. `--ref-audio-align-level` sets the recommended Reference Audio Alignment Level.
 * `--file-md5` and `--single-pass` cannot be used, as with other clip-wrapped sound.
+* mxf2raw needs the index table, which follows the essence, to find the IAFrames. It cannot extract the bitstream from a pipe or from a file with a damaged index: it reports the error and reads 0 samples, with exit status 0.
 
 The clauses and their checks are listed in [st2067-201_clause_matrix.md](./st2067-201_clause_matrix.md).
 

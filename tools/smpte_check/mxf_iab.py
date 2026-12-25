@@ -8,8 +8,8 @@
 and RDD 60 (frame-wrapped IAB in the Generic Container).
 
 Structure and labels, plus the IAFrame level of the Immersive Audio Bitstream (ST 2098-2 clauses 8 to 10: tags, lengths,
-Plex fields, frame header, element list, PCM sizes, Bed and Object use case flags). The content of Beds, Objects and
-audio data is not decoded.
+Plex fields, frame header, element tree, PCM sizes, Bed and Object metadata). Audio samples and the DLC payload are not
+decoded.
 RDD 60 applies when a partition or the IAB Essence Descriptor (set kind 7Bh) carries the Frame-Wrapped IAB Essence
 Container label. ST 2067-201 applies otherwise when the Header Metadata holds an IAB Essence Descriptor or the file
 lists the IMF IAB Essence Container label. ST 429-18 applies when it holds an Immersive Audio Data Essence Descriptor (key
@@ -341,7 +341,9 @@ def _check_imf(rep, sets, ul_tags, klvs, partitions, data=b"", index_segments=()
 
 
 def _imf_index_rule(rep, kl_size, frames, index_segments):
-    """ST 2067-201 5.7.2: each Stream Offset marks the start of an IAFrame's Edit Unit and counts the KL of the element."""
+    """ST 2067-201 5.7.2: each Stream Offset marks the start of an IAFrame's Edit Unit and counts the KL of the element.
+    An index table covers every IAFrame."""
+    indexed = set()
     for _, segment in index_segments:
         size = segment["entry_len"]
         for i in range(len(segment["entries"]) // size if size >= 11 else 0):
@@ -355,6 +357,9 @@ def _imf_index_rule(rep, kl_size, frames, index_segments):
                 rep.error("2067-201:5.7.2", "Stream Offset of Edit Unit %d is %d, shall be %d, with the %d bytes of the KL" % (
                     position, offset, want, kl_size))
                 return
+            indexed.add(position)
+    if index_segments and len(indexed) != len(frames):
+        rep.error("2067-201:5.7.2", "the index entries mark %d of the %d IAFrames" % (len(indexed), len(frames)))
 
 
 def _read_frames(rep, entries, data):
@@ -434,6 +439,18 @@ def _check_frames(rep, prefix, element_frames, descriptors):
 UL_MAX_OBJECT_COUNT = _ul("060e2b34.0101010e.0402030c.05000000")  # ST 2067-201 Table 3
 
 
+def _first_changed(flat, element_id, fields):
+    """MetaID of the first element of a kind whose fields differ from those of the first element with its MetaID, or None."""
+    first = {}
+    for elements in flat:
+        for e in elements:
+            if e["id"] == element_id:
+                values = [e[field] for field in fields]
+                if first.setdefault(e["meta_id"], values) != values:
+                    return e["meta_id"]
+    return None
+
+
 def _imf_frame_rules(rep, frames, descriptors=(), ul_tags=None):
     """ST 2067-201 5.6.2, 5.6.3 and 5.8.2, ST 2098-2 10.3.1: AudioDataPCM only, BedRemap absent, same Beds in all frames, no
     child elements, conditional elements Always Use, same Object attributes per MetaID, Max Object Count."""
@@ -446,10 +463,7 @@ def _imf_frame_rules(rep, frames, descriptors=(), ul_tags=None):
     beds = {tuple(sorted(e["meta_id"] for e in elements if e["id"] == ID_BED)) for elements in flat}
     if len(beds) > 1:
         rep.error("2067-201:5.6.3.2", "the BedDefinition elements (MetaIDs) differ between IAFrames")
-    signature = {}
-    changed = next((e["meta_id"] for elements in flat for e in elements if e["id"] == ID_BED
-                    and signature.setdefault(e["meta_id"], (e["conditional"], e["use_case"], e["channel_ids"], e["description"]))
-                    != (e["conditional"], e["use_case"], e["channel_ids"], e["description"])), None)
+    changed = _first_changed(flat, ID_BED, ("conditional", "use_case", "channel_ids", "description"))
     if changed is not None:
         rep.error("2067-201:5.6.3.2", "BedDefinition MetaID %d changes ConditionalBed, BedUseCase, ChannelID or AudioDescription" % changed)
     parent = next((e for elements in flat for e in elements if e["id"] in (ID_BED, ID_OBJECT) and e["children"]), None)
@@ -471,10 +485,7 @@ def _imf_frame_rules(rep, frames, descriptors=(), ul_tags=None):
             rep.error("2067-201:5.6.3.4", "conditional %s with UseCase %#x, shall be 0xFF (Always Use)" % (
                 "BedDefinition" if bad["id"] == ID_BED else "ObjectDefinition", bad["use_case"]))
             break
-    signature = {}
-    changed = next((e["meta_id"] for elements in flat for e in elements if e["id"] == ID_OBJECT
-                    and signature.setdefault(e["meta_id"], (e["conditional"], e["use_case"], e["description"]))
-                    != (e["conditional"], e["use_case"], e["description"])), None)
+    changed = _first_changed(flat, ID_OBJECT, ("conditional", "use_case", "description"))
     if changed is not None:
         rep.error("2067-201:5.6.3.5", "ObjectDefinition MetaID %d changes ConditionalObject, UseCase or AudioDescription" % changed)
     most = max((sum(1 for e in elements if e["id"] == ID_OBJECT) for elements in flat), default=0)
