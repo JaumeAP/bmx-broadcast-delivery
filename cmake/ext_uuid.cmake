@@ -12,7 +12,7 @@ if(UNIX AND NOT APPLE)
     )
 
     if(NOT uuid_lib OR NOT uuid_include_dir)
-        message(FATAL_ERROR "uuid dependency not found")
+        message(FATAL_ERROR "uuid dependency not found: install uuid-dev (Debian, Ubuntu) or libuuid-devel (Fedora)")
     endif()
 
     add_library(libuuid UNKNOWN IMPORTED)

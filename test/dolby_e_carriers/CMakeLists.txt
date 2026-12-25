@@ -8,6 +8,15 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/../testing.cmake")
 
 # Dolby's example Dolby E carriers from the test/frame337 submodule (DolbyLaboratories/frame337, BSD-3-Clause).
 set(carriers "${CMAKE_CURRENT_SOURCE_DIR}/../frame337/test/sources/dde_wav")
+if(NOT EXISTS "${carriers}/smpte337m_25fps.wav" AND BMX_DOWNLOAD_MISSING AND BMX_BUILD_TESTING
+        AND (NOT DEFINED BUILD_TESTING OR BUILD_TESTING) AND EXISTS "${PROJECT_SOURCE_DIR}/.git")
+    message("-- Checking out the test/frame337 submodule")
+    execute_process(
+        COMMAND ${CMAKE_COMMAND} -E env GIT_TERMINAL_PROMPT=0 git submodule update --init test/frame337
+        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+        TIMEOUT 300
+    )
+endif()
 if(NOT EXISTS "${carriers}/smpte337m_25fps.wav")
     message("-- WARNING: Skipped the Dolby E carrier tests: test/frame337 is not checked out (git submodule update --init)")
     return()

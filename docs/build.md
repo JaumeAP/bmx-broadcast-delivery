@@ -26,6 +26,10 @@ On Unix-like systems the configuration options to build dependencies from source
 
 The `BMX_BUILD_LIBMXF_LIB` and `BMX_BUILD_LIBMXFPP_LIB` options can be used to build from installed libraries.
 
+If `expat` or `uriparser` is not installed, it is built from source without setting an option. The code comes from `deps/` if it is there, and from GitHub if not. The `uuid` library on Linux is not built from source and must be installed.
+
+`-DBMX_DOWNLOAD_MISSING=OFF` turns off the downloads of `expat`, `uriparser` and the `test/frame337` submodule: a missing library is then an error unless it is in `deps/`, and the Dolby E carrier tests are skipped without the submodule.
+
 ## Windows Build
 
 The Microsoft Visual Studio C++ build currently supports static libraries only. The Multi-threaded DLL runtime library unless the `BMX_SET_MSVC_RUNTIME` configuration option is set to `OFF`.

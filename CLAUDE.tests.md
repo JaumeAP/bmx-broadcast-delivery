@@ -31,6 +31,8 @@ One line per test run, newest last. Add a line when a run finishes. Record only 
 | 2026-12-25 | local, macOS   | Apple clang, Release, `feature/iab-imf-writer` with the third review fixes (IAB, SMPTE) | 2/2 passed, 273 IAB checker cases passed |
 | 2026-12-25 | GitHub Actions | `d9782e6`, `feature/iab-imf-writer`: build run 51734098116 (six jobs), `quality` run 51734098054, CodeQL, ShellCheck | build jobs, CodeQL, ShellCheck and `format` passed; `coverage_and_tidy` failed: `clang-tidy`, reserved identifier `__STDC_FORMAT_MACROS` in `IMFIABConstraints.cpp` |
 | 2026-12-25 | local, Linux   | GCC, Debug, EBU R128, `feature/iab-imf-writer` without the macro | 181 of 182 passed; `bmx_aes3_non_audio_op1a_continuity_wrap` stopped by the time limit, no result; `clang-tidy` on the changed lines clean |
+| 2026-12-25 | local, Linux   | GCC 13, Release, clean clone without `expat` and `uriparser` installed, built from source by CMake | 181/181 passed |
+| 2026-12-25 | local, Linux   | GCC 13, Debug, warnings as errors, clean clone with the installed `expat` and `uriparser` | 181/181 passed |
 
 # Work log
 
@@ -56,6 +58,7 @@ What was done in this repository, newest last.
 | 2026-12-25 | IMF IAB third review fixes: the checker functions require the index segments, message for an unreadable index, ST 2067-2 notes in the clause matrices |
 | 2026-12-25 | Four checker findings of the last IMF IAB review recorded in `docs/deferred-findings.md`; ST 2127-1 and ST 2127-10 notes corrected in `docs/mga_iab_clause_matrix.md` |
 | 2026-12-25 | `IMFIABConstraints.cpp`: removed `__STDC_FORMAT_MACROS`, which C++11 and later do not need and `clang-tidy` reports as a reserved identifier |
+| 2026-12-25 | CMake configures a clean clone by itself: `expat` and `uriparser` from source when missing, and the `test/frame337` submodule (`BMX_DOWNLOAD_MISSING`) |
 
 # Pending
 
