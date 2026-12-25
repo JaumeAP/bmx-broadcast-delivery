@@ -753,11 +753,8 @@ void ClipWriterTrack::SetChannelCount(uint32_t count)
         }
         case CW_OP1A_CLIP_TYPE: {
             OP1APCMTrack *pcm_track = dynamic_cast<OP1APCMTrack *>(mOP1ATrack);
-            OP1AIABTrack *iab_track = dynamic_cast<OP1AIABTrack *>(mOP1ATrack);
             if (pcm_track)
                 pcm_track->SetChannelCount(count);
-            else if (iab_track)
-                iab_track->SetChannelCount(count);
             break;
         }
         case CW_AVID_CLIP_TYPE: {

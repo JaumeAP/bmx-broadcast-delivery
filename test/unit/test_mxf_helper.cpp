@@ -23,6 +23,9 @@ using namespace unit_test;
 using mxfpp::CDCIEssenceDescriptor;
 using mxfpp::DataModel;
 using mxfpp::HeaderMetadata;
+using mxfpp::IABChannelSubDescriptor;
+using mxfpp::IABDescriptor;
+using mxfpp::WaveAudioDescriptor;
 
 // A JPEG XS CDCI descriptor helper with its file descriptor created in its own header metadata
 class JXSDescriptorFixture
@@ -241,12 +244,47 @@ static void test_jxs_helper_component_table()
     }
 }
 
+// The IAB descriptor kind decides, whatever the container label says; a Wave descriptor stays Wave
+static void test_iab_descriptor_kind()
+{
+    DataModel data_model;
+    HeaderMetadata header_metadata(&data_model);
+    IABDescriptor *iab = new IABDescriptor(&header_metadata);
+    WaveAudioDescriptor *wave = new WaveAudioDescriptor(&header_metadata);
+    const mxfUL labels[] = {MXF_EC_L(IABClipWrapped), MXF_EC_L(IABFrameWrapped), MXF_EC_L(BWFClipWrapped),
+                            MXF_EC_L(AES3ClipWrapped)};
+    size_t i;
+    for (i = 0; i < BMX_ARRAY_SIZE(labels); i++) {
+        iab->setEssenceContainer(labels[i]);
+        CHECK_MSG(MXFDescriptorHelper::IsSupported(iab, g_Null_UL) == IAB, "label " + value_text(i));
+    }
+    wave->setEssenceContainer(MXF_EC_L(BWFClipWrapped));
+    CHECK(MXFDescriptorHelper::IsSupported(wave, g_Null_UL) == WAVE_PCM);
+}
+
+// The items of the IAB Channel SubDescriptor (SMPTE ST 2067-201 Annex E)
+static void test_iab_channel_sub_descriptor()
+{
+    DataModel data_model;
+    HeaderMetadata header_metadata(&data_model);
+    IABChannelSubDescriptor *channel = new IABChannelSubDescriptor(&header_metadata);
+    channel->setIABBedMetaID(4096);
+    channel->setIABChannelID(13);
+    channel->setIABAudioDescription(0x80);
+    CHECK(!channel->haveIABAudioDescriptionText());
+    channel->setIABAudioDescriptionText("Music");
+    CHECK(channel->getIABBedMetaID() == 4096);
+    CHECK(channel->getIABChannelID() == 13);
+    CHECK(channel->getIABAudioDescription() == 0x80);
+    CHECK(channel->haveIABAudioDescriptionText() && channel->getIABAudioDescriptionText() == "Music");
+}
+
 void unit_test::get_mxf_helper_tests(vector<TestCase> *tests)
 {
     const TestCase cases[] = {
-        UNIT_TEST_CASE(test_jxs_helper_parser),
-        UNIT_TEST_CASE(test_jxs_helper_profiles),
-        UNIT_TEST_CASE(test_jxs_helper_component_table),
+        UNIT_TEST_CASE(test_jxs_helper_parser),          UNIT_TEST_CASE(test_jxs_helper_profiles),
+        UNIT_TEST_CASE(test_jxs_helper_component_table), UNIT_TEST_CASE(test_iab_descriptor_kind),
+        UNIT_TEST_CASE(test_iab_channel_sub_descriptor),
     };
     tests->insert(tests->end(), cases, cases + BMX_ARRAY_SIZE(cases));
 }

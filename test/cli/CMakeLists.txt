@@ -53,6 +53,16 @@ if(Python3_Interpreter_FOUND)
     )
     setup_test("cli" "bmx_cli_smpte_conformance" "${args}")
 
+    # smpte_check_coverage.py also reads the files that these tests write: they run first, also with ctest -R
+    set(sample_tests
+        bmx_cli_raw2bmx_options
+        bmx_cli_raw2bmx_input_options
+        bmx_cli_raw2bmx_embed_xml
+        bmx_cli_mxf2raw_outputs
+    )
+    set_tests_properties(${sample_tests} PROPERTIES FIXTURES_SETUP "smpte_check_samples")
+    set_property(TEST bmx_cli_smpte_conformance APPEND PROPERTY FIXTURES_REQUIRED "smpte_check_samples")
+
     # The IAB input is written by create_test_iab.py
     set(args
         "${common_args}"

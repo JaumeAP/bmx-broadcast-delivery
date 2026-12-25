@@ -8,7 +8,7 @@ Writer: `raw2bmx -t imf --iab <file>` (`src/mxf_op1a/OP1AIABTrack.cpp`). `IMFIAB
 |---|---|---|---|
 | 5.2, Annex B | ConformsToSpecifications holds IMF IAB Track File Level 0 UL `060E2B34.0401010D.01010201.02000000` | `2067-201:5.2` | unit |
 | 5.3 | Essence Container holds IABitstream frames (Preamble tag 1, IAFrame tag 2, lengths, Plex fields, element sizes) | `2098-2:8.1` | unit |
-| 5.4, 5.9 | Edit Rate equals descriptor Sample Rate, and both follow the IAFrame FrameRate code (Table 17) | `2067-201:5.9` | unit |
+| 5.4, 5.9 | Edit Rate of the essence Tracks equals descriptor Sample Rate, and the Sample Rate follows the IAFrame FrameRate code (Table 17) | `2067-201:5.9` | unit |
 | 5.4 | One Sound Essence Track, one Edit Unit per IAB frame | `378`, `377-1` generic | generic layer, no dedicated test |
 | 5.5, Table 2 | Single Sound Element, key `060E2B34.01020101.0D010301.16cc0Dnn` (bytes 13 and 15 checked, not cc and nn); more than one Generic Container element is an error | `2067-201:5.5` | unit, file |
 | 5.6.1 | BitDepth, FrameRate, SampleRate constant across frames | `2067-201:5.6.1` | unit |
@@ -21,12 +21,13 @@ Writer: `raw2bmx -t imf --iab <file>` (`src/mxf_op1a/OP1AIABTrack.cpp`). `IMFIAB
 | 5.6.3.5 | ObjectDefinition elements with the same MetaID agree on ConditionalObject, UseCase, AudioDescription and text | `2067-201:5.6.3.5` | unit |
 | 2098-2 10.3.1 | No two elements of one kind with the same MetaID in an IAFrame | `2098-2:10.3.1` | unit |
 | 5.8.2 | IAB Max Object Count, when present, equals the largest ObjectDefinition count of an IAFrame | `2067-201:5.8.2` | unit |
-| 5.7.1 | Index Edit Rate equals track Edit Rate | `377-1` index checks | generic layer, no dedicated test |
+| 5.7.1 | Index Edit Rate equals track Edit Rate | `2067-201:5.7.1` | unit |
 | 5.7.2 | Stream Offset of each Index Entry marks its IAFrame and counts the KL of the element (first entry 24 for a 16-byte key and an 8-byte length), unlike ST 377-1 11.1.4 | `2067-201:5.7.2` | unit, file |
 | 2067-5 5.1.1 item 9 (applied by 2067-2 5.1) | Complete index table: present, with an entry for every IAFrame | `2067-5:5.1.1` | unit, file |
 | 5.8, 5.9 | One IAB Essence Descriptor; Codec item absent; Sound Essence Coding Table 6; Electro-Spatial Formulation 15 when present | `2067-201:5.9` | unit |
 | 5.9, Table 5 | Essence Container label `060E2B34.0401010D.0D010301.021D0101` in the descriptor | `2067-201:5.9` | unit |
 | 5.9 | Audio Sampling Rate equals the IAFrame SampleRate (48000 or 96000) | `2067-201:5.9` | unit |
+| 5.9 | Channel Count is ignored | not checked | file; bmx writes 0, the ST 377-1 F.5 value for "not known" |
 | 5.10.2 | Exactly one IAB Soundfield Label SubDescriptor; no AudioChannel, SoundfieldGroup or GroupOfSoundfieldGroups label | `2067-201:5.10.2` | unit |
 | 5.10.3, Table 7 | MCA Tag Name present | `2067-201:5.10.3` | unit |
 | 5.10.3, Table 7 | Spoken Language rule, MCA Content and Use Class values | not checked | |
@@ -34,4 +35,4 @@ Writer: `raw2bmx -t imf --iab <file>` (`src/mxf_op1a/OP1AIABTrack.cpp`). `IMFIAB
 | C.2 | MCA Channel ID absent | `2067-201:C.2` | unit |
 | 6 | Composition, IAB Virtual Track | CPL XML, outside the MXF file | |
 
-Negative cases are built in memory by `test/cli/smpte_iab_unit.py`; the Bed syntax is tested on hand-built frames. The writer's rules are tested by `test_imf_iab_constraints` in `test/unit/test_essence_parser.cpp`. The bitstreams of both are synthetic: no IAB file from another product has been tested.
+Negative cases are built in memory by `test/cli/smpte_iab_unit.py`; the Bed syntax is tested on hand-built frames. The writer's rules are tested by `test_imf_iab_constraints` in `test/unit/test_essence_parser.cpp`. The bitstreams of both are synthetic. On 2026-12-25 the reader and the checker were also run by hand on 16 files of the Netflix Photon test resources, written with the Dolby Atmos Conversion Tool and with asdcplib `as-02-wrap-iab`; bmx and asdcplib extract the same bytes from the unaltered ones. Those files are not in this repository.

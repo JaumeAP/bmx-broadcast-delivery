@@ -68,6 +68,11 @@ EssenceType SoundMXFDescriptorHelper::IsSupported(FileDescriptor *file_descripto
     if (!sound_descriptor)
         return UNKNOWN_ESSENCE_TYPE;
 
+    // IAB first: its descriptor decides, whatever the container label says
+    EssenceType essence_type = IABMXFDescriptorHelper::IsSupported(file_descriptor, alternative_ec_label);
+    if (essence_type)
+        return essence_type;
+
     mxfUL ec_label = file_descriptor->getEssenceContainer();
     size_t i;
     for (i = 0; i < BMX_ARRAY_SIZE(SUPPORTED_ESSENCE); i++) {
@@ -75,13 +80,10 @@ EssenceType SoundMXFDescriptorHelper::IsSupported(FileDescriptor *file_descripto
             return SUPPORTED_ESSENCE[i].essence_type;
     }
 
-    EssenceType essence_type = WaveMXFDescriptorHelper::IsSupported(file_descriptor, alternative_ec_label);
+    essence_type = WaveMXFDescriptorHelper::IsSupported(file_descriptor, alternative_ec_label);
     if (essence_type)
         return essence_type;
     essence_type = MGAMXFDescriptorHelper::IsSupported(file_descriptor, alternative_ec_label);
-    if (essence_type)
-        return essence_type;
-    essence_type = IABMXFDescriptorHelper::IsSupported(file_descriptor, alternative_ec_label);
     if (essence_type)
         return essence_type;
 
@@ -92,10 +94,10 @@ SoundMXFDescriptorHelper *SoundMXFDescriptorHelper::Create(FileDescriptor *file_
                                                            mxfUL alternative_ec_label)
 {
     SoundMXFDescriptorHelper *helper;
-    if (WaveMXFDescriptorHelper::IsSupported(file_descriptor, alternative_ec_label))
-        helper = new WaveMXFDescriptorHelper();
-    else if (IABMXFDescriptorHelper::IsSupported(file_descriptor, alternative_ec_label))
+    if (IABMXFDescriptorHelper::IsSupported(file_descriptor, alternative_ec_label))
         helper = new IABMXFDescriptorHelper();
+    else if (WaveMXFDescriptorHelper::IsSupported(file_descriptor, alternative_ec_label))
+        helper = new WaveMXFDescriptorHelper();
     else
         helper = new SoundMXFDescriptorHelper();
 

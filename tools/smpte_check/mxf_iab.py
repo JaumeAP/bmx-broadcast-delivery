@@ -16,13 +16,15 @@ lists the IMF IAB Essence Container label. ST 429-18 applies when it holds an Im
 060e2b34.0253.0105.0e090603) or lists the Immersive Audio Data Essence Container label.
 """
 
+from fractions import Fraction
+
 from mxf_klv import *  # noqa: F401,F403
 from mxf_mca import (  # noqa: F401
     KIND_AUDIO_CHANNEL, KIND_GROUP_OF_SOUNDFIELD_GROUPS, KIND_SOUNDFIELD_GROUP, UL_CHANNEL_ID, UL_DICTIONARY_ID,
     UL_SUB_DESCRIPTORS, UL_TAG_SYMBOL, _Items, _ul, _ul_key, _utf16,
 )
 from mxf_st429_6 import is_encrypted_label, is_encrypted_triplet
-from mxf_structure import batch_refs
+from mxf_structure import Model, _track_view, batch_refs
 
 KIND_IAB_DESCRIPTOR, KIND_IAB_SOUNDFIELD = 0x7B, 0x7C
 KIND_PREFACE = 0x2F
@@ -337,12 +339,36 @@ def _check_imf(rep, sets, ul_tags, klvs, partitions, data, index_segments):
     entries = [e for e in klvs if _is_gc_sound_element(bytes(e[1]), IMF_ELEMENT_TYPE)]
     element_frames = _read_frames(rep, entries, data)
     _check_frames(rep, "2067-201", element_frames, descriptors)
+    _imf_rate_rules(rep, sets, descriptors, index_segments)
     if element_frames:
         _imf_frame_rules(rep, [f for _, fs in element_frames for f in fs], descriptors, ul_tags)
         if len(entries) == 1:
             _imf_index_rule(rep, entries[0][2] - entries[0][0], element_frames[0][1], index_segments)
         elif not index_segments:
             rep.error("2067-5:5.1.1", NO_INDEX)
+
+
+def _rate(raw):
+    """A Rational item as a Fraction, None when it is absent or no rate."""
+    if raw is None or len(raw) != 8:
+        return None
+    num, den = int.from_bytes(raw[:4], "big", signed=True), int.from_bytes(raw[4:], "big", signed=True)
+    return Fraction(num, den) if num > 0 and den > 0 else None
+
+
+def _imf_rate_rules(rep, sets, descriptors, index_segments):
+    """ST 2067-201 5.4 and 5.9: the Edit Rate of the essence Tracks equals the descriptor Sample Rate. 5.7.1: the Index
+    Edit Rate equals it too."""
+    by_uid = Model(sets).by_uid
+    views = [_track_view(by_uid, items) for kind, items in sets if kind == KIND_TIMELINE_TRACK]
+    tracks = {v.rate for v in views if v.role == "essence" and v.rate is not None}
+    samples = {_rate(raw.get(0x3001)) for raw in descriptors} - {None}
+    indexes = {_rate(segment.get("edit_rate")) for _, segment in index_segments} - {None}
+    for track in sorted(tracks):
+        for sample in sorted(samples - {track}):
+            rep.error("2067-201:5.9", "Track Edit Rate %s, the descriptor Sample Rate is %s, shall be equal" % (track, sample))
+        for index in sorted(indexes - {track}):
+            rep.error("2067-201:5.7.1", "Index Edit Rate %s, the Track Edit Rate is %s, shall be equal" % (index, track))
 
 
 def _imf_index_rule(rep, kl_size, frames, index_segments):
