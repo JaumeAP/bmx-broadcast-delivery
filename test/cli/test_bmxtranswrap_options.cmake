@@ -123,3 +123,70 @@ run_cli(ok "--pass-dm as10" ${BMXTRANSWRAP} -t as10 -o tw_opt_as10_out.mxf --shi
 
 run_cli(fail "--pass-dm as11 multiple inputs" ${BMXTRANSWRAP} -t as11op1a -o tw_opt_as11_out.mxf --pass-dm
         tw_opt_as11.mxf tw_opt_as11.mxf)
+
+# Several input files that the sequence reader refuses give the error and exit status 1, not a crash
+run_cli(ok "create 1st sequence input" ${RAW2BMX} -t op1a -f 25 -y 10:00:00:00 -o tw_opt_seq1.mxf
+        --avci100_1080i tw_opt_avci)
+run_cli(ok "create 2nd sequence input" ${RAW2BMX} -t op1a -f 25 -y 11:00:00:00 -o tw_opt_seq2.mxf
+        --avci100_1080i tw_opt_avci)
+
+function(expect_refused description expected_error)
+    execute_process(COMMAND ${ARGN} OUTPUT_QUIET ERROR_VARIABLE err RESULT_VARIABLE ret)
+    if(NOT ret EQUAL 1 OR NOT err MATCHES "${expected_error}")
+        message(FATAL_ERROR "${description}: not refused with exit status 1 (${ret}): ${err}")
+    endif()
+endfunction()
+
+foreach(tool "${tw}" "${MXF2RAW}")
+    expect_refused("timecode discontinuity" "Timecode discontinuity between sequence track segments"
+        ${tool} tw_opt_seq1.mxf tw_opt_seq2.mxf)
+endforeach()
+
+# Groups with essence in external files (AS-02 version files)
+run_cli(ok "create AS-02 input" ${RAW2BMX} -t as02 -f 25 -o tw_opt_ext --avci100_1080i tw_opt_avci
+        -q 24 --pcm tw_opt_audio)
+foreach(input tw_opt_ext/tw_opt_ext.mxf tw_opt_seq1.mxf)
+    run_cli(ok "group with external essence" ${tw} --group ${input} tw_opt_ext/tw_opt_ext.mxf)
+    run_cli(ok "mxf2raw group with external essence" ${MXF2RAW} --group ${input} tw_opt_ext/tw_opt_ext.mxf)
+endforeach()
+
+# Timed text and several input files without --group. Files with the same Material Package are one
+# segment and the timed text is kept; timed text in more than one segment is left out with a warning.
+set(tt_manifest "${TEST_SOURCE_DIR}/../timed_text/manifest_1.txt")
+set(tt_text "${TEST_SOURCE_DIR}/../timed_text/text_example.xml.bin")
+run_cli(ok "create timed text input" ${RAW2BMX} --regtest -t op1a -f 25 -y 10:00:00:00 -o tw_opt_tt.mxf
+        --tt "${tt_manifest}" --avci100_1080i tw_opt_avci)
+run_cli(ok "create sound input" ${RAW2BMX} --regtest -t op1a -f 25 -y 10:00:00:00 -o tw_opt_tt_sound.mxf
+        -q 24 --pcm tw_opt_audio)
+run_cli(ok "timed text in one segment" ${tw} tw_opt_tt.mxf tw_opt_tt_sound.mxf)
+file(GLOB old_text tw_opt_tt_ess*)
+if(old_text)
+    file(REMOVE ${old_text})
+endif()
+run_cli(ok "extract timed text" ${MXF2RAW} -p tw_opt_tt_ess ${tw_out})
+file(GLOB text tw_opt_tt_ess*_d0.xml)
+if(NOT text)
+    message(FATAL_ERROR "timed text in one segment: no timed text in the output")
+endif()
+file(MD5 "${text}" text_md5)
+file(MD5 "${tt_text}" expected_text_md5)
+if(NOT text_md5 STREQUAL expected_text_md5)
+    message(FATAL_ERROR "timed text in one segment: the output text differs from the input")
+endif()
+
+foreach(index 1 2)
+    math(EXPR start_frame "(${index} - 1) * 6")
+    run_cli(ok "create timed text segment ${index}" ${RAW2BMX} -t op1a -f 25 -y 10:00:00:0${start_frame}
+            -o tw_opt_tt_seg${index}.mxf --tt "${tt_manifest}" --avci100_1080i tw_opt_avci)
+endforeach()
+execute_process(COMMAND ${tw} tw_opt_tt_seg1.mxf tw_opt_tt_seg2.mxf
+    OUTPUT_VARIABLE out ERROR_VARIABLE err RESULT_VARIABLE ret)
+check_sanitizer_output("timed text in two segments" "${err}")
+if(NOT ret EQUAL 0 OR NOT "${out}${err}" MATCHES "Joining timed text from a sequence of files is not supported")
+    message(FATAL_ERROR "timed text in two segments: no warning (${ret}): ${out}${err}")
+endif()
+mxf_info(info ${tw_out})
+get_info_values(essence_types "${info}" essence_type)
+if(NOT essence_types STREQUAL "AVCI_100_1080i")
+    message(FATAL_ERROR "timed text in two segments: unexpected output tracks '${essence_types}'")
+endif()

@@ -3,7 +3,19 @@ if(expat_link_lib)
 endif()
 
 
-if(BMX_BUILD_EXPAT_SOURCE)
+set(build_expat_source ${BMX_BUILD_EXPAT_SOURCE})
+if(NOT build_expat_source)
+    find_package(EXPAT)
+    if(NOT EXPAT_FOUND)
+        if(NOT BMX_DOWNLOAD_MISSING AND NOT EXISTS "${PROJECT_SOURCE_DIR}/deps/libexpat")
+            message(FATAL_ERROR "expat dependency not found")
+        endif()
+        message("-- expat not found: building it from source")
+        set(build_expat_source ON)
+    endif()
+endif()
+
+if(build_expat_source)
     include(FetchContent)
 
     set(EXPAT_BUILD_DOCS OFF CACHE INTERNAL "")
@@ -33,6 +45,5 @@ if(BMX_BUILD_EXPAT_SOURCE)
 
     set(expat_link_lib expat)
 else()
-    find_package(EXPAT REQUIRED)
     set(expat_link_lib EXPAT::EXPAT)
 endif()

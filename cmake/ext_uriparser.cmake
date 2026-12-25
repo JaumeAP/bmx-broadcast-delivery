@@ -3,7 +3,30 @@ if(uriparser_link_lib)
 endif()
 
 
-if(MSVC OR BMX_BUILD_URIPARSER_SOURCE)
+set(build_uriparser_source ${BMX_BUILD_URIPARSER_SOURCE})
+if(MSVC)
+    set(build_uriparser_source ON)
+endif()
+if(NOT build_uriparser_source)
+    include(FindPkgConfig)
+
+    pkg_search_module(PC_uriparser uriparser liburiparser QUIET IMPORTED_TARGET)
+    if(NOT PC_uriparser_FOUND)
+        find_library(LIB_uriparser uriparser)
+        find_path(uriparser_include_dirs
+            NAMES uriparser/Uri.h
+        )
+        if(NOT LIB_uriparser OR NOT uriparser_include_dirs)
+            if(NOT BMX_DOWNLOAD_MISSING AND NOT EXISTS "${PROJECT_SOURCE_DIR}/deps/uriparser")
+                message(FATAL_ERROR "uriparser dependency not found")
+            endif()
+            message("-- uriparser not found: building it from source")
+            set(build_uriparser_source ON)
+        endif()
+    endif()
+endif()
+
+if(build_uriparser_source)
     include(FetchContent)
 
     set(URIPARSER_BUILD_DOCS OFF CACHE INTERNAL "")
@@ -27,21 +50,9 @@ if(MSVC OR BMX_BUILD_URIPARSER_SOURCE)
 
     set(uriparser_link_lib uriparser)
 else()
-    include(FindPkgConfig)
-
-    pkg_search_module(PC_uriparser uriparser liburiparser QUIET IMPORTED_TARGET)
     if(PC_uriparser_FOUND)
         set(uriparser_link_lib PkgConfig::PC_uriparser)
     else()
-        find_library(LIB_uriparser uriparser)
-        if(NOT LIB_uriparser)
-            message(FATAL_ERROR "uriparser dependency not found")
-        endif()
-
-        find_path(uriparser_include_dirs
-            NAMES uriparser/Uri.h
-        )
-
         add_library(liburiparser UNKNOWN IMPORTED)
         set_target_properties(liburiparser PROPERTIES
             IMPORTED_LOCATION ${LIB_uriparser}

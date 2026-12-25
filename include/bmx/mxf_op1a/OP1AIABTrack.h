@@ -57,7 +57,7 @@ public:
 public:
     void SetSamplingRate(Rational sampling_rate);
     void SetQuantizationBits(uint32_t bits);
-    void SetChannelCount(uint32_t count);
+    void SetChannelCount(uint32_t count); // default 0, not known
 
     // The label required by SMPTE ST 2067-201 5.10.2, for adding optional properties such as the spoken language.
     // Null when frame wrapped and before the file's header metadata is prepared.

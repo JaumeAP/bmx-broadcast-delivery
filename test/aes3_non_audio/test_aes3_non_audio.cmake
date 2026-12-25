@@ -201,15 +201,21 @@ elseif(AES3_TEST STREQUAL "bmxtranswrap")
         message(FATAL_ERROR "rewrapping a marked track to WAVE did not warn that the mark is dropped (${ret}): ${err}")
     endif()
 
-    # A group whose rates are not an integer multiple of each other (25 fps pictures, 30 Hz sound) is refused.
+    # A group whose rates are not an integer multiple of each other (25 fps pictures, 30 Hz sound) is refused
+    # with exit status 1. A crash gives another status.
     run_command(${CREATE_TEST_ESSENCE} -t 8 -d 24 ${prefix}_video)
     run_command(${RAW2BMX} --regtest -t op1a -f 25 -o ${prefix}_video25.mxf --avci100_1080i ${prefix}_video)
     run_command(${RAW2BMX} --regtest -t op1a -f 30 -o ${prefix}_sound30.mxf -q 24 --pcm ${prefix}_audio)
     execute_process(COMMAND ${BMXTRANSWRAP} --regtest -t op1a --group -o ${prefix}_group.mxf
             ${prefix}_video25.mxf ${prefix}_sound30.mxf
         OUTPUT_QUIET ERROR_VARIABLE err RESULT_VARIABLE ret)
-    if(ret EQUAL 0 OR NOT err MATCHES "Incompatible group edit rate \\(25/1\\) and member edit rate \\(30/1\\)")
+    if(NOT ret EQUAL 1 OR NOT err MATCHES "Incompatible group edit rate \\(25/1\\) and member edit rate \\(30/1\\)")
         message(FATAL_ERROR "a 25 fps and 30 Hz group was not refused (${ret}): ${err}")
+    endif()
+    execute_process(COMMAND ${MXF2RAW} --regtest --group ${prefix}_video25.mxf ${prefix}_sound30.mxf
+        OUTPUT_QUIET ERROR_VARIABLE err RESULT_VARIABLE ret)
+    if(NOT ret EQUAL 1 OR NOT err MATCHES "Incompatible group edit rate \\(25/1\\) and member edit rate \\(30/1\\)")
+        message(FATAL_ERROR "a 25 fps and 30 Hz group was not refused by mxf2raw (${ret}): ${err}")
     endif()
 
     # An AS-11 file does not take an input's mark: a warning says so, and the option still sets it.

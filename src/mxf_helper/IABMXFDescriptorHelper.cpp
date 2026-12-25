@@ -54,6 +54,10 @@ EssenceType IABMXFDescriptorHelper::IsSupported(FileDescriptor *file_descriptor,
         return IAB;
     }
 
+    // the descriptor kind is enough: a file with another container label still holds IAFrames
+    if (dynamic_cast<IABDescriptor *>(file_descriptor))
+        return IAB;
+
     return UNKNOWN_ESSENCE_TYPE;
 }
 
@@ -65,6 +69,9 @@ bool IABMXFDescriptorHelper::IsSupported(EssenceType essence_type)
 IABMXFDescriptorHelper::IABMXFDescriptorHelper() : SoundMXFDescriptorHelper()
 {
     mEssenceType = IAB;
+    // the default; SMPTE ST 377-1 F.5: 0 is "not known". A Bed channel count would leave the objects out, and SMPTE ST
+    // 2067-201 5.9 says that readers ignore the item.
+    mChannelCount = 0;
 }
 
 IABMXFDescriptorHelper::~IABMXFDescriptorHelper() {}

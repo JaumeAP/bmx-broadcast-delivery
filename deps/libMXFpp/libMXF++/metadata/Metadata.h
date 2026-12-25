@@ -99,6 +99,7 @@
 #include <libMXF++/metadata/ContainerConstraintsSubDescriptor.h>
 #include <libMXF++/metadata/IABDescriptor.h>
 #include <libMXF++/metadata/IABSoundfieldLabelSubDescriptor.h>
+#include <libMXF++/metadata/IABChannelSubDescriptor.h>
 
 
 #endif

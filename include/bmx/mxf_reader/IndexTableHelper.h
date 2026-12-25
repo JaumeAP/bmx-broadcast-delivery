@@ -108,6 +108,9 @@ public:
     void SetEditRate(Rational edit_rate);
     void SetConstantEditUnitSize(Rational edit_rate, uint32_t size);
 
+    // Read the offset of position 0 from the index table; it is not 0 in clip-wrapped IAB (SMPTE ST 2067-201 5.7.2)
+    void SetFirstOffsetIndexed(bool enable) { mFirstOffsetIndexed = enable; }
+
     int64_t ReadIndexTableSegment(uint64_t len);
     void UpdateIndex(int64_t position, int64_t essence_offset, int64_t size);
     void SetIsComplete();
@@ -144,6 +147,7 @@ private:
     mxfpp::File *mFile;
 
     bool mIsComplete;
+    bool mFirstOffsetIndexed;
 
     std::vector<IndexTableHelperSegment *> mSegments;
     size_t mLastEditUnitSegment;
