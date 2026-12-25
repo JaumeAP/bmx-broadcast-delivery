@@ -10,7 +10,7 @@ Writer: `raw2bmx -t imf --iab <file>` (`src/mxf_op1a/OP1AIABTrack.cpp`). `IMFIAB
 | 5.3 | Essence Container holds IABitstream frames (Preamble tag 1, IAFrame tag 2, lengths, Plex fields, element sizes) | `2098-2:8.1` | unit |
 | 5.4, 5.9 | Edit Rate equals descriptor Sample Rate, and both follow the IAFrame FrameRate code (Table 17) | `2067-201:5.9` | unit |
 | 5.4 | One Sound Essence Track, one Edit Unit per IAB frame | `378`, `377-1` generic | generic layer, no dedicated test |
-| 5.5, Table 2 | Single Sound Element, key `060E2B34.01020101.0D010301.16cc0Dnn` (bytes 13 and 15 checked, not cc and nn) | `2067-201:5.5` | unit |
+| 5.5, Table 2 | Single Sound Element, key `060E2B34.01020101.0D010301.16cc0Dnn` (bytes 13 and 15 checked, not cc and nn); more than one Generic Container element is an error | `2067-201:5.5` | unit, file |
 | 5.6.1 | BitDepth, FrameRate, SampleRate constant across frames | `2067-201:5.6.1` | unit |
 | 5.6.2 | No AudioDataDLC element | `2067-201:5.6.2` | unit |
 | 2098-2 10.2, 9.7 | Version 1, reserved SampleRate and FrameRate codes, AudioDataPCM size from Table 18 | `2098-2:10.2.1`, `10.2.2`, `10.2.4`, `9.7` | unit |

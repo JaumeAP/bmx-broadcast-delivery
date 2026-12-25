@@ -31,6 +31,11 @@ One line per test run, newest last. Add a line when a run finishes. Record only 
 | 2026-12-25 | local, macOS   | Apple clang, Release, `feature/iab-imf-writer` with the third review fixes (IAB, SMPTE) | 2/2 passed, 273 IAB checker cases passed |
 | 2026-12-25 | GitHub Actions | `d9782e6`, `feature/iab-imf-writer`: build run 51734098116 (six jobs), `quality` run 51734098054, CodeQL, ShellCheck | build jobs, CodeQL, ShellCheck and `format` passed; `coverage_and_tidy` failed: `clang-tidy`, reserved identifier `__STDC_FORMAT_MACROS` in `IMFIABConstraints.cpp` |
 | 2026-12-25 | local, Linux   | GCC, Debug, EBU R128, `feature/iab-imf-writer` without the macro | 181 of 182 passed; `bmx_aes3_non_audio_op1a_continuity_wrap` stopped by the time limit, no result; `clang-tidy` on the changed lines clean |
+| 2026-12-25 | local, Linux   | GCC 13, Release, single IAB element rule | 168 of 169 passed, 281 IAB checker cases passed; `bmx_aes3_non_audio_op1a_continuity_wrap` stopped after 10 minutes, no result; the new cases failed before the fix |
+| 2026-12-25 | GitHub Actions | `8ad3723`, `feature/iab-imf-writer`: six build jobs, `quality`, CodeQL, ShellCheck | all passed |
+| 2026-12-25 | GitHub Actions | `db1f217`, pull request 118: build run 51738704567 (six jobs), `quality` run 51738704563, CodeQL, ShellCheck | all passed |
+| 2026-12-25 | GitHub Actions | `fdea00f`, pull request 118: build run 51741588865 (six jobs), `quality`, CodeQL, ShellCheck | all passed |
+| 2026-12-25 | GitHub Actions | `main` `cc2e3c8`: build run 51741644763 (six jobs), CodeQL, ShellCheck | all passed |
 
 # Work log
 
@@ -56,6 +61,7 @@ What was done in this repository, newest last.
 | 2026-12-25 | IMF IAB third review fixes: the checker functions require the index segments, message for an unreadable index, ST 2067-2 notes in the clause matrices |
 | 2026-12-25 | Four checker findings of the last IMF IAB review recorded in `docs/deferred-findings.md`; ST 2127-1 and ST 2127-10 notes corrected in `docs/mga_iab_clause_matrix.md` |
 | 2026-12-25 | `IMFIABConstraints.cpp`: removed `__STDC_FORMAT_MACROS`, which C++11 and later do not need and `clang-tidy` reports as a reserved identifier |
+| 2026-12-25 | IMF IAB checker: `2067-201:5.5` reports more than one Generic Container element, and a missing index table is reported whatever their number |
 
 # Pending
 
@@ -63,10 +69,9 @@ In order. Remove a line when it is done and add it to the work log.
 
 1. Clean up the 312 `clang-tidy` reports of the existing code (the workflow fails only on changed lines).
 2. Owner: empty the texts of the old pull requests from their own computer.
-3. IMF IAB (pull request 117): read the GitHub Actions results of the pull request and of `main`, and fix what fails. They had not finished when the work stopped on 2026-12-25; it was the first build of this code on Linux and Windows and with ASan, UBSan and valgrind.
-4. IMF IAB: fix the findings in `docs/deferred-findings.md`. The Medium one first: the checker passes a file with more than one IAB element.
-5. IAB: test with a file from another product, and compare with asdcplib. All inputs so far are synthetic.
-6. `cc-audit` scan of the `IABDescriptor` files vendored from Dolby's fork (pull request 116).
+3. IMF IAB: fix the findings in `docs/deferred-findings.md`.
+4. IAB: test with a file from another product, and compare with asdcplib. All inputs so far are synthetic.
+5. `cc-audit` scan of the `IABDescriptor` files vendored from Dolby's fork (pull request 116).
 
 Proposals, not started, one pull request per format: S-ADM, ISXD, HEVC.
 
