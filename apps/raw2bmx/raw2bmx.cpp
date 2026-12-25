@@ -5226,7 +5226,9 @@ int main(int argc, const char **argv)
                 case IAB:
                     clip_track->SetSamplingRate(input->sampling_rate);
                     clip_track->SetQuantizationBits(input->bits_per_sample);
-                    clip_track->SetChannelCount(input->channel_count);
+                    // an IMF Track File keeps 0, as SMPTE ST 2067-201 5.9 says that the item is ignored
+                    if (clip_sub_type != IMF_CLIP_SUB_TYPE)
+                        clip_track->SetChannelCount(input->channel_count);
                     break;
                 case ANC_DATA:
                     if (input->anc_const_size)
