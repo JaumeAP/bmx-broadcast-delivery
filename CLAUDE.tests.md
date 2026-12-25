@@ -39,7 +39,6 @@ One line per test run, newest last. Add a line when a run finishes. Record only 
 | 2026-12-25 | local, Linux   | GCC 13, Release, group reader fix | 169/169 passed (the Dolby E carrier tests are not in this build); `bmx_aes3_non_audio_bmxtranswrap` failed before the fix; 1763 bmxtranswrap conversions of valid files, single, in sequence and in group, identical before and after |
 | 2026-12-25 | local, Linux   | GCC 13, Debug, ASan, group reader fix | bmxtranswrap and mxf2raw `--group` at 25 fps and 30 Hz: exit status 1, no report; both had a use after free before the fix |
 
-
 # Work log
 
 What was done in this repository, newest last.
@@ -66,7 +65,6 @@ What was done in this repository, newest last.
 | 2026-12-25 | `IMFIABConstraints.cpp`: removed `__STDC_FORMAT_MACROS`, which C++11 and later do not need and `clang-tidy` reports as a reserved identifier |
 | 2026-12-25 | IMF IAB checker: `2067-201:5.5` reports more than one Generic Container element, and a missing index table is reported whatever their number |
 | 2026-12-25 | Group reader: `--group` with incompatible edit rates no longer crashes after the error message; the test checks the exit status |
-
 
 # Pending
 
