@@ -47,6 +47,7 @@ SAMPLE_COUNT = {0: 2000, 1: 1920, 2: 1600, 3: 1000, 4: 960, 5: 800, 6: 500, 7: 4
 SAMPLE_RATES = {0: 48000, 1: 96000}  # Table 15
 ID_FRAME, ID_BED, ID_BED_REMAP, ID_OBJECT, ID_DLC, ID_PCM = 0x08, 0x10, 0x20, 0x40, 0x200, 0x400  # Table 14
 ALWAYS_USE = 0xFF  # Table 1
+NO_INDEX = "no readable index table, shall be complete"  # ST 2067-5 5.1.1 item 9
 
 
 class _Bits:
@@ -328,6 +329,8 @@ def _check_imf(rep, sets, ul_tags, klvs, partitions, data, index_segments):
                 and k[12] != 0x7E and not is_fill(k)]
     if not elements and not any(is_encrypted_triplet(k) for _, k, _, _ in klvs):
         rep.error("2067-201:5.5", "no Generic Container element: the IAB Sound Element is missing")
+    if len(elements) > 1:
+        rep.error("2067-201:5.5", "%d Generic Container elements, shall be a single IAB Sound Element" % len(elements))
     for key in {bytes(k) for k in elements}:
         if not _is_gc_sound_element(key, IMF_ELEMENT_TYPE):
             rep.error("2067-201:5.5", "Essence Element Key %s is not the IMF IAB element key of Table 2 (0d010301.16cc0Dnn)" % key.hex())
@@ -338,6 +341,8 @@ def _check_imf(rep, sets, ul_tags, klvs, partitions, data, index_segments):
         _imf_frame_rules(rep, [f for _, fs in element_frames for f in fs], descriptors, ul_tags)
         if len(entries) == 1:
             _imf_index_rule(rep, entries[0][2] - entries[0][0], element_frames[0][1], index_segments)
+        elif not index_segments:
+            rep.error("2067-5:5.1.1", NO_INDEX)
 
 
 def _imf_index_rule(rep, kl_size, frames, index_segments):
@@ -359,7 +364,7 @@ def _imf_index_rule(rep, kl_size, frames, index_segments):
                 return
             indexed.add(position)
     if not index_segments:
-        rep.error("2067-5:5.1.1", "no readable index table, shall be complete")
+        rep.error("2067-5:5.1.1", NO_INDEX)
     elif len(indexed) != len(frames):
         rep.error("2067-5:5.1.1", "the index entries mark %d of the %d IAFrames" % (len(indexed), len(frames)))
 

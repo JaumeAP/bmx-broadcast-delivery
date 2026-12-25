@@ -244,6 +244,10 @@ expect_message(0 "extract without an index" "can't be read without an index tabl
                ${MXF2RAW} --ess-out iab_no_index_ext iab_no_index.mxf)
 expect_refused("SMPTE check without an index" "no readable index table, shall be complete"
                ${PYTHON3} ${SMPTE_CHECK} iab_no_index.mxf)
+# ST 2067-201 5.5: a single Sound Element
+run_cli(ok "split the element" ${edit_index} two-elements iab_imf.mxf iab_two_elements.mxf)
+expect_refused("SMPTE check with two elements" "2 Generic Container elements, shall be a single IAB Sound Element"
+               ${PYTHON3} ${SMPTE_CHECK} iab_two_elements.mxf)
 
 # an input without a frame makes no file that claims to follow ST 2067-201
 file(WRITE iab_empty "")
