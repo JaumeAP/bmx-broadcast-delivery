@@ -242,7 +242,7 @@ run_cli(ok "remove the index" ${edit_index} remove iab_imf.mxf iab_no_index.mxf)
 # mxf2raw exits with status 0 after a read error (docs/imf_audio_track_files.md)
 expect_message(0 "extract without an index" "can't be read without an index table"
                ${MXF2RAW} --ess-out iab_no_index_ext iab_no_index.mxf)
-expect_refused("SMPTE check without an index" "no index table, shall be complete"
+expect_refused("SMPTE check without an index" "no readable index table, shall be complete"
                ${PYTHON3} ${SMPTE_CHECK} iab_no_index.mxf)
 
 # an input without a frame makes no file that claims to follow ST 2067-201

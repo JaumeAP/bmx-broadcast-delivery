@@ -50,6 +50,7 @@ What was done in this repository, newest last.
 | 2026-12-25 | `raw2bmx -t imf --iab`: clip-wrapped IAB in an IMF Track File (SMPTE ST 2067-201), its reader, checker rules, MCA label and tests |
 | 2026-12-25 | IMF IAB review fixes: clear error without an index table, trailing bytes and empty input refused, index coverage rule, MCA label tables in `AppMCALabels.cpp` |
 | 2026-12-25 | IMF IAB second review fixes: the checker reports a missing or incomplete index table (SMPTE ST 2067-5 5.1.1), stricter index tests, line lengths |
+| 2026-12-25 | IMF IAB third review fixes: the checker functions require the index segments, message for an unreadable index, ST 2067-2 notes in the clause matrices |
 
 # Pending
 

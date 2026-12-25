@@ -82,7 +82,7 @@ def imf(mutate):
     def run(rep):
         sets, klvs = imf_sets(), [(0, IMF_KEY, 0, 0)]
         sets, klvs = mutate((sets, klvs))
-        m._check_imf(rep, sets, UL_TAGS, klvs, [])
+        m._check_imf(rep, sets, UL_TAGS, klvs, [], b"", [])
     return run
 
 
@@ -168,7 +168,7 @@ def dci(mutate):
             data += st["element"]
         m._check_dci(rep, raw, UL_TAGS, klvs, st["partitions"], data)
         # detection and the full entry point
-        m.check_iab(rep, hm, data, [], UL_TAGS, st["partitions"], klvs)
+        m.check_iab(rep, hm, data, [], UL_TAGS, st["partitions"], klvs, [])
     return run
 
 
@@ -495,7 +495,7 @@ for name, valid, bad, text in (
 for name, bad, text in (
         ("too few entries", [index(24)], "mark 1 of the 2 IAFrames"),
         ("without entries", [(0, {"start": None, "entry_len": 0, "entries": b""})], "mark 0 of the 2"),
-        ("absent", [], "no index table")):
+        ("absent", [], "no readable index table")):
     case("IMF index " + name, imf_indexed(index(24, SECOND)), lambda _, bad=bad: bad, "2067-5:5.1.1", text)
 
 # a reserved FrameRate leaves Object content unread, the rules still run and the code is reported
@@ -525,13 +525,13 @@ imf(lambda state: (state[0], [(0, ul("060e2b34.0204.0101.0d010301.027e0100"), 0,
 expect(rep, "IMF encrypted file", "2067-201:5.5", "IAB Sound Element is missing", False)
 # check_iab detection: neither label nor descriptor, nothing is checked
 rep = k.Report()
-m.check_iab(rep, [], b"", [], UL_TAGS, [{"ecs": []}], [])
+m.check_iab(rep, [], b"", [], UL_TAGS, [{"ecs": []}], [], [])
 count += 1
 if rep.items:
     failures.append("check_iab raised on a file without IAB: %s" % rep.items)
 # check_iab on the IMF container label alone
 rep = k.Report()
-m.check_iab(rep, [], b"", [], UL_TAGS, [{"ecs": [m.IMF_IAB_CONTAINER]}], [])
+m.check_iab(rep, [], b"", [], UL_TAGS, [{"ecs": [m.IMF_IAB_CONTAINER]}], [], [])
 expect(rep, "IMF by label", "2067-201:5.9", "0 IAB Essence Descriptors", True)
 
 # SMPTE RDD 60: frame-wrapped IAB in the Generic Container. Values from RDD 60 Tables 1 to 4.
@@ -554,7 +554,7 @@ def rdd60(mutate):
         for key, value in st["elements"]:
             klvs.append((len(data), key, len(data), len(value)))
             data += value
-        facts = m.check_iab(rep, [], data, st["sets"], UL_TAGS, st["partitions"], klvs)
+        facts = m.check_iab(rep, [], data, st["sets"], UL_TAGS, st["partitions"], klvs, [])
         assert facts["rdd60"] and not facts["imf"] and not facts["dci"], facts
     return run
 

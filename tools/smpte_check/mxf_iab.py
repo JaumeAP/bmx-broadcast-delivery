@@ -278,7 +278,7 @@ def _raw_sets(header_hm, data):
     return out
 
 
-def _check_imf(rep, sets, ul_tags, klvs, partitions, data=b"", index_segments=()):
+def _check_imf(rep, sets, ul_tags, klvs, partitions, data, index_segments):
     descriptors = [items for kind, items in sets if kind == KIND_IAB_DESCRIPTOR]
     labels = [items for kind, items in sets if kind == KIND_IAB_SOUNDFIELD]
     rep.info("2067-201:5", "IAB Track File: ST 2067-201 applies (audio samples not decoded)")
@@ -359,7 +359,7 @@ def _imf_index_rule(rep, kl_size, frames, index_segments):
                 return
             indexed.add(position)
     if not index_segments:
-        rep.error("2067-5:5.1.1", "no index table, shall be complete")
+        rep.error("2067-5:5.1.1", "no readable index table, shall be complete")
     elif len(indexed) != len(frames):
         rep.error("2067-5:5.1.1", "the index entries mark %d of the %d IAFrames" % (len(indexed), len(frames)))
 
@@ -585,7 +585,7 @@ def _check_rdd60(rep, sets, klvs, partitions, data=b""):
         _check_frames(rep, "rdd60", element_frames, ())
 
 
-def check_iab(rep, header_hm, data, sets, ul_tags, partitions, klvs, index_segments=()):
+def check_iab(rep, header_hm, data, sets, ul_tags, partitions, klvs, index_segments):
     raw_sets = _raw_sets(header_hm, data)
     # RDD 60 and ST 2067-201 share the IAB Essence Descriptor; the Essence Container label tells them apart
     rdd60 = any(_same(e, RDD60_CONTAINER) for p in partitions for e in p["ecs"]) or any(

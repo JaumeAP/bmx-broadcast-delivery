@@ -2,7 +2,7 @@
 
 Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). Checker clause ids `2067-204:x`, module `tools/smpte_check/mxf_imf_adm.py`. A Track File does not say that it is an ADM Audio Track File (the Composition does), so the checks run only with `mxf_smpte_check.py --imf-adm`. The ST 2131 checks ([st2131_clause_matrix.md](st2131_clause_matrix.md)) run in any case. Positive test: `smpte_imf_adm.mxf` in `test/cli/test_smpte_conformance.cmake`, written by `raw2bmx -t imf --audio-layout adm` with `test/cli/smpte_imf_adm_mca.txt`. Negative tests: mutants `imfadm_*`. No official validator exists; this page does not certify conformance.
 
-ST 2067-2 is not in the library, so the ST 2067-2 subclauses that 5.1 cites are not checked, apart from the single Wave track and its Channel Assignment. The Composition (Clause 6) is XML outside the MXF file and is out of scope. Operational Mode A, the only mode the standard defines, is assumed for 7.2.2.
+The ST 2067-2 subclauses that 5.1 cites are not checked, apart from the single Wave track and its Channel Assignment. The Composition (Clause 6) is XML outside the MXF file and is out of scope. Operational Mode A, the only mode the standard defines, is assumed for 7.2.2.
 
 | Clause | Subject | Status | Notes |
 |---|---|---|---|
