@@ -26,6 +26,10 @@ option(BMX_BUILD_EBU_R128 "Build the bmxloudness EBU R 128 loudness meter" OFF)
 # Option to build the libFuzzer targets in test/fuzz; needs Clang
 option(BMX_BUILD_FUZZERS "Build the fuzz targets" OFF)
 
+# Option to download what the build needs and the system does not have: the expat and uriparser
+# sources, and the test/frame337 submodule. Set it to OFF for builds without network access
+option(BMX_DOWNLOAD_MISSING "Download missing dependencies and test data" ON)
+
 # Option to change the directory where test sample files are written
 set(BMX_TEST_SAMPLES_DIR "test_samples" CACHE STRING "Directory for writing test sample files")
 

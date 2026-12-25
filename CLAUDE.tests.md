@@ -52,6 +52,9 @@ One line per test run, newest last. Add a line when a run finishes. Record only 
 | 2026-12-25 | GitHub Actions | `339ee6d`, pull request 118: six build jobs, `quality`, CodeQL, ShellCheck | all passed |
 | 2026-12-25 | GitHub Actions | `3494df8`, pull request 119: Linux, valgrind, sanitizers, Windows, `quality`, CodeQL, ShellCheck | all passed; the two macOS jobs were replaced by the next push |
 | 2026-12-25 | local, Linux   | GCC 13, Release, Bed channel count in OP-1A, 0 in IMF | 167/167 passed (the two slow AES3 tests left to CI); the Dolby IAB gives Channel Count 10 in OP-1A and 0 in IMF |
+| 2026-12-25 | local, Linux   | GCC 13, Release, clean clone without `expat` and `uriparser` installed, built from source by CMake | 181/181 passed |
+| 2026-12-25 | local, Linux   | GCC 13, Debug, warnings as errors, clean clone with the installed `expat` and `uriparser` | 181/181 passed |
+| 2026-12-25 | GitHub Actions | pull request 120, first version: six build jobs, `quality`, CodeQL, ShellCheck | all passed |
 
 # Work log
 
@@ -86,6 +89,7 @@ What was done in this repository, newest last.
 | 2026-12-25 | MXF reader: the File Package Static Tracks are read in IAB files only, and a broken one gives a warning; the previous commits refused such a file, with or without IAB |
 | 2026-12-25 | MXF reader: the first index offset and the missing index table error of pull request 117 apply to IAB only; a file without IAB and with a damaged first index entry is not read from the wrong place |
 | 2026-12-25 | raw2bmx writes the channels of the first Bed as Channel Count again in OP-1A, as Dolby's repo-muxer does; IMF files keep 0 |
+| 2026-12-25 | CMake configures a clean clone by itself: `expat` and `uriparser` from source when missing, and the `test/frame337` submodule (`BMX_DOWNLOAD_MISSING`) |
 
 # Pending
 

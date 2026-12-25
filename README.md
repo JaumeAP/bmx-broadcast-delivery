@@ -45,12 +45,8 @@ cmake --build .
 ctest -j4
 ```
 
-The tests of the checker need Python 3. The Dolby E carrier tests need the `test/frame337` submodule; without it they
-are skipped:
-
-```bash
-git submodule update --init test/frame337
-```
+CMake configures the rest by itself: it builds `uriparser` and `expat` from source when they are not installed, and
+checks out the `test/frame337` submodule for the Dolby E carrier tests. The tests of the checker need Python 3.
 
 Install with `sudo cmake --build . --target install`. For Windows, the build options and the other platforms see
 [docs/build.md](./docs/build.md).
