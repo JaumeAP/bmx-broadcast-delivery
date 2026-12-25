@@ -62,6 +62,7 @@ What was done in this repository, newest last.
 | 2026-12-25 | Four checker findings of the last IMF IAB review recorded in `docs/deferred-findings.md`; ST 2127-1 and ST 2127-10 notes corrected in `docs/mga_iab_clause_matrix.md` |
 | 2026-12-25 | `IMFIABConstraints.cpp`: removed `__STDC_FORMAT_MACROS`, which C++11 and later do not need and `clang-tidy` reports as a reserved identifier |
 | 2026-12-25 | IMF IAB checker: `2067-201:5.5` reports more than one Generic Container element, and a missing index table is reported whatever their number |
+| 2026-12-25 | Removed `tools/hooks` and `tools/setup-hooks.sh` |
 
 # Pending
 
