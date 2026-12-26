@@ -21,6 +21,7 @@ Exit status: 0 when there is no ERROR, 1 when there is one or more,
 --imf adds the IMF Track File constraints of SMPTE ST 2067-5:2020 and ST 2067-2:2020 clause 5; the files that ST 2067-201
 labels have them always.
 --imf-adm adds the SMPTE ST 2067-204:2026 ADM Audio Track File constraints (IMF Audio with ADM Metadata).
+--rdd57 adds the bitstream limits of SMPTE RDD 57:2021 (IAB Profile 1) to an ST 429-18 file. dcp_iab_check.py checks the composition.
 --cinema-profile NAME --cinema-table FILE checks an ST 429-18 file against a row of a cinema profile table (see mxf_cinema_profile.py).
 --profile NAME compares the file with a row of the delivery profile table (see mxf_profile.py). The rows of sound files take a
 WAVE file (see wave_profile.py).
@@ -452,6 +453,7 @@ def check(path, rdd9=False, rdd32=False, imf=False, imf_adm=False, profile=None,
             check_rdd57(rep, iab["frames"])
         else:
             rep.error("rdd57:6.1", "not an ST 429-18 Immersive Audio Track File")
+        rep.not_read("RDD 57", "the Composition Playlist (dcp_iab_check.py reads it)")
     if cinema_profile is not None:
         check_cinema_profile(rep, cinema_profile, iab, sorted({p["kag"] for p in partitions}))
 

@@ -1,10 +1,9 @@
 # MGA and IAB documents not checked or checked elsewhere: SMPTE ST 2067-203, ST 2067-201, RDD 60, ST 429-18, ST 429-19
 
-Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). `mxf_smpte_check.py` has no checks for ST 2067-203 and ST 429-19. ST 2067-201, RDD 60 and ST 429-18 have their own matrices, linked from their sections below. The reasons for the documents without checks are:
+Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). `mxf_smpte_check.py` has no checks for ST 2067-203. ST 2067-201, RDD 60, ST 429-18 and ST 429-19 have their own matrices, linked from their sections below. The reasons for the document without checks are:
 
 - bmx does not write Metadata Guided Audio (MGA, ST 2127-1) essence from a raw input, so there is no positive sample to test a check against. bmx can only read MGA and rewrap it (`bmxtranswrap`), and the test suite has no MGA source file. Immersive Audio Bitstream (IAB) essence is written frame wrapped per RDD 60 (`raw2bmx -t op1a --iab`) and as an IMF Track File per ST 2067-201 (`raw2bmx -t imf --iab`), not as a D-Cinema Track File.
 - ST 2067-203 builds on ST 2127-1 (MGA in MXF) and ST 2127-10 (S-ADM in MGA), and the checker has no parser for either.
-- ST 429-19 constrains packaging, the CPL and audio samples, which the checker does not read.
 - A check written only from the text, with no conforming file, could raise false errors on real files.
 
 The general ST 377-1, ST 378 and ST 379-1 checks still run on MGA and IAB files. ST 377-4 checks run on the MCA labels that `mxf_mca.py` recognises (Table 2 set kinds). MGA and IAB Soundfield Group subclasses use other set kinds, so the ST 377-4 checks do not cover them.
@@ -42,8 +41,4 @@ Superseded by [st429-18_clause_matrix.md](st429-18_clause_matrix.md) (`mxf_iab.p
 
 ## SMPTE ST 429-19:2023 D-Cinema DCP Operational Constraints for Immersive Audio
 
-| Clause | Subject | Status | Notes |
-|---|---|---|---|
-| 5, 6 | DCP and Composition Playlist constraints | NOT | Packaging and CPL XML, outside the MXF file. |
-| 7.1 | Sound Track Files: sync signal, channel layout, audio channel assignment | NOT | The sync signal is in the audio samples. |
-| 7.2 | Immersive Audio Track Files | NOT | See ST 429-18. |
+Superseded by [st429-19_clause_matrix.md](st429-19_clause_matrix.md) (`dcp_iab_check.py`).

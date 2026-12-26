@@ -1,8 +1,8 @@
-#!/usr/bin/env python3
 # Copyright (C) 2026, Jaume Puig. All rights reserved.
 #
 # No licence is granted. Without the prior written permission of the copyright
 # holder, no one may use, copy, modify, merge, publish, distribute, sublicense
+# or sell this file or any part of it.
 """The rules of SMPTE ST 429-19:2023 (Immersive Audio in a D-Cinema Package) and sections 6 and 7 of SMPTE RDD 57:2021 on a
 Composition Playlist and the facts of its Track Files, for dcp_iab_check.py."""
 

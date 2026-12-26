@@ -17,6 +17,8 @@ VERIFIED = ("ST 12-1", "ST 12-2", "ST 337", "ST 338", "ST 377-1", "ST 377-4", "S
 # document -> what is not checked
 PARTIAL = {
     "EBU R 128": "bmxloudness with the four EBU recordings of Tech 3341 and Tech 3342",
+    "ST 429-19": "the package rules of ST 429-2",
+    "RDD 57": "the package rules of ST 429-2 and RDD 52",
 }
 
 IAB_MAPPINGS = {"RDD 60", "ST 2067-201", "ST 429-18"}

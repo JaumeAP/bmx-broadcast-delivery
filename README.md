@@ -171,9 +171,9 @@ detail. [Requirements matrix](./docs/requirements-matrix.md) has the code and th
 | [SMPTE ST 429-3:2023](./docs/st429-3_clause_matrix.md) D-Cinema track file | Checker only, `--dcinema` | Verified | bmx does not write it. The image structure of pictures that are not JPEG 2000 or are encrypted is not read: the report says so |
 | [SMPTE ST 429-20:2023](./docs/st429-20_clause_matrix.md) MXF constraints of D-Cinema | Checker only, `--dcinema` | Verified | bmx does not write it |
 | [SMPTE ST 429-6:2023](./docs/st429-6_clause_matrix.md) Encryption | Checker only, with the key of the file in `--keys` | Verified | bmx does not write it. Without the key, the Check Value, the Padding and the MIC are not read: the report says so |
-| [SMPTE ST 429-18:2023](./docs/st429-18_clause_matrix.md) D-Cinema immersive audio | Checker only | Verified | bmx does not write it. The CPL |
-| [SMPTE ST 429-19:2023](./docs/st429-19_clause_matrix.md) Immersive audio in a DCP | Checker only, clause 7.2 | Partial | Everything else |
-| [SMPTE RDD 57:2021](./docs/rdd57_clause_matrix.md) IAB profile for DCP | Checker only, `--cinema-profile` | Partial | Most bitstream limits, the CPL |
+| [SMPTE ST 429-18:2023](./docs/st429-18_clause_matrix.md) D-Cinema immersive audio | Checker only | Verified | bmx does not write it. `dcp_iab_check.py` reads the CPL |
+| [SMPTE ST 429-19:2023](./docs/st429-19_clause_matrix.md) Immersive audio in a DCP | Checker only: `dcp_iab_check.py CPL.xml` reads the Composition Playlist, its Sound and Immersive Audio Track Files and the synchronization signal of ST 430-12:2023 | Partial | The package rules of ST 429-2, which clause 5 asks for. Whether a sound channel is part of the immersive programme. No package from another implementation compared |
+| [SMPTE RDD 57:2021](./docs/rdd57_clause_matrix.md) IAB profile for DCP | Checker only: `dcp_iab_check.py --rdd57`; `mxf_smpte_check.py --rdd57` for the bitstream alone | Partial | The package rules of ST 429-2 and RDD 52, which clause 6.1 asks for |
 
 ### Broadcaster and industry specifications
 

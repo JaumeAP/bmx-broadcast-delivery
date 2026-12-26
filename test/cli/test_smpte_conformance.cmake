@@ -581,6 +581,24 @@ if(NOT ret STREQUAL "0")
     message(FATAL_ERROR "SMPTE RDD 33 unit test: exit status '${ret}'\n${output}${error_output}")
 endif()
 
+# SMPTE RDD 57 bitstream limits on synthetic input.
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_rdd57_unit.py ${SMPTE_CHECK_DIR}
+    RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "SMPTE RDD 57 unit test: exit status '${ret}'\n${output}${error_output}")
+endif()
+smpte_check(fail "RDD 57 on an OP1a file" --rdd57 smpte_op1a.mxf)
+if(NOT smpte_output MATCHES "rdd57:6.1: not an ST 429-18")
+    message(FATAL_ERROR "RDD 57 on an OP1a file: finding missing\n${smpte_output}")
+endif()
+
+# SMPTE ST 429-19 compositions and the ST 430-12 synchronization signal, synthetic and in a file of raw2bmx.
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_dcp_iab_unit.py ${SMPTE_CHECK_DIR} ${RAW2BMX}
+    RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "SMPTE ST 429-19 unit test: exit status '${ret}'\n${output}${error_output}")
+endif()
+
 # --profile NAME reads the table the delivery script shares (meta/dolby_e_delivery/profiles.tsv): the clip type, audio
 # track count, edit rate, sample rate, 24-bit PCM and KAG the profile states. The result is never a certificate.
 smpte_check(pass "profile hd" --profile hd smpte_rdd9.mxf)

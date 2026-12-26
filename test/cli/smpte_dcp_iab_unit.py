@@ -10,10 +10,11 @@
 RDD 57 section 7 and ST 430-12:2023 gives no finding, and each broken rule gives its own.
 
 The synchronization signal is built here from the tables of ST 430-12 and the Composition Playlist from ST 429-7, 429-16 and 429-18.
-Usage: smpte_dcp_iab_unit.py CHECKER_DIR [RAW2BMX WORK_DIR]. With raw2bmx, a real Sound Track File is also read.
+Usage: smpte_dcp_iab_unit.py CHECKER_DIR [RAW2BMX]. With raw2bmx, a real Sound Track File is also read.
 """
 
 import contextlib
+import gc
 import io
 import math
 import os
@@ -260,6 +261,7 @@ def program(*arguments):
     out = io.StringIO()
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
         status = tool.main(["dcp_iab_check.py", *arguments])
+    gc.collect()  # Windows does not write over a file that is still mapped
     return status, out.getvalue()
 
 
@@ -306,14 +308,14 @@ with tempfile.TemporaryDirectory() as folder:
     expect_program("no arguments", 2, "usage", arguments=[])
     expect_program("no CPL", 2, "none.xml", arguments=[os.path.join(folder, "none.xml")])
     expect_program("not a CPL", 2, "not XML", arguments=[os.path.join(folder, "iab.mxf")])
-    expect_program("folder of the CPL", 0, "WARN  ST 429-19 429-19:5", "ST 429-19: no mismatch found; not read: Track Files", "result: PASS", arguments=[playlist])
-    expect_program("RDD 57", 0, "rdd57:7.2", "RDD 57: no mismatch found; not read: the bitstream", arguments=["--rdd57", playlist, folder])
+    expect_program("folder of the CPL", 0, "WARN  ST 429-19 429-19:5", "ST 429-19: no mismatch found, checked in part; not checked: the package rules of ST 429-2; Track Files", "result: PASS", arguments=[playlist])
+    expect_program("RDD 57", 0, "rdd57:7.2", "RDD 57: no mismatch found, checked in part; not checked: the package rules of ST 429-2 and RDD 52; Track Files", arguments=["--rdd57", playlist, folder])
     os.rename(os.path.join(folder, "iab.mxf"), os.path.join(folder, "iab_bad.mxf"))
     expect_program("errors", 1, "iab_bad.mxf has 1 errors", "ST 429-19: 1 mismatches", "FAIL (1 errors)", arguments=[playlist])
 
     if len(sys.argv) > 2:
         # A Sound Track File of raw2bmx: 16 channels in one Track, with the synchronization signal in channel 14
-        raw2bmx, work = sys.argv[2], sys.argv[3]
+        raw2bmx = sys.argv[2]
         os.rename(os.path.join(folder, "iab_bad.mxf"), os.path.join(folder, "iab.mxf"))
         umid = bytes.fromhex("060a2b340101010501010f2013000000") + UUID
 
@@ -340,7 +342,7 @@ with tempfile.TemporaryDirectory() as folder:
         if assignment not in raw:
             failures.append("raw2bmx: no Channel Assignment of ST 2067-2")
         write("sound.mxf", raw.replace(assignment, labelled))
-        expect_program("sound of raw2bmx, Configuration 4", 0, "ST 429-19: verified against SMPTE ST 429-19", arguments=[playlist])
+        expect_program("sound of raw2bmx, Configuration 4", 0, "ST 429-19: no mismatch found, checked in part; not checked: the package rules of ST 429-2\n", arguments=[playlist])
         sound_file(13)
         expect_program("signal in channel 13", 1, "430-12:5", "429-19:7.1.1", arguments=[playlist])
 

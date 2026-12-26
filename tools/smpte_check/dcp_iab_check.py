@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-#!/usr/bin/env python3
 # Copyright (C) 2026, Jaume Puig. All rights reserved.
 #
 # No licence is granted. Without the prior written permission of the copyright
 # holder, no one may use, copy, modify, merge, publish, distribute, sublicense
+# or sell this file or any part of it.
 """Checks a D-Cinema composition with Immersive Audio against SMPTE ST 429-19:2023, and with --rdd57 against SMPTE RDD 57:2021.
 
 Usage: dcp_iab_check.py [--rdd57] CPL.xml [FOLDER]
@@ -27,6 +27,7 @@ from mxf_essence import track_descriptors  # noqa: E402
 from mxf_rdd57 import check_rdd57  # noqa: E402
 from mxf_smpte_check import NotMXF, check  # noqa: E402
 from mxf_st430_12 import check_fsk  # noqa: E402
+from mxf_verdict import PARTIAL  # noqa: E402
 from mxf_wave import audio_rate, has_samples, sample_bytes, sound_elements  # noqa: E402
 
 HEADER_SIZE = 1 << 20  # the Package UIDs are looked for here
@@ -142,11 +143,10 @@ def main(argv):
     for level, clause, text in rep.items:
         print("   %-5s %s %s: %s" % (level, standard_of(clause), clause, text))
     for document in documents:
-        own = {"ST 429-19": ("ST 429-19", "ST 429-18", "ST 430-12"), "RDD 57": ("RDD 57",)}[document]
+        own = {"ST 429-19", "ST 429-18", "ST 430-12", document}  # RDD 57 6.1: with the constraints of ST 429-19
         errors = sum(1 for level, clause, _ in rep.items if level == "ERROR" and standard_of(clause) in own)
-        unread = rep.unread.get(document) or rep.unread.get("ST 429-19")
-        print("   %s: %s" % (document, "%d mismatches" % errors if errors else "no mismatch found; not read: %s" % unread if unread
-                             else "verified against SMPTE %s" % document))
+        missing = dict.fromkeys(filter(None, (PARTIAL[document], rep.unread.get("ST 429-19"), rep.unread.get(document))))
+        print("   %s: %s" % (document, "%d mismatches" % errors if errors else "no mismatch found, checked in part; not checked: %s" % "; ".join(missing)))
     print("   result: %s" % ("FAIL (%d errors)" % rep.errors() if rep.errors() else "PASS"))
     return 1 if rep.errors() else 0
 

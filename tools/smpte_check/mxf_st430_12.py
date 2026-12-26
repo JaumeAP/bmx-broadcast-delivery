@@ -1,8 +1,8 @@
-#!/usr/bin/env python3
 # Copyright (C) 2026, Jaume Puig. All rights reserved.
 #
 # No licence is granted. Without the prior written permission of the copyright
 # holder, no one may use, copy, modify, merge, publish, distribute, sublicense
+# or sell this file or any part of it.
 """The FSK synchronization signal of SMPTE ST 430-12:2023 in a channel of a D-Cinema Sound Track File, for dcp_iab_check.py."""
 
 import math
