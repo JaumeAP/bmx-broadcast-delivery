@@ -68,6 +68,7 @@ UL_TAGS = {m._ul_key(m.UL_DICTIONARY_ID): TAG_DICT, m._ul_key(m.UL_TAG_SYMBOL): 
            m._ul_key(m.UL_CHANNEL_ID): TAG_CHANNEL, m._ul_key(m.UL_CONFORMS_TO): TAG_CONFORMS,
            m._ul_key(m.UL_SUB_DESCRIPTORS): TAG_SUBS}
 IMF_KEY = ul("060e2b34.01020101.0d010301.16010d01")
+PCM_ELEMENT = ul("060e2b34.01020101.0d010301.16010100")
 
 
 def imf_sets():
@@ -233,7 +234,7 @@ def pan_block(first, gain=False, snap=None, zones=False, spread="01", spread_bit
     """One ObjectDefinition sub block with PanInfoExists. snap: None, "no tolerance" or "tolerance"."""
     bits = "" if first else "1"
     bits += ("10" + "0000000001") if gain else "00"
-    bits += reserved + "0" * 48
+    bits += reserved + "0111111111111111" * 2 + "0" * 16
     bits += {None: "0", "no tolerance": "1" + "0" + "0", "tolerance": "1" + "1" + "0" * 12 + "0"}[snap]
     bits += ("1" + "".join("10" + "0000000001" if n % 2 else "00" for n in range(9))) if zones else "0"
     bits += spread + spread_bits + "0000"
@@ -249,13 +250,22 @@ def obj(meta, conditional=False, use_case=0xFF, kids=(), text=None, blocks=None,
     return (m.ID_OBJECT, payload + description(text) + children(list(kids)))
 
 
+def remap(meta, source=0, use_case=0x01):
+    """BedRemap (Table 7) to no channel, for 8 sub blocks."""
+    return (m.ID_BED_REMAP, plex8(meta) + bytes([use_case]) + bitstring(format(source, "04b") + "0000" + "0" * 7) + b"\x00")
+
+
+ZONE19 = (m.ID_ZONE19, bitstring("00" * 19 + "0" * 7))
+DLC = (m.ID_DLC, plex8(1) + struct.pack(">H", 9) + bytes(9))  # silence at 24 frames per second: 10 sub blocks of 0 bits
+
+
 def pcm(samples=2000, width=3):
     return (m.ID_PCM, plex8(1) + b"\x00" * (samples * width))
 
 
-def iaframe(version=1, rate=0, depth=1, frame_rate=0, elements=None, extra=b"", count=None, size_delta=0, element_delta=0):
+def iaframe(version=1, rate=0, depth=1, frame_rate=0, elements=None, extra=b"", count=None, size_delta=0, element_delta=0, rendered=0):
     elements = [bed(1), pcm()] if elements is None else elements
-    body = bytes([version, (rate << 6) | (depth << 4) | frame_rate]) + plex8(1) + plex8(len(elements) if count is None else count)
+    body = bytes([version, (rate << 6) | (depth << 4) | frame_rate]) + plex8(rendered) + plex8(len(elements) if count is None else count)
     body += b"".join(element(i, p, len(p) + element_delta) for i, p in elements) + extra
     return element(m.ID_FRAME, body, len(body) + size_delta)
 
@@ -314,10 +324,10 @@ expect(rep, "bitstream valid", "2098-2:8.1", "", False)
 
 # Beds and Objects with every optional field present are read to the end
 RICH = iaframe(elements=[
-    bed(1, True, 0xFF, kids=[bed(2, text=b"Nested"), (m.ID_BED_REMAP, plex8(3))], text=b"Dialog",
+    bed(1, True, 0xFF, kids=[bed(2, text=b"Nested"), remap(3, 2)], text=b"Dialog",
         count=2, channels="0001" + "00000001" + "10" + "0000000001" + "1" + "0000" + "10" + "00000001"
         + "0010" + "00000010" + "00" + "0"),
-    obj(5, True, 0xFF, text=b"Obj", kids=[obj(6), (m.ID_ZONE19, b"")], blocks=[
+    obj(5, True, 0xFF, text=b"Obj", kids=[obj(6), ZONE19], blocks=[
         pan_block(True, gain=True, snap="tolerance", zones=True, spread="00", spread_bits="00000001", decor=True),
         pan_block(False, snap="no tolerance", spread="10", spread_bits="0" * 12),
         pan_block(False, spread="11", spread_bits="0" * 36)] + ["0"] * 5),
@@ -349,7 +359,7 @@ def rate(num, den):
     return struct.pack(">ii", num, den)
 
 
-for prefix, c_const, c_depth in (("2067-201", "5.6.1", "5.6.2"), ("429-18", "12.2", "7.2.3")):
+for prefix, c_const, c_depth in (("2067-201", "5.6.1", "5.6.2"), ("429-18", "7.2.1", "7.2.3")):
     base = rules(prefix, frames_of())
     for name, kw, clause, text in (
             ("bit depth changes", {"depth": 0}, prefix + ":" + c_const, "BitDepth changes"),
@@ -394,8 +404,8 @@ for prefix, c_const, c_depth in (("2067-201", "5.6.1", "5.6.2"), ("429-18", "12.
 
 # ST 2067-201 5.6.2 and 5.6.3
 for name, kw, clause, text in (
-        ("DLC", {"elements": [bed(1), (m.ID_DLC, b"\x01"), pcm()]}, "2067-201:5.6.2", "AudioDataDLC"),
-        ("BedRemap", {"elements": [bed(1, kids=[(m.ID_BED_REMAP, plex8(2))]), pcm()]}, "2067-201:5.6.3.3", "BedRemap"),
+        ("DLC", {"elements": [bed(1), DLC, pcm()]}, "2067-201:5.6.2", "AudioDataDLC"),
+        ("BedRemap", {"elements": [bed(1, kids=[remap(2)]), pcm()]}, "2067-201:5.6.3.3", "BedRemap"),
         ("conditional bed", {"elements": [bed(1, True, 0x10), pcm()]}, "2067-201:5.6.3.4", "BedDefinition with UseCase 0x10"),
         ("conditional object", {"elements": [bed(1), obj(2, True, 0x20), pcm()]}, "2067-201:5.6.3.4", "ObjectDefinition with UseCase 0x20")):
     rep = k.Report()
@@ -430,14 +440,18 @@ def check(name, frames, clause, text, valid_frames, descriptors=(), valid_descri
     expect(rep, name, clause, text, True)
 
 
+def check_bits(name, frames, clause, text, valid_frames):
+    case(name, lambda mutate: rules("rdd60", mutate(valid_frames)), lambda _: frames, clause, text)
+
+
 TAG_MAXOBJ = 0x8007
 UL_TAGS[m._ul_key(m.UL_MAX_OBJECT_COUNT)] = TAG_MAXOBJ
 one = frames_of(elements=[bed(1), obj(2), pcm()])
-check("nested BedRemap", frames_of(elements=[bed(1, kids=[(m.ID_BED_REMAP, plex8(9))]), pcm()]), "2067-201:5.6.3.3", "BedRemap", one)
-check("duplicate MetaID", frames_of(elements=[bed(1), bed(1), pcm()]), "2098-2:10.3.1", "two elements 0x10 with MetaID 1", one)
-check("duplicate nested MetaID", frames_of(elements=[bed(1, kids=[bed(1)]), pcm()]), "2098-2:10.3.1", "two elements 0x10 with MetaID 1", one)
+check("nested BedRemap", frames_of(elements=[bed(1, kids=[remap(9)]), pcm()]), "2067-201:5.6.3.3", "BedRemap", one)
+check_bits("duplicate MetaID", frames_of(elements=[bed(1), bed(1), pcm()]), "2098-2:10.3.1", "two elements 0x10 with MetaID 1", one)
+check_bits("duplicate nested MetaID", frames_of(elements=[bed(1, kids=[bed(1)]), pcm()]), "2098-2:10.3.1", "two elements 0x10 with MetaID 1", one)
 rep = k.Report()
-imf_rules(frames_of(elements=[bed(1), obj(1), pcm()]))(rep)
+rules("rdd60", frames_of(elements=[bed(1), obj(1), pcm()]))(rep)
 expect(rep, "same MetaID, different element", "2098-2:10.3.1", "two elements", False)
 check("nested Bed differs", frames_of(elements=[bed(1, kids=[bed(2)]), pcm()]) + frames_of(elements=[bed(1), pcm()]),
       "2067-201:5.6.3.2", "differ between IAFrames", frames_of(elements=[bed(1, kids=[bed(2)]), pcm()]) * 2)
@@ -469,7 +483,7 @@ for name, base, other in (("ConditionalBed", bed(1), bed(1, True)), ("BedUseCase
     check("Bed " + name, frames_of(elements=[base, pcm()]) + frames_of(elements=[other, pcm()]),
           "2067-201:5.6.3.2", "BedDefinition MetaID 1 changes", frames_of(elements=[base, pcm()]) * 2)
 check("child of a Bed", frames_of(elements=[bed(1, kids=[bed(2)]), pcm()]), "2067-201:5.6.3.2", "BedDefinition MetaID 1 has a child", one)
-check("child of an Object", frames_of(elements=[obj(2, kids=[(m.ID_ZONE19, b"")]), pcm()]),
+check("child of an Object", frames_of(elements=[obj(2, kids=[ZONE19]), pcm()]),
       "2067-201:5.6.3.2", "ObjectDefinition MetaID 2 has a child", one)
 
 
@@ -580,7 +594,7 @@ rules("2067-201", reserved)(rep)
 expect(rep, "reserved FrameRate with an Object", "2098-2:10.2.4", "FrameRate code 12", True)
 
 # ST 429-18: one frame per element, AudioDataDLC only
-DLC_FRAME = stream(iaframe(elements=[bed(1), (m.ID_DLC, b"\x01")]))
+DLC_FRAME = stream(iaframe(elements=[bed(1), DLC]))
 case("DCI two frames in one element", dci, dci_set(element=DLC_FRAME + DLC_FRAME), "429-18:6.3", "holds 2 IABitstream frames")
 rep = k.Report()
 dci(dci_set(element=DLC_FRAME))(rep)
@@ -588,6 +602,70 @@ expect(rep, "DCI one frame", "429-18:6.3", "IABitstream frames", False)
 expect(rep, "DCI one DLC frame", "429-18:7.2.2", "AudioDataPCM", False)
 case("DCI PCM", dci, dci_set(element=GOOD), "429-18:7.2.2", "AudioDataPCM element present")
 case("DCI malformed frame", dci, dci_set(element=stream(ptag=9)), "2098-2:8.1", "PreambleTag is 0x9")
+
+
+# 5.1, 5.4, 7.2.4 to 7.2.7, 10, 12 and 13.1
+class DciFile:
+    """Two frames, their Track and the items of the SubDescriptor."""
+
+    def __init__(self):
+        self.sub = {m.UL_IA_VERSION: b"\x01", m.UL_FIRST_FRAME: struct.pack(">I", 1), m.UL_IAB_SAMPLE_RATE: struct.pack(">ii", 48000, 1)}
+        self.frames, self.rate, self.duration, self.extra = [DLC_FRAME] * 2, struct.pack(">ii", 24, 1), 2, []
+        self.coding_item = ul("060e2b34.01010105.04030302.00000000")
+
+    def run(self, rep):
+        uid = [bytes([n]) * 16 for n in range(1, 4)]
+        sets = [(k.KIND_TIMELINE_TRACK, {0x3C0A: uid[0], 0x4803: uid[1], 0x4B01: self.rate}),
+                (k.KIND_SEQUENCE, {0x3C0A: uid[1], 0x1001: batch([uid[2]]), 0x0202: struct.pack(">q", self.duration)}),
+                (k.KIND_SOURCE_CLIP, {0x3C0A: uid[2]})]
+        tags = {**UL_TAGS, **{m._ul_key(item): 0x9000 + n for n, item in enumerate(self.sub)}}
+        raw = [(key, dict(items)) for key, items in dci_state()["sets"]]
+        raw[1][1].update({tags[m._ul_key(item)]: value for item, value in self.sub.items()})
+        data, klvs = b"", []
+        for key, value in [(k.PRIMER_KEY, struct.pack(">IIH", 1, 18, 0x3E01) + self.coding_item)] + [(m.DCI_ELEMENT_KEY, f) for f in self.frames] + self.extra:
+            klvs.append((len(data), key, len(data), len(value)))
+            data += value
+        m._check_dci(rep, raw, tags, klvs, dci_state()["partitions"], data, sets)
+
+
+def dci_file(change):
+    def run(rep):
+        f = DciFile()
+        change(f)
+        f.run(rep)
+    return run
+
+
+rep = k.Report()
+dci_file(lambda f: None)(rep)
+count += 1
+if [i for i in rep.items if i[0] != "INFO"]:
+    failures.append("the DCI file has findings: %s" % rep.items)
+
+
+def dlc_frame(size=0, **kw):
+    return stream(iaframe(elements=[bed(1, **kw), DLC]), preamble=bytes(size))
+
+
+USER = stream(iaframe(elements=[bed(1), DLC, (m.ID_USER, b"\x06\x0e\x2b\x34" + bytes(12))]))
+HEIGHT = {"count": 1, "channels": "1111" + "10000000" + "00000001" + "00" + "0"}
+for name, change, clause, text in (
+        ("Track duration", {"duration": 3}, "5.1", "2 Data Elements for a Track of 3 Edit Units"),
+        ("sound element", {"extra": [(PCM_ELEMENT, b"")]}, "5.4", "only Immersive Audio Data Elements"),
+        ("frame size", {"frames": [dlc_frame(781250)] * 2}, "7.2.4", "Table 1 allows 781250"),
+        ("UserData", {"frames": [USER] * 2}, "7.2.5", "UserData element present"),
+        ("UseCase", {"frames": [dlc_frame(conditional=True, use_case=0x30)] * 2}, "7.2.6", "UseCase 0x30"),
+        ("ChannelID", {"frames": [dlc_frame(**HEIGHT)] * 2}, "7.2.7", "ChannelID 0x80"),
+        ("Primer Pack", {"coding_item": ul("060e2b34.01010103.04030302.00000000")}, "10", "Local Tag 3E01h the UL 060e2b3401010103"),
+        ("item length", {"sub": {m.UL_FIRST_FRAME: b"\0"}}, "12.1", "First Frame is 1 bytes, Table 5 sets 4"),
+        ("Immersive Audio Version", {"sub": {m.UL_IA_VERSION: b"\x02"}}, "12.2", "Immersive Audio Version 2, the IAFrames have 1"),
+        ("Immersive Audio ID", {"sub": {m.UL_IA_ID: bytes(16)}}, "12.5", "Immersive Audio ID is deprecated"),
+        ("First Frame", {"sub": {m.UL_FIRST_FRAME: struct.pack(">I", 2)}}, "12.6", "First Frame 2 is not an Edit Unit"),
+        ("IAB Sample Rate", {"sub": {m.UL_IAB_SAMPLE_RATE: struct.pack(">ii", 96000, 1)}}, "12.7", "IAB Sample Rate 96000"),
+        ("Edit Rate", {"rate": struct.pack(">ii", 25, 1)}, "13.1", "Track Edit Rate 25, the IAFrame FrameRate is 24")):
+    rep = k.Report()
+    dci_file(lambda f, change=change: f.__dict__.update(change))(rep)
+    expect(rep, "DCI " + name, "429-18:" + clause, text, True)
 
 # An encrypted file lists the Encrypted Essence Container label and hides the element key in Encrypted Triplets (ST 429-6)
 rep = k.Report()

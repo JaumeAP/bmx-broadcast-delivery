@@ -552,6 +552,16 @@ def segment(d=None, key=SEG_KEY, extra=b""):
 
 
 direct("Index Table Segment version", segment(key=SEG_KEY[:14] + b"\x02" + SEG_KEY[15:]), "11.2.2", "version 02h", segment())
+BER_KEY = SEG_KEY[:5] + b"\x13" + SEG_KEY[6:]
+
+
+def ber_segment(entries):
+    """An Index Table Segment with 4-byte BER lengths and that many Index Entries."""
+    d = seg_items(t3F05=bytes(4), t3F0D=struct.pack(">q", entries), t3F0A=struct.pack(">II", entries, 11) + bytes(11 * entries))
+    return lambda rep: s.check_index_segment(rep, "t", 1, BER_KEY, b"".join(struct.pack(">HBI", t, 0x84, len(v)) + v for t, v in d.items()))
+
+
+direct("Index Table Segment with BER lengths", ber_segment(10), "11.2.2", "no Item above 65535 bytes", ber_segment(6000))
 direct("Index Table Segment truncated", segment(extra=b"\x3f"), "11.2.3", "Index Table Segment:")
 direct("Index Table Segment tag twice", segment(extra=struct.pack(">HH", 0x3F05, 4) + bytes(4)), "11.2.3", "lists Local Tag 3F05h twice")
 direct("Index Table Segment Item length", segment(seg_items(t3F05=b"\x00")), "11.2.3", "Local Tag 3F05h is 1 bytes, shall be 4")

@@ -338,6 +338,20 @@ if(NOT ret STREQUAL "0")
     message(FATAL_ERROR "ST 429-6 unit test: exit status '${ret}'\n${output}${error_output}")
 endif()
 
+# ST 2098-2: IAFrames built by hand, and one broken rule in each case
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_iab_bitstream_unit.py ${SMPTE_CHECK_DIR}
+    RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "ST 2098-2 unit test: exit status '${ret}'\n${output}${error_output}")
+endif()
+
+# ST 429-20: one broken rule in each case
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_st429_20_unit.py ${SMPTE_CHECK_DIR}
+    RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "ST 429-20 unit test: exit status '${ret}'\n${output}${error_output}")
+endif()
+
 # ST 377-1: a small file built by hand, and one broken rule in each case
 execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_base_unit.py ${SMPTE_CHECK_DIR}
     RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
@@ -455,14 +469,17 @@ foreach(args
         "--cinema-table;${CINEMA_TABLE}|--cinema-table needs --cinema-profile"
         "--cinema-profile;a;--cinema-profile;b|--cinema-profile is given once"
         "--cinema-table;a;--cinema-table;b|--cinema-table is given once"
-        "--cinema-profile;iab-cinema;--cinema-table;/no/such/table.tsv|No such file")
+        "--cinema-profile;iab-cinema;--cinema-table;/no/such/table.tsv|No such file"
+        "--keys;a;--keys;b|--keys is given once"
+        "--keys;/no/such/keys.txt|--keys: .*No such file"
+        "--keys;${CINEMA_TABLE}|--keys: line [0-9]+ is not ID KEY")
     string(REPLACE "|" ";" parts "${args}")
     list(GET parts -1 expected_text)
     list(REMOVE_AT parts -1)
     execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK} ${parts} smpte_op1a.mxf
         OUTPUT_VARIABLE output ERROR_VARIABLE error_output RESULT_VARIABLE ret)
     if(NOT ret STREQUAL "2" OR NOT error_output MATCHES "${expected_text}")
-        message(FATAL_ERROR "cinema profile usage '${parts}': exit status '${ret}', expected 2 with '${expected_text}'\n${error_output}")
+        message(FATAL_ERROR "usage '${parts}': exit status '${ret}', expected 2 with '${expected_text}'\n${error_output}")
     endif()
 endforeach()
 

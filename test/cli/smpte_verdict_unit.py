@@ -50,6 +50,9 @@ expect("an error of the base document, its own line", lines(OP1A, [], ("ERROR", 
 expect("IAB", set(lines(OP1A, [], ("INFO", "rdd60:4"))), {"ST 377-1", "ST 378", "RDD 60", "ST 2098-2"})
 expect("encrypted IAB", lines(OP1A, [], ("INFO", "rdd60:4"), ("INFO", "429-6:9"))["RDD 60"],
        "no mismatch found; the essence is encrypted and was not read")
+expect("encrypted container of a file with errors", lines(OP2A, [WAVE], ("INFO", "429-6:9"), ("ERROR", "7.1"))["ST 382"],
+       "no mismatch found; the essence is encrypted and was not read")
+expect("D-Cinema", set(lines(OP_ATOM, [], ("INFO", "429-3:6"))), {"ST 377-1", "ST 390", "ST 429-3", "ST 429-20"})
 expect("loudness", lines(OP1A, [], ("WARN", "r128:loudness"))["EBU R 128"],
        "no mismatch found, checked in part; not checked: " + PARTIAL["EBU R 128"])
 expect("a profile is not a document", set(lines(OP2A, [], ("ERROR", "profile:hd"))), {"ST 377-1"})
@@ -70,7 +73,7 @@ for document in PARTIAL:
 
 # Every document that a clause can name has a line
 for prefix in ("377-4", "378", "381-1", "381-3", "379-1", "379-2", "382", "rdd9", "rdd60", "2067-5", "rdd32", "2019-4", "2131",
-               "2067-204", "390", "429-6", "429-18", "429-3", "2067-201", "2098-2", "r128"):
+               "2067-204", "390", "429-6", "429-18", "429-3", "429-20", "2067-201", "2098-2", "r128"):
     name = standard_of(prefix + ":1")
     expect("line for " + prefix, name in PARTIAL or name in VERIFIED, True)
 

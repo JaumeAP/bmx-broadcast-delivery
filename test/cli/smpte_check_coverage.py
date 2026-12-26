@@ -79,6 +79,8 @@ def run():
                          ("smpte_gc_unit.py", [checker_dir]),
                          ("smpte_wave_unit.py", [checker_dir]),
                          ("smpte_iab_unit.py", [checker_dir]),
+                         ("smpte_iab_bitstream_unit.py", [checker_dir]),
+                         ("smpte_st429_20_unit.py", [checker_dir]),
                          ("smpte_st429_3_unit.py", [checker_dir]),
                          ("smpte_cinema_profile_unit.py", [checker_dir, os.path.join(os.path.dirname(os.path.abspath(__file__)), "cinema_profiles_test.tsv")]),
                          ("smpte_essence_unit.py", [checker_dir, sample("smpte_op1a.mxf")]),

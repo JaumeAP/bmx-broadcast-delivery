@@ -25,6 +25,8 @@ WAVE file (see wave_profile.py).
 --dcinema adds the SMPTE ST 429-3 D-Cinema Track File constraints (also run for ST 429-18 files).
 --loudness CHANNELS measures the EBU R 128 loudness and true peak of a PCM mix, such as 1-2, with bmxloudness (see
 mxf_loudness.py). The program is looked for on PATH, or given with --bmxloudness FILE.
+--keys FILE reads the ST 429-6 keys of encrypted files, one line for each: Cryptographic Key ID, key and, when Annex B does not
+derive it, MIC key, in hexadecimal.
 """
 
 import mmap
@@ -56,7 +58,8 @@ from mxf_imf_adm import check_imf_adm  # noqa: E402
 from mxf_vc3 import check_vc3  # noqa: E402
 from mxf_iab import check_iab  # noqa: E402
 from mxf_st429_3 import check_st429_3  # noqa: E402
-from mxf_st429_6 import check_st429_6, is_encrypted_triplet, read_triplet  # noqa: E402
+from mxf_st429_20 import check_st429_20  # noqa: E402
+from mxf_st429_6 import check_st429_6, is_encrypted_triplet, read_keys, read_triplet  # noqa: E402
 from mxf_cinema_profile import check_cinema_profile, load_cinema_profile  # noqa: E402
 from mxf_profile import check_profile, is_wave, load_profile, wants_rdd9  # noqa: E402
 from mxf_profile_essence import check_dolby_e, check_profile_essence  # noqa: E402
@@ -144,7 +147,7 @@ def check_partition_packs(rep, partitions, klvs, data, interleave):
         if p["ibc"] > 0:
             if i < len(part_klvs) and is_fill(part_klvs[i][1]):
                 i += 1
-            if i >= len(part_klvs) or part_klvs[i][1][:14] != INDEX_KEY_PREFIX:
+            if i >= len(part_klvs) or not is_index(part_klvs[i][1]):
                 rep.error("7.1", "%s: IndexByteCount %d but no Index Table Segment follows" % (tag, p["ibc"]))
             else:
                 i, on_boundary = run_end(i, p["ibc"])
@@ -152,11 +155,11 @@ def check_partition_packs(rep, partitions, klvs, data, interleave):
                     rep.error("7.1", "%s: IndexByteCount %d does not end on a KLV boundary" % (tag, p["ibc"]))
         else:
             for k in part_klvs:
-                if k[1][:14] == INDEX_KEY_PREFIX:
+                if is_index(k[1]):
                     rep.error("7.1", "%s: Index Table Segment present but IndexByteCount is 0" % tag)
                     break
         for k in part_klvs:
-            if k[1][:14] == INDEX_KEY_PREFIX:
+            if is_index(k[1]):
                 seg = check_index_segment(rep, tag, p["index_sid"], k[1], data[k[2] : k[2] + k[3]])
                 if seg is not None:
                     index_segments.append((n, seg))
@@ -170,12 +173,14 @@ def check_partition_packs(rep, partitions, klvs, data, interleave):
                 key = bytes(k[1])
                 if is_encrypted_triplet(key):
                     # ST 429-6: the Triplet wraps one Element; its Source Key is the Element key the checks below use.
-                    triplet, reason = read_triplet(data[k[2] : k[2] + k[3]])
+                    triplet, reason = read_triplet(key, data, k[2], k[3])
                     if triplet is None:
                         interleave.encrypted_bad.append((p["body_sid"], reason))
                     else:
                         interleave.encrypted.append((p["body_sid"], triplet))
                         key = triplet["source_key"]
+                else:
+                    interleave.plain.add((p["body_sid"], key))
                 if key[8:12] == ESSENCE_ITEM_DESIGNATOR and not is_encrypted_triplet(key):
                     # a Triplet whose Source Key is not a Generic Container element (ST 429-18 data) is not fed
                     interleave.feed(p["body_sid"], key, k[3], k[2] - k[0] - 16)
@@ -293,7 +298,7 @@ def check_rip(rep, rip, partitions, base, size):
 
 
 
-def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=False, cinema_profile=None, loudness=None):
+def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=False, cinema_profile=None, loudness=None, keys=None):
     """Returns (report, summary). Raises NotMXF when the file cannot be parsed as MXF."""
     rep = Report()
     with open(path, "rb") as f:
@@ -369,8 +374,9 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=Fa
     check_adm(rep, sets, ul_tags, partitions, klvs, data, index_segments)
     iab = check_iab(rep, header_hm, data, sets, ul_tags, partitions, klvs, index_segments)
     if dcinema or iab["dci"]:
-        check_st429_3(rep, partitions, sets, klvs, rip is not None)
-    check_st429_6(rep, interleave.encrypted, interleave.encrypted_bad, sets, ul_tags, partitions)
+        check_st429_3(rep, partitions, sets, klvs, rip is not None, interleave.encrypted, data)
+        check_st429_20(rep, partitions, sets, klvs, ul_tags, header_hm, data)
+    check_st429_6(rep, interleave.encrypted, interleave.encrypted_bad, sets, ul_tags, partitions, interleave.plain, data, keys)
     if imf_adm:
         check_imf_adm(rep, sets, ul_tags, partitions, klvs, data)
     first_preface = preface_seen[0][1] if preface_seen else None
@@ -486,7 +492,7 @@ def main(argv):
         print("--cinema-table needs --cinema-profile", file=sys.stderr)
         return 2
     values = {}
-    for flag in ("--loudness", "--bmxloudness"):
+    for flag in ("--loudness", "--bmxloudness", "--keys"):
         if flag in args:
             at = args.index(flag)
             if args.count(flag) > 1 or at + 1 >= len(args):
@@ -508,16 +514,23 @@ def main(argv):
         except ValueError as e:
             print("--loudness: %s" % e, file=sys.stderr)
             return 2
-    elif values:
+    elif "--bmxloudness" in values:
         print("--bmxloudness needs --loudness", file=sys.stderr)
         return 2
+    keys = None
+    if "--keys" in values:
+        try:
+            keys = read_keys(values["--keys"])
+        except (OSError, ValueError) as e:
+            print("--keys: %s" % e, file=sys.stderr)
+            return 2
     rdd9 = "--rdd9" in args
     rdd32 = "--rdd32" in args
     imf_adm = "--imf-adm" in args
     dcinema = "--dcinema" in args
     paths = [a for a in args if a not in ("--rdd9", "--rdd32", "--imf-adm", "--dcinema")]
     if not paths:
-        print("usage: mxf_smpte_check.py [--rdd9] [--rdd32] [--imf-adm] [--dcinema] [--profile NAME] [--cinema-profile NAME --cinema-table FILE] [--loudness CHANNELS [--bmxloudness FILE]] FILE.mxf [...]", file=sys.stderr)
+        print("usage: mxf_smpte_check.py [--rdd9] [--rdd32] [--imf-adm] [--dcinema] [--profile NAME] [--cinema-profile NAME --cinema-table FILE] [--loudness CHANNELS [--bmxloudness FILE]] [--keys FILE] FILE.mxf [...]", file=sys.stderr)
         return 2
     worst = 0
     for path in paths:
@@ -525,7 +538,7 @@ def main(argv):
             if profile is not None and is_wave(profile):
                 rep, summary = check_wave_profile(Report(), profile, path), None
             else:
-                rep, summary = check(path, rdd9=rdd9, rdd32=rdd32, imf_adm=imf_adm, profile=profile, dcinema=dcinema, cinema_profile=cinema_profile, loudness=loudness)
+                rep, summary = check(path, rdd9=rdd9, rdd32=rdd32, imf_adm=imf_adm, profile=profile, dcinema=dcinema, cinema_profile=cinema_profile, loudness=loudness, keys=keys)
         except OSError as e:
             print("%s: %s" % (path, e))
             worst = max(worst, 2)

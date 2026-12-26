@@ -13,6 +13,12 @@ from fractions import Fraction
 from mxf_klv import *  # noqa: F401,F403
 
 
+def is_encrypted_label(ul):
+    """ST 429-6 Table 1 and 12: 060e2b34.0401010x.0d010301.020b0y00, y = 1 clip or frame, 2 clip, 3 frame wrapped."""
+    return len(ul) == 16 and ul[8:12] == bytes.fromhex("0d010301") and ul[12] == 0x02 and ul[13] == 0x0B \
+        and ul[14] in (1, 2, 3) and ul[15] == 0
+
+
 def check_header_metadata(rep, header_hm, data, tag):
     """Header Metadata of the header partition: parsed once, then checked for Primer coverage (9.2.1),
     Primer entries (9.2, 9.2.2), Instance UID uniqueness (9.3.3), A.3 to A.5 Items and 6.8 references."""
@@ -38,18 +44,13 @@ def check_header_metadata(rep, header_hm, data, tag):
             rep.error("9.3", "%s: Local Set %s: %s" % (tag, key[:16].hex(), e))
             continue
         used.update(items)
-        if key[13] != 0x01:
-            # A set of a registered extension or private key (ST 429-18's Dolby Atmos descriptor, a dark set): it is
-            # not checked, but its Instance UID resolves the references that point to it.
-            ext = KIND_CRYPTO_CONTEXT if key[12:14] == b"\x02\x02" else KIND_EXTENSION
-            sets.append((ext, items))
-            uid = items.get(0x3C0A)
-            if uid is not None and uid not in uids:
-                uids[uid] = ext
-                by_uid[uid] = (ext, items)
-            continue
-        # Sets registered under byte 15 = 81h (e.g. ST 2131 0d010101.0101810d) are told apart by byte 16
-        kind = 0x8100 | key[15] if key[14] == 0x81 else key[14]
+        if key[13] != 0x01 or key[8:12] == b"\x0d\x01\x04\x01":
+            # Descriptive metadata (0d010401), or a set of a registered extension or private key (ST 429-18's Dolby Atmos
+            # descriptor, a dark set): it is not checked, but its Instance UID resolves the references that point to it.
+            kind = {b"\x0d\x01\x04\x01\x02\x01": KIND_CRYPTO_FRAMEWORK, b"\x0d\x01\x04\x01\x02\x02": KIND_CRYPTO_CONTEXT}.get(bytes(key[8:14]), KIND_EXTENSION)
+        else:
+            # Sets registered under byte 15 = 81h (e.g. ST 2131 0d010101.0101810d) are told apart by byte 16
+            kind = 0x8100 | key[15] if key[14] == 0x81 else key[14]
         sets.append((kind, items))
         uid = items.get(0x3C0A)
         if uid is not None:
@@ -475,8 +476,8 @@ def check_op_atom(rep, op, mps, mp_links, top_level, ecd_links, by_uid, tracks_o
     descriptors = [by_uid.get(sp.get(0x4701)) for sp in top_level.values()]
     labels = {desc[1][0x3004] for desc in descriptors if desc is not None and 0x3004 in desc[1]}
     if len(labels) == 1:
-        label = labels.pop()
-        if any(ec != label for part in partitions for ec in part["ecs"]) or any(ec != label for ec in batch or []):
+        label = labels.pop()  # ST 429-6 6: the label of an encrypted container replaces it outside the Descriptor
+        if any(ec != label and not is_encrypted_label(ec) for ec in [ec for part in partitions for ec in part["ecs"]] + (batch or [])):
             rep.error("390:8.1", "OP-Atom Descriptor Essence Container label %s differs from the Preface or a Partition Pack" % label.hex())
     sids = [part["body_sid"] for part in partitions if part["has_essence"]]
     for sid in set(sids):
@@ -673,6 +674,8 @@ def check_index_segment(rep, tag, partition_index_sid, key, value):
         if t in d:
             rep.error("11.2.3", "%s: Index Table Segment lists Local Tag %04Xh twice" % (tag, t))
         d[t] = v
+    if key[5] == 0x13 and all(len(v) <= 65535 for v in d.values()):
+        rep.error("11.2.2", "%s: Index Table Segment with BER lengths and no Item above 65535 bytes, shall have 2-byte lengths" % tag)
     for t in (0x3C0A, 0x3F0B, 0x3F0C, 0x3F0D, 0x3F07, 0x3F06):
         if t not in d:
             rep.error("11.2.3", "%s: Index Table Segment lacks required Local Tag %04Xh" % (tag, t))

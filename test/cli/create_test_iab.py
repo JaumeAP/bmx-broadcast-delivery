@@ -38,7 +38,9 @@ ID_FRAME, ID_BED, ID_BED_REMAP, ID_OBJECT, ID_USER, ID_DLC, ID_PCM = 0x08, 0x10,
 PAN_SUB_BLOCKS = {0: 8, 1: 8, 2: 8, 3: 4, 4: 4, 5: 4, 6: 2, 7: 2, 8: 2, 9: 8}
 FAULTS = ("rate-change", "depth-change", "bad-tag", "bad-version", "short-element", "truncated",
           "dlc", "bed-remap", "bed-change", "use-case", "object-change")
+CHANNEL_IDS = (0x0, 0x4, 0x2, 0xD, 0x5, 0x9, 0x7, 0x8, 0xB, 0xC)  # the channels of 9.1OH
 FAULT_FRAME = 2  # the third frame
+USER_ID = bytes.fromhex("060e2b34040101010e0a000000000000")  # any Universal Label
 
 
 class Bits:
@@ -82,7 +84,23 @@ def bitstream_frame(preamble, iaframe, preamble_tag=0x01, iaframe_tag=0x02, prea
             + bytes([iaframe_tag]) + struct.pack(">I", len(iaframe) if iaframe_length is None else iaframe_length) + iaframe)
 
 
-def bed_definition(channels, fault=None):
+def bed_remap(channels, frame_rate):
+    """A BedRemap for a 5.1 environment that keeps the first channel, and mutes the others."""
+    bits = Bits()
+    bits.plex(8, 1)  # MetaID
+    bits.put(8, 0x01)  # RemapUseCase
+    bits.plex(4, channels)  # SourceChannels
+    bits.plex(4, 1)  # DestinationChannels
+    bits.plex(4, 0)  # DestinationChannelID
+    for channel in range(channels):
+        bits.put(2, 1 if channel else 0)  # RemapGainPrefix
+    bits.put(PAN_SUB_BLOCKS[frame_rate] - 1, 0)  # RemapInfoExists
+    bits.align()
+    bits.plex(8, 0)  # reserved
+    return bits.bytes()
+
+
+def bed_definition(channels, frame_rate, fault=None):
     bits = Bits()
     bits.plex(8, 1)  # MetaID
     bits.put(1, 1 if fault == "use-case" else 0)  # ConditionalBed
@@ -90,7 +108,7 @@ def bed_definition(channels, fault=None):
         bits.put(8, 0x01)  # BedUseCase
     bits.plex(4, channels)
     for channel in range(channels):
-        bits.plex(4, channel + 1 if fault == "bed-change" else channel)  # ChannelID
+        bits.plex(4, CHANNEL_IDS[(channel + (fault == "bed-change")) % len(CHANNEL_IDS)])  # ChannelID
         bits.plex(8, channel + 1)  # AudioDataID
         bits.put(2, 0)  # ChannelGainPrefix
         bits.put(1, 0)  # ChannelDecorInfoExists
@@ -98,7 +116,7 @@ def bed_definition(channels, fault=None):
     bits.align()
     bits.put(8, 0)  # AudioDescription
     if fault == "bed-remap":
-        return bits.bytes() + plex8(1) + element(ID_BED_REMAP, plex8(1))
+        return bits.bytes() + plex8(1) + element(ID_BED_REMAP, bed_remap(channels, frame_rate))
     bits.plex(8, 0)  # SubElementCount
     return bits.bytes()
 
@@ -114,7 +132,7 @@ def object_definition(meta_id, frame_rate, audio_description):
             bits.put(1, 1)  # PanInfoExists
         bits.put(2, 0)  # ObjectGainPrefix
         bits.put(3, 1)  # reserved
-        for position in (0x1000 * block, 0x2000, 0x3000):  # ObjectPosX, Y, Z
+        for position in (0x8000 + 0x1000 * block, 0xA000, 0x3000):  # ObjectPosX, Y, Z: X and Y start at 0x7FFF
             bits.put(16, position)
         bits.put(1, 0)  # ObjectSnap
         bits.put(1, 0)  # ObjectZoneControl
@@ -142,23 +160,23 @@ def frame(number, args, fault):
         version = 2
 
     sample_count = SAMPLE_COUNT[frame_rate] * (sample_rate + 1)
-    bed = bed_definition(args.channels, fault)
+    bed = bed_definition(args.channels, frame_rate, fault)
     subs = [element(ID_BED, bed, len(bed) + 100000 if fault == "short-element" else None)]
     for number_of_object in range(args.objects):
         description = 2 if fault == "object-change" and number_of_object == 0 else 1
         subs.append(element(ID_OBJECT, object_definition(10 + number_of_object, frame_rate, description)))
     if fault == "dlc":
-        subs.append(element(ID_DLC, plex8(1)))
+        subs.append(element(ID_DLC, plex8(100) + struct.pack(">H", 9) + bytes(9)))
     for channel in range(args.channels):
         subs.append(element(ID_PCM, audio_data_pcm(channel + 1, sample_count, 2 + bit_depth, number + channel)))
-    subs.append(element(ID_USER, bytes(16) + bytes((number + i) & 0xFF for i in range(3 + number * 5))))
+    subs.append(element(ID_USER, USER_ID + bytes((number + i) & 0xFF for i in range(3 + number * 5))))
 
     head = Bits()
     head.put(8, version)
     head.put(2, sample_rate)
     head.put(2, bit_depth)
     head.put(4, frame_rate)
-    head.plex(8, args.channels)  # MaxRendered
+    head.plex(8, args.channels + args.objects)  # MaxRendered
     head.plex(8, len(subs))
     iaframe = element(ID_FRAME, head.bytes() + b"".join(subs))
 

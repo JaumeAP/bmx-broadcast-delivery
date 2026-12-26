@@ -171,6 +171,7 @@ class InterleaveCheck:
         self.state = {}  # BodySID -> state
         self.stats_truncated = False
         self.encrypted = []  # (BodySID, items) of the ST 429-6 Encrypted Triplets read
+        self.plain = set()  # (BodySID, key) of the elements that are not encrypted
         self.encrypted_bad = []  # (BodySID, reason) of those that did not parse
         self.stats = {}  # (BodySID, key) -> [packets, smallest length, largest length, set of length field sizes]
 
