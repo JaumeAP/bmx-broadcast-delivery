@@ -1775,7 +1775,7 @@ elseif(AES3_TEST STREQUAL "op1a_timecode_track")
 
 elseif(AES3_TEST STREQUAL "xavc_hd_file")
     # The xavc-hd profile writes a file (TV 2 Denmark): 10 PCM tracks, the picture of the 559104-byte CBG size of RDD 32
-    # Table C.2 at 25 fps. The picture is AVC-Intra 100, whose slices are of that size, with 9728 bytes of headers.
+    # Table C.2 at 25 fps, so with the Class 100 label of RDD 32 Table 2. The picture is AVC-Intra 100, whose slices are of that size, with 9728 bytes of headers.
     set(script "${TEST_SOURCE_DIR}/../../meta/dolby_e_delivery/dolby_e_delivery.sh")
     file(REMOVE ${prefix}.mxf ${prefix}_10.wav)
     run_command(${CREATE_TEST_ESSENCE} -t 8 -d 24 ${prefix}_intra100)
@@ -1789,7 +1789,7 @@ elseif(AES3_TEST STREQUAL "xavc_hd_file")
     execute_process(COMMAND ${MXF2RAW} -i ${prefix}.mxf OUTPUT_VARIABLE info RESULT_VARIABLE ret)
     string(REGEX MATCHALL "essence_type *: WAVE_PCM" sounds "${info}")
     list(LENGTH sounds sound_count)
-    if(NOT ret EQUAL 0 OR NOT info MATCHES "essence_type *: AVC_High_422_Intra" OR NOT sound_count EQUAL 10)
+    if(NOT ret EQUAL 0 OR NOT info MATCHES "essence_type *: AVCI_100_1080i" OR NOT sound_count EQUAL 10)
         message(FATAL_ERROR "xavc-hd file (${ret}, ${sound_count} sound tracks, 10 expected): ${info}")
     endif()
 
@@ -1819,7 +1819,7 @@ elseif(AES3_TEST STREQUAL "xavc_hd_file_50")
     execute_process(COMMAND ${MXF2RAW} -i ${prefix}_50.mxf OUTPUT_VARIABLE info RESULT_VARIABLE ret)
     string(REGEX MATCHALL "essence_type *: WAVE_PCM" sounds "${info}")
     list(LENGTH sounds sound_count)
-    if(NOT ret EQUAL 0 OR NOT info MATCHES "essence_type *: AVC_High_422_Intra" OR NOT sound_count EQUAL 10)
+    if(NOT ret EQUAL 0 OR NOT info MATCHES "essence_type *: AVCI_100_1080p" OR NOT sound_count EQUAL 10)
         message(FATAL_ERROR "xavc-hd file at 50 fps (${ret}, ${sound_count} sound tracks, 10 expected): ${info}")
     endif()
 

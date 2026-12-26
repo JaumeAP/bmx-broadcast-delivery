@@ -183,7 +183,7 @@ def _check_data_items(rep, packages, data, fast_progressive):
     check_anc_elements(rep, "rdd9:B.8.4", values, wrappings=(1, 4), codings=(4,))
 
 
-def _check_audio_sequence(rep, body_sid, packages, descriptors, rate):
+def _check_audio_sequence(rep, body_sid, packages, descriptors, rate, prefix="rdd9"):
     """B.8.3 (should): the number of samples of five Content Packages. The sequence may start at any of its five places, as
     after a cut; the last Content Package is left out."""
     sequence = AUDIO_SEQUENCES.get(rate)
@@ -196,7 +196,7 @@ def _check_audio_sequence(rep, body_sid, packages, descriptors, rate):
             continue
         samples = [e.length // block for package in packages[:-1] for e in package.elements if e.key == key]
         if not any(all(count == sequence[(n + phase) % 5] for n, count in enumerate(samples)) for phase in range(5)):
-            rep.warn("rdd9:B.8.3", "BodySID %d element %s: the samples of its Content Packages do not follow the sequence %s" % (
+            rep.warn(prefix + ":B.8.3", "BodySID %d element %s: the samples of its Content Packages do not follow the sequence %s" % (
                 body_sid, key.hex(), "-".join(str(n) for n in sequence)))
 
 
@@ -294,7 +294,7 @@ def _values(items, tags):
     out = []
     for tag, (name, legal) in tags.items():
         if tag in items and int.from_bytes(items[tag], "big") not in legal:
-            out.append("%s is %s, Annex C gives %s" % (name, bytes(items[tag]).hex(), " or ".join(str(v) if v < 1 << 32 else "%d/%d" % (v >> 32, v & 0xFFFFFFFF) for v in legal)))
+            out.append("%s is %s, the annex gives %s" % (name, bytes(items[tag]).hex(), " or ".join(str(v) if v < 1 << 32 else "%d/%d" % (v >> 32, v & 0xFFFFFFFF) for v in legal)))
     return out
 
 
@@ -345,30 +345,30 @@ def _check_picture_values(rep, sets, ul_tags):
             rep.error("rdd9:C", "MPEG Video Descriptor: %s" % text)
 
 
-def _check_sound_values(rep, sets):
+def _check_sound_values(rep, sets, clause="rdd9:C", bits=None):
     """Annex C, Tables C.2 and C.3: the property values of the AES3 Audio and ANC Data Descriptors; one line for all the tracks
-    with the same value. HD422 has 24 bits and HD420 16."""
+    with the same value. HD422 has 24 bits and HD420 16. RDD 32 Tables D.8 and D.9 have the same values (bits: 24)."""
     hd422 = {items[0x3201][13] == 0x04 for kind, items in sets if kind == 0x51 and len(items.get(0x3201, b"")) == 16}
     faults, status_faults = Counter(), Counter()
     for kind, items in sets:
         if kind == 0x47:
             texts = _values(items, SOUND_VALUES)
-            if len(hd422) == 1:
-                bits = 24 if True in hd422 else 16
-                texts += _values(items, {0x3D01: ("Quantization bits", (bits,)), 0x3D0A: ("Block Align", (bits // 8,)),
-                                         0x3D09: ("Average Bytes Per Second", (48000 * bits // 8,))})
+            depth = bits or (24 if True in hd422 else 16)
+            if bits or len(hd422) == 1:
+                texts += _values(items, {0x3D01: ("Quantization bits", (depth,)), 0x3D0A: ("Block Align", (depth // 8,)),
+                                         0x3D09: ("Average Bytes Per Second", (48000 * depth // 8,))})
             mode, status = (bytes(items.get(tag, b"")) for tag in (0x3D10, 0x3D11))
             if mode and mode != struct.pack(">IIB", 1, 1, 1):
-                status_faults["Channel Status Mode is %s, Annex C gives MINIMUM" % mode.hex()] += 1
+                status_faults["Channel Status Mode is %s, the annex gives MINIMUM" % mode.hex()] += 1
             if status and (status[:8] != struct.pack(">II", 1, 24) or status[8:9] not in (b"\x85", b"\x87")):
-                status_faults["Fixed Channel Status Data is %s, Annex C gives 85h or 87h in its first byte" % status[8:].hex()] += 1
+                status_faults["Fixed Channel Status Data is %s, the annex gives 85h or 87h in its first byte" % status[8:].hex()] += 1
             faults.update("AES3 Audio Essence Descriptor: %s" % text for text in texts)
         if kind == 0x5C and items.get(0x3004, b"")[8:] != ANC_LABEL:
-            faults["ANC Data Descriptor: Essence Container %s is not the label of Table C.3" % bytes(items.get(0x3004, b"")).hex()] += 1
+            faults["ANC Data Descriptor: Essence Container %s is not the ANC frame wrapped label" % bytes(items.get(0x3004, b"")).hex()] += 1
     for text, count in faults.items():
-        rep.error("rdd9:C", "%s%s" % (text, " (%d tracks)" % count if count > 1 else ""))
+        rep.error(clause, "%s%s" % (text, " (%d tracks)" % count if count > 1 else ""))
     for text, count in status_faults.items():  # the channel status describes the signal: other valid values are only noted
-        rep.warn("rdd9:C", "AES3 Audio Essence Descriptor: %s%s" % (text, " (%d tracks)" % count if count > 1 else ""))
+        rep.warn(clause, "AES3 Audio Essence Descriptor: %s%s" % (text, " (%d tracks)" % count if count > 1 else ""))
 
 
 def _check_timecode_tracks(rep, sets, prefix="rdd9"):

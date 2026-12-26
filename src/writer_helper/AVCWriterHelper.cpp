@@ -38,6 +38,7 @@
 #include <string.h>
 
 #include <bmx/writer_helper/AVCWriterHelper.h>
+#include <bmx/Utils.h>
 #include <bmx/BMXException.h>
 #include <bmx/Logging.h>
 
@@ -380,6 +381,8 @@ void AVCWriterHelper::CompleteProcess()
         if (cdci_descriptor->haveSampledHeight())
             cdci_descriptor->setSampledHeight(cdci_descriptor->getSampledHeight() / 2);
     }
+    if (mCBGFrameSize > 0)
+        SetXAVCProperties(cdci_descriptor);
     if (!cdci_descriptor->haveVideoLineMap()) {
         // TODO: take signal standard into account
         if (cdci_descriptor->getFrameLayout() == MXF_FULL_FRAME) {
@@ -442,6 +445,69 @@ void AVCWriterHelper::CompleteProcess()
         avc_sub_desc->setAVCSequenceParameterSetFlag(GetSPSFlag());
     if (!avc_sub_desc->haveAVCPictureParameterSetFlag())
         avc_sub_desc->setAVCPictureParameterSetFlag(GetPPSFlag());
+    if (mCBGFrameSize > 0) {
+        // SMPTE RDD 32 Table D.4: no B pictures is a constant number of them; the constancy of the parameter sets is
+        // not stated (bit 7) in the XAVC 4K Intra profile
+        avc_sub_desc->setAVCConstantBPictureFlag(true);
+        if (cdci_descriptor->getStoredWidth() > 1920) {
+            avc_sub_desc->setAVCSequenceParameterSetFlag(avc_sub_desc->getAVCSequenceParameterSetFlag() & 0x7f);
+            avc_sub_desc->setAVCPictureParameterSetFlag(avc_sub_desc->getAVCPictureParameterSetFlag() & 0x7f);
+        }
+    }
+}
+
+void AVCWriterHelper::SetXAVCProperties(CDCIEssenceDescriptor *cdci_descriptor)
+{
+    // SMPTE RDD 32 Table D.3; a video line map and a signal standard that were set by an option are kept
+    cdci_descriptor->setSampledWidth(cdci_descriptor->getDisplayWidth());
+    cdci_descriptor->setSampledHeight(cdci_descriptor->getDisplayHeight());
+
+    uint32_t width = cdci_descriptor->getStoredWidth();
+    bool interlaced = (cdci_descriptor->getFrameLayout() == MXF_SEPARATE_FIELDS);
+    if (!cdci_descriptor->haveSignalStandard()) {
+        if (width > 1920)
+            cdci_descriptor->setSignalStandard(MXF_SIGNAL_STANDARD_NONE);
+        else if (width > 1280)
+            cdci_descriptor->setSignalStandard(MXF_SIGNAL_STANDARD_SMPTE274M);
+        else
+            cdci_descriptor->setSignalStandard(MXF_SIGNAL_STANDARD_SMPTE296M);
+    }
+    if (!cdci_descriptor->haveVideoLineMap()) {
+        if (interlaced)
+            cdci_descriptor->setVideoLineMap(21, 584);
+        else
+            cdci_descriptor->setVideoLineMap(width > 1280 ? 42 : 26, 0);
+    }
+
+    // Table 2: the label of the class that the coded frame size of Table C.2 gives. Other sizes keep the unconstrained
+    // label.
+    static const struct
+    {
+        uint32_t width;
+        uint32_t frame_size;
+        uint8_t rp2027_class;
+        bool is_50hz;
+    } HD_OPERATING_POINTS[] = {
+        {1280, 230912, 0x31, false}, {1280, 279040, 0x31, true},  {1440, 223232, 0x21, false},
+        {1440, 271360, 0x21, true},  {1920, 462848, 0x31, false}, {1920, 559104, 0x31, true},
+        {1920, 943104, 0x32, false}, {1920, 1134592, 0x32, true},
+    };
+    mxfRational rate = mDescriptorHelper->GetSampleRate();
+    bool is_50hz = (rate == FRAME_RATE_25 || rate == FRAME_RATE_50);
+    size_t i;
+    for (i = 0; i < BMX_ARRAY_SIZE(HD_OPERATING_POINTS); i++) {
+        if (HD_OPERATING_POINTS[i].width == width && HD_OPERATING_POINTS[i].frame_size == mCBGFrameSize &&
+            HD_OPERATING_POINTS[i].is_50hz == is_50hz) {
+            mxfUL label = MXF_CMDEF_L(AVCI_100_1080_60_I);
+            label.octet7 = (HD_OPERATING_POINTS[i].rp2027_class == 0x32 ? 0x0d : 0x0a);
+            label.octet14 = HD_OPERATING_POINTS[i].rp2027_class;
+            // the interlaced formats have 25 or 29.97 frames per second
+            bool interlaced_label = (interlaced && rate != FRAME_RATE_50 && rate != FRAME_RATE_5994);
+            label.octet15 = (uint8_t)((width == 1280 ? 8 : interlaced_label ? 1 : 3) + (is_50hz ? 1 : 0));
+            cdci_descriptor->setPictureEssenceCoding(label);
+            break;
+        }
+    }
 }
 
 bool AVCWriterHelper::TakeCompleteIndexEntry(int64_t *position, int8_t *temporal_offset, int8_t *key_frame_offset,

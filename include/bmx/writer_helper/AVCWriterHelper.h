@@ -112,6 +112,8 @@ private:
     void PopAllDecodedFrames();
     void PopDecodedFrame();
 
+    void SetXAVCProperties(mxfpp::CDCIEssenceDescriptor *cdci_descriptor);
+
     uint8_t GetSPSFlag() const;
     uint8_t GetPPSFlag() const;
 

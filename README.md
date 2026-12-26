@@ -125,7 +125,7 @@ detail. [Requirements matrix](./docs/requirements-matrix.md) has the code and th
 | [SMPTE ST 381-3:2025](./docs/st381-3_clause_matrix.md) AVC in MXF | Labels, keys, AVC Sub Descriptor, index flags | Partial | NAL unit contents, writing field wrapping |
 | [SMPTE ST 2019-4:2016](./docs/st2019-4_clause_matrix.md) with Amendment 1:2024, VC-3 in MXF | Labels, frame headers, descriptor values, index | Verified | The compressed picture is not decoded; bmx writes only the HD Compression IDs, without 1256 |
 | [SMPTE RDD 9:2013](./docs/rdd9_clause_matrix.md) Sony MPEG Long GOP (XDCAM) | `-t rdd9`; checker option `--rdd9` | Verified | bmx writes SingleSequence FALSE where Annex C gives TRUE (a warning). Not read: whether the sound starts with its picture; the camera metadata of RDD 18; no Sony file compared |
-| [SMPTE RDD 32:2017](./docs/rdd32_clause_matrix.md) XAVC | `--xavc-intra-cbg`, `--system-item`; checker option `--rdd32` | Partial | The CBG size for each frame rate; no Sony file compared |
+| [SMPTE RDD 32:2017](./docs/rdd32_clause_matrix.md) XAVC | `--xavc-intra-cbg`, `--system-item`; checker option `--rdd32` | Verified | The checker reads the AVC headers, not the slice data. Compared with files that bmx writes from x264 streams, not with a Sony file. bmx writes HD Intra with a CDCI descriptor where B.3 uses the MPEG Video one; it does not write the Long GOP values |
 | ITU-R BT.709, BT.2020, BT.2100 HLG (n/r) | Colour labels of the picture descriptor | Partial | The picture itself |
 | ITU-T H.264 (n/r) | Parser, filler data of XAVC Intra CBG | Partial | The rest of the bitstream |
 | ISO/IEC 21122-2 (n/r) JPEG XS | Profile codes and subsampling of the descriptor | Partial | The rest of the bitstream |

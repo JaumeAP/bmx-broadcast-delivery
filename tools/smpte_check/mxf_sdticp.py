@@ -128,14 +128,31 @@ def check_metadata_sets(rep, clauses, klvs, data):
     faults.finish(rep)
 
 
-def check_anc_elements(rep, clause, values, wrappings=ANC_WRAPPINGS, codings=tuple(ANC_CODINGS)):
+def check_anc_elements(rep, clause, values, wrappings=ANC_WRAPPINGS, codings=tuple(ANC_CODINGS), typical=None, alignment=None):
     """ST 436-1 7, Table 7: the ANC Packets of each element. values: the element values. wrappings and codings: the Wrapping
-    Types and Payload Sample Codings the caller's document allows."""
+    Types and Payload Sample Codings the caller's document allows. typical: the (wrappings, codings) it only calls typical.
+    alignment: the Payload Byte Arrays are padded to a multiple of it."""
     faults = Faults("Data Element")
     for n, value in enumerate(values):
         for text in _anc_faults(value, wrappings, codings):
             faults.add("error", clause, n, text)
+        for wrapping, coding, size in _anc_packets(value):
+            if typical and (wrapping not in typical[0] or coding not in typical[1]):
+                faults.add("warn", clause, n, "Wrapping Type %02xh and Payload Sample Coding %d, not the typical settings" % (wrapping, coding))
+            if alignment and size % alignment:
+                faults.add("error", clause, n, "Payload Byte Array not padded to %d bytes" % alignment)
     faults.finish(rep)
+
+
+def _anc_packets(value):
+    """(Wrapping Type, Payload Sample Coding, bytes in the Payload Array) of the ANC Packets."""
+    at = 2
+    for _ in range(int.from_bytes(value[:2], "big")):
+        if at + 14 > len(value):
+            return
+        wrapping, coding, _, count, size = struct.unpack(">BBHII", value[at + 2 : at + 14])
+        yield wrapping, coding, count * size
+        at += 14 + count * size
 
 
 def _anc_faults(value, wrappings, codings):

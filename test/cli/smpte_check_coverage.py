@@ -73,6 +73,7 @@ def run():
                          ("smpte_mca_unit.py", [checker_dir, sample("smpte_mca.mxf")]),
                          ("smpte_codec_unit.py", [checker_dir]),
                          ("smpte_mpeg2_unit.py", [checker_dir]),
+                         ("smpte_xavc_unit.py", [checker_dir]),
                          ("smpte_iab_unit.py", [checker_dir]),
                          ("smpte_st429_3_unit.py", [checker_dir]),
                          ("smpte_cinema_profile_unit.py", [checker_dir, os.path.join(os.path.dirname(os.path.abspath(__file__)), "cinema_profiles_test.tsv")]),

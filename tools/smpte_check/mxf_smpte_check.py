@@ -394,7 +394,7 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=Fa
                    rip is not None, index_segments, klvs, data, containers, mpeg_streams)
     if rdd32:
         check_rdd32(rep, partitions, sets, interleave.state, interleave.stats, all_ecs, rip is not None,
-                    index_segments, klvs, data, base)
+                    index_segments, klvs, data, base, ul_tags, containers)
     is_op1a = header["op"][12:14] == b"\x01\x01"
     if is_op1a:
         check_op1a_qualifiers(rep, header["op"], sets, interleave.state)

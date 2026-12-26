@@ -214,11 +214,19 @@ if(NOT smpte_output MATCHES "ST 2131 applies")
     message(FATAL_ERROR "adm: ST 2131 checks did not run\n${smpte_output}")
 endif()
 
-# SMPTE RDD 32 XAVC Intra CBG (Class 200 1920x1080, Table C.2) with a CP System Item, AES3 audio and KAG 512.
-# --xavc-intra-cbg adds the ST 379-2 Container Constraints Sub Descriptor that RDD 32 B.3 lists and the Table B.1
-# descriptor properties, so the file passes with --rdd32 and without any RDD 32 WARN.
-run_cli(ok "xavc" ${RAW2BMX} -t op1a -f 25 --kag-size-512 --system-item --aes-3 --xavc-intra-cbg 943104
-    -o smpte_xavc.mxf --avc_high_422_intra smpte_avc422 -q 24 --pcm smpte_audio -q 24 --pcm smpte_audio)
+# SMPTE RDD 32 XAVC Intra CBG (Class 100 1920x1080 at 50i, Table C.2) with a CP System Item, AES3 audio and KAG 512.
+# --xavc-intra-cbg adds the ST 379-2 Container Constraints Sub Descriptor that RDD 32 B.3 lists, the Table B.1
+# descriptor properties and the values of Annex D, so the file passes with --rdd32. The one RDD 32 WARN is the CDCI
+# descriptor. XAVC Intra has the parameter sets in every access unit (Table D.7): the headers of the first frame, 9728
+# bytes, go in the place of the 9216 of the others.
+execute_process(COMMAND ${PYTHON3} -c
+        "d = open('smpte_avc422', 'rb').read(); s = range(9728, len(d), 568320); open('smpte_xavc422', 'wb').write(b''.join(d[:9728] + d[n:n + 559104] for n in s))"
+    RESULT_VARIABLE ret)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "smpte_xavc422 not written")
+endif()
+run_cli(ok "xavc" ${RAW2BMX} -t op1a -f 25 --kag-size-512 --system-item --aes-3 --xavc-intra-cbg 559104
+    -o smpte_xavc.mxf --avc_high_422_intra smpte_xavc422 -q 24 --pcm smpte_audio -q 24 --pcm smpte_audio)
 smpte_check(pass "xavc" smpte_xavc.mxf)
 # The headers of a frame (here 1024 more zero bytes after the access unit delimiter of the second one) that do not fit in
 # the space of those of the first frame are refused: the picture elements of a CBE file have one size.
@@ -234,7 +242,11 @@ if(NOT ret STREQUAL "1" OR NOT error_output MATCHES "10240 bytes of headers, the
     message(FATAL_ERROR "xavc, headers over their space: exit status '${ret}'\n${error_output}")
 endif()
 smpte_check(pass "xavc with RDD 32 constraints" --rdd32 smpte_xavc.mxf)
-if(smpte_output MATCHES "WARN  RDD 32")
+if(NOT smpte_output MATCHES "RDD 32: verified against SMPTE RDD 32")
+    message(FATAL_ERROR "xavc: not verified against RDD 32\n${smpte_output}")
+endif()
+string(REGEX REPLACE "WARN  RDD 32 rdd32:B.3: XAVC HD Intra Picture Essence Coding with a CDCI" "" xavc_warnings "${smpte_output}")
+if(xavc_warnings MATCHES "WARN  RDD 32")
     message(FATAL_ERROR "xavc: RDD 32 warnings\n${smpte_output}")
 endif()
 
@@ -297,6 +309,13 @@ execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_mpeg2
     RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
 if(NOT ret STREQUAL "0")
     message(FATAL_ERROR "mpeg2 unit test: exit status '${ret}'\n${output}${error_output}")
+endif()
+
+# RDD 32 (AVC streams, operating points, descriptor values, index places) on synthetic input.
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_xavc_unit.py ${SMPTE_CHECK_DIR}
+    RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "xavc unit test: exit status '${ret}'\n${output}${error_output}")
 endif()
 
 # ST 2067-201 and ST 429-18 IAB structure and labels on synthetic input.

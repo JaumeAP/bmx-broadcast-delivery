@@ -482,8 +482,8 @@ for name, tags, mpeg_values in (("HD420 at 25 Mbit/s", HD420, {"ProfileAndLevel"
 case("RDD 9 coding label", values({0x3201: CODING[:14] + b"\x02\0"}), values(), "rdd9:7", "is not a label of Table 6")
 for name, check, text in (
         ("raster", values({0x3203: u32(720)}), "Stored Width 720, Frame Layout 1 and Stored Height 544 are not a raster"),
-        ("line map", values({0x320D: struct.pack(">4I", 2, 4, 20, 583)}), "Video Line Map is"), ("dominance", values({0x3212: b"\x02"}), "Field Dominance is 02, Annex C gives 1"),
-        ("aspect ratio", values({0x320E: struct.pack(">II", 4, 3)}), "Annex C gives 16/9"), ("transfer", values({0x3210: bytes(16)}), "Transfer Characteristic is"),
+        ("line map", values({0x320D: struct.pack(">4I", 2, 4, 20, 583)}), "Video Line Map is"), ("dominance", values({0x3212: b"\x02"}), "Field Dominance is 02, the annex gives 1"),
+        ("aspect ratio", values({0x320E: struct.pack(">II", 4, 3)}), "the annex gives 16/9"), ("transfer", values({0x3210: bytes(16)}), "Transfer Characteristic is"),
         ("operating point", values({0x3201: CODING[:13] + b"\x03\x03\0"}), "Stored Width 1920 with Picture Essence Coding"), ("profile", values(ProfileAndLevel=0x44), "ProfileAndLevel is 44h, Annex C gives 82h"),
         ("bit rate", values(BitRate=40000000), "BitRate is 40000000, Annex C gives 50000000"), ("colour siting", values({0x3303: b"\x06"}), "Color Siting is 06"),
         ("low delay", values(LowDelay=1), "LowDelay is TRUE"), ("content type", values(CodedContentType=1), "CodedContentType is 1, Annex C gives 2")):
@@ -498,8 +498,8 @@ def sound(anc_label=r9.ANC_LABEL, **changes):
     return lambda rep: r9._check_sound_values(rep, [(0x51, descriptor()), (0x47, items), (0x47, items), (0x5C, {0x3004: bytes(8) + anc_label})])
 
 
-for name, check, text in (("16 bits in HD422", sound(t3D01=u32(16)), "Quantization bits is 00000010, Annex C gives 24 (2 tracks)"),
-                          ("unlocked", sound(t3D02=b"\0"), "Locked/Unlocked is 00"), ("ANC label", sound(bytes(8)), "is not the label of Table C.3")):
+for name, check, text in (("16 bits in HD422", sound(t3D01=u32(16)), "Quantization bits is 00000010, the annex gives 24 (2 tracks)"),
+                          ("unlocked", sound(t3D02=b"\0"), "Locked/Unlocked is 00"), ("ANC label", sound(bytes(8)), "is not the ANC frame wrapped label")):
     case("RDD 9 " + name, check, sound(), "rdd9:C", text)
 case("RDD 9 Channel Status Mode", sound(t3D10=struct.pack(">IIB", 1, 1, 2)), sound(), "rdd9:C", "Channel Status Mode is", "WARN")
 case("RDD 9 Fixed Channel Status Data", sound(t3D11=struct.pack(">II", 1, 24) + b"\x83" + bytes(23)), sound(t3D11=struct.pack(">II", 1, 24) + b"\x87" + bytes(23)), "rdd9:C", "Fixed Channel Status Data is", "WARN")
