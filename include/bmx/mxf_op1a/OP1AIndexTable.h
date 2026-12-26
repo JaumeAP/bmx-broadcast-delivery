@@ -169,6 +169,7 @@ public:
 public:
     bool IsCBE() const { return mIsCBE; }
     bool IsVBE() const { return !mIsCBE; }
+    bool HaveSinglePictureElement() const;
     bool RequireIndexTableSegmentPair() const { return mIsCBE && mHaveAVCI; }
     bool RepeatIndexTable() const { return mRepeatIndexTable; }
 

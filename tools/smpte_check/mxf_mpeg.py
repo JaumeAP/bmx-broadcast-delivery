@@ -23,10 +23,11 @@ ITEM_OF_DESCRIPTOR = {0x27: 0x15, 0x28: 0x15, 0x29: 0x15, 0x51: 0x15, 0x42: 0x16
 PICTURE_CODING_MPEG = bytes.fromhex("0401020201")  # Picture Essence Coding label bytes 9 to 13: MPEG picture coding
 AVC_LABEL_VERSION = {0x09: 0x0D}  # ST 381-3 8.1 NOTE 2; 0Ah for the other wrappings
 
-UL_AVC_DECODING_DELAY = bytes.fromhex("060e2b340101010e04010606010e0000")
-UL_AVC_CODED_CONTENT_KIND = bytes.fromhex("060e2b340101010e0401060601040000")
-UL_AVC_SPS_FLAG = bytes.fromhex("060e2b340101010e0401060601100000")
-UL_AVC_PPS_FLAG = bytes.fromhex("060e2b340101010e0401060601110000")
+AVC_ITEMS = {name: (bytes.fromhex("060e2b340101010e0401060601%02x0000" % byte), length) for name, byte, length in (  # ST 381-3 Table 5
+    ("Constant B Picture Flag", 0x03, 1), ("Coded Content Kind", 0x04, 1), ("Closed GOP Indicator", 0x06, 1), ("Identical GOP Indicator", 0x07, 1),
+    ("Maximum GOP Size", 0x08, 2), ("Maximum B-Picture Count", 0x09, 2), ("Profile", 0x0A, 1), ("Maximum Bitrate", 0x0B, 4),
+    ("Profile Constraint", 0x0C, 1), ("Level", 0x0D, 1), ("Decoding Delay", 0x0E, 1), ("Maximum Ref Frames", 0x0F, 1),
+    ("Sequence Parameter Set Flag", 0x10, 1), ("Picture Parameter Set Flag", 0x11, 1), ("Average Bitrate", 0x14, 4))}
 UL_SUB_DESCRIPTORS = bytes.fromhex("060e2b34010101090601010406100000")
 
 
@@ -84,6 +85,8 @@ def _check_avc_labels(rep, labels):
         if ec[15] not in (0x01, 0x02, 0x03, 0x06, 0x07, 0x08, 0x09):
             rep.error("381-3:8.1", "%s: byte 16 is %02xh, not a wrapping in Table 2" % (name, ec[15]))
             continue
+        if not 0x60 <= ec[14] <= 0x6F:
+            rep.error("381-3:8.1", "%s: byte 15 is %02xh, not a stream_id of video (60h to 6Fh)" % (name, ec[14]))
         version = AVC_LABEL_VERSION.get(ec[15], 0x0A)
         if ec[7] != version:
             rep.warn("381-3:8.1", "%s: label version %02xh, NOTE 2 gives %02xh" % (name, ec[7], version))
@@ -149,16 +152,26 @@ def _check_descriptors(rep, sets, ul_tags):
 
 
 def _check_avc_sub_descriptor(rep, items):
-    """ST 381-3 Table 5 to Table 8."""
-    if items.get(UL_AVC_DECODING_DELAY) is None:
+    """ST 381-3 Table 5 to Table 8, without the stream (mxf_avc_mapping.py)."""
+    values = {}
+    for name, (ul, length) in AVC_ITEMS.items():
+        value = items.get(ul)
+        if value is not None and len(value) != length:
+            rep.error("381-3:9.1", "AVC %s is %d bytes, shall be %d" % (name, len(value), length))
+        elif value is not None:
+            values[name] = int.from_bytes(value, "big")
+    if items.get(AVC_ITEMS["Decoding Delay"][0]) is None:
         rep.error("381-3:9.1", "AVC Sub Descriptor lacks the required AVC Decoding Delay")
-    kind = items.get(UL_AVC_CODED_CONTENT_KIND)
-    if kind is not None and len(kind) == 1 and kind[0] > 4:
-        rep.error("381-3:9.1", "AVC Coded Content Kind is %d, values 5 to 15 are reserved (Table 6)" % kind[0])
-    for ul, name in ((UL_AVC_SPS_FLAG, "Sequence"), (UL_AVC_PPS_FLAG, "Picture")):
-        flag = items.get(ul)
-        if flag is not None and len(flag) == 1 and flag[0] & 0x0F:
-            rep.error("381-3:9.1", "AVC %s Parameter Set Flag %02xh: reserved bits 3 to 0 shall be zero (Tables 7, 8)" % (name, flag[0]))
+    if values.get("Coded Content Kind", 0) > 4:
+        rep.error("381-3:9.1", "AVC Coded Content Kind is %d, values 5 to 15 are reserved (Table 6)" % values["Coded Content Kind"])
+    if values.get("Profile Constraint", 0) & 3:
+        rep.error("381-3:9.1", "AVC Profile Constraint %02xh: bits 1 and 0 shall be zero" % values["Profile Constraint"])
+    for name in ("Sequence", "Picture"):
+        flag = values.get(name + " Parameter Set Flag", 0)
+        if flag & 0x0F:
+            rep.error("381-3:9.1", "AVC %s Parameter Set Flag %02xh: reserved bits 3 to 0 shall be zero (Tables 7, 8)" % (name, flag))
+        if flag >> 4 & 7 > 3:
+            rep.error("381-3:9.1", "AVC %s Parameter Set Flag %02xh: location %d is reserved (Tables 7, 8)" % (name, flag, flag >> 4 & 7))
 
 
 def _index_sids(sets):

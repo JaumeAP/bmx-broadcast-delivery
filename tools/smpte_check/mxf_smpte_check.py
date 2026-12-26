@@ -47,6 +47,7 @@ from mxf_packages import check_index_offsets, content_packages  # noqa: E402
 from mxf_rdd9 import check_rdd9  # noqa: E402
 from mxf_rdd32 import check_rdd32  # noqa: E402
 from mxf_wave import check_wave  # noqa: E402
+from mxf_avc_mapping import check_avc  # noqa: E402
 from mxf_imf_adm import check_imf_adm  # noqa: E402
 from mxf_vc3 import check_vc3  # noqa: E402
 from mxf_iab import check_iab  # noqa: E402
@@ -389,6 +390,7 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=Fa
     check_containers(rep, headers, constrained, containers, index_segments, data)
     check_wave(rep, sets, ul_tags, all_ecs, containers, headers, track_descriptors(sets), header_hm, data)
     check_mpeg(rep, sets, all_ecs, interleave.stats, index_segments, ul_tags)
+    check_avc(rep, sets, ul_tags, all_ecs, containers, index_segments, data)
     mpeg_streams = check_mpeg2(rep, sets, containers, index_segments, ul_tags, data)
     check_vc3(rep, sets, all_ecs, interleave.stats, index_segments, (klvs, partitions, data))
     if profile is not None:

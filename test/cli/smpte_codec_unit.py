@@ -78,10 +78,18 @@ def avc_sub(items):
     return lambda rep: m._check_avc_sub_descriptor(rep, items)
 
 
-GOOD_SUB = {m.UL_AVC_DECODING_DELAY: b"\x00", m.UL_AVC_CODED_CONTENT_KIND: b"\x01", m.UL_AVC_SPS_FLAG: b"\x00", m.UL_AVC_PPS_FLAG: b"\x00"}
-case("AVC Coded Content Kind", avc_sub({**GOOD_SUB, **{m.UL_AVC_CODED_CONTENT_KIND: b"\x07"}}), avc_sub(GOOD_SUB), "381-3:9.1", "Coded Content Kind is 7")
-case("AVC Sequence Parameter Set Flag", avc_sub({**GOOD_SUB, **{m.UL_AVC_SPS_FLAG: b"\x01"}}), avc_sub(GOOD_SUB), "381-3:9.1", "Sequence Parameter Set Flag")
-case("AVC Picture Parameter Set Flag", avc_sub({**GOOD_SUB, **{m.UL_AVC_PPS_FLAG: b"\x08"}}), avc_sub(GOOD_SUB), "381-3:9.1", "Picture Parameter Set Flag")
+AVC_UL = {name: ul for name, (ul, _) in m.AVC_ITEMS.items()}
+GOOD_SUB = {AVC_UL["Decoding Delay"]: b"\x00", AVC_UL["Coded Content Kind"]: b"\x01", AVC_UL["Sequence Parameter Set Flag"]: b"\x00",
+            AVC_UL["Picture Parameter Set Flag"]: b"\x00"}
+case("AVC Coded Content Kind", avc_sub({**GOOD_SUB, **{AVC_UL["Coded Content Kind"]: b"\x07"}}), avc_sub(GOOD_SUB), "381-3:9.1", "Coded Content Kind is 7")
+case("AVC Sequence Parameter Set Flag", avc_sub({**GOOD_SUB, **{AVC_UL["Sequence Parameter Set Flag"]: b"\x01"}}), avc_sub(GOOD_SUB), "381-3:9.1", "Sequence Parameter Set Flag")
+case("AVC Picture Parameter Set Flag", avc_sub({**GOOD_SUB, **{AVC_UL["Picture Parameter Set Flag"]: b"\x08"}}), avc_sub(GOOD_SUB), "381-3:9.1", "Picture Parameter Set Flag")
+case("AVC Sequence Parameter Set Flag, location", avc_sub({**GOOD_SUB, **{AVC_UL["Sequence Parameter Set Flag"]: b"\x40"}}), avc_sub(GOOD_SUB), "381-3:9.1", "location 4 is reserved")
+case("AVC Profile Constraint", avc_sub({**GOOD_SUB, **{AVC_UL["Profile Constraint"]: b"\x11"}}), avc_sub({**GOOD_SUB, **{AVC_UL["Profile Constraint"]: b"\x10"}}),
+     "381-3:9.1", "bits 1 and 0 shall be zero")
+case("AVC Item length", avc_sub({**GOOD_SUB, **{AVC_UL["Maximum GOP Size"]: b"\x0c"}}), avc_sub({**GOOD_SUB, **{AVC_UL["Maximum GOP Size"]: b"\x00\x0c"}}),
+     "381-3:9.1", "Maximum GOP Size is 1 bytes, shall be 2")
+case("AVC byte 15 outside Table 2", avc_labels(label(0x10, 0x70, 0x01, 0x0A)), avc_labels(label(0x10, 0x60, 0x01, 0x0A)), "381-3:8.1", "byte 15 is 70h")
 
 MPEG_EC = label(0x04, 0x01, 0x01)
 MPEG_CODING = bytes.fromhex("060e2b34040101") + b"\x0a" + m.PICTURE_CODING_MPEG + b"\x01\x03\x00"

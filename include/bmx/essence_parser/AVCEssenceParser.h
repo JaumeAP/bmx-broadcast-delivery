@@ -186,6 +186,7 @@ public:
     bool IsFieldPicture() const { return mFieldPicture; }
     bool IsBottomField() const { return mBottomField; }
     uint64_t GetFrameNum() const { return mFrameNum; }
+    bool IsReferencePicture() const { return mPrimPicSliceHeader.nal_ref_idc != 0; }
 
     bool FrameHasActiveSPS() const { return mFrameHasActiveSPS; }
     bool FrameHasActivePPS() const { return mFrameHasActivePPS; }
@@ -431,6 +432,7 @@ public:
     MPEGFrameType GetFrameType() const { return mFrameType; }
     MPEGFrameType GetSecondFieldFrameType() const { return mSecondFieldFrameType; }
     bool IsIDRFrame() const { return mIsIDRFrame; }
+    bool IsReferenceFrame() const { return mIsReferenceFrame; } // the frame, or the first field
     bool IsFrameMBSOnly() const { return mFrameMBSOnlyFlag; }
     bool IsMBAdaptiveFFEncoding() const { return mMBAdaptiveFFEncoding; }
     bool IsFieldPicture() const { return mCodedPictureParser.IsFieldPicture(); }
@@ -459,6 +461,7 @@ private:
     ParsedFrameSize mParsedFrameSize;
 
     bool mIsIDRFrame;
+    bool mIsReferenceFrame;
     Rational mFrameRate;
     MPEGFrameType mFrameType;
     MPEGFrameType mSecondFieldFrameType;

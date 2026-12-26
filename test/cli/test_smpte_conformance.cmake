@@ -372,6 +372,29 @@ if(NOT ret STREQUAL "0")
     message(FATAL_ERROR "xavc unit test: exit status '${ret}'\n${output}${error_output}")
 endif()
 
+# ST 381-3 (AVC streams, coding labels, AVC Sub Descriptor values, Index Entries) on synthetic input.
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_avc_unit.py ${SMPTE_CHECK_DIR} smpte_avc_stream
+    RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "avc unit test: exit status '${ret}'\n${output}${error_output}")
+endif()
+
+# ST 381-3: Intra and AVC-Intra files, and closed, open and field coded GOPs with P and B pictures
+foreach(stream closed open fields)
+    run_cli(ok "avc ${stream}" ${RAW2BMX} -t op1a -f 25 -o smpte_avc_${stream}.mxf --avc smpte_avc_stream_${stream})
+endforeach()
+foreach(file smpte_op1a.mxf smpte_avc.mxf smpte_xavc.mxf smpte_avc_closed.mxf smpte_avc_open.mxf smpte_avc_fields.mxf)
+    smpte_check(pass "ST 381-3: ${file}" ${file})
+    # raw2bmx --avci writes no AVC Sub Descriptor, which is a recommendation
+    string(REGEX REPLACE "WARN +ST 381-3 381-3:9.1: AVC Essence Descriptor has no AVC Sub Descriptor[^\n]*" "" smpte_other "${smpte_output}")
+    if(smpte_other MATCHES "(ERROR|WARN) +ST 381-3 [^\n]*")
+        message(FATAL_ERROR "ST 381-3, ${file}: ${CMAKE_MATCH_0}")
+    endif()
+    if(NOT smpte_output MATCHES "ST 381-3: verified against SMPTE ST 381-3\n")
+        message(FATAL_ERROR "ST 381-3, ${file}: no \"verified against\" line\n${smpte_output}")
+    endif()
+endforeach()
+
 # ST 2067-201 and ST 429-18 IAB structure and labels on synthetic input.
 execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_iab_unit.py ${SMPTE_CHECK_DIR}
     RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)

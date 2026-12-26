@@ -61,6 +61,7 @@ AVCIWriterHelper::AVCIWriterHelper()
     mHeader = 0;
     mReplaceHeader = false;
     mSampleCount = 0;
+    mOutputHasHeader = false;
     mFirstFrameHeader = false;
     mSecondFrameHeader = false;
     mSPSFirstAUOnly = false;
@@ -236,6 +237,7 @@ uint32_t AVCIWriterHelper::ProcessFrame(const unsigned char *data, uint32_t size
         }
     }
 
+    mOutputHasHeader = output_has_header;
     mSampleCount++;
 
     *data_array = mDataArray;

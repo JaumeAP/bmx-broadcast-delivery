@@ -14,7 +14,7 @@ from mxf_avc import B, I, coded_frame_size, parse_sps, read_access_unit
 from mxf_essence import track_descriptors
 from mxf_klv import *  # noqa: F401,F403
 from mxf_mca import _Items
-from mxf_mpeg import KIND_AVC_SUB_DESCRIPTOR, _sub_descriptors
+from mxf_mpeg import AVC_ITEMS, KIND_AVC_SUB_DESCRIPTOR, _sub_descriptors
 from mxf_sdticp import Faults
 
 # units: [AccessUnit]. sps: the different SequenceParameters of the stream. sizes: the coded frame sizes of C.1.1
@@ -87,11 +87,6 @@ RASTERS = {
 ZERO_ITEMS = {0x3206: "Sampled X Offset", 0x3207: "Sampled Y Offset", 0x320A: "Display X Offset", 0x320B: "Display Y Offset",
               0x3211: "Image Alignment Offset", 0x3213: "Image Start Offset", 0x3214: "Image End Offset"}
 REFERENCE_LEVELS = {8: (16, 235, 225), 10: (64, 940, 897)}  # Component Depth -> Black, White, Color Range
-AVC_ITEMS = {name: bytes.fromhex("060e2b340101010e0401060601%02x0000" % byte) for name, byte in (  # ST 381-3 Table 5
-    ("Constant B Picture Flag", 0x03), ("Coded Content Kind", 0x04), ("Closed GOP Indicator", 0x06), ("Identical GOP Indicator", 0x07),
-    ("Maximum GOP Size", 0x08), ("Maximum B-Picture Count", 0x09), ("Profile", 0x0A), ("Maximum Bitrate", 0x0B),
-    ("Profile Constraint", 0x0C), ("Level", 0x0D), ("Decoding Delay", 0x0E), ("Maximum Ref Frames", 0x0F),
-    ("Sequence Parameter Set Flag", 0x10), ("Picture Parameter Set Flag", 0x11), ("Average Bitrate", 0x14))}
 
 
 def check_xavc(rep, sets, ul_tags, containers, data, cbe):
@@ -280,7 +275,7 @@ def _check_picture_descriptor(rep, items, profile, sps):
 def _check_sub_descriptor(rep, view, profile, stream, interlaced, rate, cbe):
     """Tables D.4, D.6 and D.7: the values of the MPEG-4 AVC Video Sub Descriptor, and the same data in the stream."""
     clause = "rdd32:%s" % TABLES[profile].avc
-    raw = {name: view.get(ul) for name, ul in AVC_ITEMS.items()}
+    raw = {name: view.get(ul) for name, (ul, _) in AVC_ITEMS.items()}
     values = {name: int.from_bytes(value, "big") for name, value in raw.items() if value is not None}
     sps = stream.sps[0]
 
