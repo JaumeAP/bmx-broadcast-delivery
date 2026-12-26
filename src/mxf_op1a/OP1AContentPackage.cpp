@@ -82,6 +82,7 @@ OP1AContentPackageElement::OP1AContentPackageElement(uint32_t track_index_, Elem
     element_type = element_type_;
     is_cbe = true;
     is_frame_wrapped = true;
+    always_fill = false;
     sample_size = 0;
     fixed_element_size = 0;
     first_sample_size = 0;
@@ -242,7 +243,11 @@ uint32_t OP1AContentPackageElementData::GetWriteSize() const
         }
         return mElement->fixed_element_size;
     } else {
-        return mElement->GetKAGAlignedSize(mxfKey_extlen + mElement->essence_llen + mData.GetSize());
+        uint32_t klv_size = mxfKey_extlen + mElement->essence_llen + mData.GetSize();
+        uint32_t aligned_size = mElement->GetKAGAlignedSize(klv_size);
+        if (mElement->always_fill && aligned_size == klv_size)
+            aligned_size = mElement->GetKAGAlignedSize(klv_size + mxfKey_extlen + mElement->min_llen);
+        return aligned_size;
     }
 }
 
@@ -533,6 +538,7 @@ OP1AContentPackageManager::OP1AContentPackageManager(File *mxf_file, OP1AIndexTa
     mFieldMark = false;
     mHaveBodyUMID = false;
     memset(&mBodyUMID, 0, sizeof(mBodyUMID));
+    mConstantFill = false;
     mPosition = 0;
 }
 
@@ -576,6 +582,11 @@ void OP1AContentPackageManager::SetBodyUMID(mxfUMID body_umid)
 {
     mHaveBodyUMID = true;
     mBodyUMID = body_umid;
+}
+
+void OP1AContentPackageManager::SetConstantFill(bool enable)
+{
+    mConstantFill = enable;
 }
 
 void OP1AContentPackageManager::RegisterSystemItem()
@@ -693,6 +704,12 @@ void OP1AContentPackageManager::PrepareWrite()
 
     // order elements: data - picture - sound
     stable_sort(mElements.begin(), mElements.end(), compare_element);
+
+    if (mConstantFill && mKAGSize > 1) {
+        // an element of variable size has a KLV Fill also when its size is a multiple of the KAG
+        for (size_t e = 0; e < mElements.size(); e++)
+            mElements[e]->always_fill = mElements[e]->is_frame_wrapped && !mElements[e]->is_cbe;
+    }
 
     // check sound elements have identical sequences; an element without a sequence, an IAB element, holds 1 frame
     // per content package and is left out

@@ -329,6 +329,13 @@ def mutate_essence_container_label_forbidden(data):
     return "379-1:8", "byte 13"
 
 
+def mutate_essence_container_label_prefix(data):
+    """Byte 6 of the first Essence Container label of the Header Partition Pack is not 01h (ST 379-1 Table 3)."""
+    vpos, _ = find_klv(data, HEADER_PARTITION_KEY)
+    data[vpos + 88 + 5] = 0x02
+    return "379-1:8", "does not start with the Table 3"
+
+
 def mutate_track_number(data):
     """A non-zero Track Number (a File Package Essence Track) no longer matches an essence element key (ST 379-1 7.3)."""
     for pos, key, vpos, length in CHECKER.iter_klv(data, 0, len(data)):
@@ -348,21 +355,14 @@ def mutate_preface_essence_containers(data):
     return "378:7.1", "EssenceContainers differs"
 
 
-def mutate_container_constraints_duplicate_key(data):
-    """A Container Constraints SubDescriptor (set kind 67h, ST 379-2 section 7) is signalled and two Elements of the first
-    Content Package get the same key (ST 379-2 8.5.1). The first Timecode Component set is re-keyed to carry the signal."""
+def mutate_container_constraints_not_referenced(data):
+    """The first Timecode Component set becomes a Container Constraints SubDescriptor (set kind 67h, ST 379-2 section 7) that no
+    File Descriptor references."""
     pos = data.find(structure_key(0x14))
     if pos < 0:
         raise SystemExit("no Timecode Component set in the valid file")
     data[pos + 14] = 0x67
-    seen = []
-    for kpos, key, vpos, length in CHECKER.iter_klv(data, 0, len(data)):
-        if key[8:12] == CHECKER.ESSENCE_ITEM_DESIGNATOR and not CHECKER.is_fill(key):
-            seen.append(kpos)
-            if len(seen) == 3:
-                data[seen[2] : seen[2] + 16] = data[seen[1] : seen[1] + 16]
-                return "379-2:8.5.1", "identical keys"
-    raise SystemExit("fewer than three essence KLVs in the valid file")
+    return "379-2:7", "is not in the SubDescriptors"
 
 
 def mutate_atom_complexity(data):
@@ -631,6 +631,15 @@ def mutate_rdd32_continuity(data):
     length, vpos2 = CHECKER.read_ber(data, second + 16)
     data[vpos2 + 5 : vpos2 + 7] = data[vpos + 5 : vpos + 7]
     return "rdd32:5.3.3", "Continuity Count"
+
+
+def mutate_rdd32_duplicate_key(data):
+    """Two Sound Elements of the first Content Package of a file that signals ST 379-2 get the same key (ST 379-2 8.5.1)."""
+    seen = [kpos for kpos, key, _, _ in CHECKER.iter_klv(data, 0, len(data)) if key[8:13] == CHECKER.ESSENCE_ITEM_DESIGNATOR + b"\x16"]
+    if len(seen) < 2:
+        raise SystemExit("fewer than two Sound Elements in the RDD 32 file")
+    data[seen[1] : seen[1] + 16] = data[seen[0] : seen[0] + 16]
+    return "379-2:8.5.1", "identical keys"
 
 
 def mutate_rdd32_sound_number(data):
@@ -979,9 +988,10 @@ MUTANTS = {
     "interleave_key": mutate_interleave_key,
     "generation_uid": mutate_generation_uid,
     "essence_container_label_forbidden": mutate_essence_container_label_forbidden,
+    "essence_container_label_prefix": mutate_essence_container_label_prefix,
     "track_number": mutate_track_number,
     "preface_essence_containers": mutate_preface_essence_containers,
-    "container_constraints_duplicate_key": mutate_container_constraints_duplicate_key,
+    "container_constraints_not_referenced": mutate_container_constraints_not_referenced,
     "atom_complexity": mutate_atom_complexity,
     "atom_primary_package": mutate_atom_primary_package,
     "atom_run_in": mutate_atom_run_in,
@@ -1010,6 +1020,7 @@ MUTANTS = {
     "adm_sets_removed": mutate_adm_sets_removed,
     "rdd32_system_label": mutate_rdd32_system_label,
     "rdd32_continuity": mutate_rdd32_continuity,
+    "rdd32_duplicate_key": mutate_rdd32_duplicate_key,
     "rdd32_sound_number": mutate_rdd32_sound_number,
     "rdd32_slice_count": mutate_rdd32_slice_count,
     "rdd32_picture_coding": mutate_rdd32_picture_coding,

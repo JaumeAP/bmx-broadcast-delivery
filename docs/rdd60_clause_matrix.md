@@ -6,7 +6,7 @@ Writer: `raw2bmx -t op1a --iab <file>` (`src/mxf_op1a/OP1AIABTrack.cpp`) writes 
 
 | Clause | Subject | Status | Checker | Test or note |
 |---|---|---|---|---|
-| 4.1 | The Essence Container conforms to ST 379-2 | INFO | `379-1:x`, `379-2:x` | The rules are those of [st379_clause_matrix.md](st379_clause_matrix.md), which is not complete. |
+| 4.1 | The Essence Container conforms to ST 379-2 | INFO | `379-1:x`, `379-2:x` | The rules are those of [st379_clause_matrix.md](st379_clause_matrix.md). The ST 379-2 ones run when the file signals them. |
 | 4.2 | Frame wrapping: an IAFrame lasts one Edit Unit | CHK | `rdd60:4.2`, `rdd60:4.5.3` | unit. The Edit Rate of the Track against the IAFrame FrameRate, and one IAFrame per element. |
 | 4.2 | IAFrames not reordered with Long GOP picture | INFO | | An IAFrame has no frame number, so a file does not show its order. |
 | 4.3, 4.4 | Clip and Custom Wrapping shall not be used | CHK | `rdd60:4.3`, `rdd60:4.5.3` | unit. No clip-wrapped IAB element key, and one IAFrame per element. A clip-wrapped file with the ST 2067-201 label runs the ST 2067-201 rules. |

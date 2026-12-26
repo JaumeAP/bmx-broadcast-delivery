@@ -75,6 +75,9 @@ public:
     virtual uint32_t GetSampleSize();
 
 private:
+    void AppendChannelStatus(mxfpp::AES3AudioDescriptor *descriptor, uint8_t mode, const mxfAES3FixedData &data);
+
+private:
     uint8_t mSequenceOffset;
     bool mUseAES3AudioDescriptor;
     mxfUL mChannelAssignment;
