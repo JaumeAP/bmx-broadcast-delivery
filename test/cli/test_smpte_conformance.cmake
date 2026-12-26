@@ -99,7 +99,20 @@ run_cli(ok "op1a jpeg2000 rgba" ${RAW2BMX} -t op1a -f 25 -o smpte_op1a_j2c_rgba.
 smpte_check(pass "op1a jpeg2000 rgba" smpte_op1a_j2c_rgba.mxf)
 
 run_cli(ok "imf jpeg2000" ${RAW2BMX} -t imf -f 25 -o smpte_imf_j2c.mxf --j2c_cdci "${j2c_dir}/image_yuv_0001.j2c")
-smpte_check(pass "imf jpeg2000" smpte_imf_j2c.mxf)
+smpte_check(pass "imf jpeg2000" --imf smpte_imf_j2c.mxf)
+
+# SMPTE ST 2067-5 and ST 2067-2 clause 5: an Audio Track File with the 5.1 labels of ST 2067-2 5.3.6
+set(imf_audio)
+foreach(i RANGE 5)
+    list(APPEND imf_audio -q 24 --pcm smpte_audio)
+endforeach()
+run_cli(ok "imf audio" ${RAW2BMX} -t imf -f 25 -o smpte_imf_audio.mxf --track-map "0-5"
+    --track-mca-labels any "${TEST_SOURCE_DIR}/../imf/audio_labels.txt" ${imf_audio})
+smpte_check(pass "imf audio" --imf smpte_imf_audio.mxf)
+if(NOT smpte_output MATCHES "ST 2067-5: verified against SMPTE ST 2067-5" OR NOT smpte_output MATCHES "ST 2067-2: verified against SMPTE ST 2067-2")
+    message(FATAL_ERROR "imf audio: ST 2067-5 and ST 2067-2 checks did not run\n${smpte_output}")
+endif()
+smpte_check(fail "an OP1a file is not an IMF Track File" --imf smpte_op1a.mxf)
 
 run_cli(ok "op1a d10" ${RAW2BMX} -t op1a -f 25 -o smpte_op1a_d10.mxf --d10_50 smpte_d10 ${audio})
 smpte_check(pass "op1a d10" smpte_op1a_d10.mxf)
@@ -326,7 +339,9 @@ run_cli(ok "imf adm" ${RAW2BMX} -t imf -f 25 -o smpte_imf_adm.mxf --track-map "0
     --track-mca-labels x "${TEST_SOURCE_DIR}/smpte_imf_adm_mca.txt" --audio-layout adm
     --adm-wave-chunk axml,adm_itu2076 --wave "${TEST_SOURCE_DIR}/../wave_adm/adm_1.wav")
 smpte_check(pass "imf adm" --imf-adm smpte_imf_adm.mxf)
-if(smpte_output MATCHES "WARN  ST 2067-204" OR NOT smpte_output MATCHES "ST 2067-204 ADM Audio Track File constraints requested")
+# the <axml> Chunk of the source file has no line feed at its end, which ST 429-17 recommends
+string(REPLACE "WARN  ST 2067-204 2067-204:5.2: the <axml> XML document does not end with one line feed" "" imf_adm_warnings "${smpte_output}")
+if(imf_adm_warnings MATCHES "WARN  ST 2067-204" OR NOT smpte_output MATCHES "ST 2067-204 ADM Audio Track File constraints requested")
     message(FATAL_ERROR "imf adm: ST 2067-204 checks did not run cleanly\n${smpte_output}")
 endif()
 
@@ -336,6 +351,20 @@ execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_st429
     RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
 if(NOT ret STREQUAL "0")
     message(FATAL_ERROR "ST 429-6 unit test: exit status '${ret}'\n${output}${error_output}")
+endif()
+
+# ST 2067-5 and ST 2067-2: the rules broken one at a time on what the checker reads from the two IMF Track Files
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_imf_unit.py ${SMPTE_CHECK_DIR} smpte_imf_audio.mxf smpte_imf_j2c.mxf
+    RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "IMF unit test: exit status '${ret}'\n${output}${error_output}")
+endif()
+
+# ST 410: Generic Stream partitions built by hand
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_st410_unit.py ${SMPTE_CHECK_DIR}
+    RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "ST 410 unit test: exit status '${ret}'\n${output}${error_output}")
 endif()
 
 # ST 2098-2: IAFrames built by hand, and one broken rule in each case

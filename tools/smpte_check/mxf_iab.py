@@ -22,13 +22,23 @@ from mxf_iab_rules import check_bitstream
 from mxf_klv import *  # noqa: F401,F403
 from mxf_mca import (  # noqa: F401
     KIND_AUDIO_CHANNEL, KIND_GROUP_OF_SOUNDFIELD_GROUPS, KIND_SOUNDFIELD_GROUP, UL_CHANNEL_ID, UL_DICTIONARY_ID,
-    UL_SUB_DESCRIPTORS, UL_TAG_SYMBOL, _Items, _ul, _ul_key, _utf16,
+    UL_CONTENT, UL_SUB_DESCRIPTORS, UL_TAG_SYMBOL, UL_USE_CLASS, _Items, _ul, _ul_key, _utf16,
 )
+from mxf_st377_41 import content_faults
 from mxf_st429_6 import is_encrypted_triplet
 from mxf_structure import Model, _track_view, batch_refs, is_encrypted_label
 
 KIND_IAB_DESCRIPTOR, KIND_IAB_SOUNDFIELD = 0x7B, 0x7C
 KIND_PREFACE = 0x2F
+KIND_IAB_CHANNEL = 0x8115  # ST 2067-201 Table E.2
+UL_BED_META_ID = _ul("060e2b34.0101010e.0402030c.01000000")  # Table E.1
+UL_IAB_CHANNEL_ID = _ul("060e2b34.0101010e.0402030c.02000000")
+UL_IAB_DESCRIPTION = _ul("060e2b34.0101010e.0402030c.03000000")
+UL_IAB_DESCRIPTION_TEXT = _ul("060e2b34.0101010e.0402030c.04000000")
+UL_TITLE = _ul("060e2b34.0101010e.01051000.00000000")
+UL_TITLE_VERSION = _ul("060e2b34.0101010e.01051100.00000000")
+UL_REFERENCE_IMAGE_EDIT_RATE = _ul("060e2b34.0101010e.04020101.06000000")  # ST 2067-2 Annex E
+UL_REFERENCE_AUDIO_LEVEL = _ul("060e2b34.0101010e.04020101.07000000")
 UL_TAG_NAME = _ul("060e2b34.0101010e.01030701.03000000")
 UL_CONFORMS_TO = _ul("060e2b34.0101010e.01020210.02040000")
 IMF_IAB_FILE_LABEL = _ul("060e2b34.0401010d.01010201.02000000")  # ST 2067-201 Table 1
@@ -85,6 +95,12 @@ def _check_imf(rep, sets, ul_tags, klvs, partitions, data, index_segments):
         if bits is None or int.from_bytes(bits, "big") != 24:
             rep.error("2067-201:5.6.2", "IAB Essence Descriptor Quantization Bits %s, shall be 24" % (
                 int.from_bytes(bits, "big") if bits is not None else "absent"))
+        if 0x3D03 not in raw:
+            rep.error("2067-201:5.9", "IAB Essence Descriptor without the Audio Sampling Rate, shall be present")
+        missing = [name for name, ul in (("Reference Image Edit Rate", UL_REFERENCE_IMAGE_EDIT_RATE), ("Reference Audio Alignment Level", UL_REFERENCE_AUDIO_LEVEL))
+                   if not _Items(raw, ul_tags).has(ul)]
+        if missing:
+            rep.warn("2067-201:5.9", "IAB Essence Descriptor without %s, should be present" % " and ".join(missing))
         if 0x3D05 in raw and int.from_bytes(raw[0x3D05], "big") != 15:
             rep.error("2067-201:5.9", "IAB Essence Descriptor Electro-Spatial Formulation %d, shall be 15" % int.from_bytes(raw[0x3D05], "big"))
     if len(labels) != 1:
@@ -104,6 +120,12 @@ def _check_imf(rep, sets, ul_tags, klvs, partitions, data, index_segments):
                 rep.error("2067-201:5.10.3" if what == "Tag Name" else "2067-201:5.10.4", "IAB Soundfield Label MCA %s missing" % what)
             elif _utf16(value) != "IAB":
                 rep.error("2067-201:5.10.4", "IAB Soundfield Label MCA %s %r, Table 8 sets 'IAB'" % (what, _utf16(value)))
+        missing = [name for name, ul in (("MCA Title", UL_TITLE), ("MCA Title Version", UL_TITLE_VERSION), ("MCA Content", UL_CONTENT),
+                                          ("MCA Use Class", UL_USE_CLASS)) if not items.has(ul)]
+        if missing:
+            rep.warn("2067-201:5.10.3", "IAB Soundfield Label without %s, should be present" % ", ".join(missing))
+        for fault in content_faults(items):
+            rep.error("2067-201:5.10.3", "IAB Soundfield Label: %s" % fault)
         if items.has(UL_CHANNEL_ID):
             rep.error("2067-201:C.2", "IAB Soundfield Label carries an MCA Channel ID, shall not")
     prefaces = [items for kind, items in sets if kind == KIND_PREFACE]
@@ -128,6 +150,7 @@ def _check_imf(rep, sets, ul_tags, klvs, partitions, data, index_segments):
     _imf_rate_rules(rep, sets, descriptors, index_segments)
     if element_frames:
         _imf_frame_rules(rep, [f for _, fs in element_frames for f in fs], descriptors, ul_tags)
+        _imf_channel_rules(rep, [_Items(items, ul_tags) for kind, items in sets if kind == KIND_IAB_CHANNEL], element_frames)
         if len(entries) == 1:
             _imf_index_rule(rep, entries[0][2] - entries[0][0], element_frames[0][1], index_segments)
         elif not index_segments:
@@ -316,6 +339,35 @@ DCI_ITEMS = {UL_IA_VERSION: ("Immersive Audio Version", 1), UL_MAX_CHANNEL_COUNT
              UL_FIRST_FRAME: ("First Frame", 4), UL_IAB_SAMPLE_RATE: ("IAB Sample Rate", 8)}  # lengths of Table 5
 DCI_CODING_ITEM = _ul("060e2b34.01010105.04030302.00000000")  # 10: the item UL of Local Tag 3E01h, with version 05h
 DCI_MAX_FRAME = {0: 781250, 1: 750000, 2: 625000, 3: 390625, 4: 375000, 5: 312500, 6: 195313, 7: 187500, 8: 156250}  # Table 1, by FrameRate code
+
+
+def _imf_channel_rules(rep, channels, element_frames):
+    """ST 2067-201 5.10.2 and Annex E: the IAB Channel SubDescriptors repeat what the BedDefinitions of the bitstream say."""
+    beds = {}  # (MetaID, ChannelID) -> (AudioDescription, text); 5.6.3.2 keeps them the same in all the IAFrames
+    for _, frames in element_frames:
+        for e in walk(frames[0]["elements"]) if frames else ():
+            if e["id"] == ID_BED:
+                beds.update({(e["meta_id"], channel): e["description"] for channel in e["channel_ids"]})
+    described = set()
+    for view in channels:
+        raw = [view.get(ul) for ul in (UL_BED_META_ID, UL_IAB_CHANNEL_ID, UL_IAB_DESCRIPTION)]
+        if [len(v) if v is not None else None for v in raw] != [4, 4, 1]:
+            rep.error("2067-201:E.2", "IAB Channel SubDescriptor without a valid Bed MetaID, Channel ID or Audio Description")
+            continue
+        meta_id, channel, description = (int.from_bytes(v, "big") for v in raw)
+        where = "IAB Channel SubDescriptor of Bed MetaID %d, Channel ID %d" % (meta_id, channel)
+        if (meta_id, channel) not in beds:
+            rep.error("2067-201:E.2", "%s: no BedDefinition has this channel" % where)
+            continue
+        described.add((meta_id, channel))
+        want, text = beds[meta_id, channel]
+        if description != want:
+            rep.error("2067-201:E.2.4", "%s: Audio Description %#x, the bitstream has %#x" % (where, description, want))
+        stored = view.get(UL_IAB_DESCRIPTION_TEXT)
+        if (stored is not None) != bool(want & 0x80) or (stored is not None and _utf16(stored) != bytes(text).rstrip(b"\0").decode("utf-8", "replace")):
+            rep.error("2067-201:E.2.5", "%s: the Audio Description Text is not the one of the bitstream" % where)
+    if len(described) < len(beds):
+        rep.warn("2067-201:5.10.2", "%d of the %d channels of the Beds have an IAB Channel SubDescriptor, all should" % (len(described), len(beds)))
 
 
 def _check_dci_frames(rep, frames):

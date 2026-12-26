@@ -71,6 +71,8 @@ def run():
                          ("smpte_dolby_e_metadata_unit.py", [checker_dir]),
                          ("smpte_loudness_unit.py", [checker_dir]),
                          ("smpte_adm_unit.py", [checker_dir, sample("smpte_adm.mxf"), sample("smpte_imf_adm.mxf")]),
+                         ("smpte_imf_unit.py", [checker_dir, sample("smpte_imf_audio.mxf"), sample("smpte_imf_j2c.mxf")]),
+                         ("smpte_st410_unit.py", [checker_dir]),
                          ("smpte_mca_unit.py", [checker_dir, sample("smpte_mca.mxf")]),
                          ("smpte_codec_unit.py", [checker_dir]),
                          ("smpte_mpeg2_unit.py", [checker_dir]),
@@ -94,7 +96,7 @@ def run():
             pass
     sys.argv = argv_saved
     for path in sorted(glob.glob(os.path.join(test_dir, "*.mxf"))):
-        for kwargs in ({}, {"rdd9": True}, {"rdd32": True}, {"imf_adm": True}):
+        for kwargs in ({}, {"rdd9": True}, {"rdd32": True}, {"imf": True}, {"imf_adm": True}):
             try:
                 checker.check(path, **kwargs)
             except checker.NotMXF:

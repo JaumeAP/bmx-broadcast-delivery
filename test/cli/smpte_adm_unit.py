@@ -24,6 +24,10 @@ import mxf_imf_adm as imf  # noqa: E402
 import mxf_smpte_check as c  # noqa: E402
 from mxf_mca import UL_CHANNEL_ID, UL_SPOKEN_LANGUAGE, UL_SUB_DESCRIPTORS, UL_TAG_SYMBOL, _ul_key, _utf16  # noqa: E402
 from mxf_imf_adm import UL_PROGRAMME_ID, UL_TITLE  # noqa: E402
+from mxf_mca import (KIND_GROUP_OF_SOUNDFIELD_GROUPS, UL_ADDITIONAL_ATTRIBUTES, UL_CONTENT, UL_DICTIONARY_ID, UL_GROUP_OF_SOUNDFIELD_GROUPS_LINK,  # noqa: E402
+                     UL_LINK_ID, UL_PARTITION_KIND, UL_PARTITION_NUMBER, UL_SPOKEN_LANGUAGE_ATTRIBUTE, UL_USE_CLASS, _ul)
+from mxf_st377_41 import UL_CONTENT_SUBTYPE  # noqa: E402
+from mxf_st429_17 import xml_faults  # noqa: E402
 
 failures = []
 count = 0
@@ -390,6 +394,59 @@ def framework_without_groups(st):
 
 case("framework label without Soundfield Groups", framework_without_groups, "2131:10.2", "Channel Assignment is the AudioLabelingFrameworkADMContent label")
 
+
+
+# --- 10.2 and 10.5: the vocabulary of ST 377-41 and the Group of Soundfield Groups; 6.2: the place of the Generic Streams
+def values(*items):
+    def f(st):
+        for ul, value in items:
+            st.put(st.of(GROUP), ul, value)
+    return f
+
+
+VOCABULARY = values((UL_CONTENT, utf16("PRM")), (UL_USE_CLASS, utf16("FCMP")), (UL_PARTITION_KIND, utf16("FL")), (UL_PARTITION_NUMBER, utf16("1")),
+                    (UL_CONTENT_SUBTYPE, utf16("DIR")), (UL_SPOKEN_LANGUAGE_ATTRIBUTE, b"DUBBED"), (UL_ADDITIONAL_ATTRIBUTES, b"ORIGINAL DUBBED"))
+for name, change, text in (
+        ("MCA Content", (UL_CONTENT, utf16("Main")), "MCA Content 'Main' is not a value"), ("MCA Use Class", (UL_USE_CLASS, utf16("x")), "MCA Use Class 'x' is not a value"),
+        ("MCA Use Class of the Content", (UL_USE_CLASS, utf16("SING")), "MCA Use Class SING does not go with MCA Content PRM"),
+        ("MCA Partition Kind", (UL_PARTITION_KIND, utf16("x")), "MCA Partition Kind 'x'"), ("MCA Partition Number", (UL_PARTITION_NUMBER, utf16("2")), "MCA Partition Number '2'"),
+        ("MCA Content Subtype", (UL_CONTENT_SUBTYPE, utf16("x")), "MCA Content Subtype 'x'"),
+        ("MCA Spoken Language Attribute", (UL_SPOKEN_LANGUAGE_ATTRIBUTE, b"x"), "MCA Spoken Language Attribute 'x'"),
+        ("MCA Additional Language Attributes", (UL_ADDITIONAL_ATTRIBUTES, b"DUBBED x"), "MCA Additional Language Attributes 'DUBBED x'")):
+    for changes, present in ((VOCABULARY, False), (values(change), True)):
+        st = State()
+        VOCABULARY(st)
+        changes(st)
+        expect(st.run(), name, "2131:10.2", text if present else "should be adopted", present)
+st = State()
+values((UL_CONTENT, utf16("x-abcd")), (UL_USE_CLASS, utf16("SING")))(st)
+expect(st.run(), "custom MCA Content", "2131:10.2", "should be adopted", False)
+
+
+def group_of_groups(symbol):
+    def f(st):
+        st.put(st.of(GROUP), UL_GROUP_OF_SOUNDFIELD_GROUPS_LINK, struct.pack(">II", 1, 16) + b"\xC1" * 16)
+        items = {0x3C0A: b"\xC0" * 16}
+        for ul, value in ((UL_LINK_ID, b"\xC1" * 16), (UL_DICTIONARY_ID, _ul("060e2b34.0401010d.03020320.01000000")), (UL_TAG_SYMBOL, utf16(symbol)),
+                          (a.UL_TAG_NAME, utf16("Main Program"))):
+            st.put(items, ul, value)
+        st.sets.append((KIND_GROUP_OF_SOUNDFIELD_GROUPS, items))
+    return f
+
+
+case("Group of Soundfield Groups", group_of_groups("MPg"), "2131:10.5", "GroupOfSoundfieldGroupsLabelSubDescriptor MPg")
+st = State()
+group_of_groups("ggMPg")(st)
+expect(st.run(), "Group of Soundfield Groups (valid)", "2131:10.5", "GroupOfSoundfieldGroups", False)
+
+
+def scattered(st):
+    n = next(n for n, p in enumerate(st.partitions) if p["status"] == c.GENERIC_STREAM_STATUS)
+    st.partitions.insert(n + 2, dict(st.partitions[n]))
+
+
+case("Generic Streams apart", scattered, "2131:6.2", "are not next to each other")
+
 # --- ST 2067-204 ADM Audio Track File
 real_programmes = imf._programmes
 
@@ -402,7 +459,7 @@ def imf_case(name, mutate, clause, text):
 
 def with_programmes(programmes):
     def f(st):
-        imf._programmes = lambda rep, payload: programmes
+        imf._programmes = lambda metadata: programmes
     return f
 
 
@@ -412,22 +469,53 @@ for _kind, _items in seen["imf"][0]:
         GROUP_ID = True
 
 
-def xml_payload(text):
-    return lambda rep: real_programmes(rep, text)
+# --- ST 429-17 XML documents, and the ST 2131 11.2 constraints that use them
+def xml_case(name, text, fault, should=False):
+    """should: ST 429-17 recommends it, the other faults are of a "shall"."""
+    global count
+    good, bad = xml_faults(GOOD_XML), xml_faults(text)
+    count += 1
+    if any(good[1] + good[2]) or not any(fault in f for f in bad[2 if should else 1]):
+        failures.append("XML %s: %r not reported: %s, valid input: %s" % (name, fault, bad[1:], good[1:]))
 
 
-def run_xml(text):
-    rep = c.Report()
-    real_programmes(rep, text)
-    return rep
+GOOD_XML = b"""<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n<!-- <!DOCTYPE in a comment --><a><audioFormatExtended/></a>\n"""
+xml_case("BOM", b"\xef\xbb\xbf" + GOOD_XML, "Byte Order Mark", True)
+xml_case("first character", b" " + GOOD_XML, "does not start with <", True)
+xml_case("last character", GOOD_XML.rstrip(), "does not end with one line feed", True)
+xml_case("namespace prefix", GOOD_XML.replace(b"<a>", b'<x:a xmlns:x="y">').replace(b"</a>", b"</x:a>"), "namespace prefix", True)
+xml_case("no prolog", b"<a/>\n", "no XML prolog")
+xml_case("encoding", GOOD_XML.replace(b"UTF-8", b"ISO-8859-1"), "has the encoding ISO-8859-1")
+xml_case("standalone", GOOD_XML.replace(b'"no"', b'"yes"'), "has standalone yes")
+xml_case("characters", GOOD_XML.replace(b"<a>", b"<a>\xff"), "is not encoded in UTF-8")
+xml_case("CDATA", GOOD_XML.replace(b"<a>", b"<a><![CDATA[x]]>"), "has ![CDATA[, shall not be present")
+xml_case("DOCTYPE", GOOD_XML.replace(b"<!--", b"<!DOCTYPE a><!--"), "has !DOCTYPE, shall not be present")
+xml_case("not well-formed", b"<<<", "is not well-formed")
 
 
-imf._programmes = real_programmes
-expect(run_xml(b"<a/>"), "XML with no audioFormatExtended", "2067-204:5.2", "0 audioFormatExtended", True)
-expect(run_xml(b"<a><audioFormatExtended/></a>"), "XML with one audioFormatExtended (valid)", "2067-204:5.2", "audioFormatExtended elements", False)
-expect(run_xml(b"<a><audioFormatExtended/><audioFormatExtended/></a>"), "XML with two audioFormatExtended", "2067-204:5.2", "2 audioFormatExtended", True)
-expect(run_xml(b"<<<"), "XML not well-formed", "2067-204:5.2", "not well-formed", True)
-expect(run_xml(b"<a><audioFormatExtended/></a>"), "well-formed XML (valid)", "2067-204:5.2", "not well-formed", False)
+def constraints(chunks, chna=1):
+    return a.standard_constraint_faults(chunks, chna)
+
+
+AXML = (b"axml", [(None, GOOD_XML)])
+for name, got, wanted in (
+        ("valid", constraints([AXML]), None), ("Stream without data", constraints([(b"axml", None)]), None),
+        ("two ADM_CHNASubDescriptors", constraints([AXML], 2), "references 2 ADM_CHNASubDescriptors"),
+        ("two <axml>", constraints([AXML, AXML]), "references 2 <axml> Chunks"),
+        ("<sxml>", constraints([AXML, (b"sxml", None)]), "1 <axml> Chunks and some <bxml> or <sxml>"),
+        ("XML fault", constraints([(b"axml", [(None, b"<a><audioFormatExtended/></a>")])]), "has no XML prolog"),
+        ("no audioFormatExtended", constraints([(b"axml", [(None, GOOD_XML.replace(b"<audioFormatExtended/>", b""))])]), "has 0 audioFormatExtended"),
+        ("two audioFormatExtended", constraints([(b"axml", [(None, GOOD_XML.replace(b"<a>", b"<a><audioFormatExtended/>"))])]), "has 2 audioFormatExtended")):
+    count += 1
+    if not (any(wanted in f for f in got) if wanted else not got):
+        failures.append("Standard ADM Constraints, %s: %s" % (name, got))
+
+imf.xml_faults = lambda text: (None, [], [])
+expect(ImfState().run(), "XML recommendation (valid)", "2067-204:5.2", "the <axml> XML document has a Byte Order Mark", False)
+imf.xml_faults = lambda text: (None, [], ["has a Byte Order Mark (4.3)"])
+expect(ImfState().run(), "XML recommendation", "2067-204:5.2", "the <axml> XML document has a Byte Order Mark", True)
+imf.xml_faults = xml_faults
+imf_case("no samples of an audioTrackUID", put(MAP, a.UL_TRACK_UID, utf16("ATU_0000ffff")), "2067-204:7.2.2", "maps no channel to it")
 
 
 def meta_chunk(chunk):
@@ -467,7 +555,7 @@ def programme_of_group(st):
 
 def labelled(st):
     st.put(st.of(GROUP), UL_TITLE, utf16("other"))
-    imf._programmes = lambda rep, payload: {programme_of_group(st): ("The label", "Test Example 1", "eng")}
+    imf._programmes = lambda metadata: {programme_of_group(st): ("The label", "Test Example 1", "eng")}
 
 
 imf_case("MCA Title differs from the audioProgrammeLabel", labelled, "2067-204:7.2.2", "shall be the first audioProgrammeLabel")
@@ -475,21 +563,21 @@ imf_case("MCA Title differs from the audioProgrammeLabel", labelled, "2067-204:7
 
 def named(st):
     st.put(st.of(GROUP), UL_TITLE, utf16("other"))
-    imf._programmes = lambda rep, payload: {programme_of_group(st): (None, "Test Example 1", "eng")}
+    imf._programmes = lambda metadata: {programme_of_group(st): (None, "Test Example 1", "eng")}
 
 
 imf_case("MCA Title differs from the audioProgrammeName", named, "2067-204:7.2.2", "should be the audioProgrammeName")
 
 
 def language(st):
-    imf._programmes = lambda rep, payload: {programme_of_group(st): (None, None, "eng" if not st.of(GROUP).get(st.tag(UL_SPOKEN_LANGUAGE)) else None)}
+    imf._programmes = lambda metadata: {programme_of_group(st): (None, None, "eng" if not st.of(GROUP).get(st.tag(UL_SPOKEN_LANGUAGE)) else None)}
 
 
 imf_case("audioProgramme language differs from the Spoken Language", language, "2067-204:5.4.2", "the audioProgramme language is")
 
 
 def no_programme(st):
-    imf._programmes = lambda rep, payload: {}
+    imf._programmes = lambda metadata: {}
 
 
 imf_case("ADM metadata without audioProgramme", no_programme, "2067-204:7.2.2", "defines no audioProgramme")
