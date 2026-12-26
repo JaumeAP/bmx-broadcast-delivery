@@ -112,6 +112,7 @@
 * bmxtranswrap with several input files and timed text, without `--group`, no longer crashes: files with the same Material Package keep the timed text, and timed text in more than one segment of a sequence is left out with a warning
  
 * Malformed MXF files no longer hang, crash or use all the memory: packages, external files, Avid tagged values and partitions that refer back to themselves, a descriptor with several locators, a track whose data definition does not match its essence, and a zero or very slow edit rate end with a message. Found by fuzzing; test `bmx_cli_malformed_mxf`
+* A WAVE file with a channel count of 0 is refused instead of crashing with a division by zero. Found by fuzzing
 * raw2bmx and bmxtranswrap refuse a frame rate with a zero numerator or denominator (`-f 0`)
 * The essence parsers ignore or refuse values that do not fit: the AVC frame rate, bit rate and picture order count sizes, the MPEG-2 frame rate extension and the JPEG XS marker sizes
 * The memory leaks of the MXF and WAVE readers at a read error are fixed

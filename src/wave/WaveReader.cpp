@@ -339,7 +339,8 @@ void WaveReader::ReadChunks(bool require_ds64, uint32_t riff_size)
             mSamplingRate.denominator = 1;
             mInput->Skip(4); // bytes per second
             mBlockAlign = mInput->ReadUInt16();
-            mChannelBlockAlign = mBlockAlign / mChannelCount;
+            if (mChannelCount > 0) // 0 channels is refused below
+                mChannelBlockAlign = mBlockAlign / mChannelCount;
             mQuantizationBits = mInput->ReadUInt16();
             BMX_CHECK((mQuantizationBits + 7) / 8 * mChannelCount == mBlockAlign);
             if (size > 16)
