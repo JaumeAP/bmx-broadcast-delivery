@@ -43,6 +43,10 @@ expect(r128_case1.wav integrated_lufs -23.0 0.1 0.1)
 expect(r128_case2.wav integrated_lufs -33.0 0.1 0.1)
 # one of the two channels: 3.01 dB below the stereo value
 expect(r128_case1.wav integrated_lufs -26.0 0.1 0.1 --weights 1,0)
+# the LFE counts for the true peak and not for the loudness; a channel of weight 0 for neither
+expect(r128_lfe.wav integrated_lufs -26.0 0.1 0.1 --weights 1,lfe)
+expect(r128_lfe.wav true_peak_dbtp -10.0 0.1 0.1 --weights 1,lfe)
+expect(r128_lfe.wav true_peak_dbtp -23.0 0.1 0.1 --weights 1,0)
 expect(r128_case3.wav integrated_lufs -23.0 0.1 0.1)
 expect(r128_case4.wav integrated_lufs -23.0 0.1 0.1)
 expect(r128_case5.wav integrated_lufs -23.0 0.1 0.1)

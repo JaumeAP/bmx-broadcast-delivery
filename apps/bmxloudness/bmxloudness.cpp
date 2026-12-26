@@ -210,6 +210,7 @@ Biquad highpass_filter()
 struct Channel
 {
     double weight = 1.0;
+    bool in_mix = true; // measured for the peaks; an LFE has weight 0 and is in the mix
     Biquad shelf = shelf_filter();
     Biquad highpass = highpass_filter();
     std::vector<double> history = std::vector<double>(kTpTapsPerPhase, 0.0);
@@ -277,7 +278,7 @@ double loudness_range(const std::vector<double> &chunks)
     double threshold = to_lufs(mean) - 20.0;
     std::vector<double> levels;
     for (double p : short_term) {
-        if (p > 0 && to_lufs(p) > kAbsoluteGate && to_lufs(p) > threshold) {
+        if (p > 0 && to_lufs(p) >= kAbsoluteGate && to_lufs(p) >= threshold) {
             levels.push_back(to_lufs(p));
         }
     }
@@ -354,6 +355,7 @@ double to_db(double v)
 struct Options
 {
     std::vector<double> weights;
+    std::vector<bool> lfe; // by channel, as weights
     bool have_target = false;
     bool have_max_tp = false;
     double target = 0;
@@ -370,8 +372,9 @@ void usage(const char *cmd)
         "Usage: %s [options] <file.wav>\n"
         "Measures EBU R 128 programme loudness of a 48 kHz PCM WAVE file.\n"
         "Options:\n"
-        "  --weights <w1,w2,...>  Channel weights (BS.1770-4 Table 3): 1.0 for L, R, C; 1.41 for Ls, Rs; 0 for LFE and "
-        "channels outside the mix.\n"
+        "  --weights <w1,w2,...>  Channel weights (BS.1770-4 Table 3): 1.0 for L, R, C; 1.41 for Ls, Rs; lfe for LFE, "
+        "which counts\n"
+        "                         for the true peak only; 0 for channels outside the mix.\n"
         "                         Default 1.0 for every channel\n"
         "  --target <LUFS>        Integrated loudness target, e.g. -23\n"
         "  --tolerance <LU>       Allowed deviation from the target, with --target only. Default 1.0\n"
@@ -394,6 +397,10 @@ bool parse_options(int argc, const char **argv, Options *opt)
             while (true) {
                 size_t comma = list.find(',', pos);
                 std::string item = list.substr(pos, comma == std::string::npos ? std::string::npos : comma - pos);
+                const bool lfe = item == "lfe";
+                if (lfe) {
+                    item = "0";
+                }
                 char *end;
                 double w = strtod(item.c_str(), &end);
                 if (item.empty() || *end || !std::isfinite(w) || w < 0) {
@@ -401,6 +408,7 @@ bool parse_options(int argc, const char **argv, Options *opt)
                     return false;
                 }
                 opt->weights.push_back(w);
+                opt->lfe.push_back(lfe);
                 if (comma == std::string::npos) {
                     break;
                 }
@@ -482,6 +490,7 @@ int main(int argc, const char **argv)
     bool any_weight = false;
     for (size_t c = 0; c < channels.size(); c++) {
         channels[c].weight = opt.weights[c];
+        channels[c].in_mix = opt.weights[c] > 0 || (c < opt.lfe.size() && opt.lfe[c]);
         any_weight = any_weight || opt.weights[c] > 0;
     }
     if (!any_weight) {
@@ -502,7 +511,7 @@ int main(int argc, const char **argv)
         for (size_t f = 0; f < frames; f++) {
             for (size_t c = 0; c < channels.size(); c++) {
                 Channel &ch = channels[c];
-                if (ch.weight == 0.0) {
+                if (!ch.in_mix) {
                     continue; // not part of the programme mix: no loudness and no peak
                 }
                 double x = static_cast<double>(buffer[f * channels.size() + c]);
@@ -535,7 +544,7 @@ int main(int argc, const char **argv)
 
     // the interpolator needs the last samples to pass through it
     for (Channel &ch : channels) {
-        if (ch.weight == 0.0) {
+        if (!ch.in_mix) {
             continue;
         }
         for (size_t k = 0; k < kTpTapsPerPhase; k++) {

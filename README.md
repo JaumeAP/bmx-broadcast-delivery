@@ -150,7 +150,7 @@ detail. [Requirements matrix](./docs/requirements-matrix.md) has the code and th
 | SMPTE RDD 19:2011 Dolby E above 30 Hz | Half the video rate at 50, 59.94 and 60 | Partial | The rest of the document |
 | EBU Tech 3250 (n/r) AES/EBU interface | Channel status bytes 0 and 2, CRCC | Partial | The other channel status fields |
 | [SMPTE ST 2131:2026](./docs/st2131_clause_matrix.md) RIFF chunks and ADM in MXF | `--adm-wave-chunk`, `--audio-layout adm` | Partial | XML validity, recommended vocabularies |
-| [EBU R 128, Tech 3341, Tech 3342 (n/r), ITU-R BS.1770-4](./docs/standards_layers.md#bmxloudness) | `bmxloudness`, optional: Tech 3341 cases 1 to 5, Tech 3342 cases 1 to 3 | Partial | The other test cases; loudness is not measured inside MXF files |
+| [EBU R 128, Tech 3341, Tech 3342 (n/r), ITU-R BS.1770-4](./docs/standards_layers.md#bmxloudness) | `bmxloudness`, optional: Tech 3341 cases 1 to 5, Tech 3342 cases 1 to 3; `mxf_smpte_check.py --loudness`: programme loudness and true peak of the PCM sound of an MXF file | Partial | The other test cases; the sound inside Dolby E |
 | EBU Tech 3285, Tech 3306, ITU-R BS.2088 (n/r) | Broadcast Wave, RF64 and BW64 files | Implemented | |
 | SMPTE ST 428-12:2013, ST 2067-8:2013 | [Channel and soundfield labels](./docs/mca_labels_format.md) | Implemented | |
 
