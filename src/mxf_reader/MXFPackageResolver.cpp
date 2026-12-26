@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2010, British Broadcasting Corporation
+ * Copyright (C) 2026, Jaume Puig
  * All Rights Reserved.
  *
  * Author: Philip de Nier
@@ -215,7 +216,7 @@ vector<ResolvedPackage> DefaultMXFPackageResolver::ResolveSourceClip(SourceClip 
         // check whether file has already been opened
         size_t j;
         for (j = 0; j < mExternalReaders.size(); j++) {
-            if (mExternalReaders[i]->GetAbsoluteURI() == uri)
+            if (mExternalReaders[j]->GetAbsoluteURI() == uri)
                 break;
         }
         if (j < mExternalReaders.size() || mFileReader->GetAbsoluteURI() == uri)
