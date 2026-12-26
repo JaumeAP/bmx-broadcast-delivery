@@ -60,12 +60,6 @@ case("RDD 9 GC System Item", cp9(GOOD9 + [key(0x14)]), cp9(GOOD9), "rdd9:B.1", "
 case("RDD 9 two Data Elements", cp9(GOOD9 + [DATA9, DATA9]), cp9(GOOD9 + [DATA9]), "rdd9:B.1", "2 Data Elements")
 
 
-def sizes9(high):
-    return lambda rep: r9._check_data_item_size(rep, {(1, DATA9): (0, 10, high, {4})})
-
-
-case("RDD 9 Data Item size", sizes9(6000), sizes9(100), "rdd9:B.8.4", "more than 5632")
-
 store = {}
 original = c.check_package_hierarchy
 

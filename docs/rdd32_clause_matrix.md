@@ -9,13 +9,13 @@ Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). Checker
 | 4 | File structure outline | INFO | Figures. |
 | 5.1, 5.2 | Frame wrapping, item order System, Picture, Sound, Data | CHK | Order of the first Content Package (see B.1). |
 | 5.3.1 | System Item: System Metadata Pack and Package Metadata Set | CHK | Both keys in the Content Package. The Picture Metadata Set named in 5.3.1 is not required. |
-| 5.3.2 | System Item complies with ST 385 | INFO | ST 385 is not in the library. |
+| 5.3.2 | System Item complies with ST 385 | CHK | Content Package rate against the Edit Rate, Metadata Block Count and sizes. |
 | 5.3.3 | System Metadata Pack key, 57-byte length | CHK | Every pack in the file. |
 | 5.3.3 | System Metadata Bitmap 5Ch or 5Eh (should) | CHK | WARN; 5Eh when a Data Item is present. |
 | 5.3.3 | Continuity Count increases monotonically | CHK | Wraps from FFFFh to 0. |
 | 5.3.3 | Essence Container label equals the Multiple Descriptor's | CHK | |
-| 5.3.3 | Package Creation Date blank (should), LTC in User Date per ST 331 | NOT | |
-| 5.3.4 | Package Metadata Set key, Body UMID (should) | PART | Key present; the metadata blocks are not parsed. |
+| 5.3.3 | Package Creation Date blank (should), LTC in User Date per ST 331 | CHK | WARN for the date; digits and filler of the LTC. |
+| 5.3.4 | Package Metadata Set key, Body UMID (should) | CHK | Key, Metadata Blocks, UMID of 32 or 64 bytes; WARN when the UMID is not the first block. |
 | 5.4.1 | Picture complies with ST 381-3; field pairs in interlaced Long GOP | PART | `mxf_mpeg.py` ST 381-3 checks; bitstream not parsed. |
 | 5.4.2 | Picture Element key ends 15.01.05.00 | CHK | |
 | 5.4.3, 5.5.3 | 4-byte BER length fields | CHK | WARN (the text describes, it does not use shall). |

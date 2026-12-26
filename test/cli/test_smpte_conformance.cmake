@@ -22,7 +22,7 @@ include("${TEST_SOURCE_DIR}/cli_common.cmake")
 
 create_essence(42 25 smpte_audio)    # 24-bit PCM
 create_essence(7 25 smpte_avci)      # AVC-Intra 100 1080i
-create_essence(14 25 smpte_m2v)      # MPEG-2 Long GOP 422P@HL 1080i
+create_essence(63 25 smpte_m2v)      # MPEG-2 Long GOP 422P@HL 1080i, with valid headers
 create_essence(11 25 smpte_d10)      # D10 50Mbps
 create_essence(2 25 smpte_dv25)      # IEC DV 25
 create_essence(18 25 smpte_unc)      # uncompressed HD 1080i
@@ -43,6 +43,7 @@ create_vc3(1244 25 smpte_vc3_1244) # 1440x1080 thin raster
 create_vc3(1242 25 smpte_vc3_1242) # interlaced, two coding units per frame
 
 set(audio -q 24 --pcm smpte_audio --pcm smpte_audio)
+set(audio24 -q 24 --pcm smpte_audio -q 24 --pcm smpte_audio)
 
 # smpte_check(<expected> <description> <file>...)
 #   expected: "pass" for exit status 0, "fail" for exit status 1
@@ -69,7 +70,7 @@ run_cli(ok "op1a 24-bit" ${RAW2BMX} -t op1a -f 25 -o smpte_op1a_24.mxf --avci100
 smpte_check(pass "profile op1a-hd" --profile op1a-hd smpte_op1a_24.mxf)
 
 run_cli(ok "op1a body partitions" ${RAW2BMX} -t op1a -f 25 --part 10 -o smpte_op1a_part.mxf
-    --mpeg2lg_422p_hl_1080i smpte_m2v ${audio})
+    --mpeg2lg_422p_hl_1080i smpte_m2v ${audio24})
 smpte_check(pass "op1a body partitions" smpte_op1a_part.mxf)
 
 run_cli(ok "op1a min-part" ${RAW2BMX} -t op1a -f 25 --min-part -o smpte_op1a_min.mxf --vc3 smpte_vc3 ${audio})
@@ -103,7 +104,7 @@ smpte_check(pass "imf jpeg2000" smpte_imf_j2c.mxf)
 run_cli(ok "op1a d10" ${RAW2BMX} -t op1a -f 25 -o smpte_op1a_d10.mxf --d10_50 smpte_d10 ${audio})
 smpte_check(pass "op1a d10" smpte_op1a_d10.mxf)
 
-run_cli(ok "rdd9" ${RAW2BMX} -t rdd9 -f 25 -o smpte_rdd9.mxf --mpeg2lg_422p_hl_1080i smpte_m2v ${audio})
+run_cli(ok "rdd9" ${RAW2BMX} -t rdd9 -f 25 -o smpte_rdd9.mxf --mpeg2lg_422p_hl_1080i smpte_m2v ${audio24})
 smpte_check(pass "rdd9" smpte_rdd9.mxf)
 smpte_check(pass "rdd9 with RDD 9 Annex B constraints" --rdd9 smpte_rdd9.mxf)
 
@@ -169,7 +170,8 @@ run_cli(ok "vc3 interlaced" ${RAW2BMX} -t op1a -f 25 -o smpte_vc3_1242.mxf --vc3
 # report says so
 # (SMPTE RDD 60 files: test_raw2bmx_iab.cmake)
 foreach(sample "378;smpte_op1a.mxf" "378;smpte_op1a_part.mxf" "378;smpte_op1a_min.mxf" "378;smpte_rdd9.mxf" "378;smpte_d10.mxf"
-        "378;smpte_as11.mxf" "390;smpte_opatom.mxf" "377-4;smpte_mca.mxf"
+        "378;smpte_as11.mxf" "381-1;smpte_op1a_part.mxf" "381-1;smpte_rdd9.mxf" "381-1;smpte_rewrap_rdd9.mxf"
+        "390;smpte_opatom.mxf" "377-4;smpte_mca.mxf"
         "2019-4;smpte_op1a_min.mxf" "2019-4;smpte_op1a_sp.mxf" "2019-4;smpte_vc3_1244.mxf" "2019-4;smpte_vc3_1242.mxf")
     list(GET sample 0 standard)
     list(GET sample 1 file)
@@ -179,6 +181,17 @@ foreach(sample "378;smpte_op1a.mxf" "378;smpte_op1a_part.mxf" "378;smpte_op1a_mi
     endif()
     if(NOT smpte_output MATCHES "ST ${standard}: verified against SMPTE ST ${standard}\n")
         message(FATAL_ERROR "ST ${standard}, ${file}: no \"verified against\" line\n${smpte_output}")
+    endif()
+endforeach()
+foreach(file smpte_rdd9.mxf smpte_rewrap_rdd9.mxf)
+    smpte_check(pass "RDD 9: ${file}" --rdd9 ${file})
+    # The writer gives SingleSequence FALSE when an identical sequence header repeats, as ST 381-1 allows
+    string(REGEX REPLACE "WARN +RDD 9 rdd9:C: [^\n]*: SingleSequence is FALSE[^\n]*" "" smpte_other "${smpte_output}")
+    if(smpte_other MATCHES "(ERROR|WARN) +RDD 9 [^\n]*")
+        message(FATAL_ERROR "RDD 9, ${file}: ${CMAKE_MATCH_0}")
+    endif()
+    if(NOT smpte_output MATCHES "RDD 9: verified against SMPTE RDD 9\n")
+        message(FATAL_ERROR "RDD 9, ${file}: no \"verified against\" line\n${smpte_output}")
     endif()
 endforeach()
 smpte_check(fail "avid, closing lines" smpte_avid_v1.mxf)
@@ -277,6 +290,13 @@ execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_codec
     RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
 if(NOT ret STREQUAL "0")
     message(FATAL_ERROR "codec unit test: exit status '${ret}'\n${output}${error_output}")
+endif()
+
+# ST 381-1 (MPEG-2 streams and their index), System Items, ANC elements and RDD 9 values on synthetic input.
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_mpeg2_unit.py ${SMPTE_CHECK_DIR}
+    RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "mpeg2 unit test: exit status '${ret}'\n${output}${error_output}")
 endif()
 
 # ST 2067-201 and ST 429-18 IAB structure and labels on synthetic input.

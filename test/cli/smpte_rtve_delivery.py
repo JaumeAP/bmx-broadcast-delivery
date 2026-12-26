@@ -74,7 +74,7 @@ def expect(name, profile, texts=(), env=None):
 
 
 HD = ("-v", path("hd.m2v"), "-f", "25", "-b", "20", "-e", "25")
-run(create_test_essence, "-t", "14", "-d", "36", path("hd.m2v"))
+run(create_test_essence, "-t", "63", "-d", "36", path("hd.m2v"))
 run(create_test_essence, "-t", "8", "-d", "48", path("uhd.h264"))
 castilian = wave("castilian.wav", 8, range(5, 9), 36)
 deliver("castilian.mxf", "rtve-hd", *HD, "-m", "5-8", "-a", castilian)

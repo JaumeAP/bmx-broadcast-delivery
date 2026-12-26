@@ -91,7 +91,7 @@ Scope: section headings of ST 377-1:2019. Requirements inside a clause are not e
 
 | Clause | Subject | Status | Notes |
 |---|---|---|---|
-| 11.1 | Interleaving, indexing | PART | Index Entry length against Slice Count and PosTable Count; Entry count equals Index Duration when Edit Unit Byte Count is 0; Delta Entry slice numbers within Slice Count. Stream offsets against essence keys not checked. |
+| 11.1 | Interleaving, indexing | PART | Index Entry length against Slice Count and PosTable Count; Entry count equals Index Duration when Edit Unit Byte Count is 0; Delta Entry slice numbers within Slice Count. The Stream Offset, Slice Offsets and Element Deltas of frame-wrapped essence lead to the start of an element. |
 | 11.2 | Index table specification | CHK | IndexByteCount against segment presence. Key version, required Items, fixed Item lengths, IndexSID against partition, array sizes, same BodySID, Slice Count, Delta Entry Array and Edit Rate within an IndexSID, non-overlapping segments in a partition. |
 | 11.2.2 | Index Table Segment key | CHK | Byte 14 = 10h via prefix, byte 15 = 01h. |
 | 11.2.3 | Index Table Segment items | CHK | Required items, fixed lengths, Index Entry and Delta Entry Array sizes. |

@@ -11,14 +11,15 @@ so these checks run only on request (mxf_smpte_check.py --rdd32)."""
 import struct
 
 from mxf_avc import coded_frame_size
+from mxf_essence import track_descriptors
 from mxf_klv import *  # noqa: F401,F403
 from mxf_rdd9 import _check_timecode_tracks, _check_index_segmentation
+from mxf_sdticp import SYSTEM_PACK_KEY, check_metadata_sets, check_system_packs
 
 AVC_FRAME_LABEL = bytes.fromhex("0d01030102106001")  # Tables 2 to 5, bytes 9 to 16
 AES3_LABEL = bytes.fromhex("0d01030102060300")  # Table 6
 OTHER_GC_LABELS = (bytes.fromhex("0d010301027f0100"), bytes.fromhex("0d010301020e0000"))  # multiple wrappings, ANC frame
 OP1A_LABEL = bytes.fromhex("060e2b34040101010d01020101010900")  # 7.1
-SYSTEM_PACK_KEY = bytes.fromhex("060e2b34020501010d01030104010100")  # 5.3.3
 PACKAGE_METADATA_PREFIX = bytes.fromhex("060e2b34024301010d010301040102")  # 5.3.4, byte 16 = block count
 ITEM_RANK = {0x04: 0, 0x14: 0, 0x05: 1, 0x15: 1, 0x06: 2, 0x16: 2, 0x07: 3, 0x17: 3}  # B.1 System, Picture, Sound, Data
 # Picture Essence Coding labels of Tables 2 to 5, bytes 9 to 16 (byte 8, the registry version, is not compared)
@@ -129,8 +130,7 @@ def _check_lengths(rep, stats):
 
 
 def _check_system_items(rep, sets, klvs, data, state):
-    """5.3: System Metadata Pack key, 57-byte length, Continuity Count, Essence Container label, bitmap;
-    Package Metadata Set present."""
+    """5.3: System Metadata Pack and Package Metadata Set present, and their contents (mxf_sdticp.py)."""
     templates = [st["template"] for st in state.values()]
     for template in templates:
         if not any(k[12] == 0x04 for k in template):
@@ -139,37 +139,10 @@ def _check_system_items(rep, sets, klvs, data, state):
             rep.error("rdd32:5.3.3", "the CP System Item has no System Metadata Pack %s" % SYSTEM_PACK_KEY.hex())
         if not any(bytes(k[:15]) == PACKAGE_METADATA_PREFIX for k in template):
             rep.error("rdd32:5.3.1", "the CP System Item has no Package Metadata Set")
-    multiple_ec = None
-    for kind, items in sets:
-        if kind == 0x44 and 0x3004 in items:
-            multiple_ec = bytes(items[0x3004])
     has_data = any(k[12] == 0x17 for template in templates for k in template)
-    previous = None
-    reported = set()
-    for _, key, vpos, length in klvs:
-        if bytes(key) != SYSTEM_PACK_KEY:
-            continue
-        if length != 57:
-            if "length" not in reported:
-                rep.error("rdd32:5.3.3", "System Metadata Pack of %d bytes, the length shall be fixed at 57" % length)
-                reported.add("length")
-            continue
-        value = data[vpos : vpos + length]
-        if len(value) != 57:
-            rep.error("rdd32:5.3.3", "System Metadata Pack truncated: %d of 57 bytes present" % len(value))
-            continue
-        bitmap, count, label = value[0], struct.unpack(">H", value[5:7])[0], bytes(value[7:23])
-        if previous is not None and not 1 <= (count - previous) % 65536 < 32768 and "count" not in reported:
-            rep.error("rdd32:5.3.3", "Continuity Count goes from %d to %d, shall increase monotonically" % (previous, count))
-            reported.add("count")
-        previous = count
-        if multiple_ec is not None and label != multiple_ec and "label" not in reported:
-            rep.error("rdd32:5.3.3", "System Metadata Pack label %s differs from the Multiple Descriptor Essence Container %s" % (label.hex(), multiple_ec.hex()))
-            reported.add("label")
-        expected_bitmap = 0x5E if has_data else 0x5C
-        if bitmap != expected_bitmap and "bitmap" not in reported:
-            rep.warn("rdd32:5.3.3", "System Metadata Bitmap %02xh, should be %02xh" % (bitmap, expected_bitmap))
-            reported.add("bitmap")
+    rate = next((rate for kind, _, rate in track_descriptors(sets).values() if kind in (KIND_CDCI, KIND_MPEG_VIDEO)), None)
+    check_system_packs(rep, "rdd32:5.3.3", sets, klvs, data, has_data, rate)
+    check_metadata_sets(rep, {0x02: "rdd32:5.3.4"}, klvs, data)
 
 
 def _check_descriptors(rep, sets):

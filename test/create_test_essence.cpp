@@ -1197,7 +1197,7 @@ int main(int argc, const char **argv)
             write_mpeg2lg(file, type, duration, true, false, MPEG_4_3_ASPECT_RATIO);
             break;
         case TYPE_MPEG2LG_422P_HL_1080I_CONFORM:
-            write_mpeg2lg(file, TYPE_MPEG2LG_422P_HL_1080I, duration, true, false, MPEG_16_9_ASPECT_RATIO, true);
+            write_mpeg2lg(file, TYPE_MPEG2LG_422P_HL_1080I, duration, false, false, MPEG_16_9_ASPECT_RATIO, true);
             break;
         case TYPE_UNC_SD:
         case TYPE_UNC_HD_1080I:

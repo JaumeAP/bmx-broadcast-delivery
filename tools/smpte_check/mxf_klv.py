@@ -62,6 +62,7 @@ GENERIC_STREAM_STATUS = 0x11
 class Report:
     def __init__(self):
         self.items = []
+        self.unread = {}  # document -> what this file has that the checker does not read
 
     def error(self, clause, text):
         self.items.append(("ERROR", clause, text))
@@ -71,6 +72,9 @@ class Report:
 
     def info(self, clause, text):
         self.items.append(("INFO", clause, text))
+
+    def not_read(self, document, text):
+        self.unread.setdefault(document, text)
 
     def errors(self):
         return sum(1 for i in self.items if i[0] == "ERROR")

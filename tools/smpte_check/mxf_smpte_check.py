@@ -16,7 +16,7 @@ The report closes with one line for each document that applies to the file (see 
 Exit status: 0 when there is no ERROR, 1 when there is one or more,
 2 when the file cannot be read or is not MXF, or bmxloudness gives no values, 3 on an internal checker error.
 
---rdd9 adds the SMPTE RDD 9:2013 Annex B constraints (Sony MPEG Long GOP interoperability).
+--rdd9 adds the SMPTE RDD 9:2013 constraints (Sony MPEG Long GOP interoperability).
 --rdd32 adds the SMPTE RDD 32:2017 constraints (XAVC MXF mapping).
 --imf-adm adds the SMPTE ST 2067-204:2026 ADM Audio Track File constraints (IMF Audio with ADM Metadata).
 --cinema-profile NAME --cinema-table FILE checks an ST 429-18 file against a row of a cinema profile table (see mxf_cinema_profile.py).
@@ -41,6 +41,8 @@ from mxf_essence import *  # noqa: E402,F401,F403
 from mxf_mca import check_mca, check_mca_keys, primer_map  # noqa: E402
 from mxf_adm import check_adm  # noqa: E402
 from mxf_mpeg import check_mpeg  # noqa: E402
+from mxf_mpeg2 import check_mpeg2  # noqa: E402
+from mxf_packages import check_index_offsets, content_packages  # noqa: E402
 from mxf_rdd9 import check_rdd9  # noqa: E402
 from mxf_rdd32 import check_rdd32  # noqa: E402
 from mxf_imf_adm import check_imf_adm  # noqa: E402
@@ -380,13 +382,16 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=Fa
         if ec[8:12] == ESSENCE_ITEM_DESIGNATOR and (ec[12] != 0x02 or not 1 <= ec[13] <= 0x7F):
             rep.error("379-1:8", "Essence Container label %s: byte 13 is %02xh (shall be 02h), byte 14 is %02xh" % (ec.hex(), ec[12], ec[13]))
     check_wave_mapping(rep, sets, interleave.stats, all_ecs)
+    containers = content_packages(klvs, partitions)
+    check_index_offsets(rep, containers, index_segments)
     check_mpeg(rep, sets, all_ecs, interleave.stats, index_segments, ul_tags)
+    mpeg_streams = check_mpeg2(rep, sets, containers, index_segments, ul_tags, data)
     check_vc3(rep, sets, all_ecs, interleave.stats, index_segments, (klvs, partitions, data))
     if profile is not None:
         rdd9 = rdd9 or wants_rdd9(profile)
     if rdd9:
         check_rdd9(rep, partitions, sets, ul_tags, interleave.state, interleave.stats, all_ecs,
-                   rip is not None, index_segments)
+                   rip is not None, index_segments, klvs, data, containers, mpeg_streams)
     if rdd32:
         check_rdd32(rep, partitions, sets, interleave.state, interleave.stats, all_ecs, rip is not None,
                     index_segments, klvs, data, base)
@@ -416,7 +421,7 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=Fa
         "partitions": ["%s/%s@%d" % (KIND_NAMES[p["kind"]], STATUS_NAMES.get(p["status"], "generic stream" if p["status"] == GENERIC_STREAM_STATUS else "?"), p["offset"]) for p in partitions],
         "op": header["op"].hex("."),
         "kag": sorted({p["kag"] for p in partitions}),
-        "verdicts": verdicts(rep.items, header["op"], [ec for ec in all_ecs if len(ec) == 16]),
+        "verdicts": verdicts(rep.items, header["op"], [ec for ec in all_ecs if len(ec) == 16], rep.unread),
     }
     return rep, summary
 
