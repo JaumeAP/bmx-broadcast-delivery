@@ -228,6 +228,29 @@ static void test_wave_without_data()
     delete reader;
 }
 
+static void test_wave_without_channels()
+{
+    // a channel count of 0 is refused, with and without a block align
+    size_t i;
+    for (i = 0; i < 2; i++) {
+        vector<unsigned char> data = create_wave_header(false, 0);
+        data[22] = 0; // channels
+        if (i == 0)
+            data[32] = 0; // block align
+        append_str(&data, "data", 4);
+        append_u32_le(&data, 4);
+        append_u32_le(&data, 0);
+
+        string filename = work_path("wave_without_channels.wav");
+        write_binary_file(filename, data);
+
+        WaveReader *reader = 0;
+        CHECK_NO_THROW(reader = WaveReader::Open(WaveFileIO::OpenRead(filename), true));
+        CHECK(reader == 0);
+        delete reader;
+    }
+}
+
 static void test_sound_interleave()
 {
     // 2 channels, 16-bit
@@ -310,9 +333,13 @@ static void test_sound_aes3()
 void unit_test::get_wave_sound_tests(vector<TestCase> *tests)
 {
     const TestCase cases[] = {
-        UNIT_TEST_CASE(test_wave_bext_date),        UNIT_TEST_CASE(test_wave_rf64_data_size),
-        UNIT_TEST_CASE(test_wave_rf64_chunk_table), UNIT_TEST_CASE(test_wave_without_data),
-        UNIT_TEST_CASE(test_sound_interleave),      UNIT_TEST_CASE(test_sound_aes3),
+        UNIT_TEST_CASE(test_wave_bext_date),
+        UNIT_TEST_CASE(test_wave_rf64_data_size),
+        UNIT_TEST_CASE(test_wave_rf64_chunk_table),
+        UNIT_TEST_CASE(test_wave_without_data),
+        UNIT_TEST_CASE(test_wave_without_channels),
+        UNIT_TEST_CASE(test_sound_interleave),
+        UNIT_TEST_CASE(test_sound_aes3),
     };
     tests->insert(tests->end(), cases, cases + BMX_ARRAY_SIZE(cases));
 }
