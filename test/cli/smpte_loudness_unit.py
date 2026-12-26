@@ -10,7 +10,6 @@ would; test/ebu_r128/test_mxf_loudness.py runs the real program.
 Usage: smpte_loudness_unit.py CHECKER_DIR
 """
 
-import io
 import sys
 
 sys.path.insert(0, sys.argv[1])
@@ -22,7 +21,7 @@ failures = []
 RATE = (48000).to_bytes(4, "big") + (1).to_bytes(4, "big")
 FRAME = 1920
 NON_AUDIO = (1).to_bytes(4, "big") + (24).to_bytes(4, "big") + b"\x02" + bytes(23)
-OK = "integrated_lufs: -23.1|loudness_range_lu: 5.0|true_peak_dbtp: -3.0|loudness_target: pass (x)|true_peak_limit: pass (x)"
+OK = "integrated_lufs: -23.1|loudness_range_lu: 5.0|true_peak_dbtp: -3.0"
 
 
 def file_of(tracks, element_type=1):
@@ -46,10 +45,13 @@ def mono(value, frames=30, items=None, kind=0x48):
 
 
 def findings(output, channels, parts, status=0):
-    """'LEVEL clause text' of each finding, with a stand-in that prints output."""
+    """'LEVEL clause text' of each finding, with a stand-in that reads its input and prints output."""
     rep = Report()
-    program = "import sys; print(%r.replace('|', chr(10))); sys.exit(%d)" % (output, status)
-    mxf_loudness.check_loudness(rep, [sys.executable, "-c", program], channels, *parts)
+    program = "import sys; sys.stdin.buffer.read(); print(%r.replace('|', chr(10))); sys.exit(%d)" % (output, status)
+    try:
+        mxf_loudness.check_loudness(rep, [sys.executable, "-c", program], channels, *parts)
+    except mxf_loudness.ToolFailed as e:
+        return ["TOOL %s" % e]
     return ["%s %s %s" % item for item in rep.items]
 
 
@@ -65,63 +67,75 @@ def equal(name, found, wanted):
 
 
 def mix(channels, parts):
-    out = io.BytesIO()
-    mxf_loudness._write_mix(out, channels, *parts)
-    return out.getvalue()
+    sets, klvs, data = parts
+    return b"".join(mxf_loudness._mix(channels, mxf_loudness._sound_channels(sets), klvs, data))
 
 
 # Channel lists
 equal("1-2", mxf_loudness.parse_channels("1-2"), [0, 1])
 equal("5.1", mxf_loudness.parse_channels("5-9,12"), [4, 5, 6, 7, 8, 11])
-for text in ("", "0-1", "1-3", "1,1", "2-1", "a", "1-", "1 2"):
+for text in ("", "0-1", "1-3", "1,1", "2-1", "2-1,5", "a", "1-", "1 2"):
     try:
         failures.append("channels %r: not refused, %s" % (text, mxf_loudness.parse_channels(text)))
     except ValueError:
         pass
 
-# The WAVE file: 57600 samples, more than one block, in the order asked for
+# The samples: 57600 of them, more than one block, in the order asked for
 stereo = file_of([mono(10), mono(20), mono(30)])
-wave = mix([2, 0], stereo)
-equal("mix size", len(wave), 44 + 30 * FRAME * 6)
-equal("mix header", wave[:44].hex(), "52494646" + (36 + 30 * FRAME * 6).to_bytes(4, "little").hex() + "57415645666d742010000000"
-      "0100020080bb000000650400060018006461746 1".replace(" ", "") + (30 * FRAME * 6).to_bytes(4, "little").hex())
-equal("mix samples", wave[44:], bytes((30, 31, 32, 10, 11, 12)) * (30 * FRAME))
+equal("mix samples", mix([2, 0], stereo), bytes((30, 31, 32, 10, 11, 12)) * (30 * FRAME))
 # A stereo track and a mono one, 16 bits
 bits16 = {0x3D01: (16).to_bytes(4, "big")}
 pair = (bytes((1, 2, 3, 4)) * FRAME, 2, {**bits16, 0x3D07: (2).to_bytes(4, "big")}, 0x48)
 single = (bytes((5, 6)) * FRAME, 2, bits16, 0x48)
-equal("16-bit samples", mix([1, 2], file_of([pair, single]))[44:], bytes((3, 4, 5, 6)) * (2 * FRAME))
+equal("16-bit samples", mix([1, 2], file_of([pair, single])), bytes((3, 4, 5, 6)) * (2 * FRAME))
 # One clip-wrapped element
-equal("clip-wrapped", mix([0], file_of([(bytes((7, 8, 9)) * 100000, 1, {}, 0x48)], 2))[44:], bytes((7, 8, 9)) * 100000)
+equal("clip-wrapped", mix([0], file_of([(bytes((7, 8, 9)) * 100000, 1, {}, 0x48)], 2)), bytes((7, 8, 9)) * 100000)
 
 # The verdict
 expect("pass", findings(OK, [0, 1], stereo), "INFO r128:measurement channels 1,2: -23.1 LUFS, loudness range 5.0 LU, true peak -3.0 dBTP")
 expect("0.2 LU", findings(OK.replace("-23.1", "-22.8"), [0], stereo), "INFO")
+expect("1.0 LU", findings(OK.replace("-23.1", "-24.0"), [0], stereo), "INFO", "WARN r128:loudness")
+expect("1.1 LU", findings(OK.replace("-23.1", "-21.9"), [0], stereo), "INFO", "ERROR r128:loudness")
+expect("true peak -1.0", findings(OK.replace("-3.0", "-1.0"), [0], stereo), "INFO")
 expect("0.3 LU", findings(OK.replace("-23.1", "-22.7"), [0], stereo), "INFO", "WARN r128:loudness channels 1: programme loudness -22.7")
-expect("too low", findings(OK.replace("-23.1", "-25.0").replace("target: pass", "target: fail"), [0], stereo, 1), "INFO",
+expect("too low", findings(OK.replace("-23.1", "-25.0"), [0], stereo), "INFO",
        "ERROR r128:loudness channels 1: programme loudness -25.0")
-expect("silence", findings(OK.replace("-23.1", "-inf").replace("target: pass", "target: fail"), [0], stereo, 1), "INFO",
+expect("silence", findings(OK.replace("-23.1", "-inf"), [0], stereo), "INFO",
        "ERROR r128:loudness channels 1: programme loudness -inf")
 for peak, level in (("-0.9", "WARN"), ("-0.7", "WARN"), ("-0.6", "ERROR"), ("0.4", "ERROR")):
-    expect("true peak " + peak, findings(OK.replace("-3.0", peak).replace("limit: pass", "limit: fail"), [0], stereo, 1), "INFO",
+    expect("true peak " + peak, findings(OK.replace("-3.0", peak), [0], stereo), "INFO",
            level + " r128:true-peak")
 six = file_of([mono(10 * i) for i in range(6)])
 expect("5.1", findings(OK, list(range(6)), six), "INFO r128:measurement channels 1,2,3,4,5,6: -23.1 LUFS")
 
+# Without a measurement there is no finding on the file
+expect("program error", findings(OK, [0], stereo, 2), "TOOL bmxloudness failed with exit status 2")
+expect("no values", findings("integrated_lufs: -23.0", [0], stereo), "TOOL bmxloudness failed")
+for name, command in (("no program", ["/no/such/program"]), ("reads nothing", [sys.executable, "-c", "raise SystemExit(5)"])):
+    try:
+        mxf_loudness.check_loudness(Report(), command, [0], *file_of([mono(1, 600)]))
+        failures.append("%s: not refused" % name)
+    except mxf_loudness.ToolFailed as e:
+        equal(name, "exit status 5" in str(e) or "does not run" in str(e), True)
+
 # What cannot be measured is an error
-expect("program error", findings(OK, [0], stereo, 2), "ERROR r128:measurement channels 1 not measured: bmxloudness failed with exit status 2")
-expect("no values", findings("integrated_lufs: -23.0", [0], stereo), "bmxloudness failed")
-rep = Report()
-mxf_loudness.check_loudness(rep, ["/no/such/program"], [0], *stereo)
-expect("no program", ["%s %s %s" % item for item in rep.items], "bmxloudness does not run")
 burst = bytearray(3 * FRAME), bytearray(3 * FRAME)
 burst[0][105:111], burst[1][105:108] = bytes.fromhex("20876f003c00"), bytes.fromhex("f0e154")
+dolby_e = file_of([(bytes(b), 3, {}, 0x48) for b in burst])
+together = b"".join(bytes(burst[c][n : n + 3]) for n in range(0, 3 * FRAME, 3) for c in (0, 1))
+burst16 = bytearray(2 * FRAME), bytearray(2 * FRAME)
+burst16[0][70:74], burst16[1][70:72] = bytes.fromhex("72f81c00"), bytes.fromhex("1f4e")
 for name, text, channels, parts in (
         ("absent channel", "the file has 3 sound channels", [3], stereo),
         ("no sound", "the file has 0 sound channels", [0], ([], [], b"")),
         ("no Channel Count", "no valid Channel Count", [0], file_of([mono(1, items={0x3D07: b""})])),
         ("marked", "marked as non-audio", [0, 1], file_of([mono(1), mono(1, items={0x3D11: NON_AUDIO}, kind=0x47)])),
-        ("unmarked Dolby E", "carries Dolby E", [0, 1], file_of([(bytes(b), 3, {}, 0x48) for b in burst])),
+        ("unmarked Dolby E", "carries Dolby E", [0, 1], dolby_e),
+        ("unmarked Dolby E, reversed", "carries Dolby E", [1, 0], dolby_e),
+        ("unmarked Dolby E, one channel", "carries Dolby E", [1], dolby_e),
+        ("unmarked Dolby E, one track", "carries Dolby E", [0], file_of([(together, 3, {0x3D07: (2).to_bytes(4, "big")}, 0x48)])),
+        ("unmarked Dolby E, 16 bits", "carries Dolby E", [0, 1], file_of([(bytes(b), 3, bits16, 0x48) for b in burst16])),
+        ("truncated", "truncated", [2], (stereo[0], stereo[1], stereo[2][:-6000])),
         ("96 kHz", "not 48 kHz", [0], file_of([mono(1, items={0x3D03: (96000).to_bytes(4, "big") + RATE[4:]})])),
         ("mixed bits", "all of 16 bits or all of 24 bits", [0, 1], file_of([mono(1), single])),
         ("32 bits", "all of 16 bits or all of 24 bits", [0], file_of([mono(1, items={0x3D01: (32).to_bytes(4, "big")})])),
@@ -130,8 +144,8 @@ for name, text, channels, parts in (
         ("lengths", "tracks of different lengths", [0, 1], file_of([mono(1), mono(1, 29)])),
         ("part of a sample", "no sound essence, or", [0], file_of([(bytes(10), 1, {}, 0x48)]))):
     expect(name, findings(OK, channels, parts), text)
-mxf_loudness.MAX_DATA = 1000
-expect("too long", findings(OK, [0], stereo), "longer than a WAVE file can hold")
+# The second pair carries Dolby E: the first one is measured
+expect("other pair", findings(OK, [0, 1], file_of([mono(1, 3), mono(2, 3)] + [(bytes(b), 3, {}, 0x48) for b in burst])), "INFO")
 
 if failures:
     print("\n".join(failures))

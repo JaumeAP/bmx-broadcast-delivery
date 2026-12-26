@@ -52,7 +52,7 @@ from mxf_cinema_profile import check_cinema_profile, load_cinema_profile  # noqa
 from mxf_profile import check_profile, is_wave, load_profile, wants_rdd9  # noqa: E402
 from mxf_profile_essence import check_profile_essence  # noqa: E402
 from mxf_verdict import verdicts  # noqa: E402
-from mxf_loudness import check_loudness, parse_channels  # noqa: E402
+from mxf_loudness import ToolFailed, check_loudness, parse_channels  # noqa: E402
 from wave_profile import NotWave, check_wave_profile  # noqa: E402
 
 
@@ -509,6 +509,10 @@ def main(argv):
             continue
         except (NotMXF, NotWave) as e:
             print("== %s\n   not %s: %s" % (path, "MXF" if isinstance(e, NotMXF) else "WAVE", e))
+            worst = max(worst, 2)
+            continue
+        except ToolFailed as e:
+            print("== %s\n   --loudness: %s" % (path, e))
             worst = max(worst, 2)
             continue
         except Exception as e:  # checker bug: never report PASS or FAIL for the file

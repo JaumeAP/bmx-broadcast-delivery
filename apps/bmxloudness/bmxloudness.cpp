@@ -21,7 +21,8 @@
  * the file. Only the 100 ms mean square of each channel is kept for the gating.
  *
  * The input is a RIFF WAVE file with 16, 24 or 32 bit integer or 32 bit float PCM at 48 kHz,
- * e.g. written by bmxtranswrap -t wave.
+ * e.g. written by bmxtranswrap -t wave. With --pcm it is integer PCM samples with no header, of any
+ * length, from a file or from the standard input ("-").
  *
  * With --target, --tolerance and --max-tp, the exit status is 0 when the file meets the
  * target and 1 when it does not; 2 is an error.
@@ -35,6 +36,11 @@
 #include <cstring>
 #include <string>
 #include <vector>
+
+#if defined(_WIN32)
+#include <fcntl.h>
+#include <io.h>
+#endif
 
 #if defined(BMX_HAVE_ACCELERATE)
 #include <Accelerate/Accelerate.h>
@@ -51,6 +57,25 @@ const size_t kChunkFrames = 4800;   // 100 ms at 48 kHz
 const size_t kMomentaChunks = 4;    // 400 ms
 const size_t kShortTermChunks = 30; // 3 s
 const uint32_t kSampleRate = 48000;
+
+// fseek and ftell take a long, which has 32 bits on Windows
+int seek_file(FILE *file, int64_t offset, int origin)
+{
+#if defined(_WIN32)
+    return _fseeki64(file, offset, origin);
+#else
+    return fseeko(file, (off_t)offset, origin);
+#endif
+}
+
+int64_t tell_file(FILE *file)
+{
+#if defined(_WIN32)
+    return _ftelli64(file);
+#else
+    return (int64_t)ftello(file);
+#endif
+}
 
 struct WaveInfo
 {
@@ -108,7 +133,7 @@ bool open_wave(const char *filename, FILE **file, WaveInfo *info, std::string *e
             }
             have_fmt = true;
             if (size & 1) {
-                fseek(*file, 1, SEEK_CUR);
+                seek_file(*file, 1, SEEK_CUR);
             }
         } else if (memcmp(chunk, "data", 4) == 0) {
             if (!have_fmt) {
@@ -121,22 +146,43 @@ bool open_wave(const char *filename, FILE **file, WaveInfo *info, std::string *e
                 return false;
             }
             // a data size beyond the end of the file is limited to the bytes that are there
-            long data_start = ftell(*file);
-            if (data_start < 0 || fseek(*file, 0, SEEK_END) != 0) {
+            int64_t data_start = tell_file(*file);
+            if (data_start < 0 || seek_file(*file, 0, SEEK_END) != 0) {
                 *error = "cannot seek";
                 return false;
             }
-            long file_end = ftell(*file);
+            int64_t file_end = tell_file(*file);
             uint64_t available = file_end > data_start ? (uint64_t)(file_end - data_start) : 0;
             info->data_bytes = std::min<uint64_t>(size, available);
-            fseek(*file, data_start, SEEK_SET);
+            seek_file(*file, data_start, SEEK_SET);
             return true;
         } else {
-            fseek(*file, (long)(size + (size & 1)), SEEK_CUR);
+            seek_file(*file, (int64_t)size + (size & 1), SEEK_CUR);
         }
     }
     *error = have_fmt ? "no data chunk" : "no fmt chunk";
     return false;
+}
+
+// Opens headerless PCM samples, "-" for the standard input. They end where the file ends.
+bool open_pcm(const char *filename, FILE **file, WaveInfo *info, std::string *error)
+{
+    if (strcmp(filename, "-") == 0) {
+#if defined(_WIN32)
+        _setmode(_fileno(stdin), _O_BINARY);
+#endif
+        *file = stdin;
+    } else {
+        *file = fopen(filename, "rb");
+    }
+    if (!*file) {
+        *error = "failed to open file";
+        return false;
+    }
+    info->format = 1;
+    info->sample_rate = kSampleRate;
+    info->data_bytes = UINT64_MAX;
+    return true;
 }
 
 // Reads up to max_frames complete frames as interleaved samples in -1.0..1.0. Returns the number
@@ -210,7 +256,7 @@ Biquad highpass_filter()
 struct Channel
 {
     double weight = 1.0;
-    bool in_mix = true; // measured for the peaks; an LFE has weight 0 and is in the mix
+    bool in_mix = true;
     Biquad shelf = shelf_filter();
     Biquad highpass = highpass_filter();
     std::vector<double> history = std::vector<double>(kTpTapsPerPhase, 0.0);
@@ -352,10 +398,17 @@ double to_db(double v)
     return v > 0 ? 20.0 * log10(v) : -HUGE_VAL;
 }
 
+struct ChannelWeight
+{
+    double weight = 1.0;
+    bool in_mix = true; // an LFE has weight 0 and is in the mix: it counts for the peaks
+};
+
 struct Options
 {
-    std::vector<double> weights;
-    std::vector<bool> lfe; // by channel, as weights
+    std::vector<ChannelWeight> weights;
+    uint16_t pcm_channels = 0; // with --pcm
+    uint16_t pcm_bits = 0;
     bool have_target = false;
     bool have_max_tp = false;
     double target = 0;
@@ -376,6 +429,10 @@ void usage(const char *cmd)
         "which counts\n"
         "                         for the true peak only; 0 for channels outside the mix.\n"
         "                         Default 1.0 for every channel\n"
+        "  --pcm <channels>,<bits>\n"
+        "                         The input is little endian integer PCM at 48 kHz with no header, '-' for the "
+        "standard "
+        "input\n"
         "  --target <LUFS>        Integrated loudness target, e.g. -23\n"
         "  --tolerance <LU>       Allowed deviation from the target, with --target only. Default 1.0\n"
         "  --max-tp <dBTP>        Maximum permitted true peak, e.g. -1\n",
@@ -397,18 +454,19 @@ bool parse_options(int argc, const char **argv, Options *opt)
             while (true) {
                 size_t comma = list.find(',', pos);
                 std::string item = list.substr(pos, comma == std::string::npos ? std::string::npos : comma - pos);
-                const bool lfe = item == "lfe";
-                if (lfe) {
-                    item = "0";
+                ChannelWeight channel;
+                if (item == "lfe") {
+                    channel.weight = 0;
+                } else {
+                    char *end;
+                    channel.weight = strtod(item.c_str(), &end);
+                    channel.in_mix = channel.weight > 0;
+                    if (item.empty() || *end || !std::isfinite(channel.weight) || channel.weight < 0) {
+                        fprintf(stderr, "Invalid --weights value '%s'\n", list.c_str());
+                        return false;
+                    }
                 }
-                char *end;
-                double w = strtod(item.c_str(), &end);
-                if (item.empty() || *end || !std::isfinite(w) || w < 0) {
-                    fprintf(stderr, "Invalid --weights value '%s'\n", list.c_str());
-                    return false;
-                }
-                opt->weights.push_back(w);
-                opt->lfe.push_back(lfe);
+                opt->weights.push_back(channel);
                 if (comma == std::string::npos) {
                     break;
                 }
@@ -431,7 +489,17 @@ bool parse_options(int argc, const char **argv, Options *opt)
                 opt->max_tp = v;
                 opt->have_max_tp = true;
             }
-        } else if (arg[0] != '-' && !opt->filename) {
+        } else if (arg == "--pcm" && has_value) {
+            unsigned channels, bits;
+            char extra;
+            if (sscanf(argv[++i], "%u,%u%c", &channels, &bits, &extra) != 2 || channels < 1 || channels > 256 ||
+                (bits != 16 && bits != 24 && bits != 32)) {
+                fprintf(stderr, "Invalid --pcm value '%s'\n", argv[i]);
+                return false;
+            }
+            opt->pcm_channels = (uint16_t)channels;
+            opt->pcm_bits = (uint16_t)bits;
+        } else if ((arg == "-" || arg[0] != '-') && !opt->filename) {
             opt->filename = argv[i];
         } else {
             fprintf(stderr, "Unknown or incomplete option '%s'\n", argv[i]);
@@ -440,6 +508,10 @@ bool parse_options(int argc, const char **argv, Options *opt)
     }
     if (!opt->filename) {
         fprintf(stderr, "No input file\n");
+        return false;
+    }
+    if (strcmp(opt->filename, "-") == 0 && !opt->pcm_channels) {
+        fprintf(stderr, "The standard input needs --pcm\n");
         return false;
     }
     if (opt->have_tolerance && !opt->have_target) {
@@ -466,7 +538,9 @@ int main(int argc, const char **argv)
     FILE *file = nullptr;
     WaveInfo info;
     std::string error;
-    if (!open_wave(opt.filename, &file, &info, &error)) {
+    info.channels = opt.pcm_channels;
+    info.bits = opt.pcm_bits;
+    if (!(opt.pcm_channels ? open_pcm : open_wave)(opt.filename, &file, &info, &error)) {
         fprintf(stderr, "%s: %s\n", opt.filename, error.c_str());
         if (file) {
             fclose(file);
@@ -479,7 +553,7 @@ int main(int argc, const char **argv)
         return 2;
     }
     if (opt.weights.empty()) {
-        opt.weights.assign(info.channels, 1.0);
+        opt.weights.resize(info.channels);
     } else if (opt.weights.size() != info.channels) {
         fprintf(stderr, "%zu weights given for %u channels\n", opt.weights.size(), info.channels);
         fclose(file);
@@ -489,9 +563,9 @@ int main(int argc, const char **argv)
     std::vector<Channel> channels(info.channels);
     bool any_weight = false;
     for (size_t c = 0; c < channels.size(); c++) {
-        channels[c].weight = opt.weights[c];
-        channels[c].in_mix = opt.weights[c] > 0 || (c < opt.lfe.size() && opt.lfe[c]);
-        any_weight = any_weight || opt.weights[c] > 0;
+        channels[c].weight = opt.weights[c].weight;
+        channels[c].in_mix = opt.weights[c].in_mix;
+        any_weight = any_weight || opt.weights[c].weight > 0;
     }
     if (!any_weight) {
         fprintf(stderr, "%s: all channel weights are 0\n", opt.filename);

@@ -125,6 +125,8 @@ Channel weights follow BS.1770-4 Table 3 and are given with `--weights`, in chan
 for L, R and C, `1.41` for Ls and Rs, `lfe` for the LFE,
 which BS.1770 leaves out of the loudness and not out of the true peak, and `0` for channels outside the mix. The default is `1.0` for every channel.
 
+With `--pcm <channels>,<bits>` the input is integer PCM samples with no header, from a file or from the standard input (`-`).
+
 With `--target`, `--tolerance` and `--max-tp` the exit status is `0` when the file meets them and
 `1` when it does not. For RTVE:
 
@@ -141,8 +143,9 @@ mxf_smpte_check.py --loudness 1-2 --bmxloudness path/to/bmxloudness programme.mx
 
 `--loudness` takes the sound channels of one mix, counted from 1 over all the sound tracks: one channel (mono), two (L R)
 or six (L R C LFE Ls Rs; the LFE is left out of the loudness only). Without `--bmxloudness`, the program is
-looked for on `PATH`. The sound is 48 kHz PCM of 16 or 24 bits, frame-wrapped or clip-wrapped; the mix is copied to a
-temporary WAVE file of at most 4 GB.
+looked for on `PATH`; when it gives no values, the exit status is 2 and the file gets no result. The sound is 48 kHz PCM of 16
+or 24 bits, frame-wrapped or clip-wrapped, and of any length: the samples are piped to `bmxloudness --pcm`. The limits are
+compared with the values as printed, with one decimal.
 
 | Finding | Limit |
 |---|---|

@@ -77,6 +77,20 @@ execute_process(COMMAND ${BMXLOUDNESS} --max-tp -9 r128_tp.wav
 if(NOT ret EQUAL 1)
     message(FATAL_ERROR "--max-tp -9 on the true peak signal: exit status ${ret}, expected 1")
 endif()
+# samples with no header, from a file and from the standard input
+expect(r128_lfe.pcm integrated_lufs -26.0 0.1 0.1 --pcm 2,24 --weights 1,lfe)
+execute_process(COMMAND ${BMXLOUDNESS} --pcm 2,24 --weights 1,lfe -
+    INPUT_FILE r128_lfe.pcm OUTPUT_VARIABLE output RESULT_VARIABLE ret)
+if(NOT ret EQUAL 0 OR NOT output MATCHES "duration_seconds: 5.000\nintegrated_lufs: -26.0\n.*true_peak_dbtp: -10.0")
+    message(FATAL_ERROR "--pcm from the standard input: exit status ${ret}\n${output}")
+endif()
+foreach(arguments "-" "--pcm;2;-" "--pcm;0,24;-" "--pcm;2,20;-" "--pcm;2,24x;-")
+    execute_process(COMMAND ${BMXLOUDNESS} ${arguments}
+        INPUT_FILE r128_lfe.pcm OUTPUT_QUIET ERROR_QUIET RESULT_VARIABLE ret)
+    if(NOT ret EQUAL 2)
+        message(FATAL_ERROR "bmxloudness ${arguments}: exit status ${ret}, expected 2")
+    endif()
+endforeach()
 execute_process(COMMAND ${BMXLOUDNESS} --target x r128_case1.wav
     OUTPUT_QUIET ERROR_QUIET RESULT_VARIABLE ret)
 if(NOT ret EQUAL 2)
