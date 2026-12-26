@@ -1,7 +1,6 @@
 # Tests and code quality
 
-What checks this repository has, when they run and how to run them by hand. Results and pending work are in
-[CLAUDE.tests.md](../CLAUDE.tests.md).
+What checks this repository has, when they run and how to run them by hand.
 
 ## When each check runs
 
