@@ -15,7 +15,7 @@ from mxf_sdticp import Faults
 from mxf_st337 import _pairs, _read, CHUNK_FRAMES
 from mxf_structure import _int_item
 from mxf_tech3250 import AES3_ELEMENT, crcc, is_ard_crcc
-from mxf_wave import IN_AES3, KIND_AES3, has_samples, is_pcm, sample_bytes, sound_elements
+from mxf_wave import IN_AES3, KIND_AES3, audio_rate, has_samples, is_pcm, sample_bytes, sound_elements
 
 MODES = (16, 20, 24)  # Table 8: data_mode 0 to 2
 SYNC = {16: (0xF872, 0x4E1F), 20: (0x6F872, 0x54E1F), 24: (0x96F872, 0xA54E1F)}  # Table 6
@@ -33,8 +33,8 @@ DETECTION_FRAMES = 1 << 17  # a PCM channel is searched for bursts up to here
 # length: length_code. words: subframes of the preamble and the payload. first: the first payload words
 Burst = namedtuple("Burst", "at bits type dependent stream error length words first")
 # One channel of the sound: where it is, bytes of a sample, function: () -> (samples of consecutive parts), its different channel
-# status words, the file says that it is data, data type of its ST 338 label or None
-Channel = namedtuple("Channel", "where width parts statuses marked label")
+# status words, the file says that it is data, data type of its ST 338 label or None, Audio Sampling Rate or None
+Channel = namedtuple("Channel", "where width parts statuses marked label rate")
 
 
 class Stream:
@@ -204,10 +204,10 @@ def _sound_channels(containers, headers, descriptors, data):
     sounds = [s for s in sound_elements(containers, headers, descriptors)
               if s.items is not None and has_samples(s.items) and sample_bytes(s.items) in (2, 3) and _int_item(s.items, 0x3D0A, ">H", 2)]
     for a, channel_a, b, channel_b in _pairs(sounds):
-        yield _sound_channel(a, channel_a, data), _sound_channel(b, channel_b, data) if b is not None else None
+        yield sound_channel(a, channel_a, data), sound_channel(b, channel_b, data) if b is not None else None
 
 
-def _sound_channel(sound, channel, data):
+def sound_channel(sound, channel, data):
     items = sound.items
     width, block = sample_bytes(items), _int_item(items, 0x3D0A, ">H", 2)
     raw = items.get(0x3D11, b"") if sound.kind == KIND_AES3 else b""
@@ -220,7 +220,7 @@ def _sound_channel(sound, channel, data):
                 yield _read(sound, n, channel, start, data)
     label = items.get(0x3D06, b"")
     kind = label[14] if label[8:13] == IN_AES3 and label[13] == 2 else None
-    return Channel("%s, channel %d" % (sound.where, channel + 1), width, parts, statuses, not is_pcm(items) or _says_data(statuses), kind)
+    return Channel("%s, channel %d" % (sound.where, channel + 1), width, parts, statuses, not is_pcm(items) or _says_data(statuses), kind, audio_rate(items))
 
 
 def _says_data(statuses):
@@ -235,7 +235,7 @@ def _d10_channels(containers, d10_statuses, data):
         for c in range(0, 8, 2):
             if valid >> c & 3:
                 yield tuple(Channel("BodySID %d, 8-channel AES3, channel %d" % (sid, n + 1), 3, _d10_parts(elements, n, data), statuses,
-                                    _says_data(statuses), None) for n in (c, c + 1) for statuses in [list(d10_statuses.get((sid, n), ()))])
+                                    _says_data(statuses), None, 48000) for n in (c, c + 1) for statuses in [list(d10_statuses.get((sid, n), ()))])
 
 
 def _d10_parts(elements, channel, data):

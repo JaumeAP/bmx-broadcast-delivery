@@ -12,15 +12,17 @@ compares them)."""
 from mxf_klv import standard_of
 
 VERIFIED = ("ST 12-1", "ST 12-2", "ST 337", "ST 338", "ST 377-1", "ST 377-4", "ST 378", "ST 379-1", "ST 379-2", "ST 381-1", "ST 381-3", "ST 382", "ST 390", "ST 429-3", "ST 429-6",
-            "ST 429-18", "ST 429-20", "ST 410", "ST 2019-4", "ST 2067-2", "ST 2067-5", "ST 2067-201", "ST 2067-204", "ST 2098-2", "ST 2131", "RDD 9", "RDD 32", "RDD 60", "EBU Tech 3250")
+            "ST 429-18", "ST 429-20", "ST 410", "ST 2019-4", "ST 2067-2", "ST 2067-5", "ST 2067-201", "ST 2067-204", "ST 2098-2", "ST 2131", "RDD 9", "RDD 19", "RDD 32", "RDD 33", "RDD 60", "EBU Tech 3250")
 
 # document -> what is not checked
 PARTIAL = {
     "EBU R 128": "bmxloudness with the four EBU recordings of Tech 3341 and Tech 3342",
+    "ST 429-19": "the package rules of ST 429-2",
+    "RDD 57": "the package rules of ST 429-2 and RDD 52",
 }
 
 IAB_MAPPINGS = {"RDD 60", "ST 2067-201", "ST 429-18"}
-READS_ESSENCE = {"ST 12-2", "ST 337", "ST 338", "ST 379-1", "ST 379-2", "RDD 9", "RDD 32", "RDD 60", "ST 381-1", "ST 381-3", "ST 382", "ST 429-18", "ST 2019-4", "ST 2098-2"}
+READS_ESSENCE = {"ST 12-2", "ST 337", "ST 338", "ST 379-1", "ST 379-2", "RDD 9", "RDD 19", "RDD 32", "RDD 33", "RDD 60", "ST 381-1", "ST 381-3", "ST 382", "ST 429-18", "ST 2019-4", "ST 2098-2"}
 
 
 def verdicts(items, op, essence_labels, unread=None, departures=None):
