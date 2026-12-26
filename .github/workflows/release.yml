@@ -42,7 +42,7 @@ jobs:
           - name: windows
             os: windows-2022
           - name: macos-xcode-universal
-            os: macos-14
+            os: macos-latest
           - name: ubuntu
             os: ubuntu-latest
 
@@ -79,7 +79,7 @@ jobs:
         run: |
           mkdir binary_release
           cd binary_release
-          unzip -q ../bmx-*.zip
+          cmake -E tar xf ../bmx-*.zip
           cd bmx-*
           cmake -P release/win64_binary_release.cmake
 
@@ -89,7 +89,7 @@ jobs:
         run: |
           mkdir binary_release
           cd binary_release
-          unzip -q ../bmx-*.zip
+          cmake -E tar xf ../bmx-*.zip
           cd bmx-*
           cmake -P release/macos_universal_binary_release.cmake
 
