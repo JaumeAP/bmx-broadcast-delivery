@@ -9,12 +9,11 @@ The ST 2131 sets are registered under 0d010101.010181xx; check_header_metadata g
 Their Items use dynamic Local Tags, so every Item is found through the Primer Pack.
 """
 
-import gzip
 import hashlib
 import re
 import struct
-import zlib
 
+from mxf_bs2088 import XML_CHUNKS, XmlChunk, rule_faults
 from mxf_klv import *  # noqa: F401,F403
 from mxf_mca import (KIND_GROUP_OF_SOUNDFIELD_GROUPS, _Items, _owners, _ul, _ul_key, _utf16, UL_DICTIONARY_ID,
                      UL_GROUP_OF_SOUNDFIELD_GROUPS_LINK, UL_LINK_ID, UL_TAG_SYMBOL)
@@ -56,7 +55,6 @@ ADM_SOUNDFIELD_LABEL = _ul("060e2b34.0401010d.03020223.00000000")  # Table 19
 ADM_FRAMEWORK_LABEL = _ul("060e2b34.0401010d.04020210.05010000")  # Table 21
 PROFILE_LEVEL_NODE = _ul("060e2b34.0401010d.04020211.00000000")  # Table 12
 FORBIDDEN_CHUNKS = (b"BW64", b"ds64", b"JUNK", b"chna")  # 7.2
-XML_CHUNKS = (b"axml", b"bxml", b"sxml")
 GROUP_OF_GROUPS_LABEL = bytes.fromhex("030203")  # bytes 9 to 11 of the Group of Soundfield Groups labels
 
 # chna formats of ITU-R BS.2088: UID, trackRef (audioTrackFormatID or audioChannelFormatID with suffix _00), packRef
@@ -140,8 +138,9 @@ def check_adm(rep, sets, ul_tags, partitions, klvs, data, index_segments):
         """[(descriptor UID, Package UID)] owning this sub descriptor."""
         return owners.get(raw.get(0x3C0A), [])
 
-    defs = _check_definitions(rep, adm, ul_tags, place, top_descriptors, streams, index_segments, data)
-    refs = _check_references(rep, adm, ul_tags, place, kind_of, defs, streams)
+    documents = {}  # Stream ID -> XmlChunk
+    defs = _check_definitions(rep, adm, ul_tags, place, top_descriptors, streams, index_segments, documents)
+    refs = _check_references(rep, adm, ul_tags, place, kind_of, defs, streams, documents)
     _check_chna(rep, adm, ul_tags, place, kind_of, by_uid)
     metas = _check_audio_metadata(rep, adm, ul_tags, place, defs)
     _check_soundfield_groups(rep, adm, ul_tags, place, kind_of, defs, metas, refs, sets, package_of)
@@ -151,8 +150,8 @@ def check_adm(rep, sets, ul_tags, partitions, klvs, data, index_segments):
             rep.error("2131:6.1", "RIFF Chunk Generic Stream (BodySID %d) is described by no RIFFChunkDefinitionSubDescriptor" % sid)
 
 
-def _check_definitions(rep, adm, ul_tags, place, top_descriptors, streams, index_segments, data):
-    """6.2, 6.3, 7.2: RIFFChunkDefinitionSubDescriptor. Returns {Package UID: {Stream ID: (chunk ID, descriptor UID)}}."""
+def _check_definitions(rep, adm, ul_tags, place, top_descriptors, streams, index_segments, documents):
+    """6.2, 6.3, 7.2: RIFFChunkDefinitionSubDescriptor. Adds its XML Chunk to documents. Returns {Package UID: {Stream ID: (chunk ID, descriptor UID)}}."""
     defs = {}
     uuids = {}
     indexed = {seg["body_sid"] for _, seg in index_segments if seg.get("body_sid") is not None}
@@ -215,18 +214,19 @@ def _check_definitions(rep, adm, ul_tags, place, top_descriptors, streams, index
         if sha1 is not None and hashlib.sha1(payload).digest() != bytes(sha1):
             rep.error("2131:6.3", "%s: RIFFChunkHashSHA1 does not match the Generic Stream Payload" % where)
         if chunk in XML_CHUNKS:
-            text = bytes(payload)
-            if chunk == b"bxml":
-                try:
-                    text = gzip.decompress(text[2:] if text[:2] == b"\x00\x00" else text)
-                except (OSError, EOFError, zlib.error):
-                    text = b""
-            if b"audioMXFLookUp" in text:
+            document = documents[sid] = XmlChunk(chunk, bytes(payload))
+            for fault in document.faults:
+                rep.error("2131:7.2", "%s: %s (ITU-R BS.2088 5 to 7)" % (where, fault))
+            if document.unread:
+                rep.warn("2131:7.2", "%s: %s" % (where, document.unread))
+            if any(b"loudnessMetadata" in text for text in document.texts):
+                rep.not_read("EBU R 128", "the loudness that the ADM metadata states")
+            if any(b"audioMXFLookUp" in text for text in document.texts):
                 rep.error("2131:7.2", "%s: ADM metadata includes the audioMXFLookUp element" % where)
     return defs
 
 
-def _check_references(rep, adm, ul_tags, place, kind_of, defs, streams):
+def _check_references(rep, adm, ul_tags, place, kind_of, defs, streams, documents):
     """6.1, 6.4, 7.2: RIFFChunkReferencesSubDescriptor. Returns {descriptor UID: set of Stream IDs}."""
     refs = {}
     referenced = set()
@@ -260,7 +260,9 @@ def _check_references(rep, adm, ul_tags, place, kind_of, defs, streams):
                 else:
                     chunks.append(pkg_defs[sid][0])
             if any(c in XML_CHUNKS for c in chunks):
-                rep.info("2131:7.2", "%s references an <axml>, <bxml> or <sxml> Chunk: ITU-R BS.2088 XML Chunk rules apply (not checked)" % where)
+                rep.info("2131:7.2", "%s references an <axml>, <bxml> or <sxml> Chunk: the ITU-R BS.2088 Rules for XML Chunks apply" % where)
+                for shall, fault in rule_faults([documents[sid] for sid in dict.fromkeys(ids) if sid in pkg_defs and sid in documents]):
+                    (rep.error if shall else rep.warn)("2131:7.2", "%s: %s of ITU-R BS.2088 9" % (where, fault))
             faults = standard_constraint_faults([(c, streams.get(sid)) for c, sid in zip(chunks, ids)], sum(1 for k, r in adm if k == KIND_ADM_CHNA and desc in [d for d, _ in place(r)]))
             rep.info("2131:11.2", "Sound Track with the Standard ADM Constraints: %s" % (faults[0] if faults else "yes"))
     for pkg, pkg_defs in defs.items():

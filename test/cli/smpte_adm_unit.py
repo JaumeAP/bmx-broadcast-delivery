@@ -14,12 +14,14 @@ Usage: smpte_adm_unit.py CHECKER_DIR ADM_SAMPLE IMFADM_SAMPLE
 """
 
 import copy
+import gzip
 import struct
 import sys
 
 checker_dir, sample, imf_sample = sys.argv[1:4]
 sys.path.insert(0, checker_dir)
 import mxf_adm as a  # noqa: E402
+import mxf_bs2088  # noqa: E402
 import mxf_imf_adm as imf  # noqa: E402
 import mxf_smpte_check as c  # noqa: E402
 from mxf_mca import UL_CHANNEL_ID, UL_SPOKEN_LANGUAGE, UL_SUB_DESCRIPTORS, UL_TAG_SYMBOL, _ul_key, _utf16  # noqa: E402
@@ -282,6 +284,68 @@ case("Generic Stream of another kind", other_generic_stream, "2131:6.2", "does n
 case("two Generic Stream Partitions with one BodySID", shared_body_sid, "2131:6.2", "Generic Stream Partitions with BodySID")
 case("indexed Generic Stream", indexed_stream, "2131:6.2", "shall not be indexed")
 case("audioMXFLookUp in the ADM metadata", lookup_in_payload, "2131:7.2", "audioMXFLookUp")
+
+
+def in_payload(old, new):
+    """Another text of the same length in the XML."""
+    def f(st):
+        i = element_index(st)
+        pos, key, vpos, length = st.klvs[i]
+        assert st.data[vpos : vpos + length].count(old) and len(old) == len(new)
+        st.data[vpos : vpos + length] = st.data[vpos : vpos + length].replace(old, new)
+    return f
+
+
+def chunk_too_large(st):
+    st.put(st.of(DEF), a.UL_RIFF_CHUNK_ID, b"bxml")
+    i = element_index(st)
+    pos, key, vpos, length = st.klvs[i]
+    text = b"\1\0" + gzip.compress(bytes(st.data[vpos : vpos + length]))
+    st.klvs[i] = (pos, key, len(st.data), len(text))
+    st.data += text
+    mxf_bs2088.EXPANDED_LIMIT = length - 1
+
+
+case("<axml> that is not XML", in_payload(b"</audioFormatExtended>", b"</audioFormatextended>"), "2131:7.2", "the text is not XML 1.0")
+limit = mxf_bs2088.EXPANDED_LIMIT
+case("<bxml> that expands too much", chunk_too_large, "2131:7.2", "not read")
+mxf_bs2088.EXPANDED_LIMIT = limit
+case("ADM metadata in <sxml>", put(DEF, a.UL_RIFF_CHUNK_ID, b"sxml"), "2131:7.2", "has fmtType 3f3ch")
+
+
+def second_axml(st):
+    """A second definition, stream and reference of the first <axml>."""
+    items = st.of(DEF)
+    owner = st.descriptor_of(items)[1]
+    other = st.add_copy(DEF, items)
+    st.pop(other, a.UL_RIFF_CHUNK_UUID)
+    st.put(other, a.UL_RIFF_STREAM_ID, struct.pack(">I", 999))
+    st.add_reference(owner, other)
+    first = generic_partitions(st)[0]
+    partition = copy.deepcopy(first)
+    partition["body_sid"] = 999
+    start = first["klv_index"]
+    copied = st.klvs[start : element_index(st) + 1]
+    at = st.partitions.index(first)
+    for p in st.partitions[at:]:
+        p["klv_index"] += len(copied)
+    st.klvs[start:start] = copied
+    st.partitions.insert(at, partition)
+    refs = st.of(REF)
+    ids = batch(refs[st.tag(a.UL_RIFF_STREAM_IDS)]) + [struct.pack(">I", 999)]
+    st.put(refs, a.UL_RIFF_STREAM_IDS, struct.pack(">II", len(ids), 4) + b"".join(ids))
+
+
+case("two <axml> Chunks", second_axml, "2131:7.2", "2 <axml> Chunks, there shall be no more than one (rule 1)")
+LAST_ELEMENT = b'<audioTrackUID UID="ATU_00000004" sampleRate="48000" bitDepth="24" />\n      </audioFormatExtended>'
+case("ADM elements outside the ADM metadata", in_payload(LAST_ELEMENT, b"</audioFormatExtended><audioObject/>".ljust(len(LAST_ELEMENT))), "2131:7.2",
+     "audioObject outside the ADM metadata")
+
+count += 1
+loud = State()
+in_payload(LAST_ELEMENT, b"<loudnessMetadata/></audioFormatExtended>".ljust(len(LAST_ELEMENT)))(loud)
+if State().run().unread or "EBU R 128" not in loud.run().unread:
+    failures.append("loudnessMetadata in the ADM metadata: not named as unread")
 
 # --- RIFFChunkReferencesSubDescriptor
 case("RIFFChunkStreamIDsArray malformed", put(REF, a.UL_RIFF_STREAM_IDS, b"x"), "2131:6.4", "missing or not a UInt32 array")

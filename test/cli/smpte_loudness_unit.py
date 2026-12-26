@@ -21,7 +21,7 @@ failures = []
 RATE = (48000).to_bytes(4, "big") + (1).to_bytes(4, "big")
 FRAME = 1920
 NON_AUDIO = (1).to_bytes(4, "big") + (24).to_bytes(4, "big") + b"\x02" + bytes(23)
-OK = "integrated_lufs: -23.1|loudness_range_lu: 5.0|true_peak_dbtp: -3.0"
+OK = "integrated_lufs: -23.1|loudness_range_lu: 5.0|true_peak_dbtp: -3.0|max_momentary_lufs: -18.5|max_short_term_lufs: -inf"
 
 
 def file_of(tracks, element_type=1):
@@ -73,6 +73,8 @@ def mix(channels, parts):
 
 # Channel lists
 equal("1-2", mxf_loudness.parse_channels("1-2"), [0, 1])
+equal("5.0", mxf_loudness.parse_channels("1-5"), [0, 1, 2, 3, 4])
+equal("two mixes", mxf_loudness.parse_mixes("1-2/3"), [[0, 1], [2]])
 equal("5.1", mxf_loudness.parse_channels("5-9,12"), [4, 5, 6, 7, 8, 11])
 for text in ("", "0-1", "1-3", "1,1", "2-1", "2-1,5", "a", "1-", "1 2"):
     try:
@@ -92,7 +94,7 @@ equal("16-bit samples", mix([1, 2], file_of([pair, single])), bytes((3, 4, 5, 6)
 equal("clip-wrapped", mix([0], file_of([(bytes((7, 8, 9)) * 100000, 1, {}, 0x48)], 2)), bytes((7, 8, 9)) * 100000)
 
 # The verdict
-expect("pass", findings(OK, [0, 1], stereo), "INFO r128:measurement channels 1,2: -23.1 LUFS, loudness range 5.0 LU, true peak -3.0 dBTP")
+expect("pass", findings(OK, [0, 1], stereo), "INFO r128:measurement channels 1,2: -23.1 LUFS, loudness range 5.0 LU, true peak -3.0 dBTP, maximum momentary -18.5 and short-term -inf LUFS")
 expect("0.2 LU", findings(OK.replace("-23.1", "-22.8"), [0], stereo), "INFO")
 expect("1.0 LU", findings(OK.replace("-23.1", "-24.0"), [0], stereo), "INFO", "WARN r128:loudness")
 expect("1.1 LU", findings(OK.replace("-23.1", "-21.9"), [0], stereo), "INFO", "ERROR r128:loudness")
@@ -107,6 +109,23 @@ for peak, level in (("-0.9", "WARN"), ("-0.7", "WARN"), ("-0.6", "ERROR"), ("0.4
            level + " r128:true-peak")
 six = file_of([mono(10 * i) for i in range(6)])
 expect("5.1", findings(OK, list(range(6)), six), "INFO r128:measurement channels 1,2,3,4,5,6: -23.1 LUFS")
+
+
+def unread(mixes, parts, before=None):
+    """What the verdict names as not read."""
+    rep = Report()
+    if before:
+        rep.not_read("EBU R 128", before)
+    program = "import sys; sys.stdin.buffer.read(); print(%r)" % OK.replace("|", "\n")
+    mxf_loudness.check_mixes(rep, [sys.executable, "-c", program], mixes, *parts)
+    equal("findings of %s" % mixes, len(rep.items), len(mixes))
+    return rep.unread.get("EBU R 128")
+
+
+equal("all the channels", unread([[0, 1], [2]], stereo), None)
+equal("one mix of two", unread([[0, 1]], six), "the sound channels that --loudness does not name (3, 4, 5, 6)")
+equal("ADM loudness", unread([[0, 1], [2]], stereo, "a statement"), "a statement")
+equal("immersive sound", unread([[0, 1], [2]], (stereo[0] + [(0x7B, {})],) + stereo[1:]), "the immersive sound")
 
 # Without a measurement there is no finding on the file
 expect("program error", findings(OK, [0], stereo, 2), "TOOL bmxloudness failed with exit status 2")

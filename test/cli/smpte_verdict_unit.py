@@ -55,6 +55,8 @@ expect("encrypted container of a file with errors", lines(OP2A, [WAVE], ("INFO",
 expect("D-Cinema", set(lines(OP_ATOM, [], ("INFO", "429-3:6"))), {"ST 377-1", "ST 390", "ST 429-3", "ST 429-20"})
 expect("loudness", lines(OP1A, [], ("WARN", "r128:loudness"))["EBU R 128"],
        "no mismatch found, checked in part; not checked: " + PARTIAL["EBU R 128"])
+expect("loudness, unread", dict(verdicts([("INFO", "r128:measurement", "")], OP1A, [], {"EBU R 128": "a thing"}))["EBU R 128"],
+       "no mismatch found, checked in part; not checked: %s; a thing" % PARTIAL["EBU R 128"])
 expect("a profile is not a document", set(lines(OP2A, [], ("ERROR", "profile:hd"))), {"ST 377-1"})
 expect("order", [name for name, _ in verdicts([("INFO", "rdd60:4", "")], OP1A, [])], ["ST 377-1", "ST 2098-2", "ST 378", "RDD 60"])
 

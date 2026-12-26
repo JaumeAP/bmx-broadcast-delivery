@@ -8,13 +8,14 @@
 
 /*
  * bmxloudness: programme loudness of a 48 kHz PCM WAVE file, for the optional EBU layer
- * (EBU R 128). Measures, per ITU-R BS.1770-4 and EBU Tech 3341 / 3342:
+ * (EBU R 128). Measures, per ITU-R BS.1770-5 and EBU Tech 3341 / 3342:
  *   - integrated loudness (LUFS): K-weighting, 400 ms blocks with 75 % overlap,
  *     absolute gate -70 LUFS, relative gate -10 LU
  *   - loudness range (LU): 3 s short-term windows every 100 ms, absolute gate -70 LUFS,
  *     relative gate -20 LU, 10th to 95th percentile
+ *   - maximum momentary (400 ms) and short-term (3 s) loudness (LUFS), not gated, every 10 ms
  *   - maximum true peak (dBTP): 4x oversampling with a windowed-sinc interpolator
- *     (BS.1770-4 Annex 2 allows any interpolator that meets its accuracy)
+ *     (BS.1770-5 Annex 2 allows any interpolator that meets its accuracy)
  *   - maximum sample peak (dBFS)
  *
  * The file is read in blocks of 100 ms, so the memory use does not depend on the length of
@@ -56,6 +57,7 @@ const size_t kTpTapsPerPhase = 32;
 const size_t kChunkFrames = 4800;   // 100 ms at 48 kHz
 const size_t kMomentaChunks = 4;    // 400 ms
 const size_t kShortTermChunks = 30; // 3 s
+const size_t kStepFrames = 480;     // 10 ms, a divisor of kChunkFrames
 const uint32_t kSampleRate = 48000;
 
 // fseek and ftell take a long, which has 32 bits on Windows
@@ -219,7 +221,7 @@ size_t read_frames(FILE *file, const WaveInfo &info, uint64_t *data_bytes, size_
     return frames;
 }
 
-// ITU-R BS.1770-4 Table 1 and Table 2: K-weighting filter coefficients at 48 kHz
+// ITU-R BS.1770-5 Table 1 and Table 2: K-weighting filter coefficients at 48 kHz
 struct Biquad
 {
     double b0, b1, b2, a1, a2;
@@ -344,6 +346,35 @@ double loudness_range(const std::vector<double> &chunks)
     return high - low;
 }
 
+// Maximum of the mean power of a window that slides in steps of 10 ms: the maximum momentary and short-term loudness
+class SlidingMaximum
+{
+public:
+    explicit SlidingMaximum(size_t steps) : mSteps(steps, 0.0) {}
+
+    void add(double power)
+    {
+        mSteps[mCount % mSteps.size()] = power;
+        mCount++;
+        if (mCount < mSteps.size()) {
+            return; // the window is not full
+        }
+        // summed again every time: a running sum would keep the rounding of louder parts
+        double sum = 0;
+        for (double p : mSteps) {
+            sum += p;
+        }
+        mMaximum = std::max(mMaximum, sum / (double)mSteps.size());
+    }
+
+    double lufs() const { return mMaximum > 0 ? to_lufs(mMaximum) : -HUGE_VAL; }
+
+private:
+    std::vector<double> mSteps;
+    size_t mCount = 0;
+    double mMaximum = 0;
+};
+
 // Kaiser-windowed sinc interpolator, kTpPhases phases of kTpTapsPerPhase taps
 std::vector<std::vector<double>> true_peak_filter()
 {
@@ -404,6 +435,15 @@ double to_db(double v)
     return v > 0 ? 20.0 * log10(v) : -HUGE_VAL;
 }
 
+void print_lufs(const char *name, double value)
+{
+    if (std::isfinite(value)) {
+        printf("%s: %.1f\n", name, value);
+    } else {
+        printf("%s: -inf\n", name);
+    }
+}
+
 struct Options
 {
     std::vector<ChannelWeight> weights;
@@ -426,7 +466,7 @@ void usage(const char *cmd)
         "       %s [options] --pcm <channels>,<bits> <file>|-\n"
         "Measures EBU R 128 programme loudness of 48 kHz PCM sound.\n"
         "Options:\n"
-        "  --weights <w1,w2,...>  Channel weights (BS.1770-4 Table 3): 1.0 for L, R, C; 1.41 for Ls, Rs; lfe for LFE, "
+        "  --weights <w1,w2,...>  Channel weights (BS.1770-5 Table 3): 1.0 for L, R, C; 1.41 for Ls, Rs; lfe for LFE, "
         "which counts\n"
         "                         for the true peak only; 0 for channels outside the mix.\n"
         "                         Default 1.0 for every channel\n"
@@ -581,6 +621,9 @@ int main(int argc, const char **argv)
     double sample_peak = 0, true_peak = 0;
     size_t frames_total = 0;
     std::vector<double> chunk_loudness; // weighted mean square per complete 100 ms chunk
+    SlidingMaximum momentary(kMomentaChunks * kChunkFrames / kStepFrames);
+    SlidingMaximum short_term(kShortTermChunks * kChunkFrames / kStepFrames);
+    double step_sum = 0; // weighted sum of squares of the current 10 ms
     std::vector<float> buffer;
     uint64_t data_bytes = info.data_bytes;
 
@@ -600,7 +643,13 @@ int main(int argc, const char **argv)
                 sample_peak = std::max(sample_peak, fabs(x));
                 double y = ch.highpass.process(ch.shelf.process(x));
                 ch.chunk_sum_squares += y * y;
+                step_sum += ch.weight * y * y;
                 true_peak = std::max(true_peak, true_peak_update(&ch, x, tp_phases));
+            }
+            if ((f + 1) % kStepFrames == 0) {
+                momentary.add(step_sum / (double)kStepFrames);
+                short_term.add(step_sum / (double)kStepFrames);
+                step_sum = 0;
             }
         }
         frames_total += frames;
@@ -642,11 +691,9 @@ int main(int argc, const char **argv)
     printf("file: %s\n", opt.filename);
     printf("channels: %u\n", info.channels);
     printf("duration_seconds: %.3f\n", (double)frames_total / kSampleRate);
-    if (std::isfinite(integrated)) {
-        printf("integrated_lufs: %.1f\n", integrated);
-    } else {
-        printf("integrated_lufs: -inf\n");
-    }
+    print_lufs("integrated_lufs", integrated);
+    print_lufs("max_momentary_lufs", momentary.lufs());
+    print_lufs("max_short_term_lufs", short_term.lufs());
     printf("loudness_range_lu: %.1f\n", lra);
     printf("true_peak_dbtp: %.1f\n", to_db(true_peak));
     printf("sample_peak_dbfs: %.1f\n", to_db(sample_peak));

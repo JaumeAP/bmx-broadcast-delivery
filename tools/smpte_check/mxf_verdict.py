@@ -12,13 +12,11 @@ compares them)."""
 from mxf_klv import standard_of
 
 VERIFIED = ("ST 377-1", "ST 377-4", "ST 378", "ST 379-1", "ST 379-2", "ST 381-1", "ST 381-3", "ST 382", "ST 390", "ST 429-3", "ST 429-6", "ST 429-18",
-            "ST 429-20", "ST 410", "ST 2019-4", "ST 2067-2", "ST 2067-5", "ST 2067-201", "ST 2098-2", "RDD 9", "RDD 32", "RDD 60")
+            "ST 429-20", "ST 410", "ST 2019-4", "ST 2067-2", "ST 2067-5", "ST 2067-201", "ST 2067-204", "ST 2098-2", "ST 2131", "RDD 9", "RDD 32", "RDD 60")
 
 # document -> what is not checked
 PARTIAL = {
-    "ST 2067-204": "the ITU-R BS.2088 rules for XML Chunks, which ST 2131 cites",
-    "ST 2131": "the ITU-R BS.2088 rules for XML Chunks",
-    "EBU R 128": "the sound channels that --loudness does not name, loudness metadata",
+    "EBU R 128": "bmxloudness with the four EBU recordings of Tech 3341 and Tech 3342",
 }
 
 IAB_MAPPINGS = {"RDD 60", "ST 2067-201", "ST 429-18"}
@@ -28,6 +26,7 @@ READS_ESSENCE = {"ST 379-1", "ST 379-2", "RDD 9", "RDD 32", "RDD 60", "ST 381-1"
 def verdicts(items, op, essence_labels, unread=None):
     """items: Report.items. unread: Report.unread. op: Operational Pattern label. essence_labels: the Essence Container labels of the file.
     Returns [(document, text)], ST 377-1 first."""
+    unread = unread or {}
     findings = [(level, standard_of(clause)) for level, clause, _ in items]
     applies = {name for _, name in findings if name in VERIFIED or name in PARTIAL} | {"ST 377-1"}
     if op[12:14] == b"\x01\x01":
@@ -49,14 +48,14 @@ def verdicts(items, op, essence_labels, unread=None):
         if errors[name]:
             text = "%d mismatches" % errors[name]
         elif name in PARTIAL:
-            text = "no mismatch found, checked in part; not checked: %s" % PARTIAL[name]
-        elif unread and name in unread:
+            text = "no mismatch found, checked in part; not checked: %s" % "; ".join(filter(None, (PARTIAL[name], unread.get(name))))
+        elif name in unread:
             text = "no mismatch found; not read: %s" % unread[name]
         elif "ST 429-6" in applies and name in READS_ESSENCE:
             text = "no mismatch found; the essence is encrypted and was not read"
         elif errors["ST 377-1"]:
             text = "no mismatch found, but the file does not follow ST 377-1"
         else:
-            text = "verified against SMPTE %s" % name
+            text = "verified against %s%s" % ("" if name.startswith("EBU") else "SMPTE ", name)
         lines.append((name, text))
     return lines

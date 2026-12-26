@@ -3,11 +3,12 @@
 # No licence is granted. Without the prior written permission of the copyright
 # holder, no one may use, copy, modify, merge, publish, distribute, sublicense
 # or sell this file or any part of it.
-"""EBU R 128 loudness of the PCM sound of an MXF file (--loudness CHANNELS).
+"""EBU R 128:2023 loudness of the PCM sound of an MXF file (--loudness CHANNELS).
 
 The samples of the chosen channels are piped to bmxloudness, which measures them. The channels of all the sound tracks
-are counted from 1, in Track Number order. One channel is a mono mix, two are L R, six are L R C LFE Ls Rs. The LFE is left
-out of the loudness, as ITU-R BS.1770 says, and counts for the true peak.
+are counted from 1, in Track Number order. One channel is a mono mix, two are L R, five are L R C Ls Rs, six are L R C LFE Ls
+Rs. The LFE is left out of the loudness, as ITU-R BS.1770 says, and counts for the true peak. A file with more than one mix
+is measured once for each: 1-2/3-8.
 
 Limits of EBU R 128: programme loudness -23 LUFS. A file check allows 0.2 LU for the measurement; up to 1 LU is for programmes
 where the target cannot be achieved in practice, such as live ones, and gives a WARN. True peak at most -1 dBTP; the
@@ -26,13 +27,15 @@ from mxf_profile import _non_audio
 from mxf_profile_essence import _find_burst, _sound_tracks
 from mxf_structure import _int_item
 
-WEIGHTS = {1: "1", 2: "1,1", 6: "1,1,1,lfe,1.41,1.41"}  # ITU-R BS.1770 Table 3, by number of channels
+WEIGHTS = {1: "1", 2: "1,1", 5: "1,1,1,1.41,1.41", 6: "1,1,1,lfe,1.41,1.41"}  # ITU-R BS.1770 Table 3, by number of channels
 TARGET, TOLERANCE, LIVE_TOLERANCE = -23.0, 0.2, 1.0
 MAX_TRUE_PEAK, PEAK_TOLERANCE = -1.0, 0.3
 SAMPLE_RATE = 48000
 WAVE_TYPES = (0x01, 0x02, 0x03, 0x04)  # ST 382 Table 1 byte 15: Wave and AES3, frame-wrapped and clip-wrapped
 BLOCK = 48000  # samples copied at a time
-VALUES = ("integrated_lufs", "loudness_range_lu", "true_peak_dbtp")
+VALUES = ("integrated_lufs", "loudness_range_lu", "true_peak_dbtp", "max_momentary_lufs", "max_short_term_lufs")
+DOCUMENT = "EBU R 128"
+IMMERSIVE_KINDS = (0x7B,)  # IAB Essence Descriptor: its sound is not PCM of the mix
 
 # A sound channel of the file: essence element number of its track, index in the track, channels of the track, bytes per
 # sample, Audio Sampling Rate item, marked as non-audio
@@ -57,8 +60,30 @@ def parse_channels(text):
         first, last = int(found.group(1)), int(found.group(2) or found.group(1))
         channels.extend(range(first - 1, last))
     if len(channels) not in WEIGHTS or min(channels) < 0 or len(set(channels)) != len(channels):
-        raise ValueError("%r: takes 1 channel (mono), 2 (L R) or 6 (L R C LFE Ls Rs), counted from 1, each one once" % text)
+        raise ValueError("%r: takes 1 channel (mono), 2 (L R), 5 (L R C Ls Rs) or 6 (L R C LFE Ls Rs), counted from 1, each one once" % text)
     return channels
+
+
+def parse_mixes(text):
+    """'1-2/3-8' as one list of channel indexes for each mix. Raises ValueError."""
+    return [parse_channels(mix) for mix in text.split("/")]
+
+
+def check_mixes(rep, command, mixes, sets, klvs, data):
+    """check_loudness for each mix, and what the file has besides them."""
+    for channels in mixes:
+        check_loudness(rep, command, channels, sets, klvs, data)
+    count = sum(_int_item(items, 0x3D07, ">I", 4) or 0 for _number, _kind, items in _sound_tracks(sets))
+    others = [str(c + 1) for c in range(count) if not any(c in channels for channels in mixes)]
+    unread = []
+    if others:
+        unread.append("the sound channels that --loudness does not name (%s)" % ", ".join(others))
+    if any(kind in IMMERSIVE_KINDS for kind, _items in sets):
+        unread.append("the immersive sound")
+    if DOCUMENT in rep.unread:
+        unread.append(rep.unread[DOCUMENT])
+    if unread:
+        rep.unread[DOCUMENT] = "; ".join(unread)
 
 
 def check_loudness(rep, command, channels, sets, klvs, data):
@@ -70,9 +95,9 @@ def check_loudness(rep, command, channels, sets, klvs, data):
     except NotMeasured as e:
         rep.error("r128:measurement", "%s not measured: %s" % (name, e))
         return
-    loudness, loudness_range, peak = values
-    rep.info("r128:measurement", "%s: %.1f LUFS, loudness range %.1f LU, true peak %.1f dBTP" % (
-        name, loudness, loudness_range, peak))
+    loudness, loudness_range, peak, momentary, short_term = values
+    rep.info("r128:measurement", "%s: %.1f LUFS, loudness range %.1f LU, true peak %.1f dBTP, maximum momentary %.1f and "
+             "short-term %.1f LUFS" % (name, loudness, loudness_range, peak, momentary, short_term))
     away, over = round(abs(loudness - TARGET), 1), round(peak - MAX_TRUE_PEAK, 1)
     if away > LIVE_TOLERANCE:
         rep.error("r128:loudness", "%s: programme loudness %.1f LUFS, shall be %.1f (at most %.1f LU away)" % (

@@ -118,12 +118,14 @@ The true peak and sample peak are taken over the channels with a weight above 0 
 
 | Value | Method |
 |---|---|
-| `integrated_lufs` | ITU-R BS.1770-4: K-weighting, 400 ms blocks with 75 % overlap, absolute gate -70 LUFS, relative gate -10 LU |
+| `integrated_lufs` | ITU-R BS.1770-5: K-weighting, 400 ms blocks with 75 % overlap, absolute gate -70 LUFS, relative gate -10 LU |
+| `max_momentary_lufs` | EBU Tech 3341: the loudest 400 ms, not gated, in steps of 10 ms |
+| `max_short_term_lufs` | EBU Tech 3341: the loudest 3 s, not gated, in steps of 10 ms; `-inf` for a shorter file |
 | `loudness_range_lu` | EBU Tech 3342: 3 s short-term windows every 100 ms, absolute gate -70 LUFS, relative gate -20 LU, 10th to 95th percentile |
-| `true_peak_dbtp` | 4x oversampling with a Kaiser-windowed sinc interpolator (BS.1770-4 Annex 2 accepts any interpolator of that accuracy) |
+| `true_peak_dbtp` | 4x oversampling with a Kaiser-windowed sinc interpolator (BS.1770-5 Annex 2 accepts any interpolator of that accuracy) |
 | `sample_peak_dbfs` | largest sample |
 
-Channel weights follow BS.1770-4 Table 3 and are given with `--weights`, in channel order: `1.0`
+Channel weights follow BS.1770-5 Table 3 and are given with `--weights`, in channel order: `1.0`
 for L, R and C, `1.41` for Ls and Rs, `lfe` for the LFE,
 which BS.1770 leaves out of the loudness and not out of the true peak, and `0` for channels outside the mix. The default is `1.0` for every channel.
 
@@ -143,8 +145,9 @@ The checker measures the sound inside an MXF file, with no conversion by hand:
 mxf_smpte_check.py --loudness 1-2 --bmxloudness path/to/bmxloudness programme.mxf
 ```
 
-`--loudness` takes the sound channels of one mix, counted from 1 over all the sound tracks: one channel (mono), two (L R)
-or six (L R C LFE Ls Rs; the LFE is left out of the loudness only). Without `--bmxloudness`, the program is
+`--loudness` takes the sound channels of one mix, counted from 1 over all the sound tracks: one channel (mono), two (L R),
+five (L R C Ls Rs) or six (L R C LFE Ls Rs; the LFE is left out of the loudness only). A `/` separates the mixes of a file with
+more than one: `1-2/3-8`. The report names the channels that are in no mix. Without `--bmxloudness`, the program is
 looked for on `PATH`; when it gives no values, the exit status is 2 and the file gets no result. The sound is 48 kHz PCM of 16
 or 24 bits, frame-wrapped or clip-wrapped, and of any length: the samples are piped to `bmxloudness --pcm`. The limits are
 compared with the values as printed, with one decimal.
@@ -157,10 +160,20 @@ compared with the values as printed, with one decimal.
 | `r128:true-peak` WARN | above -1 dBTP by at most 0.3 dB, the measurement tolerance of R 128 |
 | `r128:measurement` ERROR | the mix cannot be measured, for example Dolby E, which has to be decoded first |
 
+ADM metadata can state the loudness of a programme (`loudnessMetadata`). It is not compared with the measurement, which would need
+a renderer; the report says so.
+
 The limits are those of EBU R 128, not of a broadcaster. The test `bmx_ebu_r128_mxf` measures files that raw2bmx writes.
 
-The test `bmx_ebu_r128` checks the meter against the EBU Tech 3341 cases 1 to 5 (±0.1 LU), the
-Tech 3342 cases 1 to 3 (±1 LU) and a true peak signal (+0.2 / -0.4 dB).
+The test `bmx_ebu_r128` checks the meter with the signals of EBU Tech 3341:2023 Table 1 (±0.1 LU, true peak +0.2 / -0.4 dB) and
+Tech 3342:2023 Table 1 (±1 LU), made by `make_r128_signals.py`. It leaves out:
+
+* Tech 3341 cases 7 and 8 and Tech 3342 cases 5 and 6: recordings of programmes, which only the EBU has.
+* Tech 3341 cases 11 and 14: for live meters. Cases 10 and 13 are their equivalent for a file.
+
+`test/ebu_r128/test_official_sets.py`, run by hand, measures the official files, which are not in this repository. With the 57 files of
+Report ITU-R BS.2217-2, the compliance material of ITU-R BS.1770 (tones, gating, and real mixes in mono, stereo and 5.1, up to 22.2
+channels), every value is the expected one.
 
 ## RTVE delivery (07-07-2026 specification)
 

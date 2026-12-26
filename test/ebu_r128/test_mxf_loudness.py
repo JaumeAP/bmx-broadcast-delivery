@@ -80,7 +80,11 @@ loudness("groups.mxf", 1, "3-4", "channels 3,4: -33.0 LUFS")
 # 5.1: EBU Tech 3341 case 6 with a loud LFE, which counts for the true peak only; 16 bits
 wrap("surround.mxf", "-t", "op1a", "-f", "25", "--wave", wave("surround.wav", (-28, -28, -24, -6, -30, -30), 16))
 loudness("surround.mxf", 0, "1-6", "-23.0 LUFS", "true peak -6.0 dBTP", "result: PASS",
-         "not checked: the sound channels that --loudness does not name")
+         "maximum momentary -23.0 and short-term -23.0 LUFS")
+wrap("five.mxf", "-t", "op1a", "-f", "25", "--wave", wave("five.wav", (-28, -28, -24, -30, -30), 24))
+loudness("five.mxf", 0, "1-5", "channels 1,2,3,4,5: -23.0 LUFS", "result: PASS")
+loudness("eight.mxf", 0, "1-2/5-6", "channels 1,2: -23.0 LUFS", "channels 5,6: -23.5 LUFS",
+         "the sound channels that --loudness does not name (3, 4, 7, 8)")
 
 # Clip-wrapped, one mono channel: 3.01 LU below the stereo value
 wrap("clip.mxf", "-t", "op1a", "--clip-wrap", "-f", "25", "--wave", wave("mono.wav", (-20,), 24))
