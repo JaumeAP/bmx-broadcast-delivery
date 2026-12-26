@@ -521,6 +521,13 @@ def mutate_vc3_frame_layout(data):
     return "2019-4:9", "Frame Layout is"
 
 
+def mutate_vc3_frame_header(data):
+    """The first VC-3 frame says Compression ID 1237, the label says 1238 (ST 2019-4 8 and 9)."""
+    at = data.index(bytes.fromhex("0000028001")) + 0x28
+    data[at : at + 4] = struct.pack(">I", 1237)
+    return "2019-4:8", "Compression ID 1237, the Picture Essence Coding label says 1238"
+
+
 def mca_primer_entry(data, ul):
     """Offset of the 16-byte UL of the Primer entry for ul (registry version byte ignored), and its Local Tag."""
     vpos, _ = find_klv(data, CHECKER.PRIMER_KEY)
@@ -990,6 +997,7 @@ MUTANTS = {
     "rdd9_audio_ref_level": mutate_rdd9_audio_ref_level,
     "vc3_label_kind": mutate_vc3_label_kind,
     "vc3_frame_layout": mutate_vc3_frame_layout,
+    "vc3_frame_header": mutate_vc3_frame_header,
     "mca_tag_symbol": mutate_mca_tag_symbol,
     "mca_soundfield_link": mutate_mca_soundfield_link,
     "mca_partition_pair": mutate_mca_partition_pair,
@@ -1024,7 +1032,7 @@ VBE_MUTANTS = ("index_duration", "mpeg_random_access", "mpeg_label_wrapping")  #
 ATOM_MUTANTS = ("atom_complexity", "atom_primary_package", "atom_run_in")  # run on ATOM.mxf, an OP-Atom file
 AVC_MUTANTS = ("avc_picture_type", "avc_coding_byte14", "avc_decoding_delay")  # run on AVC.mxf, AVC with an AVC Sub Descriptor
 RDD9_MUTANTS = ("rdd9_kag", "rdd9_audio_ref_level")  # run on RDD9.mxf with --rdd9
-VC3_MUTANTS = ("vc3_label_kind", "vc3_frame_layout")  # run on VC3.mxf, HD VC-3 in a CDCI descriptor
+VC3_MUTANTS = ("vc3_label_kind", "vc3_frame_layout", "vc3_frame_header")  # run on VC3.mxf, HD VC-3 in a CDCI descriptor
 MCA_MUTANTS = ("mca_tag_symbol", "mca_soundfield_link", "mca_partition_pair")  # run on MCA.mxf, ST 377-4 labels
 ADM_MUTANTS = tuple(name for name in MUTANTS if name.startswith("adm_"))  # run on ADM.mxf, ST 2131 Wave+ADM
 RDD32_MUTANTS = tuple(name for name in MUTANTS if name.startswith("rdd32_"))  # run on XAVC.mxf with --rdd32

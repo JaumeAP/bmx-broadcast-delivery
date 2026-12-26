@@ -118,12 +118,10 @@ WAVE_ITEM_LENGTHS = {0x3D0A: 2, 0x3D0B: 1, 0x3D09: 4, 0x3D32: 16, 0x3D0D: 1, 0x3
 WAVE_DESCRIPTOR_KINDS = (0x47, 0x48)  # AES3 Audio Essence Descriptor, Wave Audio Essence Descriptor
 
 
-def check_wave_mapping(rep, sets, stats, all_ecs):
-    """ST 382: Essence Container label and Sound Element key, length field sizes (6.5.5), Wave and AES3 Audio
-    Essence Descriptor Items (A.1, A.2), PCM Block Align and Average Bytes Per Second (7.2), element size (6.2)."""
-    wave_labels = {ec[14] for ec in all_ecs if ec[8:12] == ESSENCE_ITEM_DESIGNATOR and ec[12] == 0x02 and ec[13] == 0x06}
+def track_descriptors(sets):
+    """(BodySID, Track Number) -> (Descriptor set kind, Descriptor Items, Edit Rate of the Track), for each File Package Track."""
     by_uid = {items[0x3C0A]: (kind, items) for kind, items in sets if 0x3C0A in items}
-    descriptors = {}  # (BodySID, Track Number) -> (Descriptor Items, Edit Rate of the Track)
+    descriptors = {}
     for kind, items in sets:
         if kind != 0x23 or len(items.get(0x3F07, b"")) != 4 or len(items.get(0x2701, b"")) != 32:
             continue
@@ -140,7 +138,15 @@ def check_wave_mapping(rep, sets, stats, all_ecs):
                 number, track_id = _int_item(view.items, 0x4804, ">I", 4), _int_item(view.items, 0x4801, ">I", 4)
                 for sub in subs:
                     if sub is not None and (len(subs) == 1 or _int_item(sub[1], 0x3006, ">I", 4) == track_id):
-                        descriptors[(body_sid, number)] = (sub[1], view.rate)
+                        descriptors[(body_sid, number)] = (sub[0], sub[1], view.rate)
+    return descriptors
+
+
+def check_wave_mapping(rep, sets, stats, all_ecs):
+    """ST 382: Essence Container label and Sound Element key, length field sizes (6.5.5), Wave and AES3 Audio
+    Essence Descriptor Items (A.1, A.2), PCM Block Align and Average Bytes Per Second (7.2), element size (6.2)."""
+    wave_labels = {ec[14] for ec in all_ecs if ec[8:12] == ESSENCE_ITEM_DESIGNATOR and ec[12] == 0x02 and ec[13] == 0x06}
+    descriptors = track_descriptors(sets)
 
     for kind, items in sets:
         if kind not in WAVE_DESCRIPTOR_KINDS:
@@ -174,7 +180,7 @@ def check_wave_mapping(rep, sets, stats, all_ecs):
             rep.error("382:6.5.5", "%s: KLV length field of %s bytes, shall be %d" % (where, "/".join(str(n) for n in sorted(sizes)), need))
         found = descriptors.get((body_sid, int.from_bytes(key[12:16], "big")))
         if need == 4 and found is not None and count > 2:
-            items, edit_rate = found
+            _, items, edit_rate = found
             block, raw = _int_item(items, 0x3D0A, ">H", 2), items.get(0x3D03)
             if block and raw is not None and len(raw) == 8 and edit_rate:
                 num, den = struct.unpack(">ii", raw)

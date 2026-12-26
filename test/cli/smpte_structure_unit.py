@@ -499,6 +499,9 @@ direct("Display Height beyond Sampled Height", geometry(t3204=50, t3208=100), "G
 direct("negative SampledXOffset", geometry(t3206=-1), "G.2.10", "SampledXOffset is -1")
 direct("DisplayF2Offset out of range", geometry(t3217=5), "G.2.17", "DisplayF2Offset is 5", geometry(t3217=-1))
 direct("Field Dominance 7", lambda rep: s._check_picture_geometry(rep, {0x3212: b"\x07"}), "G.2.19", "Field Dominance 7")
+LINE_MAPS = [struct.pack(">IIii", 2, 4, 42, second) for second in (584, 0)]
+direct("Video Line Map of two fields in a frame", lambda rep: s._check_picture_geometry(rep, {0x320C: b"\x00", 0x320D: LINE_MAPS[0]}), "G.2.12", "Video Line Map second value is 584",
+       lambda rep: s._check_picture_geometry(rep, {0x320C: b"\x00", 0x320D: LINE_MAPS[1]}))
 
 # --- Local Set parsing in check_header_metadata
 SET_KEY = bytes.fromhex("060e2b34025301010d01010101012f00")

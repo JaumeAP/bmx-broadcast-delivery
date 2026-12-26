@@ -374,7 +374,7 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=Fa
             rep.error("379-1:8", "Essence Container label %s: byte 13 is %02xh (shall be 02h), byte 14 is %02xh" % (ec.hex(), ec[12], ec[13]))
     check_wave_mapping(rep, sets, interleave.stats, all_ecs)
     check_mpeg(rep, sets, all_ecs, interleave.stats, index_segments, ul_tags)
-    check_vc3(rep, sets, all_ecs, interleave.stats, index_segments)
+    check_vc3(rep, sets, all_ecs, interleave.stats, index_segments, (klvs, partitions, data))
     if profile is not None:
         rdd9 = rdd9 or wants_rdd9(profile)
     if rdd9:
