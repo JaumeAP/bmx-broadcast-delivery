@@ -1921,6 +1921,9 @@ ParsedFrameSize AVCEssenceParser::ParseFrameSize2(const unsigned char *data, uin
         if (mSeparateFieldPicture == 0) {
             // Override the size for a frame coded picture
             mParsedFrameSize.SetSize(frame_or_field_size);
+        } else {
+            // The data can already hold the second field, and there may be no more data to read
+            return ParseFrameSize2(data, data_size);
         }
     }
 
@@ -1951,6 +1954,7 @@ ParsedFrameSize AVCEssenceParser::ParseFrameInfo2(const unsigned char *data, Par
 
     // The frame is IDR only if the first field or frame is IDR
     mIsIDRFrame = mCodedPictureParser.IsIDRFrame();
+    mIsReferenceFrame = mCodedPictureParser.IsReferencePicture();
 
     // Change the separate field rate to a frame rate for the field pairs
     mFrameRate = mCodedPictureParser.GetFrameRate();
@@ -2054,6 +2058,7 @@ bool AVCEssenceParser::CheckFrameHasAVCIHeader(const unsigned char *data, uint32
 void AVCEssenceParser::ResetFrameInfo()
 {
     mIsIDRFrame = false;
+    mIsReferenceFrame = false;
     mFrameType = UNKNOWN_FRAME_TYPE;
     mSecondFieldFrameType = UNKNOWN_FRAME_TYPE;
     mFrameMBSOnlyFlag = true;

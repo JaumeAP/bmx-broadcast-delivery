@@ -365,6 +365,18 @@ void OP1AIndexTable::RegisterAVCITrackElement(uint32_t track_index)
     mHaveAVCI = true;
 }
 
+bool OP1AIndexTable::HaveSinglePictureElement() const
+{
+    size_t count = 0;
+    size_t i;
+    for (i = 0; i < mIndexElements.size(); i++) {
+        if (mIndexElements[i]->element_type == OP1AIndexTableElement::PICTURE_ELEMENT)
+            count++;
+    }
+
+    return count == 1;
+}
+
 void OP1AIndexTable::RegisterSoundTrackElement(uint32_t track_index, bool is_cbe)
 {
     mIndexElements.push_back(

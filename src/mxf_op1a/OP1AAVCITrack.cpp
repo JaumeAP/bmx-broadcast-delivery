@@ -128,6 +128,11 @@ void OP1AAVCITrack::WriteSamplesInt(const unsigned char *data, uint32_t size, ui
     uint32_t i;
     for (i = 0; i < num_samples; i++) {
         mWriterHelper.ProcessFrame(sample_data, sample_size, &data_array, &array_size);
+        if (mIndexTable->IsVBE() && mIndexTable->HaveSinglePictureElement()) {
+            // SMPTE ST 381-3 clause 10: an IDR picture, and the sequence parameter set in the stream
+            uint8_t flags = (uint8_t)(0x84 | (mWriterHelper.OutputHasHeader() ? 0x40 : 0x00));
+            mIndexTable->AddIndexEntry(mTrackIndex, mWriterHelper.GetSampleCount() - 1, 0, 0, flags, true, false);
+        }
         mCPManager->WriteSample(mTrackIndex, data_array, array_size);
 
         sample_data += sample_size;

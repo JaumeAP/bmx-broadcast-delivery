@@ -296,8 +296,12 @@ void AVCWriterHelper::ProcessFrame(const unsigned char *data, uint32_t size)
 
     uint8_t flags = 0x00;
     // TODO: check if an open-GOP can be a random access point
-    if (mEssenceParser.IsIDRFrame())
+    // Decoding can start here with the parameter sets of this access unit, or with those of the first one while they do
+    // not change (SMPTE ST 381-3 clause 10)
+    if (mEssenceParser.IsIDRFrame() && (mEssenceParser.FrameHasActiveSPS() || mSPSConstant) &&
+        (mEssenceParser.FrameHasActivePPS() || mPPSConstant)) {
         flags |= 1 << 7; // random access bit
+    }
     if (mEssenceParser.FrameHasActiveSPS())
         flags |= 1 << 6; // sequence parameter set in stream
     // TODO: determine prediction directions (which can also effect the key frame offset...)
@@ -307,8 +311,8 @@ void AVCWriterHelper::ProcessFrame(const unsigned char *data, uint32_t size)
         flags |= 2 << 4; // naive setting - assume forward prediction
     else
         flags |= 3 << 4; // naive setting - assume forward and backward prediction
-    // TODO: B and P picture reference/referenced cases
-    if (mEssenceParser.IsIDRFrame())
+    // SMPTE ST 381-3 Table 11: an IDR picture, or a P or B picture that other pictures refer to
+    if (mEssenceParser.IsIDRFrame() || (frame_type != I_FRAME && mEssenceParser.IsReferenceFrame()))
         flags |= 1 << 2;
     if (frame_type == I_FRAME)
         flags |= 0;

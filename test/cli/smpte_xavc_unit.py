@@ -19,6 +19,7 @@ import mxf_avc as avc  # noqa: E402
 import mxf_rdd32 as r32  # noqa: E402
 import mxf_xavc as xavc  # noqa: E402
 from mxf_klv import KIND_SOURCE_PACKAGE, Report  # noqa: E402
+from h264_syntax import hrd, nal, se, u, ue  # noqa: E402
 from mxf_packages import Element, Package  # noqa: E402
 
 failures = []
@@ -44,42 +45,6 @@ def case(name, bad, good, clause, text, level="ERROR"):
     found = findings(bad).items
     if not any(i[0] == level and i[1] == clause and text in i[2] for i in found):
         failures.append("%s: no %s %s %r in %s" % (name, level, clause, text, [i for i in found if i[0] != "INFO"][:5]))
-
-
-# --- ITU-T H.264 7.3
-def u(value, width):
-    return format(value, "0%db" % width) if width else ""
-
-
-def ue(value):
-    text = format(value + 1, "b")
-    return "0" * (len(text) - 1) + text
-
-
-def se(value):
-    return ue(2 * value - 1 if value > 0 else -2 * value)
-
-
-def nal(header, bits):
-    """A NAL unit without its start code, with the trailing bits and the emulation prevention bytes."""
-    bits += "1"
-    bits += "0" * (-len(bits) % 8)
-    out, zeros = bytearray([header]), 0
-    for at in range(0, len(bits), 8):
-        byte = int(bits[at : at + 8], 2)
-        if zeros >= 2 and byte <= 3:
-            out.append(3)
-            zeros = 0
-        out.append(byte)
-        zeros = zeros + 1 if byte == 0 else 0
-    return bytes(out)
-
-
-def hrd(*bit_rates):
-    out = ue(len(bit_rates) - 1) + u(0, 4) + u(0, 4)
-    for bit_rate in bit_rates:
-        out += ue(bit_rate // 64 - 1) + ue(99) + u(0, 1)
-    return out + u(0, 20)
 
 
 def sps_nal(width=1920, height=1080, profile=122, constraints=0x10, level=41, chroma=2, depth=10, frame_only=1, refs=0, bit_rates=(), scaling=False, vui=None,
@@ -373,7 +338,7 @@ case("bit depth of the pictures", described("1920x1080p", depth=8), described("1
 # --- Tables D.4 and D.6
 class View:
     def __init__(self, values):
-        self.values = {xavc.AVC_ITEMS[name]: value for name, value in values.items()}
+        self.values = {xavc.AVC_ITEMS[name][0]: value for name, value in values.items()}
 
     def get(self, ul):
         return self.values.get(ul)
@@ -447,7 +412,7 @@ case("no bit rate", long_values(silent, Maximum_Bitrate=None), long_values(silen
 # --- check_xavc on the sets of a file
 KEY = bytes.fromhex("060e2b34010201010d01030115010500")
 SUB_TAG, UL_TAGS = 0xFFFF, {}
-for n, ul in enumerate([bytes.fromhex("060e2b34010101090601010406100000")] + list(xavc.AVC_ITEMS.values())):
+for n, ul in enumerate([bytes.fromhex("060e2b34010101090601010406100000")] + [ul for ul, _ in xavc.AVC_ITEMS.values()]):
     UL_TAGS[ul[:7] + ul[8:]] = SUB_TAG - n
 
 

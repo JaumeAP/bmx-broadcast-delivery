@@ -74,6 +74,7 @@ def run():
                          ("smpte_codec_unit.py", [checker_dir]),
                          ("smpte_mpeg2_unit.py", [checker_dir]),
                          ("smpte_xavc_unit.py", [checker_dir]),
+                         ("smpte_avc_unit.py", [checker_dir]),
                          ("smpte_gc_unit.py", [checker_dir]),
                          ("smpte_wave_unit.py", [checker_dir]),
                          ("smpte_iab_unit.py", [checker_dir]),

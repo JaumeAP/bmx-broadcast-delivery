@@ -66,6 +66,9 @@ public:
                           uint32_t *array_size);
     void CompleteProcess();
 
+    int64_t GetSampleCount() const { return mSampleCount; }
+    bool OutputHasHeader() const { return mOutputHasHeader; } // the last frame
+
 private:
     uint32_t PassFrame(const unsigned char *data, uint32_t size, uint32_t *array_size);
     uint32_t StripFrameHeader(const unsigned char *data, uint32_t size, uint32_t *array_size);
@@ -82,6 +85,7 @@ private:
     bool mReplaceHeader;
     CDataBuffer mDataArray[3];
     int64_t mSampleCount;
+    bool mOutputHasHeader;
     bool mFirstFrameHeader;
     bool mSecondFrameHeader;
     bool mSPSFirstAUOnly;
