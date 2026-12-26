@@ -143,7 +143,7 @@ detail. [Requirements matrix](./docs/requirements-matrix.md) has the code and th
 
 | Document | What it covers here | Status | Not covered |
 |---|---|---|---|
-| [SMPTE ST 382:2023](./docs/st382_clause_matrix.md) AES3 and BWF in MXF | Keys, labels, sample sequences, descriptors, channel status | Partial | `bext`, peak and quality chunks, ST 339 time stamps |
+| [SMPTE ST 382:2023](./docs/st382_clause_matrix.md) AES3 and BWF in MXF | PCM sound of all MXF output, `--aes-3`, `--aes3-non-audio` | Verified | What the file does not show: how the source BWF or AES3 signal was mapped, the scale of the peak envelope values and the checksums of the quality chunk, which ST 382 does not define. bmx does not write the peak, quality and unknown chunk items, custom wrapping or ST 339 bursts: those checks were tested with built data only |
 | SMPTE ST 337:2015 Non-PCM data in AES3 | [Channel status](./docs/dolby_e_delivery.md) of `--aes3-non-audio`; bursts, in the RTVE profiles | Partial | The rest of the document |
 | SMPTE ST 338 (n/r) Data types | Data type 28, Dolby E | Partial | All other types |
 | SMPTE RDD 33:2015 Dolby E in ST 337 | Frame rates; burst position, in the RTVE profiles | Partial | The Dolby E payload is not decoded; its metadata is checked with an [external reader](./docs/dolby_e_reader.md) |

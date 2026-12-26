@@ -5,10 +5,10 @@
 # holder, no one may use, copy, modify, merge, publish, distribute, sublicense
 # or sell this file or any part of it.
 
-"""Negative unit test of the Generic Container layout, Track Number and ST 382 Wave checks of tools/smpte_check/mxf_essence.py.
+"""Negative unit test of the Generic Container layout and Track Number checks of tools/smpte_check/mxf_essence.py.
 
-Content Package templates are built by hand; the Track Number and Wave checks take the sets, statistics and labels of a valid
-sample, break them in memory and check again. The valid variant of each case must not raise the clause.
+Content Package templates are built by hand; the Track Number checks take the sets of a valid sample, break
+them in memory and check again. The valid variant of each case must not raise the clause.
 Usage: smpte_essence_unit.py CHECKER_DIR SAMPLE
 """
 
@@ -25,7 +25,7 @@ failures = []
 count = 0
 seen = {}
 originals = {}
-for name in ("check_track_numbers", "check_wave_mapping"):
+for name in ("check_track_numbers",):
     originals[name] = getattr(c, name)
 
     def make(name):
@@ -167,41 +167,6 @@ for name, valid in (("one clip-wrapped element", streaming(0x01, 5, once_alone))
     rep = c.Report()
     valid(rep)
     expect(rep, "stream bit, " + name, "378:6.4.2", "", False)
-
-sets_w, stats_w, ecs_w = seen["check_wave_mapping"]
-
-
-def wave(mutate):
-    def run(rep):
-        sets, stats = copy.deepcopy(sets_w), copy.deepcopy(stats_w)
-        mutate(sets, stats)
-        e.check_wave_mapping(rep, sets, stats, ecs_w)
-    return run
-
-
-def wave_descriptors(sets):
-    return [items for kind, items in sets if kind in e.WAVE_DESCRIPTOR_KINDS]
-
-
-def no_block_align(sets, stats):
-    wave_descriptors(sets)[0].pop(0x3D0A, None)
-
-
-def bad_length(sets, stats):
-    wave_descriptors(sets)[0][0x3D0B] = b"\x00\x00\x00"
-
-
-def locked_unequal(sets, stats):
-    for items in wave_descriptors(sets):
-        items[0x3D02] = b"\x01"
-    for key, (n, low, high, sizes) in list(stats.items()):
-        if key[1][12] == 0x16:
-            stats[key] = (max(n, 3), low, low + 1, sizes)
-
-
-case("Wave descriptor without Block Align", wave(no_block_align), wave(lambda s, st: None), "382:A.1", "lacks required Block Align")
-case("Wave descriptor Item length", wave(bad_length), wave(lambda s, st: None), "382:A.1", "Local Tag 3D0Bh is 3 bytes")
-case("Locked sound element sizes", wave(locked_unequal), wave(lambda s, st: None), "382:6.2", "Locked and sample rate is a multiple")
 
 if failures:
     print("\n".join(failures))

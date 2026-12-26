@@ -25,7 +25,7 @@ WRAPPINGS = {
     0x02: (15, _FRAME_CLIP),  # ST 383, DV
     0x04: (15, _FRAME_CLIP),  # ST 381-1, MPEG elementary streams
     0x05: (15, {n: (FRAME if n % 4 == 1 else CLIP) for n in range(128) if n % 4 in (1, 2)}),  # ST 384, uncompressed
-    0x06: (14, {1: FRAME, 2: CLIP, 3: FRAME, 4: CLIP, 8: CUSTOM, 9: CUSTOM}),  # ST 382, BWF and AES3
+    0x06: (14, {1: FRAME, 2: CLIP, 3: FRAME, 4: CLIP, 8: CUSTOM, 9: CUSTOM, 0x0A: CUSTOM, 0x0B: CUSTOM}),  # ST 382, BWF and AES3
     0x07: (15, _FRAME_CLIP),  # ST 381-1, MPEG packetized elementary streams
     0x0A: (14, _FRAME_CLIP_CUSTOM),  # ST 388, A-law
     0x0C: (14, {1: FRAME, 2: CLIP, 4: FRAME, 6: FRAME}),  # ST 422, JPEG 2000
@@ -56,7 +56,9 @@ class Container:
     """What the Header Metadata says of one Essence Container."""
 
     def __init__(self, model, package, ul_tags):
-        self.tracks = [v for v in model.tracks_of(package) if v.role == "essence"]
+        views = model.tracks_of(package)
+        self.tracks = [v for v in views if v.role == "essence"]
+        self.timecodes = [v for v in views if v.role == "timecode"]
         self.descriptor = _strong_ref(package, 0x4701, model.by_uid)
         self.sub_descriptors = []
         labels = []

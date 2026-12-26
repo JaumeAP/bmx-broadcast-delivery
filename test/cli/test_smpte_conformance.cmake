@@ -224,6 +224,19 @@ if(NOT ret STREQUAL "0")
     message(FATAL_ERROR "ST 379-2 KLV Fill: ${error_output}")
 endif()
 
+# ST 382: Wave and AES3, frame and clip wrapped, and the sample sequence of 30000/1001 Hz
+run_cli(ok "wave ntsc" ${RAW2BMX} -t op1a -f 30000/1001 -o smpte_wave_ntsc.mxf --vc3_1080i_1244 smpte_vc3_1244 ${audio24})
+run_cli(ok "aes3 clip" ${RAW2BMX} -t op1a -f 25 --clip-wrap --aes-3 -o smpte_aes3_clip.mxf ${audio24})
+foreach(file smpte_op1a.mxf smpte_op1a_24.mxf smpte_wave_ntsc.mxf smpte_gc_clip.mxf smpte_opatom.mxf smpte_rdd9.mxf smpte_aes3_clip.mxf)
+    smpte_check(pass "ST 382: ${file}" ${file})
+    if(smpte_output MATCHES "(ERROR|WARN) +ST 382 [^\n]*")
+        message(FATAL_ERROR "ST 382, ${file}: ${CMAKE_MATCH_0}")
+    endif()
+    if(NOT smpte_output MATCHES "ST 382: verified against SMPTE ST 382\n")
+        message(FATAL_ERROR "ST 382, ${file}: no \"verified against\" line\n${smpte_output}")
+    endif()
+endforeach()
+
 foreach(file smpte_rdd9.mxf smpte_rewrap_rdd9.mxf)
     smpte_check(pass "RDD 9: ${file}" --rdd9 ${file})
     # The writer gives SingleSequence FALSE when an identical sequence header repeats, as ST 381-1 allows
@@ -418,6 +431,13 @@ execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_gc_un
     RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
 if(NOT ret STREQUAL "0")
     message(FATAL_ERROR "generic container unit test: exit status '${ret}'\n${output}${error_output}")
+endif()
+
+# ST 382 elements, samples, descriptors, BWF chunks and ST 339 bursts on synthetic input.
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_wave_unit.py ${SMPTE_CHECK_DIR}
+    RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "wave unit test: exit status '${ret}'\n${output}${error_output}")
 endif()
 
 # ST 377-4 MCA labels of the MCA sample, broken in memory.

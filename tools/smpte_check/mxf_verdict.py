@@ -11,13 +11,12 @@ compares them)."""
 
 from mxf_klv import standard_of
 
-VERIFIED = ("ST 377-4", "ST 378", "ST 379-1", "ST 379-2", "ST 381-1", "ST 390", "ST 2019-4", "RDD 9", "RDD 32", "RDD 60")
+VERIFIED = ("ST 377-4", "ST 378", "ST 379-1", "ST 379-2", "ST 381-1", "ST 382", "ST 390", "ST 2019-4", "RDD 9", "RDD 32", "RDD 60")
 
 # document -> what is not checked
 PARTIAL = {
     "ST 377-1": "KAG alignment, some references",
     "ST 381-3": "NAL unit contents, writing field wrapping",
-    "ST 382": "bext, peak and quality chunks, ST 339 time stamps",
     "ST 429-3": "rules outside the Track File structure",
     "ST 429-6": "decryption, MIC",
     "ST 429-18": "some descriptor items",
@@ -30,7 +29,7 @@ PARTIAL = {
 }
 
 IAB_MAPPINGS = {"RDD 60", "ST 2067-201", "ST 429-18"}
-READS_ESSENCE = {"ST 379-1", "ST 379-2", "RDD 9", "RDD 32", "RDD 60", "ST 381-1", "ST 2019-4"}
+READS_ESSENCE = {"ST 379-1", "ST 379-2", "RDD 9", "RDD 32", "RDD 60", "ST 381-1", "ST 382", "ST 2019-4"}
 
 
 def verdicts(items, op, essence_labels, unread=None):

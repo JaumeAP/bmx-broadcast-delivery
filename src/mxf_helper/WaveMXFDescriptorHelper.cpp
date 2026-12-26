@@ -236,16 +236,8 @@ void WaveMXFDescriptorHelper::UpdateFileDescriptor()
         AES3AudioDescriptor *aes3_descriptor = dynamic_cast<AES3AudioDescriptor *>(mFileDescriptor);
         BMX_ASSERT(aes3_descriptor);
 
-        if (ard_zdf_hdf) {
-            aes3_descriptor->appendChannelStatusMode(2); // STANDARD mode
-            aes3_descriptor->appendFixedChannelStatusData(fixed_channel_status_data);
-        } else {
-            // FIXED (SMPTE ST 382 9.3.5 Table 4): the 24 bytes below are the channel status. One entry per channel.
-            for (uint32_t channel = 0; channel < (mChannelCount > 0 ? mChannelCount : 1); channel++) {
-                aes3_descriptor->appendChannelStatusMode(3);
-                aes3_descriptor->appendFixedChannelStatusData(fixed_channel_status_data);
-            }
-        }
+        // STANDARD, or FIXED (SMPTE ST 382 9.3.5 Table 4): the 24 bytes above are the channel status
+        AppendChannelStatus(aes3_descriptor, ard_zdf_hdf ? 2 : 3, fixed_channel_status_data);
     } else if ((mFlavour & MXFDESC_ARD_ZDF_HDF_PROFILE_FLAVOUR) &&
                !(mFlavour & MXFDESC_ARD_ZDF_XDF_PROFILE_FLAVOUR)) { // Note: this trumps RDD9 flavour
         // Professional use, linear PCM, no emphasis, 48KHz sampling, CRCC value 60
@@ -256,8 +248,7 @@ void WaveMXFDescriptorHelper::UpdateFileDescriptor()
         AES3AudioDescriptor *aes3_descriptor = dynamic_cast<AES3AudioDescriptor *>(mFileDescriptor);
         BMX_ASSERT(aes3_descriptor);
 
-        aes3_descriptor->appendChannelStatusMode(2); // STANDARD mode
-        aes3_descriptor->appendFixedChannelStatusData(fixed_channel_status_data);
+        AppendChannelStatus(aes3_descriptor, 2, fixed_channel_status_data); // STANDARD mode
     } else if ((mFlavour & MXFDESC_RDD9_FLAVOUR) || (mFlavour & MXFDESC_ARD_ZDF_XDF_PROFILE_FLAVOUR) ||
                mUseAES3AudioDescriptor) {
         // Professional use, linear PCM, no emphasis, 48KHz sampling.
@@ -270,8 +261,17 @@ void WaveMXFDescriptorHelper::UpdateFileDescriptor()
         AES3AudioDescriptor *aes3_descriptor = dynamic_cast<AES3AudioDescriptor *>(mFileDescriptor);
         BMX_ASSERT(aes3_descriptor);
 
-        aes3_descriptor->appendChannelStatusMode(1); // MINIMUM mode
-        aes3_descriptor->appendFixedChannelStatusData(fixed_channel_status_data);
+        AppendChannelStatus(aes3_descriptor, 1, fixed_channel_status_data); // MINIMUM mode
+    }
+}
+
+void WaveMXFDescriptorHelper::AppendChannelStatus(AES3AudioDescriptor *descriptor, uint8_t mode,
+                                                  const mxfAES3FixedData &data)
+{
+    // One entry per channel (SMPTE ST 382 Table A.3)
+    for (uint32_t channel = 0; channel < (mChannelCount > 0 ? mChannelCount : 1); channel++) {
+        descriptor->appendChannelStatusMode(mode);
+        descriptor->appendFixedChannelStatusData(data);
     }
 }
 
