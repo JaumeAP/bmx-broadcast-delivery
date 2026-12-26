@@ -165,7 +165,8 @@ run_cli(ok "vc3 thin raster" ${RAW2BMX} -t op1a -f 25 -o smpte_vc3_1244.mxf --vc
 smpte_check(pass "vc3 thin raster" smpte_vc3_1244.mxf)
 run_cli(ok "vc3 interlaced" ${RAW2BMX} -t op1a -f 25 -o smpte_vc3_1242.mxf --vc3_1080i_1242 smpte_vc3_1242 ${audio})
 
-# The documents of the README table with status "Checked": no ERROR and no WARN on the files bmx writes for them
+# The documents of the README table with status "Verified": no ERROR and no WARN on the files bmx writes for them, and the
+# report says so
 # (SMPTE RDD 60 files: test_raw2bmx_iab.cmake)
 foreach(sample "378;smpte_op1a.mxf" "378;smpte_op1a_part.mxf" "378;smpte_op1a_min.mxf" "378;smpte_rdd9.mxf" "378;smpte_d10.mxf"
         "378;smpte_as11.mxf" "390;smpte_opatom.mxf" "377-4;smpte_mca.mxf"
@@ -176,7 +177,19 @@ foreach(sample "378;smpte_op1a.mxf" "378;smpte_op1a_part.mxf" "378;smpte_op1a_mi
     if(smpte_output MATCHES "(ERROR|WARN) +ST ${standard} [^\n]*")
         message(FATAL_ERROR "ST ${standard}, ${file}: ${CMAKE_MATCH_0}")
     endif()
+    if(NOT smpte_output MATCHES "ST ${standard}: verified against SMPTE ST ${standard}\n")
+        message(FATAL_ERROR "ST ${standard}, ${file}: no \"verified against\" line\n${smpte_output}")
+    endif()
 endforeach()
+smpte_check(fail "avid, closing lines" smpte_avid_v1.mxf)
+if(smpte_output MATCHES "verified against")
+    message(FATAL_ERROR "avid: a file with ST 377-1 errors is not verified against any document\n${smpte_output}")
+endif()
+execute_process(COMMAND ${PYTHON3} ${SMPTE_TEST_DIR}/smpte_verdict_unit.py ${SMPTE_TEST_DIR}/../../tools/smpte_check
+    ${SMPTE_TEST_DIR}/../../README.md RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "verdict unit test: exit status '${ret}'\n${output}${error_output}")
+endif()
 
 # SMPTE ST 2131 Wave+ADM: an <axml> RIFF Chunk in a Generic Stream Partition, ADM_CHNASubDescriptors and
 # ADM Soundfield Groups (test/wave_adm/mca_1.txt)

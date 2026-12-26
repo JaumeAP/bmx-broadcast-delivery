@@ -11,6 +11,8 @@ Every finding cites the clause of SMPTE ST 377-1:2019 it comes from.
 "WARN" means a "should" is not met, or the file uses the older
 SMPTE 377M-2004 in-file version (minor version 2).
 
+The report closes with one line for each document that applies to the file (see mxf_verdict.py).
+
 Exit status: 0 when there is no ERROR, 1 when there is one or more,
 2 when the file cannot be read or is not MXF, 3 on an internal checker error.
 
@@ -46,6 +48,7 @@ from mxf_st429_6 import check_st429_6, is_encrypted_triplet, read_triplet  # noq
 from mxf_cinema_profile import check_cinema_profile, load_cinema_profile  # noqa: E402
 from mxf_profile import check_profile, is_wave, load_profile, wants_rdd9  # noqa: E402
 from mxf_profile_essence import check_profile_essence  # noqa: E402
+from mxf_verdict import verdicts  # noqa: E402
 from wave_profile import NotWave, check_wave_profile  # noqa: E402
 
 
@@ -405,6 +408,7 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=Fa
         "partitions": ["%s/%s@%d" % (KIND_NAMES[p["kind"]], STATUS_NAMES.get(p["status"], "generic stream" if p["status"] == GENERIC_STREAM_STATUS else "?"), p["offset"]) for p in partitions],
         "op": header["op"].hex("."),
         "kag": sorted({p["kag"] for p in partitions}),
+        "verdicts": verdicts(rep.items, header["op"], [ec for ec in all_ecs if len(ec) == 16]),
     }
     return rep, summary
 
@@ -484,6 +488,9 @@ def main(argv):
             print("   partitions: %s" % ", ".join(summary["partitions"]))
         for level, clause, text in rep.items:
             print("   %-5s %s %s: %s" % (level, standard_of(clause), clause, text))
+        if summary:
+            for document, text in summary["verdicts"]:
+                print("   %s: %s" % (document, text))
         if profile is not None:
             mismatches = sum(1 for level, clause, _ in rep.items if level == "ERROR" and clause == "profile:%s" % profile["profile"])
             print("   profile %s: %s" % (profile["profile"], "%d mismatches against the table" % mismatches if mismatches

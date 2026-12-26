@@ -14,8 +14,9 @@
 
 ### Features
 
-* `mxf_smpte_check.py` checks the rules that were open in four documents: SMPTE ST 378 (streamable and external essence bits, minimum implementation), ST 390 (Essence Container labels against the Descriptor, minimum implementation, recommended partitions), ST 377-4 (set keys, MCA Link IDs, a channel in two Soundfield Groups, language tags) and RDD 60 (frame rate, no clip wrapping). The README marks them as Checked
+* `mxf_smpte_check.py` checks the rules that were open in four documents: SMPTE ST 378 (streamable and external essence bits, minimum implementation), ST 390 (Essence Container labels against the Descriptor, minimum implementation, recommended partitions), ST 377-4 (set keys, MCA Link IDs, a channel in two Soundfield Groups, language tags) and RDD 60 (frame rate, no clip wrapping). The README marks them as Verified
 * `mxf_smpte_check.py` reads the VC-3 frame headers and checks SMPTE ST 2019-4 with its Amendment 1:2024: one whole frame per element, the frames against the label and the descriptor, RGBA and Alpha values, resolution independent rasters. A constant bitrate file without an Index Table is now a warning, as the document only recommends one
+* The report of `mxf_smpte_check.py` closes with one line for each standard that applies to the file: "verified against SMPTE ST 378" when all its rules are checked and none fails, or what is not checked
 * The Dolby E delivery script writes the other RTVE deliveries: signed video (`rtve-signed`), promos (`rtve-promo`, `rtve-promo-uhd`), commercial master (`rtve-com-hd`, `rtve-com-uhd`, and the 5.1.4 WAVE `rtve-com-wav`) and audio description as a Broadcast Wave file (`rtve-ad`); `-G` takes XAVC Long GOP 200 video for `rtve-uhd` and `rtve-com-uhd`
 * `mxf_smpte_check.py --profile` checks WAVE files (format, rate, bits, channels, bext chunk, whole data chunk), the XAVC coding (Intra 300 or Long GOP 200, with picture size or mean rate) and that a PCM delivery carries no Dolby E. The MPEG-2 rate check allows for the decoder buffer, so short files no longer fail or go unmeasured
 * The Dolby E delivery script has an `as11-x1` profile (AMWA AS-11 X1 v1.0.0, UHD programmes): AVC High 4:2:2 Long GOP 3840x2160 at 25 or 50 fps in OP-1A, one PCM track per soundfield group as the MCA labels file (`-L`) lists them, the `DM_Programmes` XML (`-D`), segmentation (`-S`), PQ, HLG or SDR BT.2020 transfer (`-T`) and audio layout mode 0 or 1 (`-l`); `mxf_smpte_check.py --profile as11-x1` checks the file
@@ -78,6 +79,7 @@
 * With `--ard-zdf-hdf`, AES3 non-audio tracks get the Dolby E channel status of ARD_ZDF_HDF01a v1.1: Channel Status Mode 2 STANDARD with one entry, `83 00 04` and CRCC `0x39`, for any word length; and `--sound-coding` is written in RDD 9 files with that profile, which lists the Dolby E label
 * Updated dependency on URIParser to version 1.0.3, when built from source (`BMX_BUILD_URIPARSER_SOURCE`, and MSVC)
 >
+
 ### Bug fixes
 
 * raw2bmx `--vc3` accepts the VC-3 thin rasters 1244, 1258, 1259 and 1260 with 1440 or 960 samples per line in the frame header, as SMPTE ST 2019-1 Table C.1 defines them; before, it took only headers with the full raster width and stopped with an error
