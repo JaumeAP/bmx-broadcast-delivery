@@ -252,6 +252,13 @@ def _check_material_packages(rep, model, mps):
     return top_level, mp_links
 
 
+def _package_seconds(view):
+    """9.4.2, Figure 11: the duration of a File Package Track starts at its Zero Point, after the Pre-Charge."""
+    if view.duration is None:
+        return None
+    return _seconds(view.duration - (view.origin or 0), view.rate)
+
+
 def _check_file_packages(rep, model, top_level):
     """9.5.4, 9.5.5, E.3: Top-Level File Packages. Returns the Essence Track count of each."""
     by_uid, tracks_of = model.by_uid, model.tracks_of
@@ -328,7 +335,7 @@ def _check_op_axes(rep, op, model, mps, mp_links, top_level, ecd_links, track_co
                     continue
                 source = next((t for t in tracks_of(target[1]) if t.items.get(0x4801) == tid), None)
                 clip_time = _seconds(_int_item(clip, 0x0202, ">q", 8), v.rate)
-                if source is None or clip_time is None or clip_time == _seconds(source.duration, source.rate):
+                if source is None or clip_time is None or clip_time == _package_seconds(source):
                     continue
                 rep.error("8.3.1", "%s: Material Package Source Clip is not the same duration as the Top-Level File Package Track"
                           % ("Single Item" if item_cx == 1 else "Play-list Items"))
@@ -384,12 +391,11 @@ def _check_op1a(rep, op, model, mps, mp_links, top_level):
     for pid in top_level:
         if not any(v.role == "timecode" for v in tracks_of(top_level[pid])):
             rep.warn("378:6.5", "OP1a minimum implementation lists a Timecode Track, File Package has none")
-    durations = set()
-    for _, _, views in mp_links:
-        durations.update(_seconds(v.duration, v.rate) for v in views if v.role != "other" and v.duration is not None)
-    for pid in top_level:
-        durations.update(_seconds(v.duration, v.rate) for v in tracks_of(top_level[pid]) if v.role != "other" and v.duration is not None)
-    if len(durations) > 1:
+    views = [v for _, _, vs in mp_links for v in vs] + [v for pid in top_level for v in tracks_of(top_level[pid])]
+    views = [v for v in views if v.role != "other" and v.duration is not None and v.rate]
+    durations = {_package_seconds(v) for v in views if v.role != "timecode"}
+    # A Timecode Track counts whole frames: the last frame of clip-wrapped sound can be incomplete
+    if len(durations) > 1 or any(abs(_package_seconds(v) - d) >= 1 / v.rate for v in views if v.role == "timecode" for d in durations):
         rep.error("378:6.2", "OP1a: Tracks of the Material Package and File Package have different durations")
 
 
@@ -670,7 +676,7 @@ def check_index_segment(rep, tag, partition_index_sid, key, value):
     for t in (0x3C0A, 0x3F0B, 0x3F0C, 0x3F0D, 0x3F07, 0x3F06):
         if t not in d:
             rep.error("11.2.3", "%s: Index Table Segment lacks required Local Tag %04Xh" % (tag, t))
-    fixed = {0x3F0B: 8, 0x3F0C: 8, 0x3F0D: 8, 0x3F05: 4, 0x3F06: 4, 0x3F07: 4, 0x3F08: 1, 0x3F0E: 1}
+    fixed = {0x3F0B: 8, 0x3F0C: 8, 0x3F0D: 8, 0x3F05: 4, 0x3F06: 4, 0x3F07: 4, 0x3F08: 1, 0x3F0E: 1, 0x3F0F: 8, 0x3F10: 8, 0x3F11: 1, 0x3F12: 1, 0x3F13: 1}
     for t, n in fixed.items():
         if t in d and len(d[t]) != n:
             rep.error("11.2.3", "%s: Index Table Segment Local Tag %04Xh is %d bytes, shall be %d" % (tag, t, len(d[t]), n))
@@ -723,6 +729,10 @@ def check_index_segment(rep, tag, partition_index_sid, key, value):
         "body_sid": struct.unpack(">I", d[0x3F07])[0] if 0x3F07 in d and len(d[0x3F07]) == 4 else None,
         "edit_rate": d.get(0x3F0B),
         "slice_count": slice_count,
+        "pos_count": pos_count,
+        "vbe_count": _int_item(d, 0x3F10, ">Q", 8),
+        "ext_start": _int_item(d, 0x3F0F, ">Q", 8) or 0,
+        "flags": {t: d[t] for t in (0x3F11, 0x3F12, 0x3F13) if t in d},
         "delta": delta,
         "start": start,
         "duration": duration,

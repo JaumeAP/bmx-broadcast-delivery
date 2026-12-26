@@ -61,12 +61,14 @@ class Container:
         self.timecodes = [v for v in views if v.role == "timecode"]
         self.descriptor = _strong_ref(package, 0x4701, model.by_uid)
         self.sub_descriptors = []
+        self.file_descriptors = []  # (Items, Linked Track ID), the Multiple Descriptor with None
         labels = []
         if self.descriptor is not None:
             kind, items = self.descriptor
             self.sub_descriptors = batch_refs(_Items(items, ul_tags).get(UL_SUB_DESCRIPTORS) or b"") or []
             nested = batch_refs(items.get(0x3F01, b"")) or [] if kind == 0x44 else []
             parts = [model.by_uid[r][1] for r in nested if r in model.by_uid] or [items]
+            self.file_descriptors = [(items, None)] + [(p, p.get(0x3006)) for p in parts if p is not items and 0x3006 in p]
             labels = [p[0x3004] for p in parts if 0x3004 in p]
         self.wrappings = {wrapping_of(label) for label in labels}
 

@@ -217,6 +217,7 @@ RDD9IndexTable::RDD9IndexTable(uint32_t index_sid, uint32_t body_sid, Rational e
     mBodySID = body_sid;
     mEditRate = edit_rate;
     mRepeatInFooter = repeat_in_footer;
+    mHaveWritten = false;
     mSingleIndexLocation = MXF_OPT_BOOL_NOT_PRESENT;
     mSingleEssenceLocation = MXF_OPT_BOOL_NOT_PRESENT;
     mForwardIndexDirection = MXF_OPT_BOOL_NOT_PRESENT;
@@ -245,6 +246,24 @@ void RDD9IndexTable::SetExtensions(mxfOptBool single_index_location, mxfOptBool 
     mSingleIndexLocation = single_index_location;
     mSingleEssenceLocation = single_essence_location;
     mForwardIndexDirection = forward_index_direction;
+}
+
+void RDD9IndexTable::CompleteExtensions(bool single_essence_location)
+{
+    if (mSingleIndexLocation == MXF_OPT_BOOL_NOT_PRESENT)
+        return;
+
+    // The footer holds the whole index table if no body partition has a segment or if it repeats them all
+    const bool single_index_location = !mHaveWritten || mRepeatInFooter;
+
+    vector<RDD9IndexTableSegment *> segments = mIndexSegments;
+    segments.insert(segments.end(), mWrittenIndexSegments.begin(), mWrittenIndexSegments.end());
+    size_t i;
+    for (i = 0; i < segments.size(); i++) {
+        IndexTableSegment *segment = segments[i]->GetSegment();
+        segment->setSingleIndexLocation(single_index_location ? MXF_OPT_BOOL_TRUE : MXF_OPT_BOOL_FALSE);
+        segment->setSingleEssenceLocation(single_essence_location ? MXF_OPT_BOOL_TRUE : MXF_OPT_BOOL_FALSE);
+    }
 }
 
 void RDD9IndexTable::SetRepeatIndexTable(bool enable)
@@ -374,6 +393,7 @@ void RDD9IndexTable::WriteSegments(File *mxf_file, Partition *partition)
     WriteVBESegments(mxf_file, partition, mIndexSegments);
 
     partition->markIndexEnd(mxf_file);
+    mHaveWritten = true;
 
     if (!partition->isFooter() && mRepeatInFooter) {
         size_t i;

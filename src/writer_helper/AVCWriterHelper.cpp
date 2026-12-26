@@ -384,6 +384,11 @@ void AVCWriterHelper::CompleteProcess()
             cdci_descriptor->setDisplayHeight(cdci_descriptor->getDisplayHeight() / 2);
         if (cdci_descriptor->haveSampledHeight())
             cdci_descriptor->setSampledHeight(cdci_descriptor->getSampledHeight() / 2);
+        // {42, 0} is progressive 1080 (ARD ZDF XDF); separate fields have a line for each field (SMPTE ST 377-1 G.2.12)
+        if (cdci_descriptor->haveVideoLineMap() && cdci_descriptor->getVideoLineMapStruct().first == 42 &&
+            cdci_descriptor->getVideoLineMapStruct().second == 0) {
+            cdci_descriptor->setVideoLineMap(21, 584);
+        }
     }
     if (mCBGFrameSize > 0)
         SetXAVCProperties(cdci_descriptor);

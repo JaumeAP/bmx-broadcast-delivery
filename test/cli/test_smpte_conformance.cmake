@@ -128,16 +128,28 @@ smpte_check(pass "bmxtranswrap op1a to rdd9 with RDD 9 Annex B constraints" --rd
 
 run_cli(ok "avid" ${RAW2BMX} -t avid -f 25 -o smpte_avid --vc3 smpte_vc3 -q 24 --pcm smpte_audio)
 smpte_check(fail "avid" smpte_avid_v1.mxf)
-# Avid files written by bmx deviate from ST 377-1, ST 390 and ST 382: Preface 1.1, OP-Atom label byte 14 of 03h, no Primary Package, Avid's own
-# Essence Container label in the Descriptor
+# Avid files written by bmx deviate from ST 377-1 and ST 390 on purpose: Avid's own dictionary Sets before the Preface, Essence Container and
+# Coding Equations labels, Preface 1.1, a Product Version of 9 bytes, OP-Atom label byte 14 of 03h and no Primary Package
 string(REGEX MATCHALL "ERROR[^\n]*" avid_errors "${smpte_output}")
 list(LENGTH avid_errors avid_error_count)
-if(NOT avid_error_count EQUAL 4
-        OR NOT avid_errors MATCHES "Preface in header partition: Version 1.1"
-        OR NOT avid_errors MATCHES "OP-Atom label byte 14 is 03h"
-        OR NOT avid_errors MATCHES "OP-Atom Primary Package is not set"
-        OR NOT avid_errors MATCHES "OP-Atom Descriptor Essence Container label 060e2b34010101ff4b464141000d4d4f differs")
-    message(FATAL_ERROR "avid: expected only the Preface Version 1.1, label byte 14, Primary Package and Essence Container label errors\n${smpte_output}")
+foreach(expected
+        "6.4.1: header partition at 0: the partition does not end on its KLV Alignment Grid"
+        "9.5.1: the first Header Metadata Set is 060e2b34025301010d01010102250000"
+        "9.5.1: set 060e2b34025301010d01010102250000 [0-9a-f]+ is not reached"
+        "A.3: Identification: Local Tag 3C07h is 9 bytes"
+        "A.2: Preface EssenceContainers lacks 060e2b34010101ff4b464141000d4d4f"
+        "7.1: header partition at 0: EssenceContainers lacks 060e2b34010101ff4b464141000d4d4f"
+        "F.4.1: Coding Equations 0401010102020000060e2b3404010101"
+        "Preface in header partition: Version 1.1"
+        "OP-Atom label byte 14 is 03h"
+        "OP-Atom Primary Package is not set"
+        "OP-Atom Descriptor Essence Container label 060e2b34010101ff4b464141000d4d4f differs")
+    if(NOT avid_errors MATCHES "${expected}")
+        message(FATAL_ERROR "avid: no error '${expected}'\n${smpte_output}")
+    endif()
+endforeach()
+if(NOT avid_error_count EQUAL 11)
+    message(FATAL_ERROR "avid: ${avid_error_count} errors, expected 11\n${smpte_output}")
 endif()
 
 # SMPTE ST 390 OP-Atom
@@ -169,14 +181,18 @@ run_cli(ok "vc3 interlaced" ${RAW2BMX} -t op1a -f 25 -o smpte_vc3_1242.mxf --vc3
 # The documents of the README table with status "Verified": no ERROR and no WARN on the files bmx writes for them, and the
 # report says so
 # (SMPTE RDD 60 files: test_raw2bmx_iab.cmake)
-foreach(sample "378;smpte_op1a.mxf" "378;smpte_op1a_part.mxf" "378;smpte_op1a_min.mxf" "378;smpte_rdd9.mxf" "378;smpte_d10.mxf"
+foreach(sample "377-1;smpte_op1a.mxf" "377-1;smpte_op1a_part.mxf" "377-1;smpte_op1a_min.mxf" "377-1;smpte_rdd9.mxf"
+        "377-1;smpte_d10.mxf" "377-1;smpte_opatom.mxf" "377-1;smpte_mca.mxf" "377-1;smpte_avc.mxf" "377-1;smpte_vc3_1242.mxf"
+        "378;smpte_op1a.mxf" "378;smpte_op1a_part.mxf" "378;smpte_op1a_min.mxf" "378;smpte_rdd9.mxf" "378;smpte_d10.mxf"
         "378;smpte_as11.mxf" "381-1;smpte_op1a_part.mxf" "381-1;smpte_rdd9.mxf" "381-1;smpte_rewrap_rdd9.mxf"
         "390;smpte_opatom.mxf" "377-4;smpte_mca.mxf"
         "2019-4;smpte_op1a_min.mxf" "2019-4;smpte_op1a_sp.mxf" "2019-4;smpte_vc3_1244.mxf" "2019-4;smpte_vc3_1242.mxf")
     list(GET sample 0 standard)
     list(GET sample 1 file)
     smpte_check(pass "ST ${standard}: ${file}" ${file})
-    if(smpte_output MATCHES "(ERROR|WARN) +ST ${standard} [^\n]*")
+    # VC-3 keeps the Color Siting 04h, which is equivalent to 00h and deprecated; D-10 files follow SMPTE 377M-2004
+    string(REGEX REPLACE "WARN +ST 377-1 (G.2.29: Color Siting 04h|5.2.1: Minor Version 2: SMPTE 377M-2004)[^\n]*" "" smpte_other "${smpte_output}")
+    if(smpte_other MATCHES "(ERROR|WARN) +ST ${standard} [^\n]*")
         message(FATAL_ERROR "ST ${standard}, ${file}: ${CMAKE_MATCH_0}")
     endif()
     if(NOT smpte_output MATCHES "ST ${standard}: verified against SMPTE ST ${standard}\n")
@@ -320,6 +336,13 @@ execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_st429
     RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
 if(NOT ret STREQUAL "0")
     message(FATAL_ERROR "ST 429-6 unit test: exit status '${ret}'\n${output}${error_output}")
+endif()
+
+# ST 377-1: a small file built by hand, and one broken rule in each case
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_base_unit.py ${SMPTE_CHECK_DIR}
+    RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "ST 377-1 unit test: exit status '${ret}'\n${output}${error_output}")
 endif()
 
 # mxf_structure.py: Header Metadata sets of the OP1a and OP-Atom samples broken in memory, and Primer / Index Table Segment bytes built by hand.

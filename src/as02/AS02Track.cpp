@@ -426,33 +426,35 @@ void AS02Track::UpdatePackageMetadata(GenericPackage *package)
         Track *track = dynamic_cast<Track *>(tracks[i]);
         BMX_ASSERT(track);
 
-        if (source_package)
-            track->setOrigin(mOutputStartOffset);
-
         Sequence *sequence = dynamic_cast<Sequence *>(track->getSequence());
         BMX_ASSERT(sequence);
         vector<StructuralComponent *> components = sequence->getStructuralComponents();
-        if (sequence->getDuration() < 0) {
-            if (source_package)
-                sequence->setDuration(GetDuration());
-            else
-                sequence->setDuration(GetOutputDuration(false));
+        TimecodeComponent *timecode_component = 0;
+        if (components.size() == 1)
+            timecode_component = dynamic_cast<TimecodeComponent *>(components[0]);
 
-            BMX_ASSERT(components.size() == 1);
-            if (source_package)
-                components[0]->setDuration(GetDuration());
-            else
-                components[0]->setDuration(GetOutputDuration(false));
+        int64_t origin = mOutputStartOffset;
+        int64_t duration = (source_package ? GetDuration() : GetOutputDuration(false));
+        if (timecode_component) {
+            // the timecode track counts frames, and covers a last frame that is incomplete
+            origin = convert_position(GetSampleRate(), origin, mClip->mClipFrameRate, ROUND_AUTO);
+            duration = convert_duration(GetSampleRate(), duration, mClip->mClipFrameRate, ROUND_UP);
         }
-        if (source_package && components.size() == 1) {
-            TimecodeComponent *timecode_component = dynamic_cast<TimecodeComponent *>(components[0]);
-            if (timecode_component) {
-                Timecode sp_start_timecode = mClip->mStartTimecode;
-                sp_start_timecode.AddOffset(-mOutputStartOffset, GetSampleRate());
-                timecode_component->setRoundedTimecodeBase(sp_start_timecode.GetRoundedTCBase());
-                timecode_component->setDropFrame(sp_start_timecode.IsDropFrame());
-                timecode_component->setStartTimecode(sp_start_timecode.GetOffset());
-            }
+
+        if (source_package)
+            track->setOrigin(origin);
+
+        if (sequence->getDuration() < 0) {
+            BMX_ASSERT(components.size() == 1);
+            sequence->setDuration(duration);
+            components[0]->setDuration(duration);
+        }
+        if (source_package && timecode_component) {
+            Timecode sp_start_timecode = mClip->mStartTimecode;
+            sp_start_timecode.AddOffset(-mOutputStartOffset, GetSampleRate());
+            timecode_component->setRoundedTimecodeBase(sp_start_timecode.GetRoundedTCBase());
+            timecode_component->setDropFrame(sp_start_timecode.IsDropFrame());
+            timecode_component->setStartTimecode(sp_start_timecode.GetOffset());
         }
     }
 
@@ -607,7 +609,7 @@ void AS02Track::CreateHeaderMetadata()
     timecode_track->setTrackName(TIMECODE_TRACK_NAME);
     timecode_track->setTrackID(TIMECODE_TRACK_ID);
     timecode_track->setTrackNumber(0);
-    timecode_track->setEditRate(GetSampleRate());
+    timecode_track->setEditRate(mClip->mClipFrameRate);
     timecode_track->setOrigin(0);
 
     // Preface - ContentStorage - MaterialPackage - Timecode Track - Sequence
@@ -663,7 +665,7 @@ void AS02Track::CreateHeaderMetadata()
     timecode_track->setTrackName(TIMECODE_TRACK_NAME);
     timecode_track->setTrackID(TIMECODE_TRACK_ID);
     timecode_track->setTrackNumber(0);
-    timecode_track->setEditRate(GetSampleRate());
+    timecode_track->setEditRate(mClip->mClipFrameRate);
     timecode_track->setOrigin(0); // could be updated when writing completed
 
     // Preface - ContentStorage - SourcePackage - Timecode Track - Sequence

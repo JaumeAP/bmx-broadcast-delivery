@@ -66,6 +66,7 @@ def run():
     import runpy
     argv_saved = sys.argv
     for script, args in (("smpte_st429_6_unit.py", [checker_dir]),
+                         ("smpte_base_unit.py", [checker_dir]),
                          ("smpte_profile_unit.py", [checker_dir]),
                          ("smpte_dolby_e_metadata_unit.py", [checker_dir]),
                          ("smpte_loudness_unit.py", [checker_dir]),

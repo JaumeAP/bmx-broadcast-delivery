@@ -439,8 +439,16 @@ void RDD9File::CompleteWrite()
 
     // write any remaining VBE index segments
 
-    if (mIndexTable->HaveSegments() || (mIndexTable->HaveWrittenSegments() && mIndexTable->RepeatInFooter()))
+    if (mIndexTable->HaveSegments() || (mIndexTable->HaveWrittenSegments() && mIndexTable->RepeatInFooter())) {
+        size_t num_essence_partitions = 0;
+        const vector<Partition *> &partitions = mMXFFile->getPartitions();
+        for (i = 0; i < partitions.size(); i++) {
+            if (partitions[i]->getBodySID() == mStreamIdHelper.GetId("BodyStream"))
+                num_essence_partitions++;
+        }
+        mIndexTable->CompleteExtensions(num_essence_partitions == 1);
         mIndexTable->WriteSegments(mMXFFile, &footer_partition);
+    }
 
     // write the RIP
 

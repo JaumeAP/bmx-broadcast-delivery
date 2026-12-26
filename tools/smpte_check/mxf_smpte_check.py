@@ -41,11 +41,15 @@ from mxf_essence import *  # noqa: E402,F401,F403
 from mxf_mca import check_mca, check_mca_keys, primer_map  # noqa: E402
 from mxf_container import check_containers, constrained_containers, essence_containers  # noqa: E402
 from mxf_adm import check_adm  # noqa: E402
+from mxf_descriptors import check_descriptors  # noqa: E402
+from mxf_index import check_index  # noqa: E402
 from mxf_mpeg import check_mpeg  # noqa: E402
 from mxf_mpeg2 import check_mpeg2  # noqa: E402
 from mxf_packages import check_index_offsets, content_packages  # noqa: E402
+from mxf_partitions import check_partitions, check_repetitions, is_generalized  # noqa: E402
 from mxf_rdd9 import check_rdd9  # noqa: E402
 from mxf_rdd32 import check_rdd32  # noqa: E402
+from mxf_sets import check_sets  # noqa: E402
 from mxf_wave import check_wave  # noqa: E402
 from mxf_avc_mapping import check_avc  # noqa: E402
 from mxf_imf_adm import check_imf_adm  # noqa: E402
@@ -63,11 +67,10 @@ from wave_profile import NotWave, check_wave_profile  # noqa: E402
 
 
 def check_partition_packs(rep, partitions, klvs, data, interleave):
-    """Per-partition checks (ST 377-1 5, 6, 7, 9.1, 12): versions, byte counts, Primer, Index Table, BodySID. Returns the header Header Metadata KLVs and the Index Table Segments."""
+    """Per-partition checks (ST 377-1 5, 6, 7, 9.1, 12): versions, byte counts, Primer, Index Table, BodySID. Puts the Header Metadata KLVs of each partition in its 'hm'. Returns the Index Table Segments."""
     header = partitions[0]
     footer = partitions[-1] if partitions[-1]["kind"] == 4 else None
     file_major, file_minor = header["major"], header["minor"]
-    header_hm = []
     index_segments = []
     # 5.2.1 / 7.1 versions
     if file_major != 1:
@@ -79,6 +82,7 @@ def check_partition_packs(rep, partitions, klvs, data, interleave):
 
     offsets = [p["offset"] for p in partitions]
     for n, p in enumerate(partitions):
+        p["hm"] = []
         tag = "%s partition at %d" % (KIND_NAMES[p["kind"]], p["offset"])
         if (p["major"], p["minor"]) != (file_major, file_minor):
             rep.error("7.1", "%s: version %d.%d differs from header %d.%d" % (tag, p["major"], p["minor"], file_major, file_minor))
@@ -133,8 +137,8 @@ def check_partition_packs(rep, partitions, klvs, data, interleave):
                 i, on_boundary = run_end(i, p["hbc"])
                 if not on_boundary:
                     rep.error("7.1", "%s: HeaderByteCount %d does not end on a KLV boundary" % (tag, p["hbc"]))
-                elif n == 0:
-                    header_hm = part_klvs[hm_start:i]
+                else:
+                    p["hm"] = part_klvs[hm_start:i]
         elif i < len(part_klvs) and part_klvs[i][1] == PRIMER_KEY:
             rep.error("7.1", "%s: Header Metadata present but HeaderByteCount is 0" % tag)
         if p["ibc"] > 0:
@@ -181,7 +185,7 @@ def check_partition_packs(rep, partitions, klvs, data, interleave):
         if not has_essence and p["body_sid"] != 0 and p["kind"] != 4:
             rep.warn("7.2.2/7.3.2", "%s: BodySID %d but no essence in this partition" % (tag, p["body_sid"]))
 
-    return header_hm, index_segments
+    return index_segments
 
 
 def check_partition_roles(rep, partitions, header, footer):
@@ -313,8 +317,6 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=Fa
     interleave = InterleaveCheck(rep)
     partitions = []
     preface_seen = []
-    header_hm = []
-    index_segments = []
     rip = None
     try:
         klvs = list(iter_klv(data, base, len(data)))
@@ -351,11 +353,17 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=Fa
     footer = partitions[-1] if partitions[-1]["kind"] == 4 else None
     file_major, file_minor = header["major"], header["minor"]
 
-    header_hm, index_segments = check_partition_packs(rep, partitions, klvs, data, interleave)
+    index_segments = check_partition_packs(rep, partitions, klvs, data, interleave)
+    check_partitions(rep, partitions, klvs, data, base, index_segments)
+    check_repetitions(rep, partitions, data)
 
-    # 9.2 to A.5 and 6.8: Header Metadata of the header partition
-    sets = check_header_metadata(rep, header_hm, data, "header partition at %d" % header["offset"])
+    # 9.2 to A.5 and 6.8: the Header Metadata of the first closed partition that has it; an open one is not final (6.2.3)
+    final = next((p for p in partitions if p["hm"] and p["status"] in (2, 4)), header)
+    header_hm = final["hm"]
+    sets = check_header_metadata(rep, header_hm, data, "%s partition at %d" % (KIND_NAMES[final["kind"]], final["offset"]))
     ul_tags = primer_map(header_hm, data)
+    check_sets(rep, sets, header_hm, data, ul_tags, partitions, rip is not None)
+    check_descriptors(rep, sets)
     check_mca_keys(rep, header_hm)
     check_mca(rep, sets, ul_tags)
     check_adm(rep, sets, ul_tags, partitions, klvs, data, index_segments)
@@ -387,6 +395,7 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=Fa
             rep.error("379-1:8", "Essence Container label %s: byte 13 is %02xh (shall be 02h), byte 14 is %02xh" % (ec.hex(), ec[12], ec[13]))
     containers = content_packages(klvs, partitions)
     check_index_offsets(rep, containers, index_segments)
+    check_index(rep, sets, ul_tags, partitions, headers, containers, index_segments, data)
     check_containers(rep, headers, constrained, containers, index_segments, data)
     check_wave(rep, sets, ul_tags, all_ecs, containers, headers, track_descriptors(sets), header_hm, data)
     check_mpeg(rep, sets, all_ecs, interleave.stats, index_segments, ul_tags)
@@ -404,6 +413,8 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=Fa
     is_op1a = header["op"][12:14] == b"\x01\x01"
     if is_op1a:
         check_op1a_qualifiers(rep, header["op"], sets, interleave.state)
+    elif is_generalized(header["op"]) and not header["op"][14] & 0x04:
+        check_stream_file(rep, "8.3", sets, interleave.state)
     for kind, items in sets:
         ec = items.get(0x3004)
         if is_op1a and ec is not None and len(ec) == 16 and ec not in all_ecs:

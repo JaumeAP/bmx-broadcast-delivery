@@ -148,6 +148,9 @@ public:
     void SetEditRate(mxfRational edit_rate);
     void SetExtensions(mxfOptBool single_index_location, mxfOptBool single_essence_location,
                        mxfOptBool forward_index_direction);
+    // Sets the extensions of the segments about to be written, once all the essence is written and its place is known
+    void CompleteExtensions(const mxfpp::Partition *partition, bool single_essence_location,
+                            bool forward_index_direction);
     void SetRepeatIndexTable(bool enable);
     void ForceWriteCBEDuration0(bool enable);
     void ForceWriteEmptyIndexEntryArray(bool enable);

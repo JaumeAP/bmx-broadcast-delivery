@@ -113,6 +113,11 @@ def check_op1a_qualifiers(rep, op, sets, state):
         else:
             rep.warn("378:6.4.2", "Operational Pattern qualifier bit 2 is 1 (non-stream file), OP1a Essence Containers should be streamable")
         return
+    check_stream_file(rep, "378:6.4.2", sets, state)
+
+
+def check_stream_file(rep, clause, sets, state):
+    """ST 377-1 Table 11 (8.3): the Essence Containers of a stream file, qualifier bit 2 = 0, are interleaved."""
     model = Model(sets)
     for kind, items in sets:
         if kind != 0x23:
@@ -125,7 +130,7 @@ def check_op1a_qualifiers(rep, op, sets, state):
         lengths = [_seconds(v.duration, v.rate) for v in model.tracks_of(package[1]) if v.role == "essence"]
         longest = max((s for s in lengths if s is not None), default=0)
         if len(elements) > 1 and longest > MAX_INTERLEAVE_SECONDS:
-            rep.error("378:6.4.2", "Operational Pattern qualifier bit 2 is 0 (stream file), but the %d elements of the Essence Container are not interleaved: each one occurs once in %s s" % (
+            rep.error(clause, "Operational Pattern qualifier bit 2 is 0 (stream file), but the %d elements of the Essence Container are not interleaved: each one occurs once in %s s" % (
                 len(elements), float(longest)))
 
 
