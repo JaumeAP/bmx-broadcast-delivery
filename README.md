@@ -145,7 +145,7 @@ detail. [Requirements matrix](./docs/requirements-matrix.md) has the code and th
 | [SMPTE ST 382:2023](./docs/st382_clause_matrix.md) AES3 and BWF in MXF | Keys, labels, sample sequences, descriptors, channel status | Partial | `bext`, peak and quality chunks, ST 339 time stamps |
 | SMPTE ST 337:2015 Non-PCM data in AES3 | [Channel status](./docs/dolby_e_delivery.md) of `--aes3-non-audio`; bursts, in the RTVE profiles | Partial | The rest of the document |
 | SMPTE ST 338 (n/r) Data types | Data type 28, Dolby E | Partial | All other types |
-| SMPTE RDD 33:2015 Dolby E in ST 337 | Frame rates; burst position, in the RTVE profiles | Partial | The Dolby E payload is not decoded |
+| SMPTE RDD 33:2015 Dolby E in ST 337 | Frame rates; burst position, in the RTVE profiles | Partial | The Dolby E payload is not decoded; its metadata is checked with an [external reader](./docs/dolby_e_reader.md) |
 | SMPTE RDD 19:2011 Dolby E above 30 Hz | Half the video rate at 50, 59.94 and 60 | Partial | The rest of the document |
 | EBU Tech 3250 (n/r) AES/EBU interface | Channel status bytes 0 and 2, CRCC | Partial | The other channel status fields |
 | [SMPTE ST 2131:2026](./docs/st2131_clause_matrix.md) RIFF chunks and ADM in MXF | `--adm-wave-chunk`, `--audio-layout adm` | Partial | XML validity, recommended vocabularies |

@@ -7,9 +7,10 @@
 
 mxf_profile.py compares the header metadata with the profile table; this module reads the essence itself. Dolby E is
 looked for as SMPTE ST 337 data bursts (data type 28) in pairs of frame-wrapped 24-bit mono sound tracks. The Dolby E
-frame is not decoded: its metadata, its CRCs and its audio are not checked.
+frame is not decoded here: mxf_dolby_e_metadata.py checks its metadata when an external reader is available.
 """
 
+from mxf_dolby_e_metadata import check_dolby_e_metadata
 from mxf_klv import KIND_TIMELINE_TRACK
 from mxf_profile import _non_audio
 
@@ -190,25 +191,39 @@ class _Pair:
         return bool(self.bursts or self.second_picture)
 
 
-def _read_pairs(tracks, klvs, data, per_frame):
-    """{index of the first track: _Pair} of the tracks 1-2, 3-4 and so on, and whether every element could be read."""
+class _UnreadableSound(Exception):
+    """A sound element that is not frame-wrapped 24-bit mono."""
+
+
+def _pair_elements(tracks, klvs, data):
+    """(index of the first track, first element, second element) of the tracks 1-2, 3-4 and so on, in file order."""
     numbers = {number: index for index, (number, _kind, _items) in enumerate(tracks)}
-    pairs = {index: _Pair() for index in range(0, len(tracks) - 1, 2)}
-    waiting, pictures = {}, {}
+    paired = len(tracks) - len(tracks) % 2
+    waiting = {}
     for _pos, key, vpos, length in klvs:
         index = numbers.get(key[12:16])
-        if index is None or key[4:6] != b"\x01\x02" or index - index % 2 not in pairs:
+        if index is None or key[4:6] != b"\x01\x02" or index >= paired:
             continue
         if key[14] not in SOUND_FRAME_TYPES or length % SAMPLE_BYTES:
-            return pairs, False
+            raise _UnreadableSound
         element = data[vpos : vpos + length]
         first = index - index % 2
         if index == first:
             waiting[first] = element
-            continue
-        picture = pictures.get(first, 0)
-        pairs[first].feed(picture, per_frame, waiting.pop(first, b""), element)
-        pictures[first] = picture + 1
+        else:
+            yield first, waiting.pop(first, b""), element
+
+
+def _read_pairs(tracks, klvs, data, per_frame):
+    """{index of the first track: _Pair} of the tracks 1-2, 3-4 and so on, and whether every element could be read."""
+    pairs = {index: _Pair() for index in range(0, len(tracks) - 1, 2)}
+    pictures = dict.fromkeys(pairs, 0)
+    try:
+        for first, element, other in _pair_elements(tracks, klvs, data):
+            pairs[first].feed(pictures[first], per_frame, element, other)
+            pictures[first] += 1
+    except _UnreadableSound:
+        return pairs, False
     return pairs, True
 
 
@@ -241,6 +256,28 @@ def _check_dolby_e(rep, clause, profile, rate, sets, klvs, data):
             ",".join(str(i + 1) for i in sorted(marked)) or "none", " or ".join(profile["dolbye_tracks"])))
     for first, pair in sorted(pairs.items()):
         _check_pair(rep, clause, profile, _name(first), pair, bool({first, first + 1} & marked))
+
+
+def check_dolby_e(rep, profile, sets, klvs, data):
+    """The metadata of the Dolby E pairs: those marked as non-audio, and those the profile (None without one) has a rule for."""
+    tracks = _sound_tracks(sets)
+    rules = (profile or {}).get("dolbye_metadata") or {}
+    pairs = []
+    for index in range(0, len(tracks) - 1, 2):
+        marked = any(kind == 0x47 and _non_audio(items) for _number, kind, items in tracks[index : index + 2])
+
+        def elements(wanted=index):
+            return ((first, second) for at, first, second in _pair_elements(tracks, klvs, data) if at == wanted)
+
+        try:
+            if (marked or index in rules) and any(_find_burst(first, second) for first, second in elements()):
+                pairs.append((_name(index), rules.get(index), elements))
+        except _UnreadableSound:
+            return
+    rate = _picture_rate(sets)
+    if rate is not None and rate > 30:
+        rate /= 2  # RDD 19: Dolby E runs at half the rate of 50, 59.94 and 60 pictures per second
+    check_dolby_e_metadata(rep, rate, "profile:%s" % profile["profile"] if profile else None, pairs)
 
 
 def _check_no_dolby_e(rep, clause, sets, klvs, data):

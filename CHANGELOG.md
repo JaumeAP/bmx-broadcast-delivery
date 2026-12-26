@@ -14,6 +14,7 @@
 
 ### Features
 
+* `mxf_smpte_check.py` checks the Dolby E metadata (damaged frames, frame rate, timecode) when `DOLBY_E_READER` names an external reader program, and compares it with the new column "Dolby E metadata" of the profile table; without a reader the report says that it is not checked (`docs/dolby_e_reader.md`)
 * `mxf_smpte_check.py` checks the rules that were open in four documents: SMPTE ST 378 (streamable and external essence bits, minimum implementation), ST 390 (Essence Container labels against the Descriptor, minimum implementation, recommended partitions), ST 377-4 (set keys, MCA Link IDs, a channel in two Soundfield Groups, language tags) and RDD 60 (frame rate, no clip wrapping). The README marks them as Checked
 * The Dolby E delivery script writes the other RTVE deliveries: signed video (`rtve-signed`), promos (`rtve-promo`, `rtve-promo-uhd`), commercial master (`rtve-com-hd`, `rtve-com-uhd`, and the 5.1.4 WAVE `rtve-com-wav`) and audio description as a Broadcast Wave file (`rtve-ad`); `-G` takes XAVC Long GOP 200 video for `rtve-uhd` and `rtve-com-uhd`
 * `mxf_smpte_check.py --profile` checks WAVE files (format, rate, bits, channels, bext chunk, whole data chunk), the XAVC coding (Intra 300 or Long GOP 200, with picture size or mean rate) and that a PCM delivery carries no Dolby E. The MPEG-2 rate check allows for the decoder buffer, so short files no longer fail or go unmeasured

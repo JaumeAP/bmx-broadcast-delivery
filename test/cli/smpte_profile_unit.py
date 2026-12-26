@@ -227,7 +227,10 @@ expect("AES3 audio is not Dolby E", direct({"dolbye_bits": 20}, [aes3(0x2C, Fals
 
 for row, ok in (("50\t5-8,3-8", True), ("*\t3-4", True), ("0\t*", False), ("x\t*", False), ("*\t4-7", False), ("*\t3-5", False),
                 ("*\t7-4", False), ("*\t5", False), ("*\t5-8,", False), ("*\tnone", True),
-                ("*\tnone,3-4", False), ("*\t*\txavc-intra-300,xavc-longgop-200", True), ("*\t*\txavc", False)):
+                ("*\tnone,3-4", False), ("*\t*\txavc-intra-300,xavc-longgop-200", True), ("*\t*\txavc", False),
+                ("*\t*\t*\t3-4=5.1+2", True), ("*\t*\t*\t3-4=2+2+2+2:text,5-6=8x1", True), ("*\t*\t*\t3-4=5.1+2:lfe:timecode", True),
+                ("*\t*\t*\t3-4", False), ("*\t*\t*\t3-6=5.1+2", False), ("*\t*\t*\t4-5=5.1+2", False), ("*\t*\t*\t3-4=5.1+2,", False),
+                ("*\t*\t*\t3-4=5.1+2:lfes", False)):
     path = table_row("*\t*\t*\t*\t*\t*\t*\t" + row)
     count += 1
     try:
@@ -292,6 +295,26 @@ def essence(extra, rate=25, pictures=30, picture=None, pairs=None, marked=(5, 6,
     return rep
 
 
+def asked_pairs(profile_row, **options):
+    """What check_dolby_e hands to the metadata check: (rate, clause, [(name, rules, elements)])."""
+    calls = []
+    saved = e.check_dolby_e_metadata, e.check_profile_essence
+    e.check_dolby_e_metadata = lambda rep, rate, clause, pairs: calls.append((rate, clause, [(n, r, list(f())) for n, r, f in pairs]))
+    e.check_profile_essence = lambda rep, _row, sets, klvs, data: e.check_dolby_e(rep, profile_row, sets, klvs, data)
+    try:
+        essence({}, **options)
+    finally:
+        e.check_dolby_e_metadata, e.check_profile_essence = saved
+    return calls
+
+
+def same(name, got, wanted):
+    global count
+    count += 1
+    if got != wanted:
+        failures.append("%s: got %s" % (name, str(got)[:300]))
+
+
 def clean(name, rep):
     global count
     count += 1
@@ -346,6 +369,15 @@ in_first = {3: lambda i: burst(960, None if i % 2 else 35)}
 clean("Dolby E at 25 in 50p (valid)", essence(UHD, rate=50, pictures=60, pairs=in_first, marked=(3, 4)))
 late = essence(UHD, rate=50, pictures=60, pairs={3: lambda i: burst(960, 35 if i % 2 else None)}, marked=(3, 4))
 expect("burst in the second picture of the pair", late, "30 Dolby E bursts start in the second picture of their pair, the first in picture 1", True)
+
+# The pairs whose metadata is read, each with its own samples
+two = {"pictures": 2, "pairs": {1: pcm_pair, 3: ok_pair, 5: ok_pair, 7: lambda i: burst(1920, 36)}, "marked": (1, 2, 7, 8)}
+last = ("tracks 7-8", None, [burst(1920, 36)] * 2)
+same("marked pairs with Dolby E, no profile", asked_pairs(None, **two), [(25, None, [last])])
+rules = {"profile": "t", "dolbye_metadata": {0: ("5.1+2", []), 4: ("5.1+2", ["lfe"])}}
+same("pairs of the profile", asked_pairs(rules, **two), [(25, "profile:t", [("tracks 5-6", ("5.1+2", ["lfe"]), [burst(1920)] * 2), last])])
+same("50 pictures per second", asked_pairs(None, rate=50, pictures=2, pairs=in_first, marked=(3, 4))[0][0], 25)
+same("clip-wrapped sound is not read", asked_pairs(None, kind=0x04, **two), [])
 
 PCM_ONLY = {"dolbye_tracks": []}
 clean("PCM only (valid)", essence(PCM_ONLY, pairs={1: pcm_pair}, marked=()))

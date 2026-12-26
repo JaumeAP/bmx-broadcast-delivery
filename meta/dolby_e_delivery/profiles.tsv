@@ -10,7 +10,9 @@
 # video Mbps: MPEG-2 bit rate, stated in the sequence header and measured. Dolby E tracks: accepted layouts, whole pairs;
 # the pairs of the layout carry Dolby E, marked as non-audio and aligned with the picture (SMPTE RDD 33), or are silent;
 # none: every track is PCM. video coding: xavc-intra-300, xavc-longgop-200 (SMPTE RDD 32 labels and Annex C sizes and rates).
-# profile  clip  channels  rates  bits24  kag  colour  size  scan  chroma  video bits  tc  tc start (frames)  Dolby E bits  video Mbps  Dolby E tracks  video coding
+# profile  clip  channels  rates  bits24  kag  colour  size  scan  chroma  video bits  tc  tc start (frames)  Dolby E bits  video Mbps  Dolby E tracks  video coding  Dolby E metadata
+# Dolby E metadata: programme configuration (SMPTE RDD 6) and metadata of a pair, checked with an external reader; the format is
+# in docs/dolby_e_reader.md. No profile of this table uses it.
 # channels: a count, a list, or N+ for at least N tracks
 # Rules the script keeps itself (its -m and -e options, timecode, AS-11 framework files) are not here.
 hd	rdd9	2,4,8	25/1,30000/1001	0	*	*

@@ -343,6 +343,11 @@ execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_profi
 if(NOT ret STREQUAL "0")
     message(FATAL_ERROR "profile unit test: exit status '${ret}'\n${output}${error_output}")
 endif()
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_dolby_e_metadata_unit.py ${SMPTE_CHECK_DIR}
+    RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "Dolby E metadata unit test: exit status '${ret}'\n${output}${error_output}")
+endif()
 smpte_check(fail "profile hd on an OP-Atom file" --profile hd smpte_opatom.mxf)
 smpte_check(fail "profile ed2 on an OP1a file" --profile ed2 smpte_op1a.mxf)
 execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK} --profile no-such-profile smpte_rdd9.mxf
