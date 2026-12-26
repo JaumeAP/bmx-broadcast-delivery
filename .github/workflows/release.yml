@@ -17,6 +17,7 @@ jobs:
         shell: bash
         working-directory: ../
         run: |
+          cp -a "$(basename "$GITHUB_WORKSPACE")" bmx
           cmake -P bmx/release/source_release.cmake
 
       # actions/upload-artifact doesn't allow . and .. in paths
