@@ -19,6 +19,7 @@ os.makedirs(workdir, exist_ok=True)
 failures = []
 
 PA, PB, PC = bytes.fromhex("20876f"), bytes.fromhex("f0e154"), bytes.fromhex("003c00")  # 20-bit words, Pc 003Ch
+PD, PAYLOAD = bytes.fromhex("000500"), bytes.fromhex("e08807")  # 80 bits: two frames of any payload
 FRAME = 1920  # samples of a Dolby E frame at 25 frames per second
 
 
@@ -38,7 +39,7 @@ def wave(name, channels, dolby_e, frames, start=35, bits=24):
     for channel in dolby_e:
         for sample in range(FRAME):
             at = (sample * channels + channel - 1) * 3
-            word = {start: PA if channel % 2 else PB, start + 1: PC if channel % 2 else bytes(3)}.get(sample, bytes(3))
+            word = {start: PA if channel % 2 else PB, start + 1: PC if channel % 2 else PD, start + 2: PAYLOAD, start + 3: PAYLOAD}.get(sample, bytes(3))
             frame[at : at + 3] = word
     data = bytes(frame) * frames
     block = channels * size
@@ -139,7 +140,7 @@ UHD = ("rtve-uhd", "-v", path("uhd.h264"), "-f", "50", "-m", "3-4", "-b", "20", 
 deliver("uhd.mxf", *UHD, "-a", wave("uhd.wav", 16, (3, 4), 24))
 expect("uhd.mxf", "rtve-uhd", env=uhd_env)
 deliver("uhd_second.mxf", *UHD, "-a", wave("uhd_second.wav", 16, (3, 4), 24, start=960 + 35))
-expect("uhd_second.mxf", "rtve-uhd", ["start in the second picture of their pair", "Dolby E frames have no burst"], env=uhd_env)
+expect("uhd_second.mxf", "rtve-uhd", ["start in the second picture of their pair", "starts in the second picture of its pair", "Dolby E frames have no burst"], env=uhd_env)
 MXF_UHD = ("-v", path("uhd.h264"), "-f", "50", "-a")
 deliver("promo_uhd.mxf", "rtve-promo-uhd", *MXF_UHD, stereo)
 expect("promo_uhd.mxf", "rtve-promo-uhd", env=uhd_env)

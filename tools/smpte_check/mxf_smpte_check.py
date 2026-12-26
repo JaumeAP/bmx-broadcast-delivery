@@ -58,6 +58,7 @@ from mxf_st12 import check_st12  # noqa: E402
 from mxf_wave import check_wave  # noqa: E402
 from mxf_tech3250 import check_tech3250  # noqa: E402
 from mxf_bursts import check_bursts  # noqa: E402
+from mxf_dolby_e_bursts import check_dolby_e_bursts  # noqa: E402
 from mxf_avc_mapping import check_avc  # noqa: E402
 from mxf_imf import INTEGRITY_KEY, INTEGRITY_KEY_ID, check_imf  # noqa: E402
 from mxf_imf_adm import check_imf_adm  # noqa: E402
@@ -417,7 +418,7 @@ def check(path, rdd9=False, rdd32=False, imf=False, imf_adm=False, profile=None,
     check_containers(rep, headers, constrained, containers, index_segments, data)
     check_wave(rep, sets, ul_tags, all_ecs, containers, headers, track_descriptors(sets), header_hm, data)
     d10_statuses = check_tech3250(rep, sets, containers, headers, track_descriptors(sets), data)
-    check_bursts(rep, containers, headers, track_descriptors(sets), d10_statuses, data)
+    check_dolby_e_bursts(rep, sets, check_bursts(rep, containers, headers, track_descriptors(sets), d10_statuses, data))
     check_mpeg(rep, sets, all_ecs, interleave.stats, index_segments, ul_tags)
     check_avc(rep, sets, ul_tags, all_ecs, containers, index_segments, data)
     mpeg_streams = check_mpeg2(rep, sets, containers, index_segments, ul_tags, data)
