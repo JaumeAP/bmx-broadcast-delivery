@@ -183,6 +183,11 @@ set(vc3_params
     "1258 212992 1280 1 50 VC3_720p_1258"
     "1259 417792 1920 1 25 VC3_1080p_1259"
     "1260 417792 1920 1 25 VC3_1080i_1260"
+    # thin rasters with their own samples per line (SMPTE ST 2019-1 Table C.1)
+    "1244 606208 1440 1 25 VC3_1080i_1244"
+    "1258 212992 960 1 50 VC3_720p_1258"
+    "1259 417792 1440 1 25 VC3_1080p_1259"
+    "1260 417792 1440 1 25 VC3_1080i_1260"
 )
 foreach(params ${vc3_params})
     separate_arguments(params)
@@ -197,6 +202,9 @@ foreach(params ${vc3_params})
     expect_essence_type(crafted_vc3 ${essence_type})
     file(REMOVE vc3_${compression_id})
 endforeach()
+create_fixture(vc3 vc3_width 1244 606208 1280 1)
+run_cli(fail "--vc3 1244 with 1280 samples per line" ${RAW2BMX} -t op1a -f 25 -o crafted_vc3_width --vc3 vc3_width)
+file(REMOVE vc3_width)
 
 # D-10 bit rates in 400 bit/s units
 set(d10_type_75000 D10_30)

@@ -53,14 +53,17 @@ typedef struct
     uint16_t frame_height;
     uint8_t bit_depth;
     uint32_t frame_size;
+    uint16_t coded_width; // samples per line of SMPTE ST 2019-1 Table C.1
 } CompressionParameters;
 
 static const CompressionParameters COMPRESSION_PARAMETERS[] = {
-    {1235, true, 1920, 1080, 10, 917504},  {1237, true, 1920, 1080, 8, 606208},  {1238, true, 1920, 1080, 8, 917504},
-    {1241, false, 1920, 1080, 10, 917504}, {1242, false, 1920, 1080, 8, 606208}, {1243, false, 1920, 1080, 8, 917504},
-    {1244, false, 1920, 1080, 8, 606208},  {1250, true, 1280, 720, 10, 458752},  {1251, true, 1280, 720, 8, 458752},
-    {1252, true, 1280, 720, 8, 303104},    {1253, true, 1920, 1080, 8, 188416},  {1258, true, 1280, 720, 8, 212992},
-    {1259, true, 1920, 1080, 8, 417792},   {1260, false, 1920, 1080, 8, 417792},
+    {1235, true, 1920, 1080, 10, 917504, 1920}, {1237, true, 1920, 1080, 8, 606208, 1920},
+    {1238, true, 1920, 1080, 8, 917504, 1920},  {1241, false, 1920, 1080, 10, 917504, 1920},
+    {1242, false, 1920, 1080, 8, 606208, 1920}, {1243, false, 1920, 1080, 8, 917504, 1920},
+    {1244, false, 1920, 1080, 8, 606208, 1440}, {1250, true, 1280, 720, 10, 458752, 1280},
+    {1251, true, 1280, 720, 8, 458752, 1280},   {1252, true, 1280, 720, 8, 303104, 1280},
+    {1253, true, 1920, 1080, 8, 188416, 1920},  {1258, true, 1280, 720, 8, 212992, 960},
+    {1259, true, 1920, 1080, 8, 417792, 1440},  {1260, false, 1920, 1080, 8, 417792, 1440},
 };
 
 static uint64_t get_uint64(const unsigned char *data)
@@ -167,7 +170,10 @@ void VC3EssenceParser::ParseFrameInfo(const unsigned char *data, uint32_t data_s
     //       with the compression id
     mFrameHeight = COMPRESSION_PARAMETERS[param_index].frame_height;
     mFrameWidth = get_uint16(data + 26);
-    BMX_CHECK(mFrameWidth == COMPRESSION_PARAMETERS[param_index].frame_width);
+    // Note: the thin rasters have 1440 or 960 samples per line (SMPTE ST 2019-1 Table C.1).
+    //       Bitstreams with the width of the full raster are accepted too
+    BMX_CHECK(mFrameWidth == COMPRESSION_PARAMETERS[param_index].coded_width ||
+              mFrameWidth == COMPRESSION_PARAMETERS[param_index].frame_width);
     uint32_t sbd_bits = get_bits(data, data_size, 33 * 8, 3);
     BMX_CHECK(sbd_bits == 2 || sbd_bits == 1);
     mBitDepth = (sbd_bits == 2 ? 10 : 8);

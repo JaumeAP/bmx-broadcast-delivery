@@ -80,6 +80,7 @@
 >
 ### Bug fixes
 
+* raw2bmx `--vc3` accepts the VC-3 thin rasters 1244, 1258, 1259 and 1260 with 1440 or 960 samples per line in the frame header, as SMPTE ST 2019-1 Table C.1 defines them; before, it took only headers with the full raster width and stopped with an error
 * `mxf_smpte_check.py --profile` no longer refuses good files: interlaced video with the stored height of 544 lines that SMPTE RDD 9 sets, and 20-bit Dolby E, whose word length is now read from the AES3 channel status and not from Quantization Bits
 * mxf2raw `--deint --ess-out` on an MGA or MGA S-ADM track with more than one channel failed with an exception; it now writes one file, as the other essence types that are not deinterleaved. No test: the repository has no MGA sample.
 * Fixed links to SMPTE standards (https://github.com/ebu/bmx/pull/33)
