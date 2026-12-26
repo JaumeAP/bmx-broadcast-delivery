@@ -89,11 +89,12 @@ tests of the delivery script also compare the `ard-hdf` and `ard-xdf` files with
 
 ## Standards and specifications
 
-What this repository implements of each document, and how far that is shown by a check or a test. No document is
-covered in full, and no official validator exists for these standards, so nothing here is a certificate of conformance.
+What this repository implements of each document, and how far that is shown by a check or a test. No official validator
+exists for these standards, so nothing here is a certificate of conformance, not even the rows marked **Checked**.
 
 | Status | Meaning |
 |---|---|
+| **Checked** | `mxf_smpte_check.py` checks each rule of the document that a file can show, and each check has a negative test. Rules that come from another document count in the row of that document. The last column says what a file cannot show or the checker does not read |
 | **Partial** | Some of its rules are checked, by `mxf_smpte_check.py` or by a test. The last column says what is left out |
 | **Implemented** | The tools write or read it and tests cover the output, but its rules are not checked one by one |
 | **Referenced** | Cited or studied only. No conformance is claimed |
@@ -106,11 +107,11 @@ detail. [Requirements matrix](./docs/requirements-matrix.md) has the code and th
 | Document | What it covers here | Status | Not covered |
 |---|---|---|---|
 | [SMPTE ST 377-1:2019](./docs/st377-1_clause_matrix.md) MXF file format | Partitions, header metadata, index tables, Random Index Pack. D-10 and Avid files follow SMPTE 377M-2004 | Partial | KAG alignment, some references, index offsets against the essence |
-| [SMPTE ST 377-4:2021](./docs/st377-4_clause_matrix.md) Multichannel audio labels | `--track-mca-labels` | Partial | The label values against a dictionary |
-| [SMPTE ST 378:2004](./docs/st378_clause_matrix.md) OP1a | `-t op1a`, `rdd9`, `d10`, `as11op1a` | Partial | The streamable qualifier bit |
+| [SMPTE ST 377-4:2021](./docs/st377-4_clause_matrix.md) Multichannel audio labels | `--track-mca-labels` | Checked | The label values against a dictionary; whether a track really holds dialogue |
+| [SMPTE ST 378:2004](./docs/st378_clause_matrix.md) OP1a | `-t op1a`, `rdd9`, `d10`, `as11op1a` | Checked | Whether the stream keeps the descriptor values from start to end |
 | [SMPTE ST 379-1:2009](./docs/st379_clause_matrix.md) Generic Container | Element keys, order and track links | Partial | System Item contents |
 | [SMPTE ST 379-2:2010](./docs/st379_clause_matrix.md) Constrained Generic Container | `--st379-2`; checked when the file signals it | Partial | Wrapping types, index semantics |
-| [SMPTE ST 390:2011](./docs/st390_clause_matrix.md) OP-Atom | `-t op1a --opatom`. `-t avid` deviates on purpose | Partial | Constant values over the file, recommended layout |
+| [SMPTE ST 390:2011](./docs/st390_clause_matrix.md) OP-Atom | `-t op1a --opatom`. `-t avid` deviates on purpose | Checked | Whether the stream keeps the descriptor values from start to end |
 | SMPTE ST 12-1:2014 Timecode | Start timecode, drop frame, field mark | Partial | The rest of the document |
 | SMPTE ST 385, ST 326 (n/r) CP System Item | `--system-item`, as SMPTE RDD 32 describes it | Implemented | The two documents were not read |
 | SMPTE RP 2057, ST 410 (n/r) Text objects, Generic Streams | `--embed-xml`, timed text resources, ADM chunks | Implemented | |
@@ -157,7 +158,7 @@ detail. [Requirements matrix](./docs/requirements-matrix.md) has the code and th
 | Document | What it covers here | Status | Not covered |
 |---|---|---|---|
 | [SMPTE ST 2098-1:2018](./docs/st2098-1_clause_matrix.md), ST 2098-2 (n/r) Immersive audio | Bitstream structure, down to Beds and Objects | Partial | Audio samples, positions, gains, zones |
-| [SMPTE RDD 60:2025](./docs/rdd60_clause_matrix.md) IAB in MXF | `-t op1a --iab` | Partial | Clip and custom wrapping |
+| [SMPTE RDD 60:2025](./docs/rdd60_clause_matrix.md) IAB in MXF | `-t op1a --iab` | Checked | The open rules of ST 379-2 and ST 2098-2; no file from another implementation compared |
 | [SMPTE ST 2067-201:2026](./docs/st2067-201_clause_matrix.md) IMF IAB | `-t imf --iab` | Partial | Some label values, the CPL |
 | [SMPTE ST 2067-204:2026](./docs/st2067-204_clause_matrix.md) IMF audio with ADM | `-t imf --audio-layout adm`; checker option `--imf-adm` | Partial | The ADM model against the audio, the CPL |
 | SMPTE ST 2067-2:2016, ST 2067-5:2013 IMF | [`-t imf`](./docs/imf_track_files.md) | Partial | Only the complete index table of IAB files is checked |

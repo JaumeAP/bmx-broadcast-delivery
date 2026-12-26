@@ -43,17 +43,17 @@ descriptors are.
 | Document | Checked by | Output |
 |---|---|---|
 | SMPTE ST 377-1:2019 MXF File Format | `mxf_smpte_check.py`, test `bmx_cli_smpte_conformance`; clause list in [st377-1_clause_matrix.md](./st377-1_clause_matrix.md) | partition packs (5.2.1, 7.1-7.4), HeaderByteCount and IndexByteCount (7.1), Primer Pack first (9.1), closed partition with metadata (6.2.4), Preface Version, ObjectModelVersion and OperationalPattern (A.2), KAG range (6.4.1), Random Index Pack (12) |
-| SMPTE ST 378:2004 OP1a | `mxf_smpte_check.py` (label, packages, durations, Essence Container labels); [st378_clause_matrix.md](./st378_clause_matrix.md) | `-t op1a`, `-t as11op1a`, `-t rdd9`, `-t d10` |
-| SMPTE ST 390:2011 OP-Atom | `mxf_smpte_check.py` (label complexity, one Top-Level File Package and Essence Track, Primary Package, partitions, footer index); [st390_clause_matrix.md](./st390_clause_matrix.md); [Dolby E in MXF deliveries](./dolby_e_delivery.md) | `-t op1a --opatom` |
+| SMPTE ST 378:2004 OP1a | `mxf_smpte_check.py` (label, packages, durations, Essence Container labels, qualifier bits, minimum implementation); [st378_clause_matrix.md](./st378_clause_matrix.md) | `-t op1a`, `-t as11op1a`, `-t rdd9`, `-t d10` |
+| SMPTE ST 390:2011 OP-Atom | `mxf_smpte_check.py` (label complexity, one Top-Level File Package and Essence Track, Primary Package, partitions, footer index, Essence Container labels, recommended layout); [st390_clause_matrix.md](./st390_clause_matrix.md); [Dolby E in MXF deliveries](./dolby_e_delivery.md) | `-t op1a --opatom` |
 | SMPTE ST 379-1/2 Generic Container | `mxf_smpte_check.py` (element keys, grouping, Track Numbers, label); [st379_clause_matrix.md](./st379_clause_matrix.md) | all MXF output |
-| SMPTE ST 377-4:2021 Multichannel Audio Labeling | `mxf_mca.py` (required Items, Tag Symbol, links within the File Package, Channel IDs, paired Items); [st377-4_clause_matrix.md](./st377-4_clause_matrix.md) | `--track-mca-labels` |
+| SMPTE ST 377-4:2021 Multichannel Audio Labeling | `mxf_mca.py` (set keys, required Items, Tag Symbol, Link IDs, links within the File Package, Channel IDs, paired Items, language tags); [st377-4_clause_matrix.md](./st377-4_clause_matrix.md) | `--track-mca-labels` |
 | SMPTE ST 381-1:2005 MPEG in the Generic Container | `mxf_mpeg.py` (label, element type and length field, MPEG Video Descriptor, long GOP index flags); [st381-1_clause_matrix.md](./st381-1_clause_matrix.md) | `--mpeg2lg_*`, `-t rdd9`, `-t as10` |
 | SMPTE ST 381-3:2025 AVC in the Generic Container | `mxf_mpeg.py` (label, element type and length field, coding label, AVC Sub Descriptor, Index Entry flags); [st381-3_clause_matrix.md](./st381-3_clause_matrix.md) | `--avc*`, `--avci*` |
 | SMPTE RDD 9:2013 Sony MPEG Long GOP | `mxf_smpte_check.py --rdd9`, `mxf_rdd9.py` (Annex B: KAG, labels, Content Package items, descriptor properties, timecode tracks, RIP, index segmentation); [rdd9_clause_matrix.md](./rdd9_clause_matrix.md) | `-t rdd9` |
 | SMPTE RDD 32:2017 XAVC MXF Mapping | `mxf_smpte_check.py --rdd32`, `mxf_rdd32.py` (structure, Content Package keys, System Item, descriptors, labels, CBE and VBE index, Intra CBG frame sizes); [rdd32_clause_matrix.md](./rdd32_clause_matrix.md) | `--xavc-intra-cbg`, `--system-item`, `--aes-3`, `--kag-size-512` |
 | SMPTE ST 2019-4:2016 VC-3 in the Generic Container | `mxf_vc3.py` (label, element type, compression label, descriptor raster values, index); [st2019-4_clause_matrix.md](./st2019-4_clause_matrix.md) | `--vc3*` |
 | SMPTE ST 2067-203, ST 429-19 (MGA S-ADM, IAB in a DCP) | not checked: bmx writes no MGA and no D-Cinema IAB Track File; [mga_iab_clause_matrix.md](./mga_iab_clause_matrix.md) | none |
-| SMPTE RDD 60 (frame-wrapped IAB in the Generic Container) | element key, container label, descriptor, coding label, one IAFrame per element and constant IAFrame header in `mxf_iab.py`; [rdd60_clause_matrix.md](./rdd60_clause_matrix.md) | `raw2bmx -t op1a --iab` |
+| SMPTE RDD 60 (frame-wrapped IAB in the Generic Container) | element key, container label, descriptor, coding label, one IAFrame per element, frame rate, no clip wrapping and constant IAFrame header in `mxf_iab.py`; [rdd60_clause_matrix.md](./rdd60_clause_matrix.md) | `raw2bmx -t op1a --iab` |
 | SMPTE ST 429-3, ST 429-18, ST 2067-201 (D-Cinema Track File, IAB) | ST 429-18 and ST 2067-201 structure, labels and the ST 2098-2 bitstream down to Bed and Object metadata in `mxf_iab.py`; ST 429-3 in `mxf_st429_3.py` (`--dcinema`, and for ST 429-18 files); clause matrices: [st429-3](./st429-3_clause_matrix.md), [st429-18](./st429-18_clause_matrix.md), [st2067-201](./st2067-201_clause_matrix.md) | `raw2bmx -t imf --iab` (ST 2067-201); none for ST 429-3 and ST 429-18 |
 | Cinema profiles IAB Cinema and Dolby Cinema (ST 429-18 track files) | `mxf_smpte_check.py --cinema-profile NAME --cinema-table FILE`, `mxf_cinema_profile.py`; the table file is given on the command line: frame rates, sample rate, bit depth, KAG, Beds, channels per Bed, MaxChannelCount, Immersive Audio Version | none |
 | SMPTE ST 2067-204:2026 IMF Audio with ADM Metadata | `mxf_smpte_check.py --imf-adm`, `mxf_imf_adm.py` (ADM Audio Track File: one Wave track with the ST 2131 framework label, Standard ADM Constraints, ADM Soundfield Groups only, Table 2 and Operational Mode A Table 7 against the `<axml>` audioProgrammes); [st2067-204_clause_matrix.md](./st2067-204_clause_matrix.md) | `-t imf --audio-layout adm` |
@@ -89,7 +89,8 @@ python3 tools/smpte_check/mxf_smpte_check.py file.mxf
 * **Avid OP-Atom (`-t avid`).** The Preface Version is 1.1, the AAF SDK version that Avid
   applications expect, while the partitions are 1.2. ST 377-1 5.2.1 requires the Preface Version
   to match (258 for 377M-2004). The label byte 14 is 03h, the Preface has no Primary
-  Package (ST 390 7.2), and clip-wrapped audio uses a 9-byte BER length (ST 382 6.5.5). This flavour
+  Package (ST 390 7.2), the Descriptor carries an Essence Container label of Avid instead of the one in the Partition
+  Packs (ST 390 8.1), and clip-wrapped audio uses a 9-byte BER length (ST 382 6.5.5). This flavour
   is for Avid editing systems, not for delivery; use `-t op1a --opatom` for an SMPTE ST 390
   OP-Atom delivery file.
 

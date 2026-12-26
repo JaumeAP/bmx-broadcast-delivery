@@ -682,6 +682,20 @@ case("RDD 60 partition label", rdd60, dci_set(partitions=[{"ecs": []}]), "rdd60:
 case("RDD 60 encrypted label in a plaintext file", rdd60, dci_set(partitions=[{"ecs": [EC_ENCRYPTED]}]), "rdd60:4.7", "no partition lists")
 case("RDD 60 no element", rdd60, dci_set(elements=[]), "rdd60:4.5.1", "no Frame-Wrapped IAB Sound Element")
 case("RDD 60 clip-wrapped key", rdd60, dci_set(elements=[(IMF_KEY, GOOD)]), "rdd60:4.5.1", "no Frame-Wrapped IAB Sound Element")
+case("RDD 60 clip-wrapped element", rdd60, dci_set(elements=[(RDD60_KEY, GOOD), (IMF_KEY, GOOD)]), "rdd60:4.3", "Clip Wrapping shall not be used")
+
+
+# 4.2: the IAFrame lasts one Edit Unit of its Track
+def rdd60_track(rate, number=RDD60_KEY[12:16]):
+    uid = [bytes([n]) * 16 for n in range(1, 4)]
+    return dci_set(sets=rdd60_state()["sets"] + [
+        (k.KIND_TIMELINE_TRACK, {0x3C0A: uid[0], 0x4803: uid[1], 0x4B01: rate, 0x4804: number}),
+        (k.KIND_SEQUENCE, {0x3C0A: uid[1], 0x1001: batch([uid[2]])}), (k.KIND_SOURCE_CLIP, {0x3C0A: uid[2]})])
+
+
+case("RDD 60 Track Edit Rate", rdd60, rdd60_track(RATE_23976), "rdd60:4.2", "Track Edit Rate 24000/1001, the IAFrame FrameRate is 24")
+expect_clean("RDD 60 Track Edit Rate equal to the FrameRate", rdd60_track(struct.pack(">ii", 48, 2)))
+expect_clean("RDD 60 Edit Rate of another Track", rdd60_track(RATE_23976, number=PCM_KEY[12:16]))
 case("RDD 60 two frames in one element", rdd60, dci_set(elements=[(RDD60_KEY, GOOD + GOOD)]), "rdd60:4.5.3", "holds 2 IAFrames")
 case("RDD 60 malformed frame", rdd60, dci_set(elements=[(RDD60_KEY, stream(ptag=9))]), "2098-2:8.1", "PreambleTag is 0x9")
 for name, kw, text in (("frame rate", {"frame_rate": 1, "elements": [bed(1), pcm(samples=1920)]}, "FrameRate changes"),

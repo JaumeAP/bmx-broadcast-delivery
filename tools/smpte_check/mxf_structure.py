@@ -347,6 +347,30 @@ def _check_op_axes(rep, op, model, mps, mp_links, top_level, ecd_links, track_co
     return True
 
 
+def _check_minimum_sets(rep, clause, sets, external):
+    """ST 378 6.5 and ST 390 7.3.1: the number of Preface, Identification, Content Storage and Essence Container Data
+    Sets of the minimum implementation. external: the essence is outside the file, so it has no Essence Container Data."""
+    counts = collections.Counter(kind for kind, _ in sets)
+    for kind, name, many in ((0x2F, "Preface", False), (0x30, "Identification", True), (0x18, "Content Storage", False),
+                             (0x23, "Essence Container Data", False)):
+        if kind == 0x23 and external:
+            continue
+        if counts[kind] < 1 or (counts[kind] > 1 and not many):
+            rep.warn(clause, "%d %s Sets, the minimum implementation lists %s" % (counts[kind], name, "1 or more" if many else "1"))
+
+
+def _check_op1a_tracks(rep, model, mp_links, top_level):
+    """ST 378 6.5: the Material Package has the sets of each Essence Track of the File Package."""
+    linked = {(clip.get(0x1101), clip.get(0x1102)) for _, essence, _ in mp_links for v in essence
+              for kind, clip in v.comps if kind == KIND_SOURCE_CLIP}
+    for pid, sp in top_level.items():
+        for v in model.tracks_of(sp):
+            tid = v.items.get(0x4801)
+            if v.role == "essence" and tid is not None and (pid, tid) not in linked:
+                rep.warn("378:6.5", "OP1a minimum implementation: no Material Package Track references File Package Track ID %d" % (
+                    int.from_bytes(tid, "big")))
+
+
 def _check_op1a(rep, op, model, mps, mp_links, top_level):
     """ST 378 5.1, 6.2, 6.3, 6.5: Operational Pattern 1a."""
     tracks_of = model.tracks_of
@@ -384,12 +408,16 @@ def check_package_hierarchy(rep, sets, op, facts=None):
         rep.error("8.3.3", "Operational Pattern byte 13 is %02xh, outside Tables 10 and 12" % b13)
     if b13 == 0x10 and facts is not None:
         check_op_atom(rep, op, mps, mp_links, top_level, ecd_links, model.by_uid, model.tracks_of, facts)
+        _check_minimum_sets(rep, "390:7.3.1", sets, False)
+        _check_op_atom_recommended(rep, mp_links, facts[0])
     if b13 not in (1, 2, 3):
         return  # specialized pattern: constraints are in its own specification
     if not _check_op_axes(rep, op, model, mps, mp_links, top_level, ecd_links, track_counts):
         return
     if b13 == 1 and op[13] == 1:
         _check_op1a(rep, op, model, mps, mp_links, top_level)
+        _check_op1a_tracks(rep, model, mp_links, top_level)
+        _check_minimum_sets(rep, "378:6.5", sets, bool(op[14] & 0x02))
 
 
 def check_op_atom(rep, op, mps, mp_links, top_level, ecd_links, by_uid, tracks_of, facts):
@@ -433,11 +461,17 @@ def check_op_atom(rep, op, mps, mp_links, top_level, ecd_links, by_uid, tracks_o
             rep.error("390:5", "OP-Atom partition %d repeats the Header Metadata" % n)
         if part["has_essence"] and part["ibc"] > 0:
             rep.error("390:5", "OP-Atom partition %d carries essence and an Index Table: more than one data stream" % n)
-        if part["ec_count"] > 1:
+        if part["ec_count"] != 1:
             rep.error("390:8.1", "OP-Atom partition %d lists %d Essence Containers, shall list one" % (n, part["ec_count"]))
     batch = batch_refs(preface[0x3B0A]) if preface is not None and 0x3B0A in preface else None
-    if batch is not None and len(batch) > 1:
+    if batch is not None and len(batch) != 1:
         rep.error("390:8.1", "OP-Atom Preface lists %d Essence Containers, shall list one" % len(batch))
+    descriptors = [by_uid.get(sp.get(0x4701)) for sp in top_level.values()]
+    labels = {desc[1][0x3004] for desc in descriptors if desc is not None and 0x3004 in desc[1]}
+    if len(labels) == 1:
+        label = labels.pop()
+        if any(ec != label for part in partitions for ec in part["ecs"]) or any(ec != label for ec in batch or []):
+            rep.error("390:8.1", "OP-Atom Descriptor Essence Container label %s differs from the Preface or a Partition Pack" % label.hex())
     sids = [part["body_sid"] for part in partitions if part["has_essence"]]
     for sid in set(sids):
         if sids.count(sid) > 1:
@@ -458,6 +492,18 @@ def check_op_atom(rep, op, mps, mp_links, top_level, ecd_links, by_uid, tracks_o
                         float(covered), float(total)))
     if partitions[0]["footer"] == 0 and not has_rip:
         rep.warn("390:8.2.4", "OP-Atom Header Partition has FooterPartition 0 and the file has no Random Index Pack")
+
+
+def _check_op_atom_recommended(rep, mp_links, partitions):
+    """ST 390 7.3.1 (Material Package Timecode Track) and 9 (recommended partitioning)."""
+    for _, _, views in mp_links:
+        if not any(v.role == "timecode" for v in views):
+            rep.warn("390:7.3.1", "OP-Atom minimum implementation lists a Timecode Track, Material Package has none")
+    for n, part in enumerate(partitions):
+        if part["has_essence"] and part["kind"] != 3:
+            rep.warn("390:9", "OP-Atom partition %d is not a Body Partition and carries essence" % n)
+        if part["kind"] == 3 and part["ibc"] > 0 and not part["has_essence"]:
+            rep.warn("390:9", "OP-Atom Body Partition %d carries an Index Table, which belongs in the Header and Footer Partitions" % n)
 
 
 def _check_picture_geometry(rep, items):

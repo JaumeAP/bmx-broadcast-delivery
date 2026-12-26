@@ -8,6 +8,7 @@
 MCALabelSubDescriptor Items use dynamic Local Tags, so every Item is found through the Primer Pack.
 """
 
+import re
 import struct
 
 from mxf_klv import *  # noqa: F401,F403
@@ -46,6 +47,18 @@ UL_ADDITIONAL_ATTRIBUTES = _ul("060e2b34.0101010e.03020102.28000000")
 UL_SOUNDFIELD_GROUP_LINK = _ul("060e2b34.0101010e.01030701.06000000")
 UL_GROUP_OF_SOUNDFIELD_GROUPS_LINK = _ul("060e2b34.0101010e.01030701.04000000")
 UL_SUB_DESCRIPTORS = _ul("060e2b34.01010109.06010104.06100000")  # ST 377-1 GenericDescriptor SubDescriptors
+
+
+# RFC 5646 2.1: langtag, privateuse, and the irregular grandfathered tags (the regular ones match langtag)
+LANGUAGE_TAG = re.compile(
+    r"(?:[a-z]{2,3}(?:-[a-z]{3}){0,3}|[a-z]{4,8})(?:-[a-z]{4})?(?:-(?:[a-z]{2}|[0-9]{3}))?(?:-(?:[a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*"
+    r"(?:-[0-9a-wy-z](?:-[a-z0-9]{2,8})+)*(?:-x(?:-[a-z0-9]{1,8})+)?|x(?:-[a-z0-9]{1,8})+"
+    r"|en-gb-oed|i-(?:ami|bnn|default|enochian|hak|klingon|lux|mingo|navajo|pwn|tao|tay|tsu)|sgn-(?:be-fr|be-nl|ch-de)", re.IGNORECASE | re.ASCII)
+
+
+def is_language_tag(text):
+    """Well-formed per RFC 5646 2.2.9; the subtags are not looked up in the IANA registry."""
+    return LANGUAGE_TAG.fullmatch(text) is not None
 
 
 def _ul_key(ul):
@@ -115,6 +128,32 @@ def _owners(sets, by_uid, ul_tags):
     return owners
 
 
+def check_mca_keys(rep, header_hm):
+    """6.2, Tables 1 and 2: the bytes of the Set Keys that do not select the class."""
+    for _, key, _, _ in header_hm:
+        if key[:5] != LOCAL_SET_PREFIX or key[8:12] != b"\x0d\x01\x01\x01" or key[13] != 0x01 or key[14] not in MCA_KINDS:
+            continue
+        if key[5] not in (0x13, 0x53) or key[6:8] != b"\x01\x01" or key[12] != 0x01 or key[15] != 0x00:
+            rep.error("377-4:6.2", "%s Set Key %s is not the key of Tables 1 and 2" % (MCA_KINDS[key[14]], key.hex()))
+
+
+def _check_link_ids(rep, parsed, owners):
+    """6.3.2: an MCA Link ID identifies one Audio Channel, Soundfield Group or Group of Soundfield Groups. Several labels
+    may describe the same group, so labels that share an ID shall describe the same thing."""
+    seen = {}  # MCA Link ID -> (what it identifies, label)
+    for kind, where, items, raw, _, _ in parsed:
+        link = items.get(UL_LINK_ID)
+        if link is None:
+            continue
+        if kind == KIND_AUDIO_CHANNEL:
+            thing = (kind, items.get(UL_CHANNEL_ID), tuple(sorted(desc for desc, _ in owners.get(raw.get(0x3C0A), []))))
+        else:
+            thing = (kind, items.get(UL_DICTIONARY_ID))
+        first, label = seen.setdefault(bytes(link), (thing, where))
+        if first != thing:
+            rep.error("377-4:6.3.2", "%s and %s have the same MCA Link ID %s and describe different things" % (label, where, link.hex()))
+
+
 def check_mca(rep, sets, ul_tags):
     """ST 377-4 5.1, 6.1, 6.3 and 6.4 to 6.6 on every MCALabelSubDescriptor of the Header Metadata."""
     labels = [(kind, items) for kind, items in sets if kind in MCA_KINDS]
@@ -156,21 +195,27 @@ def check_mca(rep, sets, ul_tags):
 
     _check_links(rep, parsed, by_link)
     _check_channel_ids(rep, parsed, owners)
+    _check_link_ids(rep, parsed, owners)
 
 
 def _check_pairs(rep, where, items):
-    """6.3.12, 6.3.15, 6.3.16, 6.3.19 to 6.3.21: Items that require or exclude another Item."""
+    """6.3.6, 6.3.20: language tags. 6.3.12, 6.3.15, 6.3.16, 6.3.19 to 6.3.21: Items that require or exclude another Item."""
     if items.has(UL_PARTITION_KIND) != items.has(UL_PARTITION_NUMBER):
         rep.error("377-4:6.3.12", "%s: MCA Partition Number shall be present if and only if MCA Partition Kind is present" % where)
     if items.has(UL_CONTENT) != items.has(UL_USE_CLASS):
         rep.error("377-4:6.3.15", "%s: MCA Content and MCA Use Class shall be present together" % where)
     language = items.get(UL_SPOKEN_LANGUAGE)
     has_language = language is not None and _iso7(language) != ""
+    if has_language and not is_language_tag(_iso7(language)):
+        rep.error("377-4:6.3.6", "%s: RFC 5646 Spoken Language %r is not a well-formed RFC 5646 tag" % (where, _iso7(language)))
     if items.has(UL_SPOKEN_LANGUAGE_ATTRIBUTE) and not has_language:
         rep.error("377-4:6.3.19", "%s: MCA Spoken Language Attribute without RFC 5646 Spoken Language" % where)
     additional = items.get(UL_ADDITIONAL_LANGUAGES)
     if additional is not None and not has_language:
         rep.error("377-4:6.3.20", "%s: RFC 5646 Additional Spoken Languages without RFC 5646 Spoken Language" % where)
+    for tag in _iso7(additional or b"").split():
+        if not is_language_tag(tag):
+            rep.error("377-4:6.3.20", "%s: additional spoken language %r is not a well-formed RFC 5646 tag" % (where, tag))
     attributes = items.get(UL_ADDITIONAL_ATTRIBUTES)
     if attributes is not None and additional is None:
         rep.error("377-4:6.3.21", "%s: MCA Additional Language Attributes without RFC 5646 Additional Spoken Languages" % where)
@@ -240,11 +285,14 @@ def _check_channel_ids(rep, parsed, owners):
         if channel == 0:
             rep.error("377-4:6.3.5", "%s: MCA Channel ID is 0, channels are numbered from 1 (ST 377-1 B.23)" % where)
         for desc, _ in owners.get(raw.get(0x3C0A), []):
-            per_descriptor.setdefault(desc, []).append((channel, where))
+            per_descriptor.setdefault(desc, []).append((channel, where, items.get(UL_SOUNDFIELD_GROUP_LINK)))
     for channels in per_descriptor.values():
         seen = {}
-        for channel, where in channels:
+        for channel, where, group in channels:
             if channel in seen:
+                other, other_group = seen[channel]
                 # 5.1.1.1 binds each label to one channel; it does not forbid two labels on one channel.
-                rep.warn("377-4:5.1.1.1", "%s and %s share MCA Channel ID %d in one Essence Descriptor" % (seen[channel], where, channel))
-            seen[channel] = where
+                rep.warn("377-4:5.1.1.1", "%s and %s share MCA Channel ID %d in one Essence Descriptor" % (other, where, channel))
+                if None not in (group, other_group) and group != other_group:
+                    rep.error("377-4:5.1.1.1", "MCA Channel ID %d is in two Soundfield Groups, shall be in at most one" % channel)
+            seen[channel] = where, group

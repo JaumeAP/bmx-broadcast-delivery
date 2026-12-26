@@ -10,7 +10,7 @@ import struct
 from fractions import Fraction
 
 from mxf_klv import *  # noqa: F401,F403
-from mxf_structure import Model, _int_item, _strong_ref, _track_view, batch_refs
+from mxf_structure import Model, _int_item, _seconds, _strong_ref, _track_view, batch_refs
 
 
 
@@ -81,6 +81,37 @@ def check_track_numbers(rep, sets, state):
             rep.error("379-1:7.3", "BodySID %d: %s" % (body_sid, text))
         if len(orphans) > MAX_ORPHANS:
             rep.error("379-1:7.3", "BodySID %d: and %d more" % (body_sid, len(orphans) - MAX_ORPHANS))
+
+
+MAX_INTERLEAVE_SECONDS = 1  # ST 378 7.2.2 says "a limited duration (typically 1 frame)" and sets no number
+
+
+def check_op1a_qualifiers(rep, op, sets, state):
+    """ST 378 6.4.1, 6.4.2 and 7.2.2, 377-1 Table 11: qualifier bits 1 and 2 of an OP1a label. Bit 2 is compared with the
+    Essence Container layout, state (InterleaveCheck.state): a container whose element grouping repeats is streamable; one
+    that holds several elements once each, for more than MAX_INTERLEAVE_SECONDS, is not interleaved."""
+    if op[14] & 0x02:
+        rep.warn("378:6.4.1", "Operational Pattern qualifier bit 1 is 1 (external essence), OP1a essence should be in the file for interchange")
+    if op[14] & 0x04:
+        if any(st["groups"] > 1 for st in state.values()):
+            rep.error("378:6.4.2", "Operational Pattern qualifier bit 2 is 1 (non-stream file), but the Essence Container is interleaved or frame wrapped")
+        else:
+            rep.warn("378:6.4.2", "Operational Pattern qualifier bit 2 is 1 (non-stream file), OP1a Essence Containers should be streamable")
+        return
+    model = Model(sets)
+    for kind, items in sets:
+        if kind != 0x23:
+            continue
+        st = state.get(_int_item(items, 0x3F07, ">I", 4))
+        package = model.packages.get(items.get(0x2701))
+        if st is None or package is None or st["groups"] > 1:
+            continue
+        elements = [k for k in st["template"] if k[12] not in GC_SYSTEM_ITEMS]
+        lengths = [_seconds(v.duration, v.rate) for v in model.tracks_of(package[1]) if v.role == "essence"]
+        longest = max((s for s in lengths if s is not None), default=0)
+        if len(elements) > 1 and longest > MAX_INTERLEAVE_SECONDS:
+            rep.error("378:6.4.2", "Operational Pattern qualifier bit 2 is 0 (stream file), but the %d elements of the Essence Container are not interleaved: each one occurs once in %s s" % (
+                len(elements), float(longest)))
 
 
 WAVE_ITEM_LENGTHS = {0x3D0A: 2, 0x3D0B: 1, 0x3D09: 4, 0x3D32: 16, 0x3D0D: 1, 0x3D0F: 2, 0x3D08: 1}

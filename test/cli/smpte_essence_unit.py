@@ -13,6 +13,7 @@ Usage: smpte_essence_unit.py CHECKER_DIR SAMPLE
 """
 
 import copy
+import struct
 import sys
 
 checker_dir, sample = sys.argv[1:3]
@@ -104,6 +105,43 @@ def many_elements(sets, state):
 
 case("Track Numbers shared", track_numbers(same_number), track_numbers(lambda s, st: None), "379-1:7.3", "share a Track Number")
 case("many orphan Elements", track_numbers(many_elements), track_numbers(lambda s, st: None), "379-1:7.3", "and 5 more")
+
+
+
+# ST 378 6.4.1 and 6.4.2: qualifier bits 1 and 2 of the OP1a label
+def streaming(qualifier, seconds, mutate=lambda body: None):
+    """The sample with byte 15 of its label, its Essence Track durations and its Essence Container state changed."""
+    def run(rep):
+        sets, state = copy.deepcopy(sets_t), copy.deepcopy(state_t)
+        for body in state.values():
+            mutate(body)
+        sequences = {items[0x4803]: items for kind, items in sets if kind == 0x3B and 0x4803 in items}
+        for kind, items in sets:
+            if kind == 0x0F and items.get(0x3C0A) in sequences:
+                num, den = struct.unpack(">ii", sequences[items[0x3C0A]][0x4B01])
+                items[0x0202] = struct.pack(">q", seconds * num // den)
+        e.check_op1a_qualifiers(rep, bytes.fromhex("060e2b34040101010d0102010101") + bytes([qualifier, 0]), sets, state)
+    return run
+
+
+def once(body):
+    """Every element occurs once: clip wrapped."""
+    body.update(groups=1, done=False)
+
+
+def once_alone(body):
+    once(body)
+    body["template"] = [SYSTEM, body["template"][0]]
+
+
+case("external essence bit", streaming(0x0B, 5), streaming(0x09, 5), "378:6.4.1", "should be in the file")
+case("non-stream bit on an interleaved file", streaming(0x0D, 5), streaming(0x09, 5), "378:6.4.2", "is interleaved or frame wrapped")
+case("non-stream bit on a clip-wrapped file", streaming(0x0D, 5, once), streaming(0x09, 5), "378:6.4.2", "should be streamable")
+case("stream bit on elements that are not interleaved", streaming(0x09, 5, once), streaming(0x09, 5), "378:6.4.2", "are not interleaved")
+for name, valid in (("one clip-wrapped element", streaming(0x01, 5, once_alone)), ("one second", streaming(0x09, 1, once))):
+    rep = c.Report()
+    valid(rep)
+    expect(rep, "stream bit, " + name, "378:6.4.2", "", False)
 
 sets_w, stats_w, ecs_w = seen["check_wave_mapping"]
 

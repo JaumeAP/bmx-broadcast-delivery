@@ -117,14 +117,16 @@ smpte_check(pass "bmxtranswrap op1a to rdd9 with RDD 9 Annex B constraints" --rd
 
 run_cli(ok "avid" ${RAW2BMX} -t avid -f 25 -o smpte_avid --vc3 smpte_vc3 -q 24 --pcm smpte_audio)
 smpte_check(fail "avid" smpte_avid_v1.mxf)
-# Avid files written by bmx deviate from ST 377-1, ST 390 and ST 382: Preface 1.1, OP-Atom label byte 14 of 03h, no Primary Package
+# Avid files written by bmx deviate from ST 377-1, ST 390 and ST 382: Preface 1.1, OP-Atom label byte 14 of 03h, no Primary Package, Avid's own
+# Essence Container label in the Descriptor
 string(REGEX MATCHALL "ERROR[^\n]*" avid_errors "${smpte_output}")
 list(LENGTH avid_errors avid_error_count)
-if(NOT avid_error_count EQUAL 3
+if(NOT avid_error_count EQUAL 4
         OR NOT avid_errors MATCHES "Preface in header partition: Version 1.1"
         OR NOT avid_errors MATCHES "OP-Atom label byte 14 is 03h"
-        OR NOT avid_errors MATCHES "OP-Atom Primary Package is not set")
-    message(FATAL_ERROR "avid: expected only the Preface Version 1.1, label byte 14 and Primary Package errors\n${smpte_output}")
+        OR NOT avid_errors MATCHES "OP-Atom Primary Package is not set"
+        OR NOT avid_errors MATCHES "OP-Atom Descriptor Essence Container label 060e2b34010101ff4b464141000d4d4f differs")
+    message(FATAL_ERROR "avid: expected only the Preface Version 1.1, label byte 14, Primary Package and Essence Container label errors\n${smpte_output}")
 endif()
 
 # SMPTE ST 390 OP-Atom
@@ -143,6 +145,18 @@ smpte_check(pass "mca labels" smpte_mca.mxf)
 if(NOT smpte_output MATCHES "ST 377-4 applies")
     message(FATAL_ERROR "mca labels: ST 377-4 checks did not run\n${smpte_output}")
 endif()
+
+# The documents of the README table with status "Checked": no ERROR and no WARN on the files bmx writes for them
+# (SMPTE RDD 60 files: test_raw2bmx_iab.cmake)
+foreach(sample "378;smpte_op1a.mxf" "378;smpte_op1a_part.mxf" "378;smpte_op1a_min.mxf" "378;smpte_rdd9.mxf" "378;smpte_d10.mxf"
+        "378;smpte_as11.mxf" "390;smpte_opatom.mxf" "377-4;smpte_mca.mxf")
+    list(GET sample 0 standard)
+    list(GET sample 1 file)
+    smpte_check(pass "ST ${standard}: ${file}" ${file})
+    if(smpte_output MATCHES "(ERROR|WARN) +ST ${standard} [^\n]*")
+        message(FATAL_ERROR "ST ${standard}, ${file}: ${CMAKE_MATCH_0}")
+    endif()
+endforeach()
 
 # SMPTE ST 381-3 AVC with an AVC Sub Descriptor and an Index Entry Array
 run_cli(ok "avc" ${RAW2BMX} -t op1a -f 25 -o smpte_avc.mxf --avc_high_422_intra smpte_avc422)

@@ -239,6 +239,62 @@ def short_index(ctx):
 case("OP-Atom sparse footer index", "opatom", short_index, "390:8.2.4", "covers")
 
 
+# --- ST 378 6.5 and ST 390 7.3.1: minimum implementation; ST 390 9: recommended partitioning
+def extra_set(kind):
+    return lambda ctx: ctx.add(kind, ctx.first(kind))
+
+
+def without(kind):
+    return lambda ctx: ctx.sets.__setitem__(slice(None), [x for x in ctx.sets if x[0] != kind])
+
+
+for sample, clause in (("op1a", "378:6.5"), ("opatom", "390:7.3.1")):
+    case(sample + " two Prefaces", sample, extra_set(0x2F), clause, "2 Preface Sets")
+    case(sample + " two Content Storage Sets", sample, extra_set(0x18), clause, "2 Content Storage Sets")
+    case(sample + " no Identification", sample, without(0x30), clause, "0 Identification Sets")
+    case(sample + " two Essence Container Data Sets", sample, extra_set(0x23), clause, "2 Essence Container Data Sets")
+    two_idents = Ctx(sample)
+    extra_set(0x30)(two_idents)
+    expect(run_all(two_idents), sample + " two Identifications", clause, "Identification Sets", False)
+
+external = Ctx("op1a")
+without(0x23)(external)
+external.op[14] |= 0x02
+expect(run_all(external), "op1a external essence", "378:6.5", "Essence Container Data Sets", False)
+
+
+def no_mp_timecode(ctx):
+    mp = ctx.first(s.KIND_MATERIAL_PACKAGE)
+    refs = [r for r in ctx.refs(mp, 0x4403) if r != ctx.timecode_track(mp)[0x3C0A]]
+    mp[0x4403] = struct.pack(">II", len(refs), 16) + b"".join(refs)
+
+
+case("OP1a Material Package without Timecode Track", "op1a", no_mp_timecode, "378:6.5", "Material Package has none")
+case("OP-Atom Material Package without Timecode Track", "opatom", no_mp_timecode, "390:7.3.1", "Material Package has none")
+
+
+def unreferenced_track(ctx):
+    sp_items = ctx.first(s.KIND_SOURCE_PACKAGE)
+    ctx.copy_track(sp_items, ctx.essence_track(sp_items))
+
+
+case("OP1a File Package Track without Material Package Track", "op1a", unreferenced_track, "378:6.5", "no Material Package Track references")
+
+
+def index_in_body(ctx):
+    ctx.facts[0].insert(1, dict(ctx.facts[0][0], kind=3, has_essence=False, hbc=0, ibc=9))
+
+
+case("OP-Atom partition without an Essence Container", "opatom", facts_part(0, "ec_count", 0), "390:8.1", "partition 0 lists 0 Essence Containers")
+case("OP-Atom partition with another label", "opatom", facts_part(0, "ecs", [bytes(16)]), "390:8.1", "differs from the Preface or a Partition Pack")
+case("OP-Atom Preface without an Essence Container", "opatom", lambda ctx: ctx.facts[2].__setitem__(0x3B0A, struct.pack(">II", 0, 16)), "390:8.1",
+     "Preface lists 0 Essence Containers")
+case("OP-Atom Preface with another label", "opatom", lambda ctx: ctx.facts[2].__setitem__(0x3B0A, struct.pack(">II", 1, 16) + bytes(16)), "390:8.1",
+     "differs from the Preface or a Partition Pack")
+case("OP-Atom essence in the Header Partition", "opatom", facts_part(0, "has_essence", True), "390:9", "is not a Body Partition and carries essence")
+case("OP-Atom index in a Body Partition", "opatom", index_in_body, "390:9", "carries an Index Table")
+
+
 def no_footer_pointer(ctx):
     ctx.facts[0][0]["footer"] = 0
     ctx.facts[4] = False

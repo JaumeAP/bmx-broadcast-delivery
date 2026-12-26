@@ -6,11 +6,12 @@ Writer: `raw2bmx -t op1a --iab <file>` (`src/mxf_op1a/OP1AIABTrack.cpp`) writes 
 
 | Clause | Subject | Status | Checker | Test or note |
 |---|---|---|---|---|
-| 4.1 | General mapping of IAB essence into the MXF Generic Container | INFO | | |
-| 4.2 | Frame wrapping | PART | `rdd60:4.5.3` | One IAFrame per element is checked; the Edit Unit duration against the IAFrame FrameRate is not. |
-| 4.3, 4.4 | Clip and custom wrapping | NOT | | Not written by bmx. A clip-wrapped file with the ST 2067-201 label runs the ST 2067-201 rules. |
+| 4.1 | The Essence Container conforms to ST 379-2 | INFO | `379-1:x`, `379-2:x` | The rules are those of [st379_clause_matrix.md](st379_clause_matrix.md), which is not complete. |
+| 4.2 | Frame wrapping: an IAFrame lasts one Edit Unit | CHK | `rdd60:4.2`, `rdd60:4.5.3` | unit. The Edit Rate of the Track against the IAFrame FrameRate, and one IAFrame per element. |
+| 4.2 | IAFrames not reordered with Long GOP picture | INFO | | An IAFrame has no frame number, so a file does not show its order. |
+| 4.3, 4.4 | Clip and Custom Wrapping shall not be used | CHK | `rdd60:4.3`, `rdd60:4.5.3` | unit. No clip-wrapped IAB element key, and one IAFrame per element. A clip-wrapped file with the ST 2067-201 label runs the ST 2067-201 rules. |
 | 4.5.1, Table 1 | Frame-Wrapped IAB Sound Element key `060E2B34.01020101.0D010301.16kk10nn` | CHK | `rdd60:4.5.1` | unit, `bmx_cli_raw2bmx_iab`. Encrypted files: the keys are hidden, so the rule is not raised. |
-| 4.5.2 | Length BER-encoded per ST 336 | PART | ST 377-1 generic | KLV walk of the generic layer. |
+| 4.5.2 | Length BER-encoded per ST 336 | CHK | `6.3`, exit status 2 | The KLV walk decodes every length field; a file whose lengths do not lead from key to key to its end is refused or an error. |
 | 4.5.3 | Value is one IAFrame per ST 2098-2 | CHK | `rdd60:4.5.3`, `2098-2:8.1`, `2098-2:10.2.1`, `10.2.2`, `10.2.3`, `10.2.4`, `2098-2:9.7` | unit |
 | 4.6 | All IAFrames share FrameRate, BitDepth and SampleRate | CHK | `rdd60:4.6` | unit |
 | 4.7, Table 2 | Frame-Wrapped IAB Essence Container label `060E2B34.0401010D.0D010301.021D0102` | CHK | `rdd60:4.7`, `rdd60:4.8` | unit. Encrypted files: the encrypted container label is accepted only when the keys are hidden. |
