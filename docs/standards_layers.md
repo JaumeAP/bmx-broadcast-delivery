@@ -42,7 +42,7 @@ descriptors are.
 
 | Document | Checked by | Output |
 |---|---|---|
-| SMPTE ST 377-1:2019 MXF File Format | `mxf_smpte_check.py`, test `bmx_cli_smpte_conformance`; clause list in [st377-1_clause_matrix.md](./st377-1_clause_matrix.md) | partition packs (5.2.1, 7.1-7.4), HeaderByteCount and IndexByteCount (7.1), Primer Pack first (9.1), closed partition with metadata (6.2.4), Preface Version, ObjectModelVersion and OperationalPattern (A.2), KAG range (6.4.1), Random Index Pack (12) |
+| SMPTE ST 377-1:2019 MXF File Format | `mxf_smpte_check.py`, test `bmx_cli_smpte_conformance`; clause list in [st377-1_clause_matrix.md](./st377-1_clause_matrix.md) | the whole document: partitions, KLV Alignment Grid, Header Metadata and its repetitions, sets and references, operational pattern, Descriptors, Index Tables, Random Index Pack |
 | SMPTE ST 378:2004 OP1a | `mxf_smpte_check.py` (label, packages, durations, Essence Container labels, qualifier bits, minimum implementation); [st378_clause_matrix.md](./st378_clause_matrix.md) | `-t op1a`, `-t as11op1a`, `-t rdd9`, `-t d10` |
 | SMPTE ST 390:2011 OP-Atom | `mxf_smpte_check.py` (label complexity, one Top-Level File Package and Essence Track, Primary Package, partitions, footer index, Essence Container labels, recommended layout); [st390_clause_matrix.md](./st390_clause_matrix.md); [Dolby E in MXF deliveries](./dolby_e_delivery.md) | `-t op1a --opatom` |
 | SMPTE ST 379-1/2 Generic Container | `mxf_smpte_check.py` (element keys, grouping, Track Numbers, label, System Item coding, frame and clip wrapping, KLV Fill, index); [st379_clause_matrix.md](./st379_clause_matrix.md) | all MXF output |

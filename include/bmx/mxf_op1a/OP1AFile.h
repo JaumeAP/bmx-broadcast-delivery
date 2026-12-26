@@ -169,6 +169,8 @@ private:
     void CreateFile();
     void WriteTimedTextIndexTable(OP1ATimedTextTrack *tt_track);
 
+    void WriteFinalIndexSegments(mxfpp::Partition &partition);
+
     void UpdatePackageMetadata();
     void UpdateTrackMetadata(mxfpp::GenericPackage *package, int64_t origin, int64_t duration);
 

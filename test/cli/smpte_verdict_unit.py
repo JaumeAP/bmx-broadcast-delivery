@@ -45,7 +45,8 @@ expect("a warning does not change the line", lines(OP1A, [VC3], ("INFO", "2019-4
 expect("an error", lines(OP1A, [], ("ERROR", "378:7.1"), ("ERROR", "378:6.5"))["ST 378"], "2 mismatches")
 expect("an error of another document", lines(OP1A, [VC3], ("ERROR", "2019-4:7"))["ST 378"], ok + "ST 378")
 expect("an error of the base document", lines(OP1A, [], ("ERROR", "7.1"))["ST 378"], "no mismatch found, but the file does not follow ST 377-1")
-expect("partial", lines(OP1A, [])["ST 377-1"], "no mismatch found, checked in part; not checked: " + PARTIAL["ST 377-1"])
+expect("the base document", lines(OP1A, [])["ST 377-1"], ok + "ST 377-1")
+expect("an error of the base document, its own line", lines(OP1A, [], ("ERROR", "7.1"))["ST 377-1"], "1 mismatches")
 expect("IAB", set(lines(OP1A, [], ("INFO", "rdd60:4"))), {"ST 377-1", "ST 378", "RDD 60", "ST 2098-2"})
 expect("encrypted IAB", lines(OP1A, [], ("INFO", "rdd60:4"), ("INFO", "429-6:9"))["RDD 60"],
        "no mismatch found; the essence is encrypted and was not read")

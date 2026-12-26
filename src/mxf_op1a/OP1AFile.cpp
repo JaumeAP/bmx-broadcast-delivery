@@ -67,14 +67,9 @@ static const char TIMECODE_TRACK_NAME[] = "TC1";
 static const uint8_t MIN_LLEN = 4;
 static const uint32_t MEMORY_WRITE_CHUNK_SIZE = 8192;
 
-// The edit rate of the timecode tracks. A sound-only OP-Atom file is clip wrapped at the sound sample rate, so its
-// edit rate is not the timecode frame rate: the timecode tracks then run at the frame rate, which is the rate of the
-// timecode component's rounded timecode base, and their duration and origin are converted from the edit rate.
-static mxfRational get_timecode_edit_rate(int flavour, mxfRational frame_rate, mxfRational edit_rate)
-{
-    return (flavour & OP1A_OP_ATOM_FLAVOUR) ? frame_rate : edit_rate;
-}
-
+// The timecode tracks run at the frame rate, which is the rate of the timecode component's rounded timecode base (SMPTE
+// ST 377-1 B.17). Clip wrapped sound has the sound sample rate as its edit rate: the duration and the origin of the
+// timecode tracks are converted from it.
 static int64_t convert_timecode_track_value(int64_t value, mxfRational edit_rate, mxfRational timecode_edit_rate)
 {
     if (value < 0 || timecode_edit_rate == edit_rate)
@@ -666,7 +661,7 @@ void OP1AFile::CompleteWrite()
         if (mIndexTable->IsCBE())
             mCBEIndexPartitionIndex = mMXFFile->getPartitions().size() - 1;
 
-        mIndexTable->WriteSegments(mMXFFile, &index_partition, true);
+        WriteFinalIndexSegments(index_partition);
     }
 
     // write the footer partition pack
@@ -703,7 +698,7 @@ void OP1AFile::CompleteWrite()
             mCBEIndexPartitionIndex = mMXFFile->getPartitions().size() - 1;
         }
 
-        mIndexTable->WriteSegments(mMXFFile, &footer_partition, true);
+        WriteFinalIndexSegments(footer_partition);
     }
 
     // write the RIP
@@ -740,7 +735,7 @@ void OP1AFile::CompleteWrite()
 
         if (HAVE_PRIMARY_EC && !mFirstWrite && mIndexTable->IsCBE() && mCBEIndexPartitionIndex == 0) {
             Partition &index_partition = mMXFFile->getPartition(mCBEIndexPartitionIndex);
-            mIndexTable->WriteSegments(mMXFFile, &index_partition, true);
+            WriteFinalIndexSegments(index_partition);
         }
 
         // update header and index partition packs and flush memory writes to file
@@ -761,7 +756,7 @@ void OP1AFile::CompleteWrite()
             index_partition.setKey(&MXF_PP_K(ClosedComplete, Body));
             index_partition.setFooterPartition(footer_partition.getThisPartition());
             index_partition.write(mMXFFile);
-            mIndexTable->WriteSegments(mMXFFile, &index_partition, true);
+            WriteFinalIndexSegments(index_partition);
         }
 
         // update and re-write the body partition packs
@@ -780,6 +775,26 @@ void OP1AFile::CompleteWrite()
     // done with the file
     delete mMXFFile;
     mMXFFile = 0;
+}
+
+void OP1AFile::WriteFinalIndexSegments(Partition &partition)
+{
+    // the essence is written, so the index table can say where it is
+    size_t num_essence_partitions = 0;
+    uint64_t first_essence_partition = 0;
+    const vector<Partition *> &partitions = mMXFFile->getPartitions();
+    size_t i;
+    for (i = 0; i < partitions.size(); i++) {
+        if (partitions[i]->getBodySID() == mStreamIdHelper.GetId("BodyStream")) {
+            if (num_essence_partitions == 0)
+                first_essence_partition = partitions[i]->getThisPartition();
+            num_essence_partitions++;
+        }
+    }
+    mIndexTable->CompleteExtensions(&partition, num_essence_partitions == 1,
+                                    partition.getThisPartition() <= first_essence_partition);
+
+    mIndexTable->WriteSegments(mMXFFile, &partition, true);
 }
 
 int64_t OP1AFile::GetDuration() const
@@ -873,6 +888,8 @@ void OP1AFile::CreateHeaderMetadata()
         }
     } else {
         if (mTimedTextTrackCount > 0) {
+            // each timed text track is the only one of its essence container (SMPTE ST 377-1 Table 11 bit 3)
+            const bool multi_track = (mTracks.size() - mTimedTextTrackCount > 1);
             int64_t start = -1;
             int complexity = 1;
             size_t i;
@@ -892,11 +909,14 @@ void OP1AFile::CreateHeaderMetadata()
                 }
             }
             if (complexity == 1) {
-                mOPLabel = MXF_OP_L(1b, MultiTrack_Stream_Internal);
+                mOPLabel =
+                    (multi_track ? MXF_OP_L(1b, MultiTrack_Stream_Internal) : MXF_OP_L(1b, UniTrack_Stream_Internal));
             } else if (complexity == 2) {
-                mOPLabel = MXF_OP_L(2b, MultiTrack_Stream_Internal);
+                mOPLabel =
+                    (multi_track ? MXF_OP_L(2b, MultiTrack_Stream_Internal) : MXF_OP_L(2b, UniTrack_Stream_Internal));
             } else {
-                mOPLabel = MXF_OP_L(3b, MultiTrack_Stream_Internal);
+                mOPLabel =
+                    (multi_track ? MXF_OP_L(3b, MultiTrack_Stream_Internal) : MXF_OP_L(3b, UniTrack_Stream_Internal));
             }
         } else {
             mOPLabel = MXF_OP_L(1a, MultiTrack_Stream_Internal);
@@ -962,9 +982,8 @@ void OP1AFile::CreateHeaderMetadata()
         timecode_track->setTrackName(TIMECODE_TRACK_NAME);
         timecode_track->setTrackID(mTrackIdHelper.GetId("TimecodeTrack"));
         timecode_track->setTrackNumber(0);
-        mxfRational tc_edit_rate = get_timecode_edit_rate(mFlavour, mFrameRate, mEditRate);
-        int64_t material_tc_duration = convert_timecode_track_value(material_track_duration, mEditRate, tc_edit_rate);
-        timecode_track->setEditRate(tc_edit_rate);
+        int64_t material_tc_duration = convert_timecode_track_value(material_track_duration, mEditRate, mFrameRate);
+        timecode_track->setEditRate(mFrameRate);
         timecode_track->setOrigin(0);
 
         // Preface - ContentStorage - MaterialPackage - Timecode Track - Sequence
@@ -1004,10 +1023,9 @@ void OP1AFile::CreateHeaderMetadata()
             timecode_track->setTrackName(TIMECODE_TRACK_NAME);
             timecode_track->setTrackID(901);
             timecode_track->setTrackNumber(0);
-            mxfRational tc_edit_rate = get_timecode_edit_rate(mFlavour, mFrameRate, mEditRate);
-            int64_t source_tc_duration = convert_timecode_track_value(source_track_duration, mEditRate, tc_edit_rate);
-            int64_t source_tc_origin = convert_timecode_track_value(source_track_origin, mEditRate, tc_edit_rate);
-            timecode_track->setEditRate(tc_edit_rate);
+            int64_t source_tc_duration = convert_timecode_track_value(source_track_duration, mEditRate, mFrameRate);
+            int64_t source_tc_origin = convert_timecode_track_value(source_track_origin, mEditRate, mFrameRate);
+            timecode_track->setEditRate(mFrameRate);
             timecode_track->setOrigin(source_tc_origin);
 
             // Preface - ContentStorage - SourcePackage - Timecode Track - Sequence
@@ -1341,9 +1359,8 @@ void OP1AFile::UpdateTrackMetadata(GenericPackage *package, int64_t origin, int6
         int64_t track_origin = origin;
         int64_t track_duration = duration;
         if (components.size() == 1 && dynamic_cast<TimecodeComponent *>(components[0])) {
-            mxfRational tc_edit_rate = get_timecode_edit_rate(mFlavour, mFrameRate, mEditRate);
-            track_origin = convert_timecode_track_value(origin, mEditRate, tc_edit_rate);
-            track_duration = convert_timecode_track_value(duration, mEditRate, tc_edit_rate);
+            track_origin = convert_timecode_track_value(origin, mEditRate, mFrameRate);
+            track_duration = convert_timecode_track_value(duration, mEditRate, mFrameRate);
         }
 
         track->setOrigin(track_origin);

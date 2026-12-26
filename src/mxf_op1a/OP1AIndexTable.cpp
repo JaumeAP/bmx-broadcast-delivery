@@ -317,6 +317,30 @@ void OP1AIndexTable::SetExtensions(mxfOptBool single_index_location, mxfOptBool 
     mForwardIndexDirection = forward_index_direction;
 }
 
+void OP1AIndexTable::CompleteExtensions(const Partition *partition, bool single_essence_location,
+                                        bool forward_index_direction)
+{
+    if (mSingleIndexLocation == MXF_OPT_BOOL_NOT_PRESENT)
+        return;
+
+    // The footer repeats every segment, and a CBE index table is always written whole
+    const bool repeat_all = partition->isFooter() && mRepeatIndexTable;
+    const bool single_index_location = mIsCBE || repeat_all || !mHaveWritten;
+
+    vector<OP1AIndexTableSegment *> segments = mIndexSegments;
+    if (repeat_all)
+        segments.insert(segments.end(), mWrittenVBEIndexSegments.begin(), mWrittenVBEIndexSegments.end());
+    if (mAVCIFirstIndexSegment)
+        segments.push_back(mAVCIFirstIndexSegment);
+    size_t i;
+    for (i = 0; i < segments.size(); i++) {
+        IndexTableSegment *segment = segments[i]->GetSegment();
+        segment->setSingleIndexLocation(single_index_location ? MXF_OPT_BOOL_TRUE : MXF_OPT_BOOL_FALSE);
+        segment->setSingleEssenceLocation(single_essence_location ? MXF_OPT_BOOL_TRUE : MXF_OPT_BOOL_FALSE);
+        segment->setForwardIndexDirection(forward_index_direction ? MXF_OPT_BOOL_TRUE : MXF_OPT_BOOL_FALSE);
+    }
+}
+
 void OP1AIndexTable::SetRepeatIndexTable(bool enable)
 {
     mRepeatIndexTable = enable;

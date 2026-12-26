@@ -3091,6 +3091,16 @@ int main(int argc, const char **argv)
             throw false;
         }
 
+        // the timecode of an input with another frame rate than the clip, e.g. a sound file of a group, is converted
+        Rational start_timecode_rate = (input_edit_rate_is_sampling_rate ? timecode_rate : frame_rate);
+        if (!start_timecode.IsInvalid() &&
+            start_timecode.GetRoundedTCBase() != get_rounded_tc_base(start_timecode_rate)) {
+            int16_t frame = (int16_t)(start_timecode.GetFrame() * get_rounded_tc_base(start_timecode_rate) /
+                                      start_timecode.GetRoundedTCBase());
+            start_timecode.Init(start_timecode_rate, start_timecode.IsDropFrame(), start_timecode.GetHour(),
+                                start_timecode.GetMin(), start_timecode.GetSec(), frame);
+        }
+
         if (partition_interval_str) {
             if (!parse_partition_interval(partition_interval_str, frame_rate, &partition_interval)) {
                 usage_ref(argv[0]);

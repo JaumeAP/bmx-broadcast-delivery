@@ -136,6 +136,8 @@ public:
 
     void SetExtensions(mxfOptBool single_index_location, mxfOptBool single_essence_location,
                        mxfOptBool forward_index_direction);
+    // Sets the extensions of the segments written to the footer, once the place of the essence is known
+    void CompleteExtensions(bool single_essence_location);
     void SetRepeatIndexTable(bool enable);
 
     void RegisterSystemItem();
@@ -181,6 +183,7 @@ private:
     mxfOptBool mForwardIndexDirection;
     Rational mEditRate;
     bool mRepeatInFooter;
+    bool mHaveWritten;
 
     std::vector<RDD9IndexTableElement *> mIndexElements;
     std::map<uint32_t, RDD9IndexTableElement *> mIndexElementsMap;

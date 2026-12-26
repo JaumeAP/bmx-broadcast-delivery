@@ -76,5 +76,12 @@ void JPEGXSWriterHelper::ProcessFrame(const unsigned char *data, uint32_t size)
             mDescriptorHelper->UpdateFileDescriptor(mEssenceParser);
         else
             mDescriptorHelper->UpdateFileDescriptor();
+
+        // SMPTE ST 377-1 F.4.1 wants the item always; only progressive video is supported
+        GenericPictureEssenceDescriptor *descriptor =
+            dynamic_cast<GenericPictureEssenceDescriptor *>(mDescriptorHelper->GetFileDescriptor());
+        BMX_ASSERT(descriptor);
+        if (!descriptor->haveVideoLineMap())
+            descriptor->setVideoLineMap(1, 0);
     }
 }

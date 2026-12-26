@@ -107,7 +107,7 @@ detail. [Requirements matrix](./docs/requirements-matrix.md) has the code and th
 
 | Document | What it covers here | Status | Not covered |
 |---|---|---|---|
-| [SMPTE ST 377-1:2019](./docs/st377-1_clause_matrix.md) MXF file format | Partitions, header metadata, index tables, Random Index Pack. D-10 and Avid files follow SMPTE 377M-2004 | Partial | KAG alignment, some references |
+| [SMPTE ST 377-1:2019](./docs/st377-1_clause_matrix.md) MXF file format | Partitions, header metadata, index tables, Random Index Pack. D-10 and Avid files follow SMPTE 377M-2004 | Verified | What the text leaves to other documents: the scheme of a descriptive or application plug-in, private sets. A file that `--regtest` writes has counters in place of its identifiers: the report says so |
 | [SMPTE ST 377-4:2021](./docs/st377-4_clause_matrix.md) Multichannel audio labels | `--track-mca-labels` | Verified | The label values against a dictionary; whether a track really holds dialogue |
 | [SMPTE ST 378:2004](./docs/st378_clause_matrix.md) OP1a | `-t op1a`, `rdd9`, `d10`, `as11op1a` | Verified | Whether the stream keeps the descriptor values from start to end |
 | [SMPTE ST 379-1:2009](./docs/st379_clause_matrix.md) Generic Container | All MXF output | Verified | What other documents define: the meaning of the System Item properties and the essence itself; the wrapping of labels the checker does not know |
