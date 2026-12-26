@@ -444,6 +444,32 @@ def check_bits(name, frames, clause, text, valid_frames):
     case(name, lambda mutate: rules("rdd60", mutate(valid_frames)), lambda _: frames, clause, text)
 
 
+# 5.9 and 5.10.3: Items that shall or should be present, and the vocabulary of ST 377-41 (5.10.3)
+RECOMMENDED = {}
+for number, recommended in enumerate((m.UL_REFERENCE_IMAGE_EDIT_RATE, m.UL_REFERENCE_AUDIO_LEVEL, m.UL_TITLE, m.UL_TITLE_VERSION, m.UL_CONTENT, m.UL_USE_CLASS)):
+    UL_TAGS[m._ul_key(recommended)] = RECOMMENDED[recommended] = 0x8100 + number
+FULL_LABEL = {m.UL_TITLE: "Title", m.UL_TITLE_VERSION: "Version", m.UL_CONTENT: "PRM", m.UL_USE_CLASS: "FCMP"}
+
+
+def full(mutate):
+    """run() of case(): an IAB Track File that has them."""
+    def run(rep):
+        sets = imf_sets()
+        sets[1][1].update({0x3D03: struct.pack(">ii", 48000, 1), RECOMMENDED[m.UL_REFERENCE_IMAGE_EDIT_RATE]: struct.pack(">ii", 24, 1),
+                           RECOMMENDED[m.UL_REFERENCE_AUDIO_LEVEL]: b"\xec"})
+        sets[2][1].update({RECOMMENDED[item_ul]: utf16(value) for item_ul, value in FULL_LABEL.items()})
+        sets, _ = mutate((sets, None))
+        m._check_imf(rep, sets, UL_TAGS, [(0, IMF_KEY, 0, 0)], [], b"", [])
+    return run
+
+
+case("Audio Sampling Rate", full, item(D, 0x3D03, N), "2067-201:5.9", "without the Audio Sampling Rate")
+case("Reference Image Edit Rate", full, item(D, RECOMMENDED[m.UL_REFERENCE_IMAGE_EDIT_RATE], N), "2067-201:5.9", "without Reference Image Edit Rate, should")
+case("Reference Audio Alignment Level", full, item(D, RECOMMENDED[m.UL_REFERENCE_AUDIO_LEVEL], N), "2067-201:5.9", "without Reference Audio Alignment Level")
+for item_ul, name in ((m.UL_TITLE, "MCA Title"), (m.UL_TITLE_VERSION, "MCA Title Version"), (m.UL_CONTENT, "MCA Content"), (m.UL_USE_CLASS, "MCA Use Class")):
+    case(name, full, item(S, RECOMMENDED[item_ul], N), "2067-201:5.10.3", "IAB Soundfield Label without %s, should" % name)
+case("MCA Use Class value", full, item(S, RECOMMENDED[m.UL_USE_CLASS], utf16("SING")), "2067-201:5.10.3", "SING does not go with MCA Content PRM")
+
 TAG_MAXOBJ = 0x8007
 UL_TAGS[m._ul_key(m.UL_MAX_OBJECT_COUNT)] = TAG_MAXOBJ
 one = frames_of(elements=[bed(1), obj(2), pcm()])
@@ -470,6 +496,39 @@ rep = k.Report()
 imf_rules(objects, [{}])(rep)
 expect(rep, "Max Object Count absent", "2067-201:5.8.2", "Max Object Count", False)
 imf_rules([], [{TAG_MAXOBJ: struct.pack(">H", 0)}])(k.Report())
+
+# 5.10.2 and Annex E: IAB Channel SubDescriptors
+CHANNEL_ITEMS = (m.UL_BED_META_ID, m.UL_IAB_CHANNEL_ID, m.UL_IAB_DESCRIPTION, m.UL_IAB_DESCRIPTION_TEXT)
+for number, channel_ul in enumerate(CHANNEL_ITEMS):
+    UL_TAGS[m._ul_key(channel_ul)] = 0x8200 + number
+
+
+def iab_channels(mutate):
+    """A Bed of MetaID 1 with a description and the channels 1 and 2, and a SubDescriptor of each. mutate: {n: values}."""
+    channels = "".join("%04d" % int(format(n, "b")) + "00000001" + "00" + "0" for n in (1, 2))
+    frames = frames_of(elements=[bed(1, text=b"Dialog", count=2, channels=channels), pcm()])
+
+    def run(rep):
+        subs = mutate([[struct.pack(">I", 1), struct.pack(">I", n), b"\x80", utf16("Dialog")] for n in (1, 2)])
+        views = [m._Items({0x8200 + n: v for n, v in enumerate(values) if v is not None}, UL_TAGS) for values in subs]
+        m._imf_channel_rules(rep, views, [(0, frames)])
+    return run
+
+
+def sub_item(n, value):
+    return lambda subs: [[value if i == n else v for i, v in enumerate(subs[0])], subs[1]]
+
+
+case("IAB Channel SubDescriptor items", iab_channels, sub_item(0, b"\0"), "2067-201:E.2", "without a valid Bed MetaID")
+case("IAB Channel SubDescriptor without Audio Description", iab_channels, sub_item(2, None), "2067-201:E.2", "without a valid Bed MetaID")
+case("IAB Channel SubDescriptor channel", iab_channels, sub_item(1, struct.pack(">I", 9)), "2067-201:E.2", "no BedDefinition has this channel")
+case("IAB Channel SubDescriptor description", iab_channels, sub_item(2, b"\1"), "2067-201:E.2.4", "Audio Description 0x1, the bitstream has 0x80")
+case("IAB Channel SubDescriptor text", iab_channels, sub_item(3, utf16("Music")), "2067-201:E.2.5", "is not the one of the bitstream")
+case("IAB Channel SubDescriptor without text", iab_channels, sub_item(3, None), "2067-201:E.2.5", "is not the one of the bitstream")
+case("one IAB Channel SubDescriptor", iab_channels, lambda subs: subs[:1], "2067-201:5.10.2", "1 of the 2 channels of the Beds")
+rep = k.Report()
+m._imf_channel_rules(rep, [], [(0, [])])
+expect(rep, "no frames, no channels", "2067-201:5.10.2", "", False)
 
 # 5.6.3.2: the configuration of a Bed is constant, and Beds and Objects have no child elements
 def one_channel(channel_id):
@@ -584,7 +643,7 @@ case("index rate", imf_rates, rates_with(index=RATE_23976), "2067-201:5.7.1", "I
 for clause in ("2067-201:5.9", "2067-201:5.7.1"):
     rep = k.Report()
     imf_rates(rates_with(timecode=RATE_23976, index=struct.pack(">ii", 48, 2)))(rep)
-    expect(rep, "timecode track rate, unreduced index rate", clause, "Edit Rate", False)
+    expect(rep, "timecode track rate, unreduced index rate", clause, "Edit Rate 24", False)
 
 # a reserved FrameRate leaves Object content unread, the rules still run and the code is reported
 reserved = frames_of(frame_rate=12, elements=[obj(1), pcm()])

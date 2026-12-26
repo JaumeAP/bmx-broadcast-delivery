@@ -16,7 +16,10 @@ import struct
 import zlib
 
 from mxf_klv import *  # noqa: F401,F403
-from mxf_mca import _Items, _owners, _ul, _ul_key, _utf16, UL_DICTIONARY_ID, UL_TAG_SYMBOL
+from mxf_mca import (KIND_GROUP_OF_SOUNDFIELD_GROUPS, _Items, _owners, _ul, _ul_key, _utf16, UL_DICTIONARY_ID,
+                     UL_GROUP_OF_SOUNDFIELD_GROUPS_LINK, UL_LINK_ID, UL_TAG_SYMBOL)
+from mxf_st377_41 import vocabulary_faults
+from mxf_st429_17 import xml_faults
 from mxf_structure import batch_refs
 
 KIND_RIFF_DEFINITION = 0x810D  # Table 2
@@ -54,6 +57,7 @@ ADM_FRAMEWORK_LABEL = _ul("060e2b34.0401010d.04020210.05010000")  # Table 21
 PROFILE_LEVEL_NODE = _ul("060e2b34.0401010d.04020211.00000000")  # Table 12
 FORBIDDEN_CHUNKS = (b"BW64", b"ds64", b"JUNK", b"chna")  # 7.2
 XML_CHUNKS = (b"axml", b"bxml", b"sxml")
+GROUP_OF_GROUPS_LABEL = bytes.fromhex("030203")  # bytes 9 to 11 of the Group of Soundfield Groups labels
 
 # chna formats of ITU-R BS.2088: UID, trackRef (audioTrackFormatID or audioChannelFormatID with suffix _00), packRef
 RE_TRACK_UID = re.compile(r"^ATU_[0-9a-fA-F]{8}$")
@@ -111,6 +115,9 @@ def check_adm(rep, sets, ul_tags, partitions, klvs, data, index_segments):
     # Generic Streams in a file without any RIFF Chunk or ADM set.
     if not adm:
         return
+    at = [n for n, p in enumerate(partitions) if p["status"] == GENERIC_STREAM_STATUS]
+    if at and at[-1] - at[0] >= len(at):
+        rep.warn("2131:6.2", "the %d Generic Stream Partitions are not next to each other, should be" % len(at))
     rep.info("2131:6.1", "%d ST 2131 sets, %d RIFF Chunk Generic Streams: ST 2131 applies" % (len(adm), len(riff_streams)))
 
     by_uid = {items[0x3C0A]: (kind, items) for kind, items in sets if 0x3C0A in items}
@@ -134,7 +141,7 @@ def check_adm(rep, sets, ul_tags, partitions, klvs, data, index_segments):
         return owners.get(raw.get(0x3C0A), [])
 
     defs = _check_definitions(rep, adm, ul_tags, place, top_descriptors, streams, index_segments, data)
-    refs = _check_references(rep, adm, ul_tags, place, kind_of, defs)
+    refs = _check_references(rep, adm, ul_tags, place, kind_of, defs, streams)
     _check_chna(rep, adm, ul_tags, place, kind_of, by_uid)
     metas = _check_audio_metadata(rep, adm, ul_tags, place, defs)
     _check_soundfield_groups(rep, adm, ul_tags, place, kind_of, defs, metas, refs, sets, package_of)
@@ -207,7 +214,7 @@ def _check_definitions(rep, adm, ul_tags, place, top_descriptors, streams, index
             continue
         if sha1 is not None and hashlib.sha1(payload).digest() != bytes(sha1):
             rep.error("2131:6.3", "%s: RIFFChunkHashSHA1 does not match the Generic Stream Payload" % where)
-        if chunk in (b"axml", b"bxml"):
+        if chunk in XML_CHUNKS:
             text = bytes(payload)
             if chunk == b"bxml":
                 try:
@@ -219,7 +226,7 @@ def _check_definitions(rep, adm, ul_tags, place, top_descriptors, streams, index
     return defs
 
 
-def _check_references(rep, adm, ul_tags, place, kind_of, defs):
+def _check_references(rep, adm, ul_tags, place, kind_of, defs, streams):
     """6.1, 6.4, 7.2: RIFFChunkReferencesSubDescriptor. Returns {descriptor UID: set of Stream IDs}."""
     refs = {}
     referenced = set()
@@ -254,7 +261,8 @@ def _check_references(rep, adm, ul_tags, place, kind_of, defs):
                     chunks.append(pkg_defs[sid][0])
             if any(c in XML_CHUNKS for c in chunks):
                 rep.info("2131:7.2", "%s references an <axml>, <bxml> or <sxml> Chunk: ITU-R BS.2088 XML Chunk rules apply (not checked)" % where)
-            _check_standard_constraints(rep, raw, desc, chunks, ul_tags)
+            faults = standard_constraint_faults([(c, streams.get(sid)) for c, sid in zip(chunks, ids)], sum(1 for k, r in adm if k == KIND_ADM_CHNA and desc in [d for d, _ in place(r)]))
+            rep.info("2131:11.2", "Sound Track with the Standard ADM Constraints: %s" % (faults[0] if faults else "yes"))
     for pkg, pkg_defs in defs.items():
         for sid, (chunk, _) in pkg_defs.items():
             if (pkg, sid) not in referenced:
@@ -262,10 +270,29 @@ def _check_references(rep, adm, ul_tags, place, kind_of, defs):
     return refs
 
 
-def _check_standard_constraints(rep, raw, desc, chunks, ul_tags):
-    """11.2 is an optional configuration: reported, never an error."""
-    if chunks.count(b"axml") == 1 and b"bxml" not in chunks and b"sxml" not in chunks:
-        rep.info("2131:11.2", "Sound Track RIFF Chunk references fit the Standard ADM Constraints (one <axml>, no <bxml> or <sxml>)")
+def standard_constraint_faults(chunks, chna_count):
+    """11.2, an optional configuration: what a Sound Track lacks for it. chunks: [(chunk ID, Generic Stream partitions)] of its
+    references; chna_count: its ADM_CHNASubDescriptors."""
+    faults = []
+    if chna_count != 1:
+        faults.append("the Sound Track references %d ADM_CHNASubDescriptors, shall be one" % chna_count)
+    names = [name for name, _ in chunks]
+    if names.count(b"axml") != 1 or b"bxml" in names or b"sxml" in names:
+        faults.append("the Sound Track references %d <axml> Chunks and %s <bxml> or <sxml>, shall be one <axml> and none" % (
+            names.count(b"axml"), "some" if b"bxml" in names or b"sxml" in names else "no"))
+    for name, stream in chunks:
+        if name == b"axml" and stream and stream[0][1]:
+            root, shall, _ = xml_faults(bytes(stream[0][1]).rstrip(b"\0"))
+            faults += ["the <axml> XML document %s" % f for f in shall]
+            formats = adm_formats(root)
+            if root is not None and len(formats) != 1:
+                faults.append("the <axml> XML document has %d audioFormatExtended elements, shall have one" % len(formats))
+    return faults
+
+
+def adm_formats(root):
+    """The audioFormatExtended elements of an XML document."""
+    return [e for e in root.iter() if e.tag.rsplit("}", 1)[-1] == "audioFormatExtended"] if root is not None else []
 
 
 def _check_chna(rep, adm, ul_tags, place, kind_of, by_uid):
@@ -393,6 +420,7 @@ def _check_audio_metadata(rep, adm, ul_tags, place, defs):
 def _check_soundfield_groups(rep, adm, ul_tags, place, kind_of, defs, metas, refs, sets, package_of):
     """10.2 to 10.4, 10.6: ADMSoundfieldGroupLabelSubDescriptor and the framework label."""
     groups = {}  # Package UID -> set of Stream IDs
+    linked = set()  # MCA Link IDs of the Groups of Soundfield Groups that ADM Soundfield Groups refer to
     for kind, raw in adm:
         if kind != KIND_ADM_SOUNDFIELD_GROUP:
             continue
@@ -401,6 +429,9 @@ def _check_soundfield_groups(rep, adm, ul_tags, place, kind_of, defs, metas, ref
         where = "ADMSoundfieldGroupLabelSubDescriptor %s" % (sid if sid is not None else "?")
         if sid is None:
             rep.error("2131:10.3", "%s: RIFFChunkStreamID_link2 missing or not UInt32" % where)
+        for fault in vocabulary_faults(items):
+            rep.warn("2131:10.2", "%s: %s, should be adopted" % (where, fault))
+        linked.update(_array(items.get(UL_GROUP_OF_SOUNDFIELD_GROUPS_LINK), 16) or [])
         dictionary_id = items.get(UL_DICTIONARY_ID)
         if dictionary_id is not None and len(dictionary_id) == 16 and _ul_key(dictionary_id) == _ul_key(ADM_SOUNDFIELD_LABEL):
             symbol = items.get(UL_TAG_SYMBOL)
@@ -419,6 +450,13 @@ def _check_soundfield_groups(rep, adm, ul_tags, place, kind_of, defs, metas, ref
             desc_kind = kind_of(desc)
             if desc_kind != KIND_MULTIPLE_DESCRIPTOR and not (desc_kind in SOUND_DESCRIPTOR_KINDS and sid in refs.get(desc, set())):
                 rep.error("2131:10.3", "%s: referenced neither by the Multiple Descriptor nor by a Sound Track File Descriptor whose RIFFChunkReferencesSubDescriptor lists Stream ID %d" % (where, sid))
+    for kind, raw in sets:
+        items = _Items(raw, ul_tags)
+        if kind != KIND_GROUP_OF_SOUNDFIELD_GROUPS or items.get(UL_LINK_ID) not in linked:
+            continue
+        label, symbol = items.get(UL_DICTIONARY_ID) or b"", _utf16(items.get(UL_TAG_SYMBOL) or b"") or ""
+        if label[8:11] != GROUP_OF_GROUPS_LABEL or not symbol.startswith("gg") or not items.has(UL_TAG_NAME):
+            rep.warn("2131:10.5", "GroupOfSoundfieldGroupsLabelSubDescriptor %s: should have a Group of Soundfield Groups label, a symbol that starts with gg and a name" % (symbol or "?"))
     for pkg, sids in groups.items():
         for sid in metas.get(pkg, set()):
             if sid not in sids:

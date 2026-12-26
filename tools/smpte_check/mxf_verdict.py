@@ -12,14 +12,12 @@ compares them)."""
 from mxf_klv import standard_of
 
 VERIFIED = ("ST 377-1", "ST 377-4", "ST 378", "ST 379-1", "ST 379-2", "ST 381-1", "ST 381-3", "ST 382", "ST 390", "ST 429-3", "ST 429-6", "ST 429-18",
-            "ST 429-20", "ST 2019-4", "ST 2098-2", "RDD 9", "RDD 32", "RDD 60")
+            "ST 429-20", "ST 410", "ST 2019-4", "ST 2067-2", "ST 2067-5", "ST 2067-201", "ST 2098-2", "RDD 9", "RDD 32", "RDD 60")
 
 # document -> what is not checked
 PARTIAL = {
-    "ST 2067-5": "everything but the complete index table of IAB files",
-    "ST 2067-201": "some label values, the CPL",
-    "ST 2067-204": "the ADM model against the audio, the CPL",
-    "ST 2131": "XML validity, recommended vocabularies",
+    "ST 2067-204": "the ITU-R BS.2088 rules for XML Chunks, which ST 2131 cites",
+    "ST 2131": "the ITU-R BS.2088 rules for XML Chunks",
     "EBU R 128": "the sound channels that --loudness does not name, loudness metadata",
 }
 

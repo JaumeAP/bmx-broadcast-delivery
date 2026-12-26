@@ -115,7 +115,8 @@ detail. [Requirements matrix](./docs/requirements-matrix.md) has the code and th
 | [SMPTE ST 390:2011](./docs/st390_clause_matrix.md) OP-Atom | `-t op1a --opatom`. `-t avid` deviates on purpose | Verified | Whether the stream keeps the descriptor values from start to end |
 | SMPTE ST 12-1:2014 Timecode | Start timecode, drop frame, field mark | Partial | The rest of the document |
 | SMPTE ST 385, ST 326 (n/r) CP System Item | `--system-item`, as SMPTE RDD 32 describes it | Implemented | ST 326 was not read. The checker compares the System Items with ST 385 only with `--rdd9` and `--rdd32` |
-| SMPTE RP 2057, ST 410 (n/r) Text objects, Generic Streams | `--embed-xml`, timed text resources, ADM chunks | Implemented | |
+| [SMPTE ST 410:2008](./docs/st410_clause_matrix.md) Generic Stream Partition | `--embed-xml`, timed text resources, ADM chunks | Verified | |
+| SMPTE RP 2057 (n/r) Text objects | `--embed-xml` | Implemented | |
 
 ### Picture and data
 
@@ -149,7 +150,7 @@ detail. [Requirements matrix](./docs/requirements-matrix.md) has the code and th
 | SMPTE RDD 33:2015 Dolby E in ST 337 | Frame rates; burst position, in the RTVE profiles | Partial | The Dolby E payload is not decoded; its metadata is checked with an [external reader](./docs/dolby_e_reader.md) |
 | SMPTE RDD 19:2011 Dolby E above 30 Hz | Half the video rate at 50, 59.94 and 60 | Partial | The rest of the document |
 | EBU Tech 3250 (n/r) AES/EBU interface | Channel status bytes 0 and 2, CRCC | Partial | The other channel status fields |
-| [SMPTE ST 2131:2026](./docs/st2131_clause_matrix.md) RIFF chunks and ADM in MXF | `--adm-wave-chunk`, `--audio-layout adm` | Partial | XML validity, recommended vocabularies |
+| [SMPTE ST 2131:2026](./docs/st2131_clause_matrix.md) RIFF chunks and ADM in MXF | `--adm-wave-chunk`, `--audio-layout adm` | Partial | The ITU-R BS.2088 rules for XML Chunks |
 | [EBU R 128, Tech 3341, Tech 3342 (n/r), ITU-R BS.1770-4](./docs/standards_layers.md#bmxloudness) | `bmxloudness`, optional: Tech 3341 cases 1 to 5, Tech 3342 cases 1 to 3; `mxf_smpte_check.py --loudness`: programme loudness and true peak of the PCM sound of an MXF file | Partial | The other test cases; the sound inside Dolby E |
 | EBU Tech 3285, Tech 3306, ITU-R BS.2088 (n/r) | Broadcast Wave, RF64 and BW64 files | Implemented | |
 | SMPTE ST 428-12:2013, ST 2067-8:2013 | [Channel and soundfield labels](./docs/mca_labels_format.md) | Implemented | |
@@ -160,9 +161,10 @@ detail. [Requirements matrix](./docs/requirements-matrix.md) has the code and th
 |---|---|---|---|
 | [SMPTE ST 2098-2:2022](./docs/st2098-2_clause_matrix.md) Immersive audio bitstream | Checker: the whole bitstream, with the lossless audio, for the metadata of [ST 2098-1:2018](./docs/st2098-1_clause_matrix.md) | Verified | The audio after the first 4000 elements: the report says so. The rendering |
 | [SMPTE RDD 60:2025](./docs/rdd60_clause_matrix.md) IAB in MXF | `-t op1a --iab` | Verified | No file from another implementation compared |
-| [SMPTE ST 2067-201:2026](./docs/st2067-201_clause_matrix.md) IMF IAB | `-t imf --iab` | Partial | Some label values, the CPL |
-| [SMPTE ST 2067-204:2026](./docs/st2067-204_clause_matrix.md) IMF audio with ADM | `-t imf --audio-layout adm`; checker option `--imf-adm` | Partial | The ADM model against the audio, the CPL |
-| SMPTE ST 2067-2:2016, ST 2067-5:2013 IMF | [`-t imf`](./docs/imf_track_files.md) | Partial | Only the complete index table of IAB files is checked |
+| [SMPTE ST 2067-201:2026](./docs/st2067-201_clause_matrix.md) IMF IAB | `-t imf --iab` | Verified | |
+| [SMPTE ST 2067-204:2026](./docs/st2067-204_clause_matrix.md) IMF audio with ADM | `-t imf --audio-layout adm`; checker option `--imf-adm` | Partial | The ITU-R BS.2088 rules for XML Chunks, which ST 2131 cites |
+| [SMPTE ST 2067-5:2020](./docs/st2067-5_clause_matrix.md) IMF Essence Component | [`-t imf`](./docs/imf_track_files.md); checker option `--imf` | Verified | |
+| [SMPTE ST 2067-2:2020](./docs/st2067-2_clause_matrix.md) IMF Core Constraints, Track Files (clause 5) | [`-t imf`](./docs/imf_track_files.md); checker option `--imf` | Verified | |
 | SMPTE ST 2067-21:2023 IMF Application 2E | JPEG 2000 track files and display metadata | Implemented | Conformance is not enforced |
 | SMPTE RDD 45:2022, RDD 59-1:2022 IMF ProRes | [ProRes track files](./docs/imf_prores_track_files.md) | Implemented | Conformance is not enforced |
 | [SMPTE ST 429-3:2023](./docs/st429-3_clause_matrix.md) D-Cinema track file | Checker only, `--dcinema` | Verified | bmx does not write it. The image structure of pictures that are not JPEG 2000 or are encrypted is not read: the report says so |
@@ -199,7 +201,7 @@ The `profile` names are those of the [delivery script](./meta/dolby_e_delivery/R
 | [SMPTE ST 2067-203:2023](./docs/mga_iab_clause_matrix.md), ST 2127-1, ST 2127-10 (n/r) S-ADM | bmx can rewrap this essence, but nothing is tested or checked |
 | [SMPTE ST 429-20:2023](./docs/st429-20_clause_matrix.md) D-Cinema MXF constraints | Clause matrix only |
 | SMPTE ST 2051:2014 Two-frame marker | Source for the half rate rule of non-PCM sound |
-| SMPTE ST 377-41, ITU-R BS.2076, BS.2168 (n/r) ADM vocabulary | Labels that the caller can set |
+| SMPTE ST 377-41:2023, ITU-R BS.2076, BS.2168 (n/r) ADM vocabulary | Labels that the caller can set. The checker compares the labels of ST 2131 and ST 2067-201 files with ST 377-41 |
 | SMPTE 274M, ITU-R BT.2390-8, BT.2408, EBU Tech 3264, UNE 153010, UNE 153020 | Cited by RTVE, outside what bmx checks |
 | EBU R 123, EBU R 154 | Audio layouts and XAVC recommendation, not applied |
 | Channel 4 programme delivery, version 5.2 | Not read; it asks for AS-11 UK DPP HD |

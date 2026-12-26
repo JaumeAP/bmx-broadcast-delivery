@@ -18,6 +18,8 @@ Exit status: 0 when there is no ERROR, 1 when there is one or more,
 
 --rdd9 adds the SMPTE RDD 9:2013 constraints (Sony MPEG Long GOP interoperability).
 --rdd32 adds the SMPTE RDD 32:2017 constraints (XAVC MXF mapping).
+--imf adds the IMF Track File constraints of SMPTE ST 2067-5:2020 and ST 2067-2:2020 clause 5; the files that ST 2067-201
+labels have them always.
 --imf-adm adds the SMPTE ST 2067-204:2026 ADM Audio Track File constraints (IMF Audio with ADM Metadata).
 --cinema-profile NAME --cinema-table FILE checks an ST 429-18 file against a row of a cinema profile table (see mxf_cinema_profile.py).
 --profile NAME compares the file with a row of the delivery profile table (see mxf_profile.py). The rows of sound files take a
@@ -54,10 +56,12 @@ from mxf_rdd32 import check_rdd32  # noqa: E402
 from mxf_sets import check_sets  # noqa: E402
 from mxf_wave import check_wave  # noqa: E402
 from mxf_avc_mapping import check_avc  # noqa: E402
+from mxf_imf import INTEGRITY_KEY, INTEGRITY_KEY_ID, check_imf  # noqa: E402
 from mxf_imf_adm import check_imf_adm  # noqa: E402
 from mxf_vc3 import check_vc3  # noqa: E402
 from mxf_iab import check_iab  # noqa: E402
 from mxf_st429_3 import check_st429_3  # noqa: E402
+from mxf_st410 import check_st410  # noqa: E402
 from mxf_st429_20 import check_st429_20  # noqa: E402
 from mxf_st429_6 import check_st429_6, is_encrypted_triplet, read_keys, read_triplet  # noqa: E402
 from mxf_cinema_profile import check_cinema_profile, load_cinema_profile  # noqa: E402
@@ -298,7 +302,7 @@ def check_rip(rep, rip, partitions, base, size):
 
 
 
-def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=False, cinema_profile=None, loudness=None, keys=None):
+def check(path, rdd9=False, rdd32=False, imf=False, imf_adm=False, profile=None, dcinema=False, cinema_profile=None, loudness=None, keys=None):
     """Returns (report, summary). Raises NotMXF when the file cannot be parsed as MXF."""
     rep = Report()
     with open(path, "rb") as f:
@@ -368,6 +372,7 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=Fa
     sets = check_header_metadata(rep, header_hm, data, "%s partition at %d" % (KIND_NAMES[final["kind"]], final["offset"]))
     ul_tags = primer_map(header_hm, data)
     check_sets(rep, sets, header_hm, data, ul_tags, partitions, rip is not None)
+    check_st410(rep, partitions, sets, ul_tags, klvs, data)
     check_descriptors(rep, sets)
     check_mca_keys(rep, header_hm)
     check_mca(rep, sets, ul_tags)
@@ -376,7 +381,8 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=Fa
     if dcinema or iab["dci"]:
         check_st429_3(rep, partitions, sets, klvs, rip is not None, interleave.encrypted, data)
         check_st429_20(rep, partitions, sets, klvs, ul_tags, header_hm, data)
-    check_st429_6(rep, interleave.encrypted, interleave.encrypted_bad, sets, ul_tags, partitions, interleave.plain, data, keys)
+    check_st429_6(rep, interleave.encrypted, interleave.encrypted_bad, sets, ul_tags, partitions, interleave.plain, data,
+                  {INTEGRITY_KEY_ID: (INTEGRITY_KEY, None), **(keys or {})})
     if imf_adm:
         check_imf_adm(rep, sets, ul_tags, partitions, klvs, data)
     first_preface = preface_seen[0][1] if preface_seen else None
@@ -402,6 +408,8 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=Fa
     containers = content_packages(klvs, partitions)
     check_index_offsets(rep, containers, index_segments)
     check_index(rep, sets, ul_tags, partitions, headers, containers, index_segments, data)
+    if imf or imf_adm or iab["imf"]:
+        check_imf(rep, partitions, sets, ul_tags, klvs, containers, headers, index_segments, interleave.encrypted, base, rip is not None, imf_adm)
     check_containers(rep, headers, constrained, containers, index_segments, data)
     check_wave(rep, sets, ul_tags, all_ecs, containers, headers, track_descriptors(sets), header_hm, data)
     check_mpeg(rep, sets, all_ecs, interleave.stats, index_segments, ul_tags)
@@ -526,11 +534,12 @@ def main(argv):
             return 2
     rdd9 = "--rdd9" in args
     rdd32 = "--rdd32" in args
+    imf = "--imf" in args
     imf_adm = "--imf-adm" in args
     dcinema = "--dcinema" in args
-    paths = [a for a in args if a not in ("--rdd9", "--rdd32", "--imf-adm", "--dcinema")]
+    paths = [a for a in args if a not in ("--rdd9", "--rdd32", "--imf", "--imf-adm", "--dcinema")]
     if not paths:
-        print("usage: mxf_smpte_check.py [--rdd9] [--rdd32] [--imf-adm] [--dcinema] [--profile NAME] [--cinema-profile NAME --cinema-table FILE] [--loudness CHANNELS [--bmxloudness FILE]] [--keys FILE] FILE.mxf [...]", file=sys.stderr)
+        print("usage: mxf_smpte_check.py [--rdd9] [--rdd32] [--imf] [--imf-adm] [--dcinema] [--profile NAME] [--cinema-profile NAME --cinema-table FILE] [--loudness CHANNELS [--bmxloudness FILE]] [--keys FILE] FILE.mxf [...]", file=sys.stderr)
         return 2
     worst = 0
     for path in paths:
@@ -538,7 +547,7 @@ def main(argv):
             if profile is not None and is_wave(profile):
                 rep, summary = check_wave_profile(Report(), profile, path), None
             else:
-                rep, summary = check(path, rdd9=rdd9, rdd32=rdd32, imf_adm=imf_adm, profile=profile, dcinema=dcinema, cinema_profile=cinema_profile, loudness=loudness, keys=keys)
+                rep, summary = check(path, rdd9=rdd9, rdd32=rdd32, imf=imf, imf_adm=imf_adm, profile=profile, dcinema=dcinema, cinema_profile=cinema_profile, loudness=loudness, keys=keys)
         except OSError as e:
             print("%s: %s" % (path, e))
             worst = max(worst, 2)

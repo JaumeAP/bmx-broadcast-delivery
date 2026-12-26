@@ -7,13 +7,13 @@ Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). Checker
 | Clause | Subject | Status | Notes |
 |---|---|---|---|
 | 6.1 | One Generic Stream, one RIFFChunkDefinitionSubDescriptor, one or more RIFFChunkReferencesSubDescriptor per RIFF Chunk | CHK | A RIFF Chunk Generic Stream without a definition, and a definition referenced by no references set, are errors. Which chunks an application maps (should) is not checked. |
-| 6.2 | Generic Stream per ST 410 | PART | Generic Stream Partition (Body Partition key, byte 15 11h) recognised. ST 410 itself is not in the library. |
+| 6.2 | Generic Stream per ST 410 | CHK | `mxf_st410.py`, [st410_clause_matrix.md](st410_clause_matrix.md). |
 | 6.2 | Payload is `ckData` only | INFO | Not decidable from the file. |
 | 6.2 | Not indexed | CHK | No Index Table Segment with the stream's BodySID, and IndexSID 0 in its Partition Pack. |
 | 6.2 | One Data Element in one Generic Stream Partition, no repetitions | CHK | Exactly one partition per Stream ID; no further KLVs after the Data Element. |
 | 6.2 | No KLV Fill between the Partition Pack and the Data Element | CHK | |
 | 6.2 | Data Element key `0d010509.01000000` | CHK | A partition whose first KLV is another key is taken as another kind of Generic Stream; a definition pointing to it is an error. |
-| 6.2 | Generic Stream Partitions physically adjacent (should) | NOT | |
+| 6.2 | Generic Stream Partitions physically adjacent (should) | CHK | WARN. |
 | 6.3, Tables 2 and 3 | RIFFChunkDefinitionSubDescriptor Items | CHK | Stream ID UInt32 and Chunk ID 4 ISO 7-bit characters required; UUID 16 bytes, SHA-1 20 bytes. |
 | 6.3 | Referenced by the File Descriptor the Top-Level File Package references directly | CHK | The Multiple Descriptor when there is one. |
 | 6.3 | Stream ID confers ownership (one definition per stream) | CHK | A second definition for one Stream ID in a File Package is an error. |
@@ -24,8 +24,8 @@ Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). Checker
 | 6.4 | Each Stream ID identifies a definition in the same Top-Level File Package | CHK | |
 | 6.4 | References all applicable RIFF Chunks | INFO | Not decidable from the file. |
 | 7.2 | `<BW64>`, `<ds64>`, `<JUNK>`, `<chna>` not mapped | CHK | |
-| 7.2 | ITU-R BS.2088 rules for XML Chunks | INFO | Reported, not checked. |
-| 7.2 | No `audioMXFLookUp` element | CHK | Searched in `<axml>` and gzip-decoded `<bxml>`; `<sxml>` not searched. |
+| 7.2 | ITU-R BS.2088 rules for XML Chunks | NOT | The document was not read: the report says "checked in part". |
+| 7.2 | No `audioMXFLookUp` element | CHK | Searched in `<axml>`, `<sxml>` and gzip-decoded `<bxml>`. |
 | 7.3 | Timeline interpretation | INFO | Informative behaviour. |
 | 8.2, Tables 6 and 7 | ADM_CHNASubDescriptor Items | CHK | NumLocalChannels and NumADMAudioTrackUIDs UInt16, mappings array of strong references with at least one entry, each entry an ADMChannelMapping. |
 | 8.2 | Referenced by a Sound Track File Descriptor, zero or one per descriptor | CHK | |
@@ -41,15 +41,15 @@ Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). Checker
 | 10.2 | ADM Soundfield Groups present when the framework is used | PART | Checked when Channel Assignment carries the Table 21 label (10.6). |
 | 10.2 | Each RIFF Chunk with ADM metadata referenced by an ADM Soundfield Group | CHK | Applied to chunks with an ADMAudioMetadataSubDescriptor, in File Packages that have ADM Soundfield Groups. |
 | 10.2 | Chunk of an ADM Soundfield Group has an ADMAudioMetadataSubDescriptor | CHK | |
-| 10.2 | ST 377-41 vocabulary (should) | NOT | |
+| 10.2 | ST 377-41 vocabulary (should) | CHK | WARN, `mxf_st377_41.py`: values of MCA Content, Use Class, Content Subtype, Partition Kind and Number and the language attributes, and the pairs of Content and Use Class. |
 | 10.3, Tables 15 and 16 | ADMSoundfieldGroupLabelSubDescriptor | CHK | Stream ID link 2 matches a definition in the same File Package. ST 377-4 Soundfield Group checks of `mxf_mca.py` apply, except that no Audio Channel label is needed. |
 | 10.3 | Referenced by the Multiple Descriptor or by a Sound Track descriptor that references the chunk | CHK | |
 | 10.3, Table 17 | Label population options a, b, c | INFO | Option c allows any scheme. |
 | 10.4, Tables 18 and 19 | ADMSoundfield label: Tag Symbol and Tag Name `ADM` | CHK | |
-| 10.5, Table 20 | Group of Soundfield Groups labels (should) | NOT | |
+| 10.5, Table 20 | Group of Soundfield Groups labels (should) | CHK | WARN: a label of the Group of Soundfield Groups class, a symbol that starts with `gg` and a name. |
 | 10.6, Table 21 | Framework label | CHK | See 10.2. |
 | 10.7 | Application guidance | INFO | Informative. |
-| 11.2 | Standard ADM Constraints | PART | Optional configuration: the checker reports (INFO) a Sound Track whose references hold one `<axml>` and no `<bxml>` or `<sxml>`. XML validity and the single `audioFormatExtended` are not checked. |
+| 11.2 | Standard ADM Constraints | CHK | Optional configuration: the checker reports (INFO) for each Sound Track whether it has them, or the first one that it lacks: one ADM_CHNASubDescriptor, one `<axml>` and no `<bxml>` or `<sxml>`, ST 429-17 XML and one `audioFormatExtended`. |
 | Annexes A to C | Guidance | INFO | Informative. |
 
 Scope note: ST 2131 applies only to a file with RIFF Chunk or ADM sets. A file with Generic Streams and no such set (the
