@@ -50,7 +50,7 @@ from mxf_st429_3 import check_st429_3  # noqa: E402
 from mxf_st429_6 import check_st429_6, is_encrypted_triplet, read_triplet  # noqa: E402
 from mxf_cinema_profile import check_cinema_profile, load_cinema_profile  # noqa: E402
 from mxf_profile import check_profile, is_wave, load_profile, wants_rdd9  # noqa: E402
-from mxf_profile_essence import check_profile_essence  # noqa: E402
+from mxf_profile_essence import check_dolby_e, check_profile_essence  # noqa: E402
 from mxf_verdict import verdicts  # noqa: E402
 from mxf_loudness import ToolFailed, check_loudness, parse_channels  # noqa: E402
 from wave_profile import NotWave, check_wave_profile  # noqa: E402
@@ -401,6 +401,7 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=Fa
     if profile is not None:
         check_profile(rep, profile, sets, header["op"], sorted({p["kag"] for p in partitions}))
         check_profile_essence(rep, profile, sets, klvs, data)
+    check_dolby_e(rep, profile, sets, klvs, data)
     if cinema_profile is not None:
         check_cinema_profile(rep, cinema_profile, iab, sorted({p["kag"] for p in partitions}))
 

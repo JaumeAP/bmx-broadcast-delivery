@@ -368,6 +368,11 @@ execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_profi
 if(NOT ret STREQUAL "0")
     message(FATAL_ERROR "profile unit test: exit status '${ret}'\n${output}${error_output}")
 endif()
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_dolby_e_metadata_unit.py ${SMPTE_CHECK_DIR}
+    RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "Dolby E metadata unit test: exit status '${ret}'\n${output}${error_output}")
+endif()
 execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_loudness_unit.py ${SMPTE_CHECK_DIR}
     RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
 if(NOT ret STREQUAL "0")

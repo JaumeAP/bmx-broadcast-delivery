@@ -14,6 +14,7 @@
 
 ### Features
 
+* `mxf_smpte_check.py` checks the Dolby E metadata (damaged frames, frame rate, timecode) when `DOLBY_E_READER` names an external reader program, and compares it with the new column "Dolby E metadata" of the profile table; without a reader the report says that it is not checked (`docs/dolby_e_reader.md`)
 * `mxf_smpte_check.py` checks the rules that were open in four documents: SMPTE ST 378 (streamable and external essence bits, minimum implementation), ST 390 (Essence Container labels against the Descriptor, minimum implementation, recommended partitions), ST 377-4 (set keys, MCA Link IDs, a channel in two Soundfield Groups, language tags) and RDD 60 (frame rate, no clip wrapping). The README marks them as Verified
 * `mxf_smpte_check.py` reads the VC-3 frame headers and checks SMPTE ST 2019-4 with its Amendment 1:2024: one whole frame per element, the frames against the label and the descriptor, RGBA and Alpha values, resolution independent rasters. A constant bitrate file without an Index Table is now a warning, as the document only recommends one
 * The report of `mxf_smpte_check.py` closes with one line for each standard that applies to the file: "verified against SMPTE ST 378" when all its rules are checked and none fails, or what is not checked

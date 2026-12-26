@@ -3,14 +3,16 @@
 The profile table meta/dolby_e_delivery/profiles.tsv is shared with the writer (dolby_e_delivery.sh). The checker
 reads from the MXF metadata what the table states: clip type, audio track count, edit rate, sample rate, quantization
 bits, KAG and colour (primaries, transfer characteristic, coding equations). A profile result means "consistent with the profile as the checker reads it", never a certificate of
-the broadcaster's specification: rules the table does not hold (loudness, Dolby E metadata) are not checked. The columns
-that need the essence (video bit rate, Dolby E tracks, video coding) are checked by mxf_profile_essence.py, and the rows of
+the broadcaster's specification: rules the table does not hold (loudness) are not checked. The columns
+that need the essence (video bit rate, Dolby E tracks and metadata, video coding) are checked by mxf_profile_essence.py, and the rows of
 sound files (clip wave or bwf) by wave_profile.py.
 """
 
 import os
 import re
 import struct
+
+from mxf_dolby_e_metadata import parse_requirements
 
 # Descriptor kinds: 0x42 Generic Sound, 0x47 AES3 Audio, 0x48 Wave Audio; 0x28 CDCI, 0x29 RGBA, 0x51 MPEG Video.
 SOUND_KINDS = (0x42, 0x47, 0x48)
@@ -20,7 +22,7 @@ COLUMNS = ("profile", "clip", "channels", "rates", "bits24", "kag", "colour")
 # Optional columns (after the first 7 of a row, '*' when absent): picture size WxH, scan p or i, chroma 422 or 444, video bit
 # depth (list), and a Timecode Component (1) in the file. Rows with 7 columns keep their earlier meaning.
 OPTIONAL_COLUMNS = ("size", "scan", "chroma", "video_bits", "tc_track", "tc_start", "dolbye_bits", "video_mbps", "dolbye_tracks",
-                    "video_coding")
+                    "video_coding", "dolbye_metadata")
 SCAN_LAYOUTS = {"p": 0, "i": 1}  # Frame Layout 320Ch: 0 full frame (progressive), 1 separate fields (interlaced)
 CHROMA_SUBSAMPLING = {"422": (2, 1), "444": (1, 1)}  # (Horizontal Subsampling 3302h, Vertical Subsampling 3308h)
 WAVE_CLIPS = ("wave", "bwf")  # rows of sound files, not MXF
@@ -60,7 +62,7 @@ def load_profile(name, path=None):
                 raise ValueError("%s: WAVE bits column of %s is %r, expected 0 or 1, or 16 for a sound file" % (path, fields[0], fields[4]))
             if fields[6] != "*" and fields[6] not in COLOURS:
                 raise ValueError("%s: colour column of %s is %r, expected * or one of %s" % (path, fields[0], fields[6], ", ".join(COLOURS)))
-            size, scan, chroma, bits, tc, tc_start, dolbye, mbps, layouts, codings = fields[7:]
+            size, scan, chroma, bits, tc, tc_start, dolbye, mbps, layouts, codings, metadata = fields[7:]
             if size != "*" and not re.fullmatch(r"[0-9]+x[0-9]+", size):
                 raise ValueError("%s: size column of %s is %r, expected * or WxH" % (path, fields[0], size))
             if scan not in ("*", "p", "i") or chroma not in ("*", "422", "444", "422,444") or not (bits == "*" or re.fullmatch(r"[0-9]+(,[0-9]+)*", bits)) or tc not in ("*", "0", "1") or not (tc_start == "*" or re.fullmatch(r"[0-9]+", tc_start)) or not (dolbye == "*" or re.fullmatch(r"[0-9]+", dolbye)):
@@ -70,6 +72,11 @@ def load_profile(name, path=None):
                     or not (codings == "*" or set(codings.split(",")) <= set(VIDEO_CODINGS)):
                 raise ValueError("%s: optional columns of %s (video Mbps %r, Dolby E tracks %r, video coding %r) out of range" % (
                     path, fields[0], mbps, layouts, codings))
+            if metadata != "*":
+                try:
+                    parse_requirements(metadata)
+                except ValueError as e:
+                    raise ValueError("%s: Dolby E metadata column of %s: %s" % (path, fields[0], e)) from e
             if fields[0] in rows:
                 raise ValueError("%s: profile %s twice" % (path, fields[0]))
             rows[fields[0]] = fields
@@ -91,6 +98,7 @@ def load_profile(name, path=None):
     row["video_mbps"] = None if row["video_mbps"] == "*" else int(row["video_mbps"])
     row["dolbye_tracks"] = {"*": None, "none": []}.get(row["dolbye_tracks"], row["dolbye_tracks"].split(","))
     row["video_coding"] = None if row["video_coding"] == "*" else row["video_coding"].split(",")
+    row["dolbye_metadata"] = None if row["dolbye_metadata"] == "*" else parse_requirements(row["dolbye_metadata"])
     return row
 
 
