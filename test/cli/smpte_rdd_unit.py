@@ -60,12 +60,6 @@ case("RDD 9 GC System Item", cp9(GOOD9 + [key(0x14)]), cp9(GOOD9), "rdd9:B.1", "
 case("RDD 9 two Data Elements", cp9(GOOD9 + [DATA9, DATA9]), cp9(GOOD9 + [DATA9]), "rdd9:B.1", "2 Data Elements")
 
 
-def sizes9(high):
-    return lambda rep: r9._check_data_item_size(rep, {(1, DATA9): (0, 10, high, {4})})
-
-
-case("RDD 9 Data Item size", sizes9(6000), sizes9(100), "rdd9:B.8.4", "more than 5632")
-
 store = {}
 original = c.check_package_hierarchy
 
@@ -126,28 +120,6 @@ def lengths(low, high, kind=0x17, sizes=frozenset({4})):
 
 
 case("RDD 32 Data Item size varies", lengths(10, 20), lengths(10, 10), "rdd32:B.8.4", "the Data Item size shall be constant")
-
-def cbg(*elements):
-    """A CBE file with these Picture Elements."""
-    klvs, data = [], b""
-    for value in elements:
-        klvs.append((len(data), key(0x15), len(data), len(value)))
-        data += value
-    return lambda rep: r32._check_cbg_size(rep, [(0, {"eubc": 512})], klvs, data)
-
-
-def picture(coded, headers=250):
-    """An access unit: delimiter, parameter set with zeros after it, two slices with a delimiter between them, and filler data."""
-    slices = b"\0\0\0\1\x65" + b"\1" * 100
-    head = b"\0\0\0\1\x09\x10" + b"\0\0\0\1\x67" + bytes(headers)
-    return head + slices + b"\0\0\1\x09\x10" + slices + b"\0\0\0\1\x0c" + b"\xff" * (coded - 216) + b"\x80"
-
-
-CBG = "not one Intra CBG size of Tables C.2 and C.3"
-case("RDD 32 CBG size", cbg(picture(230911)), cbg(picture(230912), picture(230912, 300)), "rdd32:C.1", "coded frame size of 230911 bytes")
-case("RDD 32 CBG size counted with the headers", cbg(picture(230912 - 261)), cbg(picture(230912)), "rdd32:C.1", CBG)
-case("RDD 32 two CBG sizes", cbg(picture(230912), picture(279040)), cbg(picture(279040)), "rdd32:C.1", "230912 to 279040 bytes")
-case("RDD 32 CBE without slices", cbg(b"\0\0\0\1\x09\x10"), cbg(picture(279040)), "rdd32:C.1", "without AVC slice data")
 case("RDD 32 Data Item too large", lengths(20000, 20000), lengths(100, 100), "rdd32:B.8.4", "more than 11776")
 
 

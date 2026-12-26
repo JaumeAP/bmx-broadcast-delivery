@@ -182,7 +182,7 @@ if(AES3_TEST STREQUAL "raw2bmx_op1a")
 
 elseif(AES3_TEST STREQUAL "raw2bmx_rdd9")
     # RDD 9: two PCM tracks keep the RDD 9 status, two marked tracks get the non-audio one.
-    run_command(${CREATE_TEST_ESSENCE} -t 14 -d 24 ${prefix}_video)
+    run_command(${CREATE_TEST_ESSENCE} -t 63 -d 24 ${prefix}_video)
     run_command(${RAW2BMX} --regtest -t rdd9 -f 25 -o ${prefix}.mxf
         --mpeg2lg_422p_hl_1080i ${prefix}_video
         -q 24 --pcm ${prefix}_audio
@@ -217,7 +217,7 @@ elseif(AES3_TEST STREQUAL "raw2bmx_rdd9_ard_zdf_hdf")
     # ARD_ZDF_HDF01a v1.1: every audio track has Channel Status Mode 2 STANDARD with one entry; PCM 85 00 04 and CRCC
     # 0x60, Dolby E 83 00 04 and CRCC 0x39 whatever the word length; the Dolby E label is written in this RDD 9
     # profile.
-    run_command(${CREATE_TEST_ESSENCE} -t 14 -d 24 ${prefix}_video)
+    run_command(${CREATE_TEST_ESSENCE} -t 63 -d 24 ${prefix}_video)
     set(label "060e2b34040101010402020203021c00")
     foreach(bits 16 20)
         run_command(${RAW2BMX} --regtest -t rdd9 --ard-zdf-hdf -f 25 -o ${prefix}_${bits}.mxf
@@ -471,7 +471,7 @@ elseif(AES3_TEST STREQUAL "sound_coding")
             -q 24 --sound-coding urn:smpte:ul:060e2b34.04010101.04020202.03021c00 --pcm ${prefix}_audio)
     endforeach()
 
-    run_command(${CREATE_TEST_ESSENCE} -t 14 -d 24 ${prefix}_video)
+    run_command(${CREATE_TEST_ESSENCE} -t 63 -d 24 ${prefix}_video)
     run_command(${RAW2BMX} --regtest -t rdd9 -f 25 -o ${prefix}_rdd9.mxf
         --mpeg2lg_422p_hl_1080i ${prefix}_video
         -q 24 --pcm ${prefix}_audio
@@ -654,7 +654,7 @@ elseif(AES3_TEST STREQUAL "refusals")
     set(invalid "Invalid value")
     set(dolby_e urn:smpte:ul:060e2b34.04010101.04020202.03021c00)
     run_command(${CREATE_TEST_ESSENCE} -t 8 -d 6 ${prefix}_avci)
-    run_command(${CREATE_TEST_ESSENCE} -t 14 -d 6 ${prefix}_mpeg2)
+    run_command(${CREATE_TEST_ESSENCE} -t 63 -d 6 ${prefix}_mpeg2)
     run_command(${RAW2BMX} --regtest -t op1a -f 25 -o ${prefix}_input.mxf
         -q 24 --aes3-non-audio 20 --pcm ${prefix}_audio)
 
@@ -733,7 +733,7 @@ elseif(AES3_TEST STREQUAL "delivery_refusals")
     # The delivery script's own checks, run with -n so that only the script decides. Each case is the profile and its
     # options, then the expected message.
     set(script "${TEST_SOURCE_DIR}/../../meta/dolby_e_delivery/dolby_e_delivery.sh")
-    run_command(${CREATE_TEST_ESSENCE} -t 14 -d 6 ${prefix}_video)
+    run_command(${CREATE_TEST_ESSENCE} -t 63 -d 6 ${prefix}_video)
     set(pcm -q 24 --pcm ${prefix}_audio)
     foreach(count 6 8 10)
         set(inputs)
@@ -929,7 +929,7 @@ elseif(AES3_TEST STREQUAL "delivery_ard")
     set(script "${TEST_SOURCE_DIR}/../../meta/dolby_e_delivery/dolby_e_delivery.sh")
     set(label "060e2b34040101010402020203021c00")
     string(REPEAT "00" 20 zeros)
-    run_command(${CREATE_TEST_ESSENCE} -t 14 -d 24 ${prefix}_video)
+    run_command(${CREATE_TEST_ESSENCE} -t 63 -d 24 ${prefix}_video)
     set(pcm8)
     foreach(channel RANGE 1 8)
         list(APPEND pcm8 -q 24 --pcm ${prefix}_audio)
@@ -1008,7 +1008,7 @@ elseif(AES3_TEST STREQUAL "delivery_ard_partitions")
     # partitions of at most 240 frames and the index table in the footer. 250 frames of 1080i give a header, a body
     # partition of 240 frames, a body partition of 10 frames and a footer.
     set(script "${TEST_SOURCE_DIR}/../../meta/dolby_e_delivery/dolby_e_delivery.sh")
-    run_command(${CREATE_TEST_ESSENCE} -t 14 -d 250 ${prefix}_video)
+    run_command(${CREATE_TEST_ESSENCE} -t 63 -d 250 ${prefix}_video)
     run_command(${CREATE_TEST_ESSENCE} -t 42 -d 500 ${prefix}_audio)
     set(pcm8)
     foreach(channel RANGE 1 8)
@@ -1056,7 +1056,7 @@ elseif(AES3_TEST STREQUAL "delivery_ard_partitions")
 elseif(AES3_TEST STREQUAL "delivery_anc")
     # BSkyB SMPTE 436 track (matrix row 45): op1a-hd -x FILE -X BYTES passes the ancillary frames to raw2bmx --anc.
     set(script "${TEST_SOURCE_DIR}/../../meta/dolby_e_delivery/dolby_e_delivery.sh")
-    run_command(${CREATE_TEST_ESSENCE} -t 14 -d 24 ${prefix}_video)
+    run_command(${CREATE_TEST_ESSENCE} -t 63 -d 24 ${prefix}_video)
     run_command(${CREATE_TEST_ESSENCE} -t 42 -d 24 ${prefix}_audio)
     run_command(${CREATE_TEST_ESSENCE} -t 43 -d 24 ${prefix}_anc)
     run_command(${RAW2BMX} --regtest -t wave -f 25 -o ${prefix}_2.wav -q 24 --pcm ${prefix}_audio -q 24 --pcm ${prefix}_audio)
@@ -1279,7 +1279,7 @@ elseif(AES3_TEST STREQUAL "delivery_rtve")
     # BT.2020 and HLG. Then the refusals, and the Dolby E rate limit of every profile.
     set(script "${TEST_SOURCE_DIR}/../../meta/dolby_e_delivery/dolby_e_delivery.sh")
     status_pattern(20 status20)
-    run_command(${CREATE_TEST_ESSENCE} -t 14 -d 24 ${prefix}_hd_video)
+    run_command(${CREATE_TEST_ESSENCE} -t 63 -d 24 ${prefix}_hd_video)
     run_command(${CREATE_TEST_ESSENCE} -t 8 -d 48 ${prefix}_uhd_video)
     set(pcm4)
     foreach(channel RANGE 1 4)
@@ -1745,7 +1745,7 @@ elseif(AES3_TEST STREQUAL "rdd9_container_labels")
     # 5.1.3), with the same limit as OP-1A (RDD9File.cpp). One sound track is refused (RDD9ContentPackage.cpp).
     set(op1a_uni "060e2b34040101[0-9a-f][0-9a-f]0d01020101010100")
     set(op1a_multi "060e2b34040101[0-9a-f][0-9a-f]0d01020101010900")
-    run_command(${CREATE_TEST_ESSENCE} -t 14 -d 24 ${prefix}_video)
+    run_command(${CREATE_TEST_ESSENCE} -t 63 -d 24 ${prefix}_video)
     run_command(${CREATE_TEST_ESSENCE} -t 42 -d 24 ${prefix}_audio)
     run_command(${RAW2BMX} --regtest -t rdd9 -f 25 -o ${prefix}_2.mxf
         --mpeg2lg_422p_hl_1080i ${prefix}_video -q 24 --pcm ${prefix}_audio -q 24 --pcm ${prefix}_audio)
@@ -1775,7 +1775,7 @@ elseif(AES3_TEST STREQUAL "op1a_timecode_track")
 
 elseif(AES3_TEST STREQUAL "xavc_hd_file")
     # The xavc-hd profile writes a file (TV 2 Denmark): 10 PCM tracks, the picture of the 559104-byte CBG size of RDD 32
-    # Table C.2 at 25 fps. The picture is AVC-Intra 100, whose slices are of that size, with 9728 bytes of headers.
+    # Table C.2 at 25 fps, so with the Class 100 label of RDD 32 Table 2. The picture is AVC-Intra 100, whose slices are of that size, with 9728 bytes of headers.
     set(script "${TEST_SOURCE_DIR}/../../meta/dolby_e_delivery/dolby_e_delivery.sh")
     file(REMOVE ${prefix}.mxf ${prefix}_10.wav)
     run_command(${CREATE_TEST_ESSENCE} -t 8 -d 24 ${prefix}_intra100)
@@ -1789,7 +1789,7 @@ elseif(AES3_TEST STREQUAL "xavc_hd_file")
     execute_process(COMMAND ${MXF2RAW} -i ${prefix}.mxf OUTPUT_VARIABLE info RESULT_VARIABLE ret)
     string(REGEX MATCHALL "essence_type *: WAVE_PCM" sounds "${info}")
     list(LENGTH sounds sound_count)
-    if(NOT ret EQUAL 0 OR NOT info MATCHES "essence_type *: AVC_High_422_Intra" OR NOT sound_count EQUAL 10)
+    if(NOT ret EQUAL 0 OR NOT info MATCHES "essence_type *: AVCI_100_1080i" OR NOT sound_count EQUAL 10)
         message(FATAL_ERROR "xavc-hd file (${ret}, ${sound_count} sound tracks, 10 expected): ${info}")
     endif()
 
@@ -1819,7 +1819,7 @@ elseif(AES3_TEST STREQUAL "xavc_hd_file_50")
     execute_process(COMMAND ${MXF2RAW} -i ${prefix}_50.mxf OUTPUT_VARIABLE info RESULT_VARIABLE ret)
     string(REGEX MATCHALL "essence_type *: WAVE_PCM" sounds "${info}")
     list(LENGTH sounds sound_count)
-    if(NOT ret EQUAL 0 OR NOT info MATCHES "essence_type *: AVC_High_422_Intra" OR NOT sound_count EQUAL 10)
+    if(NOT ret EQUAL 0 OR NOT info MATCHES "essence_type *: AVCI_100_1080p" OR NOT sound_count EQUAL 10)
         message(FATAL_ERROR "xavc-hd file at 50 fps (${ret}, ${sound_count} sound tracks, 10 expected): ${info}")
     endif()
 

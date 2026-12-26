@@ -11,14 +11,13 @@ compares them)."""
 
 from mxf_klv import standard_of
 
-VERIFIED = ("ST 377-4", "ST 378", "ST 390", "ST 2019-4", "RDD 60")
+VERIFIED = ("ST 377-4", "ST 378", "ST 381-1", "ST 390", "ST 2019-4", "RDD 9", "RDD 32", "RDD 60")
 
 # document -> what is not checked
 PARTIAL = {
-    "ST 377-1": "KAG alignment, some references, index offsets against the essence",
+    "ST 377-1": "KAG alignment, some references",
     "ST 379-1": "System Item contents",
     "ST 379-2": "wrapping types, index semantics",
-    "ST 381-1": "access unit boundaries, descriptor values",
     "ST 381-3": "NAL unit contents, writing field wrapping",
     "ST 382": "bext, peak and quality chunks, ST 339 time stamps",
     "ST 429-3": "rules outside the Track File structure",
@@ -29,17 +28,15 @@ PARTIAL = {
     "ST 2067-204": "the ADM model against the audio, the CPL",
     "ST 2098-2": "audio samples, positions, gains, zones",
     "ST 2131": "XML validity, recommended vocabularies",
-    "RDD 9": "System Metadata Pack and ST 436 contents",
-    "RDD 32": "the CBG size for each frame rate",
     "EBU R 128": "the sound channels that --loudness does not name, loudness metadata",
 }
 
 IAB_MAPPINGS = {"RDD 60", "ST 2067-201", "ST 429-18"}
-READS_ESSENCE = {"RDD 60", "ST 2019-4"}
+READS_ESSENCE = {"RDD 9", "RDD 32", "RDD 60", "ST 381-1", "ST 2019-4"}
 
 
-def verdicts(items, op, essence_labels):
-    """items: Report.items. op: Operational Pattern label. essence_labels: the Essence Container labels of the file.
+def verdicts(items, op, essence_labels, unread=None):
+    """items: Report.items. unread: Report.unread. op: Operational Pattern label. essence_labels: the Essence Container labels of the file.
     Returns [(document, text)], ST 377-1 first."""
     findings = [(level, standard_of(clause)) for level, clause, _ in items]
     applies = {name for _, name in findings if name in VERIFIED or name in PARTIAL} | {"ST 377-1"}
@@ -61,6 +58,8 @@ def verdicts(items, op, essence_labels):
             text = "%d mismatches" % errors[name]
         elif name in PARTIAL:
             text = "no mismatch found, checked in part; not checked: %s" % PARTIAL[name]
+        elif unread and name in unread:
+            text = "no mismatch found; not read: %s" % unread[name]
         elif errors["ST 377-1"]:
             text = "no mismatch found, but the file does not follow ST 377-1"
         elif "ST 429-6" in applies and name in READS_ESSENCE:

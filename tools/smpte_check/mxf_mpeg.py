@@ -19,6 +19,7 @@ KIND_MPEG_VIDEO_DESCRIPTOR = 0x51  # ST 381-1 8.1.1, Table 8
 KIND_AVC_SUB_DESCRIPTOR = 0x6E  # ST 381-3 9.2, Table 9
 KIND_MULTIPLE_DESCRIPTOR = 0x44
 KIND_ESSENCE_CONTAINER_DATA = 0x23
+ITEM_OF_DESCRIPTOR = {0x27: 0x15, 0x28: 0x15, 0x29: 0x15, 0x51: 0x15, 0x42: 0x16, 0x47: 0x16, 0x48: 0x16}  # set kind -> GC Item
 PICTURE_CODING_MPEG = bytes.fromhex("0401020201")  # Picture Essence Coding label bytes 9 to 13: MPEG picture coding
 AVC_LABEL_VERSION = {0x09: 0x0D}  # ST 381-3 8.1 NOTE 2; 0Ah for the other wrappings
 
@@ -119,11 +120,15 @@ def _sub_descriptors(items, by_uid, ul_tags):
 
 
 def _check_descriptors(rep, sets, ul_tags):
-    """ST 381-1 8.1: MPEG Video Descriptor for MPEG-2 video. ST 381-3 8.2: AVC Picture Essence Coding byte 14;
+    """ST 381-1 7: stream_id in label byte 15 (ISO/IEC 13818-1 E0h to EFh for video, C0h to DFh for audio). 8.1: MPEG Video Descriptor for MPEG-2 video. ST 381-3 8.2: AVC Picture Essence Coding byte 14;
     9.1: AVC Sub Descriptor (should), its required Item and reserved bits."""
     by_uid = {items[0x3C0A]: (kind, items) for kind, items in sets if 0x3C0A in items}
     for kind, items in sets:
         coding, ec = items.get(0x3201), items.get(0x3004)
+        stream_ids = {0x15: range(0x60, 0x70), 0x16: range(0x40, 0x60)}.get(ITEM_OF_DESCRIPTOR.get(kind))
+        if stream_ids and ec is not None and _mapping(ec) == "mpeg" and ec[13] in (0x04, 0x07) and ec[14] not in stream_ids:
+            rep.error("381-1:7", "Essence Container label %s of a set kind %02xh descriptor: byte 15 is %02xh, not the stream_id of its kind of stream (%02xh to %02xh)" % (
+                ec.hex(), kind, ec[14], stream_ids[0], stream_ids[-1]))
         if coding is None or len(coding) != 16 or ec is None:
             continue
         mapping = _mapping(ec)

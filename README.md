@@ -107,25 +107,25 @@ detail. [Requirements matrix](./docs/requirements-matrix.md) has the code and th
 
 | Document | What it covers here | Status | Not covered |
 |---|---|---|---|
-| [SMPTE ST 377-1:2019](./docs/st377-1_clause_matrix.md) MXF file format | Partitions, header metadata, index tables, Random Index Pack. D-10 and Avid files follow SMPTE 377M-2004 | Partial | KAG alignment, some references, index offsets against the essence |
+| [SMPTE ST 377-1:2019](./docs/st377-1_clause_matrix.md) MXF file format | Partitions, header metadata, index tables, Random Index Pack. D-10 and Avid files follow SMPTE 377M-2004 | Partial | KAG alignment, some references |
 | [SMPTE ST 377-4:2021](./docs/st377-4_clause_matrix.md) Multichannel audio labels | `--track-mca-labels` | Verified | The label values against a dictionary; whether a track really holds dialogue |
 | [SMPTE ST 378:2004](./docs/st378_clause_matrix.md) OP1a | `-t op1a`, `rdd9`, `d10`, `as11op1a` | Verified | Whether the stream keeps the descriptor values from start to end |
 | [SMPTE ST 379-1:2009](./docs/st379_clause_matrix.md) Generic Container | Element keys, order and track links | Partial | System Item contents |
 | [SMPTE ST 379-2:2010](./docs/st379_clause_matrix.md) Constrained Generic Container | `--st379-2`; checked when the file signals it | Partial | Wrapping types, index semantics |
 | [SMPTE ST 390:2011](./docs/st390_clause_matrix.md) OP-Atom | `-t op1a --opatom`. `-t avid` deviates on purpose | Verified | Whether the stream keeps the descriptor values from start to end |
 | SMPTE ST 12-1:2014 Timecode | Start timecode, drop frame, field mark | Partial | The rest of the document |
-| SMPTE ST 385, ST 326 (n/r) CP System Item | `--system-item`, as SMPTE RDD 32 describes it | Implemented | The two documents were not read |
+| SMPTE ST 385, ST 326 (n/r) CP System Item | `--system-item`, as SMPTE RDD 32 describes it | Implemented | ST 326 was not read. The checker compares the System Items with ST 385 only with `--rdd9` and `--rdd32` |
 | SMPTE RP 2057, ST 410 (n/r) Text objects, Generic Streams | `--embed-xml`, timed text resources, ADM chunks | Implemented | |
 
 ### Picture and data
 
 | Document | What it covers here | Status | Not covered |
 |---|---|---|---|
-| [SMPTE ST 381-1:2005](./docs/st381-1_clause_matrix.md) MPEG in MXF | MPEG-2 Long GOP: labels, keys, index flags | Partial | Access unit boundaries, descriptor values |
+| [SMPTE ST 381-1:2005](./docs/st381-1_clause_matrix.md) MPEG in MXF | MPEG-2 video: labels, keys, access units, descriptor values, index | Verified | The motion vectors behind the prediction bits of the index. PES, program and transport streams, MPEG-1, MPEG-4 and MPEG audio are not read: the report says so for a file that has them |
 | [SMPTE ST 381-3:2025](./docs/st381-3_clause_matrix.md) AVC in MXF | Labels, keys, AVC Sub Descriptor, index flags | Partial | NAL unit contents, writing field wrapping |
 | [SMPTE ST 2019-4:2016](./docs/st2019-4_clause_matrix.md) with Amendment 1:2024, VC-3 in MXF | Labels, frame headers, descriptor values, index | Verified | The compressed picture is not decoded; bmx writes only the HD Compression IDs, without 1256 |
-| [SMPTE RDD 9:2013](./docs/rdd9_clause_matrix.md) Sony MPEG Long GOP (XDCAM) | `-t rdd9`; checker option `--rdd9` | Partial | System Metadata Pack and ST 436 contents |
-| [SMPTE RDD 32:2017](./docs/rdd32_clause_matrix.md) XAVC | `--xavc-intra-cbg`, `--system-item`; checker option `--rdd32` | Partial | The CBG size for each frame rate; no Sony file compared |
+| [SMPTE RDD 9:2013](./docs/rdd9_clause_matrix.md) Sony MPEG Long GOP (XDCAM) | `-t rdd9`; checker option `--rdd9` | Verified | bmx writes SingleSequence FALSE where Annex C gives TRUE (a warning). Not read: whether the sound starts with its picture; the camera metadata of RDD 18; no Sony file compared |
+| [SMPTE RDD 32:2017](./docs/rdd32_clause_matrix.md) XAVC | `--xavc-intra-cbg`, `--system-item`; checker option `--rdd32` | Verified | The checker reads the AVC headers, not the slice data. Compared with files that bmx writes from x264 streams, not with a Sony file. bmx writes HD Intra with a CDCI descriptor where B.3 uses the MPEG Video one; it does not write the Long GOP values |
 | ITU-R BT.709, BT.2020, BT.2100 HLG (n/r) | Colour labels of the picture descriptor | Partial | The picture itself |
 | ITU-T H.264 (n/r) | Parser, filler data of XAVC Intra CBG | Partial | The rest of the bitstream |
 | ISO/IEC 21122-2 (n/r) JPEG XS | Profile codes and subsampling of the descriptor | Partial | The rest of the bitstream |

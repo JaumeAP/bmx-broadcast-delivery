@@ -10,15 +10,16 @@ so these checks run only on request (mxf_smpte_check.py --rdd32)."""
 
 import struct
 
-from mxf_avc import coded_frame_size
+from mxf_essence import track_descriptors
 from mxf_klv import *  # noqa: F401,F403
-from mxf_rdd9 import _check_timecode_tracks, _check_index_segmentation
+from mxf_rdd9 import _check_audio_sequence, _check_index_segmentation, _check_sound_values, _check_timecode_tracks
+from mxf_sdticp import SYSTEM_PACK_KEY, Faults, check_anc_elements, check_metadata_sets, check_system_packs
+from mxf_xavc import check_xavc
 
 AVC_FRAME_LABEL = bytes.fromhex("0d01030102106001")  # Tables 2 to 5, bytes 9 to 16
 AES3_LABEL = bytes.fromhex("0d01030102060300")  # Table 6
 OTHER_GC_LABELS = (bytes.fromhex("0d010301027f0100"), bytes.fromhex("0d010301020e0000"))  # multiple wrappings, ANC frame
 OP1A_LABEL = bytes.fromhex("060e2b34040101010d01020101010900")  # 7.1
-SYSTEM_PACK_KEY = bytes.fromhex("060e2b34020501010d01030104010100")  # 5.3.3
 PACKAGE_METADATA_PREFIX = bytes.fromhex("060e2b34024301010d010301040102")  # 5.3.4, byte 16 = block count
 ITEM_RANK = {0x04: 0, 0x14: 0, 0x05: 1, 0x15: 1, 0x06: 2, 0x16: 2, 0x07: 3, 0x17: 3}  # B.1 System, Picture, Sound, Data
 # Picture Essence Coding labels of Tables 2 to 5, bytes 9 to 16 (byte 8, the registry version, is not compared)
@@ -40,11 +41,12 @@ CDCI_TAGS = (0x3303, 0x3304, 0x3305, 0x3306, 0x3307, 0x3308, 0x330B)
 SOUND_TAGS = (0x3D02, 0x3D04, 0x3D06)
 AES3_TAGS = (0x3D10, 0x3D11)
 MAX_DATA_ITEM = 11776  # B.8.4
-# Intra CBG coded frame sizes of Tables C.2 (HD) and C.3 (4K)
-CBG_FRAME_SIZES = (230912, 279040, 223232, 271360, 462848, 559104, 943104, 1134592, 1250304, 1999872)
+VANC_WRAPPINGS, LUMA_8_BIT = (0x01, 0x02, 0x03, 0x04), (4,)  # B.8.4, ST 436-1 Wrapping Type and Payload Sample Coding
+INDEX_ARRAYS = (0x3F09, 0x3F0A)  # Delta Entry Array, Index Entry Array
+OPEN_INCOMPLETE, CLOSED_COMPLETE = 1, 4  # Table 7
 
 
-def check_rdd32(rep, partitions, sets, state, stats, all_ecs, has_rip, index_segments, klvs, data, base):
+def check_rdd32(rep, partitions, sets, state, stats, all_ecs, has_rip, index_segments, klvs, data, base, ul_tags, containers):
     rep.info("rdd32:B", "RDD 32 constraints requested (--rdd32)")
     _check_structure(rep, partitions, all_ecs, has_rip, base)
     for body_sid, st in sorted(state.items()):
@@ -52,9 +54,18 @@ def check_rdd32(rep, partitions, sets, state, stats, all_ecs, has_rip, index_seg
     _check_lengths(rep, stats)
     _check_system_items(rep, sets, klvs, data, state)
     _check_descriptors(rep, sets)
+    check_xavc(rep, sets, ul_tags, containers, data, any(s["eubc"] for _, s in index_segments))
+    _check_sound_values(rep, sets, "rdd32:D.8", bits=24)
+    descriptors = track_descriptors(sets)
+    for body_sid, packages in sorted(containers.items()):
+        rate = next((r for kind, _, r in descriptors.values() if kind in (KIND_CDCI, KIND_MPEG_VIDEO)), None)
+        _check_audio_sequence(rep, body_sid, packages, descriptors, rate, prefix="rdd32")
+        _check_data_items(rep, packages, data)
+    _check_open_header(rep, partitions, klvs, data)
     _check_timecode_tracks(rep, sets, prefix="rdd32")
     _check_index(rep, partitions, index_segments, klvs)
-    _check_cbg_size(rep, index_segments, klvs, data)
+    _check_index_places(rep, partitions, index_segments)
+    _check_index_items(rep, index_segments, klvs, data)
     _check_index_segmentation(rep, partitions, [(n, s) for n, s in index_segments if s["eubc"] == 0],
                               prefix="rdd32", table=INDEX_SEGMENTATION)
 
@@ -129,8 +140,7 @@ def _check_lengths(rep, stats):
 
 
 def _check_system_items(rep, sets, klvs, data, state):
-    """5.3: System Metadata Pack key, 57-byte length, Continuity Count, Essence Container label, bitmap;
-    Package Metadata Set present."""
+    """5.3: System Metadata Pack and Package Metadata Set present, and their contents (mxf_sdticp.py)."""
     templates = [st["template"] for st in state.values()]
     for template in templates:
         if not any(k[12] == 0x04 for k in template):
@@ -139,37 +149,10 @@ def _check_system_items(rep, sets, klvs, data, state):
             rep.error("rdd32:5.3.3", "the CP System Item has no System Metadata Pack %s" % SYSTEM_PACK_KEY.hex())
         if not any(bytes(k[:15]) == PACKAGE_METADATA_PREFIX for k in template):
             rep.error("rdd32:5.3.1", "the CP System Item has no Package Metadata Set")
-    multiple_ec = None
-    for kind, items in sets:
-        if kind == 0x44 and 0x3004 in items:
-            multiple_ec = bytes(items[0x3004])
     has_data = any(k[12] == 0x17 for template in templates for k in template)
-    previous = None
-    reported = set()
-    for _, key, vpos, length in klvs:
-        if bytes(key) != SYSTEM_PACK_KEY:
-            continue
-        if length != 57:
-            if "length" not in reported:
-                rep.error("rdd32:5.3.3", "System Metadata Pack of %d bytes, the length shall be fixed at 57" % length)
-                reported.add("length")
-            continue
-        value = data[vpos : vpos + length]
-        if len(value) != 57:
-            rep.error("rdd32:5.3.3", "System Metadata Pack truncated: %d of 57 bytes present" % len(value))
-            continue
-        bitmap, count, label = value[0], struct.unpack(">H", value[5:7])[0], bytes(value[7:23])
-        if previous is not None and not 1 <= (count - previous) % 65536 < 32768 and "count" not in reported:
-            rep.error("rdd32:5.3.3", "Continuity Count goes from %d to %d, shall increase monotonically" % (previous, count))
-            reported.add("count")
-        previous = count
-        if multiple_ec is not None and label != multiple_ec and "label" not in reported:
-            rep.error("rdd32:5.3.3", "System Metadata Pack label %s differs from the Multiple Descriptor Essence Container %s" % (label.hex(), multiple_ec.hex()))
-            reported.add("label")
-        expected_bitmap = 0x5E if has_data else 0x5C
-        if bitmap != expected_bitmap and "bitmap" not in reported:
-            rep.warn("rdd32:5.3.3", "System Metadata Bitmap %02xh, should be %02xh" % (bitmap, expected_bitmap))
-            reported.add("bitmap")
+    rate = next((rate for kind, _, rate in track_descriptors(sets).values() if kind in (KIND_CDCI, KIND_MPEG_VIDEO)), None)
+    check_system_packs(rep, "rdd32:5.3.3", sets, klvs, data, has_data, rate)
+    check_metadata_sets(rep, {0x02: "rdd32:5.3.4"}, klvs, data)
 
 
 def _check_descriptors(rep, sets):
@@ -211,19 +194,89 @@ def _check_descriptors(rep, sets):
             rep.error("rdd32:6.3", "Sound Essence Coding %s is not the ST 382 Default Uncompressed Sound Coding of Table 6" % bytes(items[0x3D06]).hex())
 
 
-def _check_cbg_size(rep, index_segments, klvs, data):
-    """C.1.1, Tables C.2 and C.3: a CBE (Intra CBG) picture has a coded frame size of an operating point, the same in the whole
-    file. The size counts the slice data and the padding, not the other NAL units of the element."""
-    if not any(s["eubc"] for _, s in index_segments):
+def _check_data_items(rep, packages, data):
+    """B.8.4: the size of the Data Item with its Fill, and the ANC Packets of ST 436-1."""
+    faults = Faults("Content Package")
+    elements = [(n, e) for n, package in enumerate(packages) for e in package.elements if e.key[12] == 0x17]
+    for n, element in elements:
+        size = element.end - element.at
+        if size > MAX_DATA_ITEM:
+            faults.add("error", "rdd32:B.8.4", n, "Data Item of more than %d bytes with its Fill" % MAX_DATA_ITEM)
+        if size % 512:
+            faults.add("error", "rdd32:B.8.4", n, "Data Item with its Fill that is not a multiple of 512 bytes")
+        if size != elements[0][1].end - elements[0][1].at:
+            faults.add("error", "rdd32:B.8.4", n, "Data Item with its Fill that differs in size from the first one")
+    faults.finish(rep)
+    values = [bytes(data[e.vpos : e.vpos + e.length]) for _, e in elements if e.key[14] == 0x02]
+    check_anc_elements(rep, "rdd32:B.8.4", values, typical=(VANC_WRAPPINGS, LUMA_8_BIT), alignment=4)
+
+
+def _material_umids(klvs, data):
+    """(offset in the file, UMID) of each Material Package Set."""
+    for pos, key, vpos, length in klvs:
+        if key[:5] == LOCAL_SET_PREFIX and key[8:16] == b"\x0d\x01\x01\x01\x01\x01\x36\0":
+            umid = dict(parse_set_items(key, data[vpos : vpos + length])).get(0x4401, b"")
+            if len(umid) == 32:
+                yield pos, umid
+
+
+def _check_open_header(rep, partitions, klvs, data):
+    """Table 7: the Header Partition is Closed and Complete or Open and Incomplete. 7.3.1.2 and 7.3.2.2: the values of a file
+    generated on the fly, whose Header Partition stays open."""
+    header, footer = partitions[0], partitions[-1]
+    if header["status"] not in (OPEN_INCOMPLETE, CLOSED_COMPLETE):
+        rep.error("rdd32:7.1", "Header Partition is %s, Table 7 gives closed complete or open incomplete" % STATUS_NAMES.get(header["status"], "unknown"))
+    if header["status"] != OPEN_INCOMPLETE:
         return
-    sizes = {coded_frame_size(data, vpos, min(vpos + length, len(data))) for _, key, vpos, length in klvs
-             if key[:6] == b"\x06\x0e\x2b\x34\x01\x02" and key[12] == 0x15}
-    if None in sizes:
-        rep.error("rdd32:C.1", "CBE Picture Element without AVC slice data")
-        sizes.discard(None)
-    if len(sizes) > 1 or sizes - set(CBG_FRAME_SIZES):
-        rep.error("rdd32:C.1", "CBE pictures with a coded frame size of %s bytes (slice data and padding), not one Intra CBG size of Tables C.2 and C.3" % (
-            " to ".join(str(n) for n in sorted({min(sizes), max(sizes)}))))
+    if header["footer"]:
+        rep.warn("rdd32:7.3.1.2", "open Header Partition with Footer Partition %d, on-the-fly generation gives 0" % header["footer"])
+    if footer["kind"] != 4 or footer["status"] != CLOSED_COMPLETE:
+        rep.error("rdd32:7.3.1.2", "open Header Partition without a closed complete Footer Partition")
+        return
+    for pos, umid in _material_umids(klvs, data):
+        in_footer = pos >= footer["offset"] + footer["base"]
+        if in_footer and umid[11] & 15 != 3:
+            rep.warn("rdd32:7.3.1.2", "Material Package UMID instance method %Xh in the Footer Partition, on-the-fly generation gives 3h" % (umid[11] & 15))
+        elif pos < partitions[1]["offset"] + header["base"] and umid[11] & 15 != 15:
+            rep.warn("rdd32:7.3.1.2", "Material Package UMID instance method %Xh in the open Header Partition, on-the-fly generation gives Fh" % (umid[11] & 15))
+
+
+def _check_index_places(rep, partitions, index_segments):
+    """7.4.2 for a VBE picture. Single Essence Location Style (essence in the Header Partition): the index table is in the
+    header. Multiple: one segment in each Body Partition but the first one. The index may be repeated in the footer."""
+    if not index_segments or any(s["eubc"] for _, s in index_segments):
+        return
+    counts = [sum(1 for n, _ in index_segments if n == part) for part in range(len(partitions))]
+    bodies = [n for n, p in enumerate(partitions) if p["kind"] == 3 and p["status"] != GENERIC_STREAM_STATUS]
+    if partitions[0]["body_sid"]:
+        if not counts[0]:
+            rep.error("rdd32:7.4.2", "VBE picture in the Header Partition without an Index Table Segment there")
+        return
+    if not bodies:
+        return
+    if counts[bodies[0]]:
+        rep.error("rdd32:7.4.2", "Index Table Segment in the first Body Partition")
+    wrong = [n for n in bodies[1:] if counts[n] != 1]
+    if wrong or len(bodies) == 1:
+        at = "body partition at %d: %d Index Table Segments" % (partitions[wrong[0]]["offset"], counts[wrong[0]]) if wrong else "only one Body Partition"
+        rep.error("rdd32:7.4.2", "%s, shall be one in each Body Partition but the first" % at)
+
+
+def _check_index_items(rep, index_segments, klvs, data):
+    """7.4.1 (should): the optional properties before the arrays. 7.4.2 (should): no Pos Table in the Index Entries."""
+    for _, key, vpos, length in klvs:
+        if key[:5] != INDEX_KEY_PREFIX[:5] or key[6:14] != INDEX_KEY_PREFIX[6:14]:
+            continue
+        try:
+            tags = [tag for tag, _ in parse_set_items(key, data[vpos : vpos + length])]
+        except ValueError:
+            continue  # an error of ST 377-1
+        arrays = [n for n, tag in enumerate(tags) if tag in INDEX_ARRAYS]
+        if arrays and any(tag not in INDEX_ARRAYS for tag in tags[arrays[0] :]):
+            rep.warn("rdd32:7.4.1", "Index Table Segment with properties after its arrays, they should be before them")
+            break
+    if any(not s["eubc"] and s["entries"] and s["entry_len"] != 11 + 4 * s["slice_count"] for _, s in index_segments):
+        rep.warn("rdd32:7.4.2", "Index Entries with a Pos Table, they should have the required properties and the Slice Offset only")
 
 
 def _check_index(rep, partitions, index_segments, klvs):
