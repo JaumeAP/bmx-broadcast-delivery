@@ -11,24 +11,20 @@ compares them)."""
 
 from mxf_klv import standard_of
 
-VERIFIED = ("ST 377-1", "ST 377-4", "ST 378", "ST 379-1", "ST 379-2", "ST 381-1", "ST 381-3", "ST 382", "ST 390", "ST 2019-4", "RDD 9", "RDD 32",
-            "RDD 60")
+VERIFIED = ("ST 377-1", "ST 377-4", "ST 378", "ST 379-1", "ST 379-2", "ST 381-1", "ST 381-3", "ST 382", "ST 390", "ST 429-3", "ST 429-6", "ST 429-18",
+            "ST 429-20", "ST 2019-4", "ST 2098-2", "RDD 9", "RDD 32", "RDD 60")
 
 # document -> what is not checked
 PARTIAL = {
-    "ST 429-3": "rules outside the Track File structure",
-    "ST 429-6": "decryption, MIC",
-    "ST 429-18": "some descriptor items",
     "ST 2067-5": "everything but the complete index table of IAB files",
     "ST 2067-201": "some label values, the CPL",
     "ST 2067-204": "the ADM model against the audio, the CPL",
-    "ST 2098-2": "audio samples, positions, gains, zones",
     "ST 2131": "XML validity, recommended vocabularies",
     "EBU R 128": "the sound channels that --loudness does not name, loudness metadata",
 }
 
 IAB_MAPPINGS = {"RDD 60", "ST 2067-201", "ST 429-18"}
-READS_ESSENCE = {"ST 379-1", "ST 379-2", "RDD 9", "RDD 32", "RDD 60", "ST 381-1", "ST 381-3", "ST 382", "ST 2019-4"}
+READS_ESSENCE = {"ST 379-1", "ST 379-2", "RDD 9", "RDD 32", "RDD 60", "ST 381-1", "ST 381-3", "ST 382", "ST 429-18", "ST 2019-4", "ST 2098-2"}
 
 
 def verdicts(items, op, essence_labels, unread=None):
@@ -44,6 +40,8 @@ def verdicts(items, op, essence_labels, unread=None):
         applies.add("ST 379-1")
     if any(ec[8:12] == b"\x0d\x01\x03\x01" and ec[12:14] == b"\x02\x06" for ec in essence_labels):
         applies.add("ST 382")
+    if "ST 429-3" in applies:
+        applies.add("ST 429-20")
     if applies & IAB_MAPPINGS:
         applies.add("ST 2098-2")
     errors = {name: sum(1 for level, n in findings if level == "ERROR" and n == name) for name in applies}
@@ -56,10 +54,10 @@ def verdicts(items, op, essence_labels, unread=None):
             text = "no mismatch found, checked in part; not checked: %s" % PARTIAL[name]
         elif unread and name in unread:
             text = "no mismatch found; not read: %s" % unread[name]
-        elif errors["ST 377-1"]:
-            text = "no mismatch found, but the file does not follow ST 377-1"
         elif "ST 429-6" in applies and name in READS_ESSENCE:
             text = "no mismatch found; the essence is encrypted and was not read"
+        elif errors["ST 377-1"]:
+            text = "no mismatch found, but the file does not follow ST 377-1"
         else:
             text = "verified against SMPTE %s" % name
         lines.append((name, text))

@@ -38,7 +38,7 @@ def is_generalized(op):
 def _category(key):
     if is_fill(key):
         return FILL
-    if key[:14] == INDEX_KEY_PREFIX:
+    if is_index(key):
         return INDEX
     if key[8:12] == ESSENCE_ITEM_DESIGNATOR or key[4] == 0x01:
         return ESSENCE

@@ -13,7 +13,7 @@ import urllib.parse
 from mxf_klv import *  # noqa: F401,F403
 from mxf_mca import _Items, _ul, _ul_key, _utf16
 from mxf_partitions import best_effort_items, is_generalized, is_strong, references
-from mxf_structure import Model, _int_item, _seconds, batch_refs
+from mxf_structure import Model, _int_item, _seconds, batch_refs, is_encrypted_label
 
 KIND_DM_SEGMENT, KIND_DM_SOURCE_CLIP = 0x41, 0x45
 KIND_PACKAGE_MARKER, KIND_APPLICATION_PLUG_IN, KIND_APPLICATION_REFERENCED = 0x60, 0x61, 0x62
@@ -45,6 +45,8 @@ UL_LINKED_OBJECT = _ul("060e2b34.0101010c.05200701.11000000")
 UL_APPLICATION_INSTANCE = _ul("060e2b34.0101010c.05200701.0d000000")
 UL_APPLICATION_SCHEME = _ul("060e2b34.0101010c.04060803.00000000")
 UL_LINKED_APPLICATION = _ul("060e2b34.0101010c.05200701.0b000000")
+UL_DM_ENVIRONMENT = _ul("060e2b34.0101010c.05200701.10000000")
+UL_SOURCE_CONTAINER = _ul("060e2b34.01010109.06010102.02000000")
 UL_TIMEBASE_TRACK = _ul("060e2b34.0101010c.06010103.0e000000")
 
 # Items of a fixed type, by their static Local Tag -> clause
@@ -335,13 +337,19 @@ def _check_preface(rep, header, has_rip):
         labels = {bytes(items[0x3004]) for _, items in _descriptors(header, package) if len(items.get(0x3004, b"")) == 16}
         every |= labels
         internal |= labels if uid in linked else set()
+    # ST 429-6 6: the label of an encrypted container replaces the one that its Cryptographic Context keeps
+    replaced = {bytes(header.item(items, UL_SOURCE_CONTAINER) or b"") for kind, items in header.sets if kind == KIND_CRYPTO_CONTEXT}
+
+    def lacking(labels, listed):
+        return labels - set(listed) - (replaced if any(is_encrypted_label(e) for e in listed) else set())
+
     batch = batch_items(header.preface.get(0x3B0A, b""), 16)
-    for label in sorted(every - set(batch or [])) if batch is not None else []:
+    for label in sorted(lacking(every, batch)) if batch is not None else []:
         rep.error("A.2", "Preface EssenceContainers lacks %s, the Essence Container of a File Descriptor" % label.hex())
     missing = {}
     for p in header.partitions:
         if p["status"] in (2, 4):
-            for label in internal - {bytes(e) for e in p["ecs"]}:
+            for label in lacking(internal, [bytes(e) for e in p["ecs"]]):
                 missing.setdefault(label, p)
         if len({bytes(e) for e in p["ecs"]}) != len(p["ecs"]):
             rep.error("4.3", "%s partition at %d: EssenceContainers has a label twice, a Batch shall not" % (KIND_NAMES[p["kind"]], p["offset"]))

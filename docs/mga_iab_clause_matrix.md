@@ -30,7 +30,7 @@ Partial matrix, from the standard text only. No check is implemented for this do
 
 ## SMPTE ST 2067-201:2026 IMF Immersive Audio Bitstream Level 0 Plug-in
 
-Superseded by [st2067-201_clause_matrix.md](st2067-201_clause_matrix.md) (`mxf_iab.py`). The bitstream is read down to Bed and Object metadata; audio samples are not decoded.
+Superseded by [st2067-201_clause_matrix.md](st2067-201_clause_matrix.md) (`mxf_iab.py`). The bitstream is read in full ([st2098-2_clause_matrix.md](st2098-2_clause_matrix.md)).
 
 ## SMPTE RDD 60:2025 IAB in the MXF Generic Container
 
@@ -38,18 +38,7 @@ Superseded by [rdd60_clause_matrix.md](rdd60_clause_matrix.md) (`mxf_iab.py`, fr
 
 ## SMPTE ST 429-18:2023 D-Cinema Immersive Audio Track File
 
-Superseded for structure and labels by [st429-18_clause_matrix.md](st429-18_clause_matrix.md) (`mxf_iab.py`). The rows below are only partly superseded: the bitstream is read down to Bed and Object metadata, audio samples and DLC payload are not decoded.
-
-| Clause | Subject | Status | Notes |
-|---|---|---|---|
-| 5 | Immersive Audio Data in the Generic Container: frame, clip and custom wrapping, element constraints | NOT | ST 379-1 checks run. |
-| 6 | Data Element key, length, value | NOT | |
-| 7 | Bitstream constraints: AudioData, bit depth, maximum frame size, UserData, UseCase and ChannelID codes | NOT | Needs the IAB bitstream parser. |
-| 8 | Essence Container label | NOT | |
-| 9, 10 | Immersive Audio Data Essence Descriptor, Primer version of the Data Essence Coding UL | NOT | |
-| 11 | Immersive Audio Data Essence Coding label | NOT | |
-| 12 | Immersive Audio Data Essence SubDescriptor items | NOT | |
-| 13 | Packaging constraints | NOT | |
+Superseded by [st429-18_clause_matrix.md](st429-18_clause_matrix.md) (`mxf_iab.py`).
 
 ## SMPTE ST 429-19:2023 D-Cinema DCP Operational Constraints for Immersive Audio
 

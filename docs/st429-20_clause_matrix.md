@@ -1,26 +1,26 @@
 # SMPTE ST 429-20:2023 clause matrix (D-Cinema Packaging, MXF Constraints)
 
-Constraints on ST 377-1:2019 for D-Cinema MXF files. The checker applies ST 377-1 to every file and has no D-Cinema mode, so no ST 429-20 constraint is checked as such. Rows marked PART are ST 377-1 checks that happen to cover the same item; they do not enforce the ST 429-20 value. Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). `NOT` means no check, `PART` means only the listed rule is checked, `INFO` means informative. The result is "no mismatch found", never a certificate.
+Constraints on ST 377-1:2019 for D-Cinema MXF files. Checker: `tools/smpte_check/mxf_st429_20.py`, together with the ST 429-3 checks: on request (`--dcinema`) and for every ST 429-18 file. The rules with "should" are reported as WARN. The report says "verified against SMPTE ST 429-20" when no rule fails; it is not a certificate.
 
-| Clause | Subject | Status | Checker | Notes |
-|---|---|---|---|---|
-| 1 to 4 | Scope, references, general (all ST 377-1 requirements apply) | INFO | | |
-| 5.1 | Partition Pack Minor Version equals 2 | NOT | `5.2.1` (accepts 2 with WARN, and 3) | The checker accepts Minor Version 3 without a D-Cinema flag. |
-| 5.2.1 | Preface Version item equals 258 | NOT | | Not checked. |
-| 5.2.2 | Application Schemes Batch, Is RIP Present should not be present | NOT | | Not checked. |
-| 5.3 | UL values in the Primer Pack | NOT | | Not checked. |
-| 5.4 | Index Table Segment lengths 2-byte; Single Index Location, Single Essence Location, Forward Index Direction should not be present | NOT | | Not checked. |
-| 5.5 | Filler sets shall not be present | NOT | `B.11` (structure only) | Filler set is parsed, its presence is not an error here. |
-| 5.6 | Metadata plug-ins and DM plug-in items should not be present | NOT | | Not checked. |
-| 5.7 | Package Marker Objects should not be present | NOT | | Not checked. |
-| 5.8 | Interchange Object: Object Class, ApplicationPlug-In Batch should not be present | NOT | | Not checked. |
-| 5.9 | IndexSID and BodySID: decoders shall accept identical values | NOT | | Not checked as a D-Cinema rule; the ST 377-1 SID rules apply in full. |
-| 5.10 | ProductVersion semantics | INFO | | Semantics per 3.1. |
-| 5.11 | Essence Container Data: Preceding, Following Index Table, Singular Partition Usage, Is Sparse should not be present | NOT | | Not checked. |
-| 5.12 | Track Name default values | NOT | | Not checked. |
-| 5.13 | Generic Picture Essence Descriptor: Coding Equations and Color Primaries should not be present | NOT | | Not checked. |
-| 5.14 | Best Effort properties may be absent | INFO | | Permissive. |
-| 6 | Operational Pattern identification UL, byte 8 equals 02h | NOT | `8.2` (range only) | The checker checks the generic OP label range, not byte 8 = 02h. |
-| 7 | Clarifications (array syntax, set order, Linked Package UID, track names) | INFO | | Informative. |
+| Clause | Subject | Checker | Test |
+|---|---|---|---|
+| 1 to 4 | Scope, references; all ST 377-1 requirements apply | ST 377-1 checks | [st377-1_clause_matrix.md](st377-1_clause_matrix.md) |
+| 5.1 | Partition Pack Minor Version equals 2 | `429-20:5.1` | unit |
+| 5.2.1 | Preface Version equals 258 | `429-20:5.2.1` | unit |
+| 5.2.2 | Application Schemes Batch and Is RIP Present should not be present | `429-20:5.2.2` | unit |
+| 5.3 | The Primer Pack should have ULs only, no UUID | `429-20:5.3` | unit |
+| 5.4 | Index Table Segments with 2-byte lengths; Single Index Location, Single Essence Location and Forward Index Direction should not be present | `429-20:5.4` | unit |
+| 5.5 | No Filler set | `429-20:5.5` | unit |
+| 5.6 | Application Metadata Plug-Ins and the identifiers of the DM plug-ins should not be present | `429-20:5.6` | unit |
+| 5.7 | Package Marker Objects should not be present | `429-20:5.7` | unit |
+| 5.8 | Object Class and Application Plug-In Batch should not be present | `429-20:5.8` | unit |
+| 5.9 | IndexSID and BodySID should differ; equal values are accepted | `429-20:5.9` | unit |
+| 5.10 | Meaning of ProductVersion | nothing to check in a file | |
+| 5.11 | Preceding and Following Index Table, Singular Partition Usage and Is Sparse should not be present | `429-20:5.11` | unit |
+| 5.12 | Default values of the Track Name | nothing to check in a file: they apply when the Item is absent | |
+| 5.13 | Coding Equations and Color Primaries should not be present | `429-20:5.13` | unit |
+| 5.14 | Best Effort Items that may be absent | The ST 377-1 finding for a missing Video Line Map becomes INFO. A missing Duration of a DM Track does not arise: ST 429-3 10 allows Static Tracks only | unit |
+| 6 | Byte 8 of the Operational Pattern label should be 02h | `429-20:6` | unit |
+| 7 | Clarifications | informative | |
 
-Result: no ST 429-20 rule is reported by `mxf_smpte_check.py`. The D-Cinema mode that would apply these rules is not implemented.
+Tests: `test/cli/smpte_st429_20_unit.py`. Files that asdcplib 2.13.3 writes with SMPTE labels have no finding.

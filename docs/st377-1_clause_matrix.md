@@ -92,7 +92,7 @@ Scope: section headings of ST 377-1:2019. Requirements inside a clause are not e
 |---|---|---|---|
 | 11.1 | Interleaving, indexing | CHK | One IndexSID per Essence Container; lengths and counts of the entries; Slice Offsets increase; the Stream Offset, Slice Offsets and Element Deltas of frame-wrapped essence lead to the start of an element; every Edit Unit of a complete table has an entry. |
 | 11.2 | Index table specification | CHK | IndexByteCount against segment presence. Key version, required Items, fixed Item lengths, IndexSID against partition, array sizes, same BodySID, Slice Count, Delta Entry Array and Edit Rate within an IndexSID, non-overlapping segments in a partition. |
-| 11.2.2 | Index Table Segment key | CHK | Byte 14 = 10h via prefix, byte 15 = 01h. |
+| 11.2.2 | Index Table Segment key | CHK | Byte 14 = 10h via prefix, byte 15 = 01h. Byte 6 53h or 13h: BER lengths only when an Item is above 65535 bytes. |
 | 11.2.3 | Index Table Segment items | CHK | Required items, fixed lengths, Index Entry and Delta Entry Array sizes. |
 | 11.3 | Partial and sparse index | CHK | Allowed; the Items that such a table shall omit are errors (11.2.3). |
 | 11.5 | External essence indexing | INFO | External essence indexing (BodySID 0): bmx writes none; cannot be tested. |

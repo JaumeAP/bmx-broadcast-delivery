@@ -158,16 +158,17 @@ detail. [Requirements matrix](./docs/requirements-matrix.md) has the code and th
 
 | Document | What it covers here | Status | Not covered |
 |---|---|---|---|
-| [SMPTE ST 2098-1:2018](./docs/st2098-1_clause_matrix.md), ST 2098-2 (n/r) Immersive audio | Bitstream structure, down to Beds and Objects | Partial | Audio samples, positions, gains, zones |
-| [SMPTE RDD 60:2025](./docs/rdd60_clause_matrix.md) IAB in MXF | `-t op1a --iab` | Verified | The open rules of ST 2098-2; no file from another implementation compared |
+| [SMPTE ST 2098-2:2022](./docs/st2098-2_clause_matrix.md) Immersive audio bitstream | Checker: the whole bitstream, with the lossless audio, for the metadata of [ST 2098-1:2018](./docs/st2098-1_clause_matrix.md) | Verified | The audio after the first 4000 elements: the report says so. The rendering |
+| [SMPTE RDD 60:2025](./docs/rdd60_clause_matrix.md) IAB in MXF | `-t op1a --iab` | Verified | No file from another implementation compared |
 | [SMPTE ST 2067-201:2026](./docs/st2067-201_clause_matrix.md) IMF IAB | `-t imf --iab` | Partial | Some label values, the CPL |
 | [SMPTE ST 2067-204:2026](./docs/st2067-204_clause_matrix.md) IMF audio with ADM | `-t imf --audio-layout adm`; checker option `--imf-adm` | Partial | The ADM model against the audio, the CPL |
 | SMPTE ST 2067-2:2016, ST 2067-5:2013 IMF | [`-t imf`](./docs/imf_track_files.md) | Partial | Only the complete index table of IAB files is checked |
 | SMPTE ST 2067-21:2023 IMF Application 2E | JPEG 2000 track files and display metadata | Implemented | Conformance is not enforced |
 | SMPTE RDD 45:2022, RDD 59-1:2022 IMF ProRes | [ProRes track files](./docs/imf_prores_track_files.md) | Implemented | Conformance is not enforced |
-| [SMPTE ST 429-3:2023](./docs/st429-3_clause_matrix.md) D-Cinema track file | Checker only, `--dcinema` | Partial | bmx does not write it |
-| [SMPTE ST 429-6:2023](./docs/st429-6_clause_matrix.md) Encryption | Checker only, structure | Partial | Decryption, MIC; bmx does not write it |
-| [SMPTE ST 429-18:2023](./docs/st429-18_clause_matrix.md) D-Cinema immersive audio | Checker only | Partial | Some descriptor items; bmx does not write it |
+| [SMPTE ST 429-3:2023](./docs/st429-3_clause_matrix.md) D-Cinema track file | Checker only, `--dcinema` | Verified | bmx does not write it. The image structure of pictures that are not JPEG 2000 or are encrypted is not read: the report says so |
+| [SMPTE ST 429-20:2023](./docs/st429-20_clause_matrix.md) MXF constraints of D-Cinema | Checker only, `--dcinema` | Verified | bmx does not write it |
+| [SMPTE ST 429-6:2023](./docs/st429-6_clause_matrix.md) Encryption | Checker only, with the key of the file in `--keys` | Verified | bmx does not write it. Without the key, the Check Value, the Padding and the MIC are not read: the report says so |
+| [SMPTE ST 429-18:2023](./docs/st429-18_clause_matrix.md) D-Cinema immersive audio | Checker only | Verified | bmx does not write it. The CPL |
 | [SMPTE ST 429-19:2023](./docs/st429-19_clause_matrix.md) Immersive audio in a DCP | Checker only, clause 7.2 | Partial | Everything else |
 | [SMPTE RDD 57:2021](./docs/rdd57_clause_matrix.md) IAB profile for DCP | Checker only, `--cinema-profile` | Partial | Most bitstream limits, the CPL |
 
