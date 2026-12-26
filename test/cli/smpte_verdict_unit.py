@@ -47,6 +47,8 @@ expect("partial", lines(OP1A, [])["ST 377-1"], "no mismatch found, checked in pa
 expect("IAB", set(lines(OP1A, [], ("INFO", "rdd60:4"))), {"ST 377-1", "ST 378", "RDD 60", "ST 2098-2"})
 expect("encrypted IAB", lines(OP1A, [], ("INFO", "rdd60:4"), ("INFO", "429-6:9"))["RDD 60"],
        "no mismatch found; the essence is encrypted and was not read")
+expect("loudness", lines(OP1A, [], ("WARN", "r128:loudness"))["EBU R 128"],
+       "no mismatch found, checked in part; not checked: " + PARTIAL["EBU R 128"])
 expect("a profile is not a document", set(lines(OP2A, [], ("ERROR", "profile:hd"))), {"ST 377-1"})
 expect("order", [name for name, _ in verdicts([("INFO", "rdd60:4", "")], OP1A, [])], ["ST 377-1", "ST 2098-2", "ST 378", "RDD 60"])
 
@@ -57,7 +59,7 @@ with open(sys.argv[2], encoding="utf-8") as f:
         cells = [c.strip() for c in row.split("|")]
         found = [c for c in cells if c in ("Verified", "Partial", "Implemented")]
         if len(cells) > 4 and found:
-            for name in re.findall(r"\b((?:ST|RDD) \d+(?:-\d+)?)", cells[1]):
+            for name in re.findall(r"\b((?:ST|RDD|EBU R) \d+(?:-\d+)?)", cells[1]):
                 status.setdefault(name, found[0])
 expect("README, Verified", sorted(n for n, s in status.items() if s == "Verified"), sorted(VERIFIED))
 for document in PARTIAL:
@@ -65,7 +67,7 @@ for document in PARTIAL:
 
 # Every document that a clause can name has a line
 for prefix in ("377-4", "378", "381-1", "381-3", "379-1", "379-2", "382", "rdd9", "rdd60", "2067-5", "rdd32", "2019-4", "2131",
-               "2067-204", "390", "429-6", "429-18", "429-3", "2067-201", "2098-2"):
+               "2067-204", "390", "429-6", "429-18", "429-3", "2067-201", "2098-2", "r128"):
     name = standard_of(prefix + ":1")
     expect("line for " + prefix, name in PARTIAL or name in VERIFIED, True)
 

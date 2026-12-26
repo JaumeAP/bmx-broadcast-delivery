@@ -31,6 +31,7 @@ PARTIAL = {
     "ST 2131": "XML validity, recommended vocabularies",
     "RDD 9": "System Metadata Pack and ST 436 contents",
     "RDD 32": "the CBG size for each frame rate",
+    "EBU R 128": "the sound channels that --loudness does not name, loudness metadata",
 }
 
 IAB_MAPPINGS = {"RDD 60", "ST 2067-201", "ST 429-18"}

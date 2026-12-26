@@ -35,6 +35,18 @@ def write(path, mono, channels=2):
         w.writeframes(bytes(frames))
 
 
+def write_pair(path, first, second):
+    """A stereo file of two different channels, for the weights, and its samples alone in a .pcm file."""
+    frames = b"".join(struct.pack("<i", int(v * 8388607))[:3] for pair in zip(first, second) for v in pair)
+    with wave.open(path, "wb") as w:
+        w.setnchannels(2)
+        w.setsampwidth(3)
+        w.setframerate(FS)
+        w.writeframes(frames)
+    with open(os.path.splitext(path)[0] + ".pcm", "wb") as f:
+        f.write(frames)
+
+
 def main(out_dir):
     signals = {
         # Tech 3341 cases 1-5: expected integrated loudness in the test script
@@ -50,6 +62,7 @@ def main(out_dir):
     }
     for name, mono in signals.items():
         write(os.path.join(out_dir, name), mono)
+    write_pair(os.path.join(out_dir, "r128_lfe.wav"), tone(-23, 5), tone(-10, 5))
     # true peak: fs/4 sine at 45 degrees, peak -6.02 dBFS, sample peak -9.03 dBFS. The sine fades in
     # and out over 0.5 s: an abrupt start rings through the interpolator and overshoots the true peak.
     tp = tone(-6.0206, 4, 12000.0, math.pi / 4)
