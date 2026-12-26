@@ -260,6 +260,12 @@ def mutate_op_multi_track_bit(data):
     return "8.3.3", "qualifier bit 3"
 
 
+def mutate_op_stream_bit(data):
+    vpos, _ = find_klv(data, HEADER_PARTITION_KEY)
+    data[vpos + 64 + 14] ^= 0x04
+    return "378:6.4.2", "qualifier bit 2"
+
+
 def mutate_op_marker_bit(data):
     vpos, _ = find_klv(data, HEADER_PARTITION_KEY)
     data[vpos + 64 + 14] &= 0xFE
@@ -957,6 +963,7 @@ MUTANTS = {
     "op_alternate_packages": mutate_op_alternate_packages,
     "op_external_bit": mutate_op_external_bit,
     "op_multi_track_bit": mutate_op_multi_track_bit,
+    "op_stream_bit": mutate_op_stream_bit,
     "op_marker_bit": mutate_op_marker_bit,
     "op1a_reserved_byte": mutate_op1a_reserved_byte,
     "ecd_linked_material": mutate_ecd_linked_material,

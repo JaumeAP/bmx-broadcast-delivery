@@ -629,8 +629,18 @@ def _check_rdd60(rep, sets, klvs, partitions, data=b""):
         rep.error("rdd60:4.7", "no partition lists the Frame-Wrapped IAB Essence Container label")
     if not entries and not hidden:
         rep.error("rdd60:4.5.1", "no Frame-Wrapped IAB Sound Element (key 0d010301.16kk10nn)")
+    if any(_is_gc_sound_element(bytes(e[1]), IMF_ELEMENT_TYPE) for e in klvs):
+        rep.error("rdd60:4.3", "clip-wrapped IAB Sound Element (key 0d010301.16kk0Dnn), Clip Wrapping shall not be used")
+    by_uid = Model(sets).by_uid
+    views = [_track_view(by_uid, items) for kind, items in sets if kind == KIND_TIMELINE_TRACK]
     for track in tracks:
         element_frames = _read_frames(rep, [e for e in entries if bytes(e[1]) == track], data)
+        code = next((f["frame_rate"] for _, frames in element_frames for f in frames), None)
+        if code in FRAME_RATES:
+            want = Fraction(*FRAME_RATES[code])
+            rates = {v.rate for v in views if v.role == "essence" and v.items.get(0x4804) == track[12:16]} - {None, want}
+            for rate in sorted(rates):
+                rep.error("rdd60:4.2", "Track Edit Rate %s, the IAFrame FrameRate is %s: an IAFrame shall last one Edit Unit" % (rate, want))
         for number, frames in element_frames:
             if len(frames) != 1:
                 rep.error("rdd60:4.5.3", "element %d holds %d IAFrames, shall hold one" % (number + 1, len(frames)))

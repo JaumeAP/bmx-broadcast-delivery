@@ -33,7 +33,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mxf_klv import *  # noqa: E402,F401,F403
 from mxf_structure import *  # noqa: E402,F401,F403
 from mxf_essence import *  # noqa: E402,F401,F403
-from mxf_mca import check_mca, primer_map  # noqa: E402
+from mxf_mca import check_mca, check_mca_keys, primer_map  # noqa: E402
 from mxf_adm import check_adm  # noqa: E402
 from mxf_mpeg import check_mpeg  # noqa: E402
 from mxf_rdd9 import check_rdd9  # noqa: E402
@@ -344,6 +344,7 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=Fa
     # 9.2 to A.5 and 6.8: Header Metadata of the header partition
     sets = check_header_metadata(rep, header_hm, data, "header partition at %d" % header["offset"])
     ul_tags = primer_map(header_hm, data)
+    check_mca_keys(rep, header_hm)
     check_mca(rep, sets, ul_tags)
     check_adm(rep, sets, ul_tags, partitions, klvs, data, index_segments)
     iab = check_iab(rep, header_hm, data, sets, ul_tags, partitions, klvs, index_segments)
@@ -383,6 +384,8 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=Fa
         check_rdd32(rep, partitions, sets, interleave.state, interleave.stats, all_ecs, rip is not None,
                     index_segments, klvs, data, base)
     is_op1a = header["op"][12:14] == b"\x01\x01"
+    if is_op1a:
+        check_op1a_qualifiers(rep, header["op"], sets, interleave.state)
     for kind, items in sets:
         ec = items.get(0x3004)
         if is_op1a and ec is not None and len(ec) == 16 and ec not in all_ecs:
