@@ -11,8 +11,10 @@ Every finding cites the clause of SMPTE ST 377-1:2019 it comes from.
 "WARN" means a "should" is not met, or the file uses the older
 SMPTE 377M-2004 in-file version (minor version 2).
 
+The report closes with one line for each document that applies to the file (see mxf_verdict.py).
+
 Exit status: 0 when there is no ERROR, 1 when there is one or more,
-2 when the file cannot be read or is not MXF, 3 on an internal checker error.
+2 when the file cannot be read or is not MXF, or bmxloudness gives no values, 3 on an internal checker error.
 
 --rdd9 adds the SMPTE RDD 9:2013 Annex B constraints (Sony MPEG Long GOP interoperability).
 --rdd32 adds the SMPTE RDD 32:2017 constraints (XAVC MXF mapping).
@@ -21,10 +23,13 @@ Exit status: 0 when there is no ERROR, 1 when there is one or more,
 --profile NAME compares the file with a row of the delivery profile table (see mxf_profile.py). The rows of sound files take a
 WAVE file (see wave_profile.py).
 --dcinema adds the SMPTE ST 429-3 D-Cinema Track File constraints (also run for ST 429-18 files).
+--loudness CHANNELS measures the EBU R 128 loudness and true peak of a PCM mix, such as 1-2, with bmxloudness (see
+mxf_loudness.py). The program is looked for on PATH, or given with --bmxloudness FILE.
 """
 
 import mmap
 import os
+import shutil
 import struct
 import sys
 
@@ -46,6 +51,8 @@ from mxf_st429_6 import check_st429_6, is_encrypted_triplet, read_triplet  # noq
 from mxf_cinema_profile import check_cinema_profile, load_cinema_profile  # noqa: E402
 from mxf_profile import check_profile, is_wave, load_profile, wants_rdd9  # noqa: E402
 from mxf_profile_essence import check_dolby_e, check_profile_essence  # noqa: E402
+from mxf_verdict import verdicts  # noqa: E402
+from mxf_loudness import ToolFailed, check_loudness, parse_channels  # noqa: E402
 from wave_profile import NotWave, check_wave_profile  # noqa: E402
 
 
@@ -277,7 +284,7 @@ def check_rip(rep, rip, partitions, base, size):
 
 
 
-def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=False, cinema_profile=None):
+def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=False, cinema_profile=None, loudness=None):
     """Returns (report, summary). Raises NotMXF when the file cannot be parsed as MXF."""
     rep = Report()
     with open(path, "rb") as f:
@@ -374,7 +381,7 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=Fa
             rep.error("379-1:8", "Essence Container label %s: byte 13 is %02xh (shall be 02h), byte 14 is %02xh" % (ec.hex(), ec[12], ec[13]))
     check_wave_mapping(rep, sets, interleave.stats, all_ecs)
     check_mpeg(rep, sets, all_ecs, interleave.stats, index_segments, ul_tags)
-    check_vc3(rep, sets, all_ecs, interleave.stats, index_segments)
+    check_vc3(rep, sets, all_ecs, interleave.stats, index_segments, (klvs, partitions, data))
     if profile is not None:
         rdd9 = rdd9 or wants_rdd9(profile)
     if rdd9:
@@ -398,6 +405,9 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=Fa
     if cinema_profile is not None:
         check_cinema_profile(rep, cinema_profile, iab, sorted({p["kag"] for p in partitions}))
 
+    if loudness is not None:
+        check_loudness(rep, *loudness, sets, klvs, data)
+
     check_prefaces(rep, preface_seen, partitions, header, is_op1a)
     check_rip(rep, rip, partitions, base, len(data))
 
@@ -406,6 +416,7 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=Fa
         "partitions": ["%s/%s@%d" % (KIND_NAMES[p["kind"]], STATUS_NAMES.get(p["status"], "generic stream" if p["status"] == GENERIC_STREAM_STATUS else "?"), p["offset"]) for p in partitions],
         "op": header["op"].hex("."),
         "kag": sorted({p["kag"] for p in partitions}),
+        "verdicts": verdicts(rep.items, header["op"], [ec for ec in all_ecs if len(ec) == 16]),
     }
     return rep, summary
 
@@ -452,13 +463,39 @@ def main(argv):
     elif table is not None:
         print("--cinema-table needs --cinema-profile", file=sys.stderr)
         return 2
+    values = {}
+    for flag in ("--loudness", "--bmxloudness"):
+        if flag in args:
+            at = args.index(flag)
+            if args.count(flag) > 1 or at + 1 >= len(args):
+                print("%s is given once, with a value" % flag, file=sys.stderr)
+                return 2
+            values[flag] = args[at + 1]
+            del args[at : at + 2]
+    loudness = None
+    if "--loudness" in values:
+        program = shutil.which(values.get("--bmxloudness", "bmxloudness"))
+        if program is None:
+            print("--loudness: no bmxloudness program; build it with -DBMX_BUILD_EBU_R128=ON and give it with --bmxloudness", file=sys.stderr)
+            return 2
+        if profile is not None and is_wave(profile):
+            print("--loudness takes MXF files, the profile is for WAVE files", file=sys.stderr)
+            return 2
+        try:
+            loudness = [program], parse_channels(values["--loudness"])
+        except ValueError as e:
+            print("--loudness: %s" % e, file=sys.stderr)
+            return 2
+    elif values:
+        print("--bmxloudness needs --loudness", file=sys.stderr)
+        return 2
     rdd9 = "--rdd9" in args
     rdd32 = "--rdd32" in args
     imf_adm = "--imf-adm" in args
     dcinema = "--dcinema" in args
     paths = [a for a in args if a not in ("--rdd9", "--rdd32", "--imf-adm", "--dcinema")]
     if not paths:
-        print("usage: mxf_smpte_check.py [--rdd9] [--rdd32] [--imf-adm] [--dcinema] [--profile NAME] [--cinema-profile NAME --cinema-table FILE] FILE.mxf [...]", file=sys.stderr)
+        print("usage: mxf_smpte_check.py [--rdd9] [--rdd32] [--imf-adm] [--dcinema] [--profile NAME] [--cinema-profile NAME --cinema-table FILE] [--loudness CHANNELS [--bmxloudness FILE]] FILE.mxf [...]", file=sys.stderr)
         return 2
     worst = 0
     for path in paths:
@@ -466,13 +503,17 @@ def main(argv):
             if profile is not None and is_wave(profile):
                 rep, summary = check_wave_profile(Report(), profile, path), None
             else:
-                rep, summary = check(path, rdd9=rdd9, rdd32=rdd32, imf_adm=imf_adm, profile=profile, dcinema=dcinema, cinema_profile=cinema_profile)
+                rep, summary = check(path, rdd9=rdd9, rdd32=rdd32, imf_adm=imf_adm, profile=profile, dcinema=dcinema, cinema_profile=cinema_profile, loudness=loudness)
         except OSError as e:
             print("%s: %s" % (path, e))
             worst = max(worst, 2)
             continue
         except (NotMXF, NotWave) as e:
             print("== %s\n   not %s: %s" % (path, "MXF" if isinstance(e, NotMXF) else "WAVE", e))
+            worst = max(worst, 2)
+            continue
+        except ToolFailed as e:
+            print("== %s\n   --loudness: %s" % (path, e))
             worst = max(worst, 2)
             continue
         except Exception as e:  # checker bug: never report PASS or FAIL for the file
@@ -485,6 +526,9 @@ def main(argv):
             print("   partitions: %s" % ", ".join(summary["partitions"]))
         for level, clause, text in rep.items:
             print("   %-5s %s %s: %s" % (level, standard_of(clause), clause, text))
+        if summary:
+            for document, text in summary["verdicts"]:
+                print("   %s: %s" % (document, text))
         if profile is not None:
             mismatches = sum(1 for level, clause, _ in rep.items if level == "ERROR" and clause == "profile:%s" % profile["profile"])
             print("   profile %s: %s" % (profile["profile"], "%d mismatches against the table" % mismatches if mismatches

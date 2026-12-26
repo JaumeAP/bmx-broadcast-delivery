@@ -24,13 +24,23 @@ create_essence(42 25 smpte_audio)    # 24-bit PCM
 create_essence(7 25 smpte_avci)      # AVC-Intra 100 1080i
 create_essence(14 25 smpte_m2v)      # MPEG-2 Long GOP 422P@HL 1080i
 create_essence(11 25 smpte_d10)      # D10 50Mbps
-create_essence(33 25 smpte_vc3)      # VC-3 1238
-create_essence(49 25 smpte_vc3_1244) # VC-3 1244, 1440x1080 thin raster
 create_essence(2 25 smpte_dv25)      # IEC DV 25
 create_essence(18 25 smpte_unc)      # uncompressed HD 1080i
 create_essence(54 25 smpte_vc2)      # VC-2
 create_essence(55 25 smpte_rdd36)    # RDD-36 (ProRes) 422
 create_essence(8 25 smpte_avc422)    # AVC High 4:2:2 Intra
+
+# VC-3 with the frame headers of SMPTE ST 2019-1, which create_test_essence does not write
+get_filename_component(SMPTE_TEST_DIR ${SMPTE_MUTANTS} DIRECTORY)
+function(create_vc3 compression_id frames name)
+    execute_process(COMMAND ${PYTHON3} ${SMPTE_TEST_DIR}/vc3_essence.py ${compression_id} ${frames} ${name} RESULT_VARIABLE ret)
+    if(NOT ret STREQUAL "0")
+        message(FATAL_ERROR "vc3_essence.py ${compression_id}: exit status '${ret}'")
+    endif()
+endfunction()
+create_vc3(1238 25 smpte_vc3)
+create_vc3(1244 25 smpte_vc3_1244) # 1440x1080 thin raster
+create_vc3(1242 25 smpte_vc3_1242) # interlaced, two coding units per frame
 
 set(audio -q 24 --pcm smpte_audio --pcm smpte_audio)
 
@@ -146,18 +156,6 @@ if(NOT smpte_output MATCHES "ST 377-4 applies")
     message(FATAL_ERROR "mca labels: ST 377-4 checks did not run\n${smpte_output}")
 endif()
 
-# The documents of the README table with status "Checked": no ERROR and no WARN on the files bmx writes for them
-# (SMPTE RDD 60 files: test_raw2bmx_iab.cmake)
-foreach(sample "378;smpte_op1a.mxf" "378;smpte_op1a_part.mxf" "378;smpte_op1a_min.mxf" "378;smpte_rdd9.mxf" "378;smpte_d10.mxf"
-        "378;smpte_as11.mxf" "390;smpte_opatom.mxf" "377-4;smpte_mca.mxf")
-    list(GET sample 0 standard)
-    list(GET sample 1 file)
-    smpte_check(pass "ST ${standard}: ${file}" ${file})
-    if(smpte_output MATCHES "(ERROR|WARN) +ST ${standard} [^\n]*")
-        message(FATAL_ERROR "ST ${standard}, ${file}: ${CMAKE_MATCH_0}")
-    endif()
-endforeach()
-
 # SMPTE ST 381-3 AVC with an AVC Sub Descriptor and an Index Entry Array
 run_cli(ok "avc" ${RAW2BMX} -t op1a -f 25 -o smpte_avc.mxf --avc_high_422_intra smpte_avc422)
 smpte_check(pass "avc" smpte_avc.mxf)
@@ -165,6 +163,33 @@ smpte_check(pass "avc" smpte_avc.mxf)
 # SMPTE ST 2019-4 VC-3 thin raster 1244: Sampled and Display Width equal the Stored Width 1440 (Table 5, ST 377-1 G.1.2)
 run_cli(ok "vc3 thin raster" ${RAW2BMX} -t op1a -f 25 -o smpte_vc3_1244.mxf --vc3_1080i_1244 smpte_vc3_1244)
 smpte_check(pass "vc3 thin raster" smpte_vc3_1244.mxf)
+run_cli(ok "vc3 interlaced" ${RAW2BMX} -t op1a -f 25 -o smpte_vc3_1242.mxf --vc3_1080i_1242 smpte_vc3_1242 ${audio})
+
+# The documents of the README table with status "Verified": no ERROR and no WARN on the files bmx writes for them, and the
+# report says so
+# (SMPTE RDD 60 files: test_raw2bmx_iab.cmake)
+foreach(sample "378;smpte_op1a.mxf" "378;smpte_op1a_part.mxf" "378;smpte_op1a_min.mxf" "378;smpte_rdd9.mxf" "378;smpte_d10.mxf"
+        "378;smpte_as11.mxf" "390;smpte_opatom.mxf" "377-4;smpte_mca.mxf"
+        "2019-4;smpte_op1a_min.mxf" "2019-4;smpte_op1a_sp.mxf" "2019-4;smpte_vc3_1244.mxf" "2019-4;smpte_vc3_1242.mxf")
+    list(GET sample 0 standard)
+    list(GET sample 1 file)
+    smpte_check(pass "ST ${standard}: ${file}" ${file})
+    if(smpte_output MATCHES "(ERROR|WARN) +ST ${standard} [^\n]*")
+        message(FATAL_ERROR "ST ${standard}, ${file}: ${CMAKE_MATCH_0}")
+    endif()
+    if(NOT smpte_output MATCHES "ST ${standard}: verified against SMPTE ST ${standard}\n")
+        message(FATAL_ERROR "ST ${standard}, ${file}: no \"verified against\" line\n${smpte_output}")
+    endif()
+endforeach()
+smpte_check(fail "avid, closing lines" smpte_avid_v1.mxf)
+if(smpte_output MATCHES "verified against")
+    message(FATAL_ERROR "avid: a file with ST 377-1 errors is not verified against any document\n${smpte_output}")
+endif()
+execute_process(COMMAND ${PYTHON3} ${SMPTE_TEST_DIR}/smpte_verdict_unit.py ${SMPTE_TEST_DIR}/../../tools/smpte_check
+    ${SMPTE_TEST_DIR}/../../README.md RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "verdict unit test: exit status '${ret}'\n${output}${error_output}")
+endif()
 
 # SMPTE ST 2131 Wave+ADM: an <axml> RIFF Chunk in a Generic Stream Partition, ADM_CHNASubDescriptors and
 # ADM Soundfield Groups (test/wave_adm/mca_1.txt)
@@ -347,6 +372,11 @@ execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_dolby
     RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
 if(NOT ret STREQUAL "0")
     message(FATAL_ERROR "Dolby E metadata unit test: exit status '${ret}'\n${output}${error_output}")
+endif()
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_loudness_unit.py ${SMPTE_CHECK_DIR}
+    RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "loudness unit test: exit status '${ret}'\n${output}${error_output}")
 endif()
 smpte_check(fail "profile hd on an OP-Atom file" --profile hd smpte_opatom.mxf)
 smpte_check(fail "profile ed2 on an OP1a file" --profile ed2 smpte_op1a.mxf)

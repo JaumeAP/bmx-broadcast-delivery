@@ -15,6 +15,13 @@ if(Python3_Interpreter_FOUND)
             -P ${CMAKE_CURRENT_SOURCE_DIR}/test_r128.cmake
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/work
     )
+    add_test(NAME bmx_ebu_r128_mxf
+        COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/test_mxf_loudness.py"
+            $<TARGET_FILE:raw2bmx>
+            "${PROJECT_SOURCE_DIR}/tools/smpte_check/mxf_smpte_check.py"
+            $<TARGET_FILE:bmxloudness>
+            "${CMAKE_CURRENT_BINARY_DIR}/mxf"
+    )
 else()
-    message("-- WARNING: Skipped bmx_ebu_r128: no Python 3 interpreter found")
+    message("-- WARNING: Skipped bmx_ebu_r128 and bmx_ebu_r128_mxf: no Python 3 interpreter found")
 endif()

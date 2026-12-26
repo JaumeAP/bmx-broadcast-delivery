@@ -51,7 +51,7 @@ descriptors are.
 | SMPTE ST 381-3:2025 AVC in the Generic Container | `mxf_mpeg.py` (label, element type and length field, coding label, AVC Sub Descriptor, Index Entry flags); [st381-3_clause_matrix.md](./st381-3_clause_matrix.md) | `--avc*`, `--avci*` |
 | SMPTE RDD 9:2013 Sony MPEG Long GOP | `mxf_smpte_check.py --rdd9`, `mxf_rdd9.py` (Annex B: KAG, labels, Content Package items, descriptor properties, timecode tracks, RIP, index segmentation); [rdd9_clause_matrix.md](./rdd9_clause_matrix.md) | `-t rdd9` |
 | SMPTE RDD 32:2017 XAVC MXF Mapping | `mxf_smpte_check.py --rdd32`, `mxf_rdd32.py` (structure, Content Package keys, System Item, descriptors, labels, CBE and VBE index, Intra CBG frame sizes); [rdd32_clause_matrix.md](./rdd32_clause_matrix.md) | `--xavc-intra-cbg`, `--system-item`, `--aes-3`, `--kag-size-512` |
-| SMPTE ST 2019-4:2016 VC-3 in the Generic Container | `mxf_vc3.py` (label, element type, compression label, descriptor raster values, index); [st2019-4_clause_matrix.md](./st2019-4_clause_matrix.md) | `--vc3*` |
+| SMPTE ST 2019-4:2016 VC-3 in the Generic Container | `mxf_vc3.py` (label, element type, compression label, frame headers and sizes, descriptor values against them, index); [st2019-4_clause_matrix.md](./st2019-4_clause_matrix.md) | `--vc3*` |
 | SMPTE ST 2067-203, ST 429-19 (MGA S-ADM, IAB in a DCP) | not checked: bmx writes no MGA and no D-Cinema IAB Track File; [mga_iab_clause_matrix.md](./mga_iab_clause_matrix.md) | none |
 | SMPTE RDD 60 (frame-wrapped IAB in the Generic Container) | element key, container label, descriptor, coding label, one IAFrame per element, frame rate, no clip wrapping and constant IAFrame header in `mxf_iab.py`; [rdd60_clause_matrix.md](./rdd60_clause_matrix.md) | `raw2bmx -t op1a --iab` |
 | SMPTE ST 429-3, ST 429-18, ST 2067-201 (D-Cinema Track File, IAB) | ST 429-18 and ST 2067-201 structure, labels and the ST 2098-2 bitstream down to Bed and Object metadata in `mxf_iab.py`; ST 429-3 in `mxf_st429_3.py` (`--dcinema`, and for ST 429-18 files); clause matrices: [st429-3](./st429-3_clause_matrix.md), [st429-18](./st429-18_clause_matrix.md), [st2067-201](./st2067-201_clause_matrix.md) | `raw2bmx -t imf --iab` (ST 2067-201); none for ST 429-3 and ST 429-18 |
@@ -112,7 +112,7 @@ option `BMX_BUILD_EBU_R128` (off by default) and needs no other library.
 A file with more tracks than the programme mix (for example stereo, M&E and audio description in
 one delivery) is measured over every channel with a weight above 0: give weight `0` to the channels
 that are not part of the mix, e.g. `--weights 1,1,0,0,0,0,0,0` for a stereo mix on tracks 1 and 2.
-The true peak and sample peak are taken over the channels with a weight above 0.
+The true peak and sample peak are taken over the channels with a weight above 0 and the LFE.
 
 | Value | Method |
 |---|---|
@@ -122,7 +122,10 @@ The true peak and sample peak are taken over the channels with a weight above 0.
 | `sample_peak_dbfs` | largest sample |
 
 Channel weights follow BS.1770-4 Table 3 and are given with `--weights`, in channel order: `1.0`
-for L, R and C, `1.41` for Ls and Rs, `0` for LFE and for channels outside the mix. The default is `1.0` for every channel.
+for L, R and C, `1.41` for Ls and Rs, `lfe` for the LFE,
+which BS.1770 leaves out of the loudness and not out of the true peak, and `0` for channels outside the mix. The default is `1.0` for every channel.
+
+With `--pcm <channels>,<bits>` the input is integer PCM samples with no header, from a file or from the standard input (`-`).
 
 With `--target`, `--tolerance` and `--max-tp` the exit status is `0` when the file meets them and
 `1` when it does not. For RTVE:
@@ -131,6 +134,28 @@ With `--target`, `--tolerance` and `--max-tp` the exit status is `0` when the fi
 bmxtranswrap -t wave --track-map 0-1 -o programme_mix.wav programme.mxf   # channels 1-2 must have the same bit depth
 bmxloudness --target -23 --tolerance 1 --max-tp -1 programme_mix.wav
 ```
+
+The checker measures the sound inside an MXF file, with no conversion by hand:
+
+```
+mxf_smpte_check.py --loudness 1-2 --bmxloudness path/to/bmxloudness programme.mxf
+```
+
+`--loudness` takes the sound channels of one mix, counted from 1 over all the sound tracks: one channel (mono), two (L R)
+or six (L R C LFE Ls Rs; the LFE is left out of the loudness only). Without `--bmxloudness`, the program is
+looked for on `PATH`; when it gives no values, the exit status is 2 and the file gets no result. The sound is 48 kHz PCM of 16
+or 24 bits, frame-wrapped or clip-wrapped, and of any length: the samples are piped to `bmxloudness --pcm`. The limits are
+compared with the values as printed, with one decimal.
+
+| Finding | Limit |
+|---|---|
+| `r128:loudness` ERROR | more than 1 LU from -23 LUFS |
+| `r128:loudness` WARN | more than 0.2 LU from -23 LUFS: R 128 leaves this for programmes where the target cannot be achieved in practice, such as live ones |
+| `r128:true-peak` ERROR | more than 0.3 dB above -1 dBTP |
+| `r128:true-peak` WARN | above -1 dBTP by at most 0.3 dB, the measurement tolerance of R 128 |
+| `r128:measurement` ERROR | the mix cannot be measured, for example Dolby E, which has to be decoded first |
+
+The limits are those of EBU R 128, not of a broadcaster. The test `bmx_ebu_r128_mxf` measures files that raw2bmx writes.
 
 The test `bmx_ebu_r128` checks the meter against the EBU Tech 3341 cases 1 to 5 (±0.1 LU), the
 Tech 3342 cases 1 to 3 (±1 LU) and a true peak signal (+0.2 / -0.4 dB).
