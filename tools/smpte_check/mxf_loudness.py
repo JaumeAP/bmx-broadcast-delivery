@@ -13,9 +13,11 @@ Limits of EBU R 128: programme loudness -23 LUFS. A file check allows 0.2 LU for
 where the target cannot be achieved in practice, such as live ones, and gives a WARN. True peak at most -1 dBTP; the
 measurement tolerance is 0.3 dB, and a reading above the limit within it gives a WARN. The values are compared as they are
 printed, with one decimal.
-Dolby E cannot be measured: the channels that carry it are refused.
+Dolby E cannot be measured: the channels that carry it are refused. It is looked for with the channel before and the one
+after each chosen channel, when the two have the same sample size and length.
 """
 
+import contextlib
 import re
 import subprocess
 from collections import namedtuple
@@ -92,20 +94,24 @@ def _measure(command, channels, sets, klvs, data):
     blocks = _mix(channels, found, klvs, data)
     options = ["--weights", WEIGHTS[len(channels)], "--pcm", "%d,%d" % (len(channels), 8 * chosen[0].width), "-"]
     try:
-        with subprocess.Popen(command + options, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as process:
-            try:
-                for block in blocks:
-                    process.stdin.write(block)
-            except BrokenPipeError:
-                pass  # it stopped: its exit status and message say why
-            except BaseException:
-                process.kill()
-                raise
-            output, errors = (text.decode("utf-8", "replace") for text in process.communicate())
+        process = subprocess.Popen(command + options, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     except OSError as e:
         raise ToolFailed("bmxloudness does not run: %s" % e) from e
+    with process:
+        complete = True
+        try:
+            for block in blocks:
+                process.stdin.write(block)
+        except OSError:  # it stopped reading: its exit status and message say why
+            complete = False
+        except NotMeasured:
+            process.kill()
+            with contextlib.suppress(OSError):
+                process.stdin.close()
+            raise
+        output, errors = (text.decode("utf-8", "replace") for text in process.communicate())
     values = dict(re.findall(r"^(\w+): (-?(?:[0-9.]+|inf))\s*$", output, re.MULTILINE))
-    if process.returncode != 0 or any(name not in values for name in VALUES):
+    if not complete or process.returncode != 0 or any(name not in values for name in VALUES):
         raise ToolFailed("bmxloudness failed with exit status %d: %s" % (process.returncode, errors.strip()[:200]))
     return [float(values[name]) for name in VALUES]
 
@@ -138,55 +144,37 @@ def _pick(channels, found):
     return chosen
 
 
-def _track_samples(channel, klvs, size):
-    """([(position, length)] of the elements of the channel's track, its samples per channel)."""
-    parts = [(vpos, length) for _pos, key, vpos, length in klvs if key[4:6] == b"\x01\x02" and key[12:16] == channel.number]
-    if any(at + length > size for at, length in parts):
-        raise NotMeasured("the sound essence is truncated")
-    return parts, sum(length for _at, length in parts) / (channel.count * channel.width)
-
-
-def _pairs(channels, found, tracks, samples):
-    """The channel pairs of the file (1-2, 3-4...) with a chosen channel, where Dolby E would be. The other channel of the
-    pair may not be chosen; its track is added to tracks."""
-    pairs = []
-    for first in sorted({c // 2 * 2 for c in channels if c // 2 * 2 + 1 < len(found)}):
-        pair = found[first], found[first + 1]
-        if {c.width for c in pair} == {found[channels[0]].width} and all(samples(channel) == samples(found[channels[0]]) for channel in pair):
-            tracks.update({channel.number: channel for channel in pair})
-            pairs.append(pair)
-    return pairs
-
-
 def _mix(channels, found, klvs, data):
     """The interleaved samples of the chosen channels, in blocks."""
+    parts = {}  # essence element number -> [(position, length)]
+    for _pos, key, vpos, length in klvs:
+        if key[4:6] == b"\x01\x02":
+            parts.setdefault(key[12:16], []).append((vpos, length))
+
+    def samples(channel):
+        return sum(length for _at, length in parts.get(channel.number, ())) / (channel.count * channel.width)
+
     chosen = [found[c] for c in channels]
-    width = chosen[0].width
-    measured = {}
-
-    def track(channel):
-        if channel.number not in measured:
-            measured[channel.number] = _track_samples(channel, klvs, len(data))
-        return measured[channel.number]
-
-    lengths = {track(channel)[1] for channel in chosen}
-    samples = lengths.pop()
-    if lengths or not samples or samples != int(samples):
+    width, total = chosen[0].width, samples(chosen[0])
+    if not total or total != int(total) or any(samples(channel) != total for channel in chosen):
         raise NotMeasured("no sound essence, or tracks of different lengths")
-    tracks = {channel.number: channel for channel in chosen}
-    pairs = _pairs(channels, found, tracks, lambda channel: track(channel)[1])
-    readers = [_blocks(track(channel)[0], data, BLOCK * channel.count * width) for channel in tracks.values()]
-    for blocks in zip(*readers):
+    # Neighbours in the file, where a chosen channel may carry half of Dolby E; the other one may not be chosen
+    pairs = [pair for i, pair in enumerate(zip(found, found[1:])) if {i, i + 1} & set(channels)
+             and all(channel.width == width and samples(channel) == total for channel in pair)]
+    needed = list(dict.fromkeys(chosen + [channel for pair in pairs for channel in pair]))
+    if any(at + length > len(data) for channel in needed for at, length in parts[channel.number]):
+        raise NotMeasured("the sound essence is truncated")
+    tracks = {channel.number: channel.count * width for channel in needed}
+    for blocks in zip(*(_blocks(parts[number], data, BLOCK * frame) for number, frame in tracks.items())):
         block = dict(zip(tracks, blocks))
+        planes = {channel: _plane(block[channel.number], channel) for channel in needed}
         # An unmarked Dolby E pair would be measured as noise
-        for pair in pairs:
-            if _find_burst(*(_as_24_bits(_plane(block[channel.number], channel), width) for channel in pair)) is not None:
-                raise NotMeasured("carries Dolby E")
-        mix = bytearray(len(blocks[0]) // next(iter(tracks.values())).count * len(chosen))
+        if any(_find_burst(*(_as_24_bits(planes[channel], width) for channel in pair)) is not None for pair in pairs):
+            raise NotMeasured("carries Dolby E")
+        mix = bytearray(sum(len(planes[channel]) for channel in chosen))
         for i, channel in enumerate(chosen):
-            plane = _plane(block[channel.number], channel)
             for byte in range(width):
-                mix[i * width + byte :: len(chosen) * width] = plane[byte::width]
+                mix[i * width + byte :: len(chosen) * width] = planes[channel][byte::width]
         yield bytes(mix)
 
 

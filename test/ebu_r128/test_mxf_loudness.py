@@ -90,6 +90,11 @@ loudness("clip.mxf", 0, "1", "channels 1: -23.0 LUFS")
 wrap("marked.mxf", "-t", "op1a", "-f", "25", "--aes3-non-audio", "24", "--wave", eight)
 loudness("marked.mxf", 1, "1-2", "not measured: marked as non-audio, such as Dolby E")
 
+# A program that gives no values: no result for the file
+status, output = run(sys.executable, checker, "--loudness", "1-2", "--bmxloudness", raw2bmx, path("eight.mxf"))
+if status != 2 or "--loudness: bmxloudness failed with exit status" not in output or "result:" in output:
+    failures.append("wrong program: exit status %d, expected 2\n%s" % (status, output))
+
 # The command line
 for text, arguments in (("is not a list of channels", ("--loudness", "x", "--bmxloudness", bmxloudness)),
                         ("--loudness is given once, with a value", ("--loudness", "1", "--loudness", "1")),

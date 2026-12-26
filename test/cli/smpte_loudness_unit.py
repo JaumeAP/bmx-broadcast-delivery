@@ -111,17 +111,21 @@ expect("5.1", findings(OK, list(range(6)), six), "INFO r128:measurement channels
 # Without a measurement there is no finding on the file
 expect("program error", findings(OK, [0], stereo, 2), "TOOL bmxloudness failed with exit status 2")
 expect("no values", findings("integrated_lufs: -23.0", [0], stereo), "TOOL bmxloudness failed")
-for name, command in (("no program", ["/no/such/program"]), ("reads nothing", [sys.executable, "-c", "raise SystemExit(5)"])):
+for name, text, command in (("no program", "does not run", ["/no/such/program"]),
+                            ("reads nothing", "exit status 5", [sys.executable, "-c", "raise SystemExit(5)"]),
+                            ("stops reading", "exit status 0", [sys.executable, "-c", "print(%r)" % OK.replace("|", "\n")])):
     try:
         mxf_loudness.check_loudness(Report(), command, [0], *file_of([mono(1, 600)]))
         failures.append("%s: not refused" % name)
     except mxf_loudness.ToolFailed as e:
-        equal(name, "exit status 5" in str(e) or "does not run" in str(e), True)
+        expect(name, [str(e)], text)
 
 # What cannot be measured is an error
 burst = bytearray(3 * FRAME), bytearray(3 * FRAME)
 burst[0][105:111], burst[1][105:108] = bytes.fromhex("20876f003c00"), bytes.fromhex("f0e154")
 dolby_e = file_of([(bytes(b), 3, {}, 0x48) for b in burst])
+after_one = file_of([mono(1, 3)] + [(bytes(b), 3, {}, 0x48) for b in burst])
+late = file_of([(bytes(48000 * 3) + bytes(b), 1, {}, 0x48) for b in burst])
 together = b"".join(bytes(burst[c][n : n + 3]) for n in range(0, 3 * FRAME, 3) for c in (0, 1))
 burst16 = bytearray(2 * FRAME), bytearray(2 * FRAME)
 burst16[0][70:74], burst16[1][70:72] = bytes.fromhex("72f81c00"), bytes.fromhex("1f4e")
@@ -133,6 +137,10 @@ for name, text, channels, parts in (
         ("unmarked Dolby E", "carries Dolby E", [0, 1], dolby_e),
         ("unmarked Dolby E, reversed", "carries Dolby E", [1, 0], dolby_e),
         ("unmarked Dolby E, one channel", "carries Dolby E", [1], dolby_e),
+        ("unmarked Dolby E on 2-3", "carries Dolby E", [1, 2], after_one),
+        ("unmarked Dolby E on 2", "carries Dolby E", [1], after_one),
+        ("unmarked Dolby E on 3", "carries Dolby E", [2], after_one),
+        ("unmarked Dolby E after a second", "carries Dolby E", [0], late),
         ("unmarked Dolby E, one track", "carries Dolby E", [0], file_of([(together, 3, {0x3D07: (2).to_bytes(4, "big")}, 0x48)])),
         ("unmarked Dolby E, 16 bits", "carries Dolby E", [0, 1], file_of([(bytes(b), 3, bits16, 0x48) for b in burst16])),
         ("truncated", "truncated", [2], (stereo[0], stereo[1], stereo[2][:-6000])),

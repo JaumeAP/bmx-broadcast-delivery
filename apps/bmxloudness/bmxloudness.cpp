@@ -165,7 +165,7 @@ bool open_wave(const char *filename, FILE **file, WaveInfo *info, std::string *e
 }
 
 // Opens headerless PCM samples, "-" for the standard input. They end where the file ends.
-bool open_pcm(const char *filename, FILE **file, WaveInfo *info, std::string *error)
+bool open_pcm(const char *filename, uint16_t channels, uint16_t bits, FILE **file, WaveInfo *info, std::string *error)
 {
     if (strcmp(filename, "-") == 0) {
 #if defined(_WIN32)
@@ -180,6 +180,8 @@ bool open_pcm(const char *filename, FILE **file, WaveInfo *info, std::string *er
         return false;
     }
     info->format = 1;
+    info->channels = channels;
+    info->bits = bits;
     info->sample_rate = kSampleRate;
     info->data_bytes = UINT64_MAX;
     return true;
@@ -253,10 +255,14 @@ Biquad highpass_filter()
     return f;
 }
 
-struct Channel
+struct ChannelWeight
 {
     double weight = 1.0;
-    bool in_mix = true;
+    bool in_mix = true; // an LFE has weight 0 and is in the mix: it counts for the peaks
+};
+
+struct Channel : ChannelWeight
+{
     Biquad shelf = shelf_filter();
     Biquad highpass = highpass_filter();
     std::vector<double> history = std::vector<double>(kTpTapsPerPhase, 0.0);
@@ -398,12 +404,6 @@ double to_db(double v)
     return v > 0 ? 20.0 * log10(v) : -HUGE_VAL;
 }
 
-struct ChannelWeight
-{
-    double weight = 1.0;
-    bool in_mix = true; // an LFE has weight 0 and is in the mix: it counts for the peaks
-};
-
 struct Options
 {
     std::vector<ChannelWeight> weights;
@@ -423,7 +423,8 @@ void usage(const char *cmd)
     fprintf(
         stderr,
         "Usage: %s [options] <file.wav>\n"
-        "Measures EBU R 128 programme loudness of a 48 kHz PCM WAVE file.\n"
+        "       %s [options] --pcm <channels>,<bits> <file>|-\n"
+        "Measures EBU R 128 programme loudness of 48 kHz PCM sound.\n"
         "Options:\n"
         "  --weights <w1,w2,...>  Channel weights (BS.1770-4 Table 3): 1.0 for L, R, C; 1.41 for Ls, Rs; lfe for LFE, "
         "which counts\n"
@@ -436,7 +437,7 @@ void usage(const char *cmd)
         "  --target <LUFS>        Integrated loudness target, e.g. -23\n"
         "  --tolerance <LU>       Allowed deviation from the target, with --target only. Default 1.0\n"
         "  --max-tp <dBTP>        Maximum permitted true peak, e.g. -1\n",
-        cmd);
+        cmd, cmd);
 }
 
 // Returns false, after printing the problem, when the command line is not valid
@@ -538,9 +539,13 @@ int main(int argc, const char **argv)
     FILE *file = nullptr;
     WaveInfo info;
     std::string error;
-    info.channels = opt.pcm_channels;
-    info.bits = opt.pcm_bits;
-    if (!(opt.pcm_channels ? open_pcm : open_wave)(opt.filename, &file, &info, &error)) {
+    bool opened;
+    if (opt.pcm_channels) {
+        opened = open_pcm(opt.filename, opt.pcm_channels, opt.pcm_bits, &file, &info, &error);
+    } else {
+        opened = open_wave(opt.filename, &file, &info, &error);
+    }
+    if (!opened) {
         fprintf(stderr, "%s: %s\n", opt.filename, error.c_str());
         if (file) {
             fclose(file);
@@ -563,8 +568,7 @@ int main(int argc, const char **argv)
     std::vector<Channel> channels(info.channels);
     bool any_weight = false;
     for (size_t c = 0; c < channels.size(); c++) {
-        channels[c].weight = opt.weights[c].weight;
-        channels[c].in_mix = opt.weights[c].in_mix;
+        static_cast<ChannelWeight &>(channels[c]) = opt.weights[c];
         any_weight = any_weight || opt.weights[c].weight > 0;
     }
     if (!any_weight) {
@@ -614,7 +618,12 @@ int main(int argc, const char **argv)
             break;
         }
     }
+    const bool read_failed = ferror(file) != 0;
     fclose(file);
+    if (read_failed) {
+        fprintf(stderr, "%s: read error\n", opt.filename);
+        return 2;
+    }
 
     // the interpolator needs the last samples to pass through it
     for (Channel &ch : channels) {

@@ -14,7 +14,7 @@ SMPTE 377M-2004 in-file version (minor version 2).
 The report closes with one line for each document that applies to the file (see mxf_verdict.py).
 
 Exit status: 0 when there is no ERROR, 1 when there is one or more,
-2 when the file cannot be read or is not MXF, 3 on an internal checker error.
+2 when the file cannot be read or is not MXF, or bmxloudness gives no values, 3 on an internal checker error.
 
 --rdd9 adds the SMPTE RDD 9:2013 Annex B constraints (Sony MPEG Long GOP interoperability).
 --rdd32 adds the SMPTE RDD 32:2017 constraints (XAVC MXF mapping).
