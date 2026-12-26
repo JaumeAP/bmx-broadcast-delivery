@@ -101,7 +101,7 @@ python3 tools/smpte_check/mxf_smpte_check.py file.mxf
 
 | Document | Requirement | How bmx meets it | Default |
 |---|---|---|---|
-| EBU Tech 3250 (AES/EBU interface) | channel status bytes 0 and 2, CRCC | `--aes-3`, `--aes3-non-audio`; see [Dolby E in MXF deliveries](./dolby_e_delivery.md) | off |
+| EBU Tech 3250 (AES/EBU interface) | channel status bytes 0 and 2, CRCC | `--aes-3`, `--aes3-non-audio`; see [Dolby E in MXF deliveries](./dolby_e_delivery.md) and the [clause matrix](./tech3250_clause_matrix.md) of the checker | off |
 | EBU Tech 3285 (BWF) | `bext` chunk | `-t wave` output | on for WAVE |
 | EBU R 128, EBU Tech 3341 / 3342 | programme loudness -23 LUFS, loudness range, maximum true peak | `bmxloudness`, built with `-DBMX_BUILD_EBU_R128=ON`; AS-11 UK DPP metadata can state `EBU_R_128` | off |
 | EBU Tech 3264 (EBU-STL subtitles) | subtitle file | outside bmx: a separate file in the delivery | n/a |

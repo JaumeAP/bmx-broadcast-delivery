@@ -146,8 +146,8 @@ detail. [Requirements matrix](./docs/requirements-matrix.md) has the code and th
 | Document | What it covers here | Status | Not covered |
 |---|---|---|---|
 | [SMPTE ST 382:2023](./docs/st382_clause_matrix.md) AES3 and BWF in MXF | PCM sound of all MXF output, `--aes-3`, `--aes3-non-audio` | Verified | What the file does not show: how the source BWF or AES3 signal was mapped, the scale of the peak envelope values and the checksums of the quality chunk, which ST 382 does not define. bmx does not write the peak, quality and unknown chunk items, custom wrapping or ST 339 bursts: those checks were tested with built data only |
-| SMPTE ST 337:2015 Non-PCM data in AES3 | [Channel status](./docs/dolby_e_delivery.md) of `--aes3-non-audio`; bursts, in the RTVE profiles | Partial | The rest of the document |
-| SMPTE ST 338 (n/r) Data types | Data type 28, Dolby E | Partial | All other types |
+| [SMPTE ST 337:2015](./docs/st337_st338_clause_matrix.md) Non-PCM data in AES3 | [Channel status](./docs/dolby_e_delivery.md) of `--aes3-non-audio`; the checker reads the bursts of the sound | Verified | Whether two data streams are independent; the order of the bursts of a stream |
+| [SMPTE ST 338:2016](./docs/st337_st338_clause_matrix.md), Amendment 1:2019 Data types | Data type 28, Dolby E; the checker knows all the types | Verified | The payload of each type, which its own document defines |
 | SMPTE RDD 33:2015 Dolby E in ST 337 | Frame rates; burst position, in the RTVE profiles | Partial | The Dolby E payload is not decoded; its metadata is checked with an [external reader](./docs/dolby_e_reader.md) |
 | SMPTE RDD 19:2011 Dolby E above 30 Hz | Half the video rate at 50, 59.94 and 60 | Partial | The rest of the document |
 | [EBU Tech 3250:2004](./docs/tech3250_clause_matrix.md) AES/EBU interface | Channel status of the AES3 descriptors; the checker also reads the sub-frames of the D-10 sound | Verified | The electrical signal and its coding. The CRCC that ARD_ZDF_HDF01a gives is not that of this document: the report says so |

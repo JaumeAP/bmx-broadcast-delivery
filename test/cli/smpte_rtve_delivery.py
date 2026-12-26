@@ -86,9 +86,9 @@ expect("pcm.mxf", "rtve-hd", ["tracks 7-8 are marked as Dolby E and carry none"]
 deliver("late.mxf", "rtve-hd", *HD, "-m", "5-8", "-a", wave("late.wav", 8, range(5, 9), 36, start=515))
 expect("late.mxf", "rtve-hd", ["Dolby E bursts are not aligned with the picture"])
 deliver("unmarked.mxf", "hd", "-R", "-v", path("hd.m2v"), "-f", "25", "-a", castilian)
-expect("unmarked.mxf", "rtve-hd", ["(Dolby E): none", "carry Dolby E and are not marked"])
+expect("unmarked.mxf", "rtve-hd", ["(Dolby E): none", "carry Dolby E and are not marked", "337:6.2"])
 deliver("bits24.mxf", "hd", "-R", "-v", path("hd.m2v"), "-f", "25", "-m", "5-8", "-b", "24", "-a", castilian)
-expect("bits24.mxf", "rtve-hd", ["channel status word length 24"])
+expect("bits24.mxf", "rtve-hd", ["channel status word length 24", "337:6.2"])
 
 # The other deliveries: signed video, promos and commercial master, all PCM, and the sound files.
 MXF_HD = ("-v", path("hd.m2v"), "-f", "25")

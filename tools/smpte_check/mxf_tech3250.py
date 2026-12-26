@@ -122,7 +122,8 @@ def unused_mask(status):
 
 
 def check_tech3250(rep, sets, containers, headers, descriptors, data):
-    """descriptors: track_descriptors(). headers: essence_containers()."""
+    """descriptors: track_descriptors(). headers: essence_containers(). Returns {(BodySID, channel): channel status blocks} of the
+    8-channel AES3 elements."""
     fixed = 0
     for kind, items in sets:
         statuses = _entries(items, 0x3D11, 24) if kind == KIND_AES3 else []
@@ -135,7 +136,7 @@ def check_tech3250(rep, sets, containers, headers, descriptors, data):
             width = sample_bytes(sound.items) if statuses else None
             if width in (2, 3, 4) and _int_item(sound.items, 0x3D0A, ">H", 2) == width * len(statuses):
                 check_status_samples(rep, sound.where, sound.elements, statuses, width, data)
-    check_aes3_elements(rep, containers, _generic_rate(sets), data)
+    return check_aes3_elements(rep, containers, _generic_rate(sets), data)
 
 
 # --- The Fixed Channel Status Data of an AES3 Audio Descriptor
@@ -224,10 +225,13 @@ class _Channel:
 
 def check_aes3_elements(rep, containers, sound_rate, data):
     """The sub-frames of the 8-channel AES3 elements. sound_rate: the Audio Sampling Rate, or None."""
+    found = {}
     for sid, packages in containers.items():
         elements = [e for p in packages for e in p.elements if e.key[12] == 0x06 and e.key[14] == AES3_ELEMENT]
         if elements:
-            _check_stream(rep, "BodySID %d, 8-channel AES3" % sid, elements, sound_rate, data)
+            blocks = _check_stream(rep, "BodySID %d, 8-channel AES3" % sid, elements, sound_rate, data)
+            found.update({(sid, c): statuses for c, statuses in enumerate(blocks)})
+    return found
 
 
 def _check_stream(rep, where, elements, sound_rate, data):
@@ -258,7 +262,7 @@ def _check_stream(rep, where, elements, sound_rate, data):
                 channels[c].add(n, starts[c::8], bits[c::8])
     if not active:
         rep.not_read("EBU Tech 3250", "the channel status of the D-10 sound, its elements say that they have none")
-        return
+        return []
     if static:
         rep.not_read("EBU Tech 3250", "the channel status of a D-10 sound with an F bit that does not mark the blocks")
     for c, channel in enumerate(channels):
@@ -277,6 +281,7 @@ def _check_stream(rep, where, elements, sound_rate, data):
             faults.add("error", "3250:2.2.1", 0, "channel %d has samples with bits set below the word length of its channel status" % (c + 1))
     faults.finish(rep)
     rep.info("3250:2", "%s: %d channel status blocks read" % (where, sum(len(ch.blocks) for ch in channels)))
+    return [list(ch.blocks) for ch in channels]
 
 
 def _generic_rate(sets):
