@@ -85,24 +85,26 @@ def _ascii(bits, clause, name, text):
 
 
 def _prefix(bits, clause, name, size):
-    """A prefix of 2 bits and the code of `size` bits that follows when it is above 1 (Tables 20, 21, 25 and 27)."""
+    """A prefix of 2 bits and the code of `size` bits that follows when it is above 1 (Tables 20, 21, 25 and 27). Returns the prefix."""
     prefix = bits.read(2)
     if prefix == 3:
         bits.fault(clause, name + " 3 is reserved")
     if prefix > 1:
         bits.read(size)
+    return prefix
 
 
 def _bed(sub):
     element = {"meta_id": sub.plex(8), "conditional": sub.read(1)}
     element["use_case"] = sub.read(8) if element["conditional"] else None
     element["channels"] = sub.plex(4)
-    element["channel_ids"], element["audio_ids"] = [], []
+    element["channel_ids"], element["audio_ids"], element["gains"], element["decorrelation"] = [], [], [], False
     for _ in range(element["channels"]):
         element["channel_ids"].append(sub.plex(4))
         element["audio_ids"].append(sub.plex(8))
-        _prefix(sub, "10.3.7", "ChannelGainPrefix", 10)
+        element["gains"].append(_prefix(sub, "10.3.7", "ChannelGainPrefix", 10))
         if sub.read(1):
+            element["decorrelation"] = True
             if sub.read(4) != 0:
                 raise ValueError("BedDefinition: reserved ChannelDecor bits are not 0")
             _prefix(sub, "10.3.10", "ChannelDecorCoefPrefix", 8)
@@ -135,8 +137,7 @@ def _remap(sub, blocks, channels):
 
 
 def _zones(sub, count, clause):
-    for _ in range(count):
-        _prefix(sub, clause, "ZoneGainPrefix", 10)
+    return tuple(_prefix(sub, clause, "ZoneGainPrefix", 10) for _ in range(count))
 
 
 def _object(sub, blocks):
@@ -150,10 +151,11 @@ def _object(sub, blocks):
         element["use_case"] = None
     if sub.read(1) != 0:
         raise ValueError("ObjectDefinition: reserved bit is not 0")
+    element["panning"] = []  # one for each sub block that has it
     for number in range(blocks):
         if number and not sub.read(1):
             continue
-        _prefix(sub, "10.5.5", "ObjectGainPrefix", 10)
+        panning = {"gain": _prefix(sub, "10.5.5", "ObjectGainPrefix", 10), "snap_tolerance": False, "zones": None}
         if sub.read(3) != 1:
             raise ValueError("ObjectDefinition: reserved field is not 0b001")
         for axis in "XY":
@@ -163,12 +165,13 @@ def _object(sub, blocks):
         sub.read(16)  # ObjectPosZ: every value is a position
         if sub.read(1):  # ObjectSnap
             if sub.read(1):
+                panning["snap_tolerance"] = True
                 sub.read(12)
             if sub.read(1) != 0:
                 sub.fault("9.4", "the reserved bit after ObjectSnapTolerance is not 0")
         if sub.read(1):  # ObjectZoneControl
-            _zones(sub, 9, "10.5.13")
-        mode = sub.read(2)
+            panning["zones"] = _zones(sub, 9, "10.5.13")
+        mode = panning["spread"] = sub.read(2)
         if mode == 0:
             sub.read(8)
         elif mode == 2:
@@ -177,7 +180,8 @@ def _object(sub, blocks):
             sub.read(36)
         if sub.read(4) != 0:
             sub.fault("9.4", "the reserved bits after ObjectSpread are not 0")
-        _prefix(sub, "10.5.18", "ObjectDecorCoefPrefix", 8)
+        panning["decorrelation"] = _prefix(sub, "10.5.18", "ObjectDecorCoefPrefix", 8)
+        element["panning"].append(panning)
     element["description"] = _description(sub)
     return element
 
@@ -244,7 +248,7 @@ def _element(element_id, payload, blocks, parent, channels, faults):
             out["children"] = _children(sub, sub.plex(8), blocks, "bed", out["channels"])
             _end(sub)
         elif element_id == ID_OBJECT and blocks is None:  # reserved FrameRate: reported elsewhere, content unreadable
-            out.update({"meta_id": sub.plex(8), "conditional": 0, "use_case": None, "description": (0, b""), "audio_ids": []})
+            out.update({"meta_id": sub.plex(8), "conditional": 0, "use_case": None, "description": (0, b""), "audio_ids": [], "panning": []})
         elif element_id == ID_OBJECT:
             out.update(_object(sub, blocks))
             out["children"] = _children(sub, sub.plex(8), blocks, "object")

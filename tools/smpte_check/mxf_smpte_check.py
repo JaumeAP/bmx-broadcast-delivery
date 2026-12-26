@@ -68,6 +68,7 @@ from mxf_st429_3 import check_st429_3  # noqa: E402
 from mxf_st410 import check_st410  # noqa: E402
 from mxf_st429_20 import check_st429_20  # noqa: E402
 from mxf_st429_6 import check_st429_6, is_encrypted_triplet, read_keys, read_triplet  # noqa: E402
+from mxf_rdd57 import check_rdd57  # noqa: E402
 from mxf_cinema_profile import check_cinema_profile, load_cinema_profile  # noqa: E402
 from mxf_profile import check_profile, is_wave, load_profile, wants_rdd9  # noqa: E402
 from mxf_profile_essence import check_dolby_e, check_profile_essence  # noqa: E402
@@ -306,8 +307,9 @@ def check_rip(rep, rip, partitions, base, size):
 
 
 
-def check(path, rdd9=False, rdd32=False, imf=False, imf_adm=False, profile=None, dcinema=False, cinema_profile=None, loudness=None, keys=None):
-    """Returns (report, summary). Raises NotMXF when the file cannot be parsed as MXF."""
+def check(path, rdd9=False, rdd32=False, imf=False, imf_adm=False, profile=None, dcinema=False, cinema_profile=None, loudness=None, keys=None, rdd57=False, inspect=None):
+    """Returns (report, summary). Raises NotMXF when the file cannot be parsed as MXF. inspect: function that gets the parts that
+    were read, while the file is open."""
     rep = Report()
     with open(path, "rb") as f:
         if f.seek(0, 2) == 0:
@@ -445,12 +447,19 @@ def check(path, rdd9=False, rdd32=False, imf=False, imf_adm=False, profile=None,
         check_profile(rep, profile, sets, header["op"], sorted({p["kag"] for p in partitions}))
         check_profile_essence(rep, profile, sets, klvs, data)
     check_dolby_e(rep, profile, sets, klvs, data)
+    if rdd57:
+        if iab["dci"]:
+            check_rdd57(rep, iab["frames"])
+        else:
+            rep.error("rdd57:6.1", "not an ST 429-18 Immersive Audio Track File")
     if cinema_profile is not None:
         check_cinema_profile(rep, cinema_profile, iab, sorted({p["kag"] for p in partitions}))
 
     if loudness is not None:
         check_mixes(rep, *loudness, sets, klvs, data)
 
+    if inspect is not None:
+        inspect(sets=sets, ul_tags=ul_tags, containers=containers, headers=headers, iab=iab, encrypted=interleave.encrypted, data=data)
     check_prefaces(rep, preface_seen, partitions, header, is_op1a)
     check_rip(rep, rip, partitions, base, len(data))
 
@@ -544,9 +553,10 @@ def main(argv):
     imf = "--imf" in args
     imf_adm = "--imf-adm" in args
     dcinema = "--dcinema" in args
-    paths = [a for a in args if a not in ("--rdd9", "--rdd32", "--imf", "--imf-adm", "--dcinema")]
+    rdd57 = "--rdd57" in args
+    paths = [a for a in args if a not in ("--rdd9", "--rdd32", "--rdd57", "--imf", "--imf-adm", "--dcinema")]
     if not paths:
-        print("usage: mxf_smpte_check.py [--rdd9] [--rdd32] [--imf] [--imf-adm] [--dcinema] [--profile NAME] [--cinema-profile NAME --cinema-table FILE] [--loudness CHANNELS [--bmxloudness FILE]] [--keys FILE] FILE.mxf [...]", file=sys.stderr)
+        print("usage: mxf_smpte_check.py [--rdd9] [--rdd32] [--rdd57] [--imf] [--imf-adm] [--dcinema] [--profile NAME] [--cinema-profile NAME --cinema-table FILE] [--loudness CHANNELS [--bmxloudness FILE]] [--keys FILE] FILE.mxf [...]", file=sys.stderr)
         return 2
     worst = 0
     for path in paths:
@@ -554,7 +564,7 @@ def main(argv):
             if profile is not None and is_wave(profile):
                 rep, summary = check_wave_profile(Report(), profile, path), None
             else:
-                rep, summary = check(path, rdd9=rdd9, rdd32=rdd32, imf=imf, imf_adm=imf_adm, profile=profile, dcinema=dcinema, cinema_profile=cinema_profile, loudness=loudness, keys=keys)
+                rep, summary = check(path, rdd9=rdd9, rdd32=rdd32, imf=imf, imf_adm=imf_adm, profile=profile, dcinema=dcinema, cinema_profile=cinema_profile, loudness=loudness, keys=keys, rdd57=rdd57)
         except OSError as e:
             print("%s: %s" % (path, e))
             worst = max(worst, 2)

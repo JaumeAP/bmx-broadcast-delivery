@@ -204,10 +204,10 @@ def _sound_channels(containers, headers, descriptors, data):
     sounds = [s for s in sound_elements(containers, headers, descriptors)
               if s.items is not None and has_samples(s.items) and sample_bytes(s.items) in (2, 3) and _int_item(s.items, 0x3D0A, ">H", 2)]
     for a, channel_a, b, channel_b in _pairs(sounds):
-        yield _sound_channel(a, channel_a, data), _sound_channel(b, channel_b, data) if b is not None else None
+        yield sound_channel(a, channel_a, data), sound_channel(b, channel_b, data) if b is not None else None
 
 
-def _sound_channel(sound, channel, data):
+def sound_channel(sound, channel, data):
     items = sound.items
     width, block = sample_bytes(items), _int_item(items, 0x3D0A, ">H", 2)
     raw = items.get(0x3D11, b"") if sound.kind == KIND_AES3 else b""
