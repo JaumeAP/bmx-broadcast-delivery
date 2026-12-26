@@ -10,6 +10,7 @@ so these checks run only on request (mxf_smpte_check.py --rdd32)."""
 
 import struct
 
+from mxf_avc import coded_frame_size
 from mxf_klv import *  # noqa: F401,F403
 from mxf_rdd9 import _check_timecode_tracks, _check_index_segmentation
 
@@ -53,7 +54,7 @@ def check_rdd32(rep, partitions, sets, state, stats, all_ecs, has_rip, index_seg
     _check_descriptors(rep, sets)
     _check_timecode_tracks(rep, sets, prefix="rdd32")
     _check_index(rep, partitions, index_segments, klvs)
-    _check_cbg_size(rep, stats, index_segments)
+    _check_cbg_size(rep, index_segments, klvs, data)
     _check_index_segmentation(rep, partitions, [(n, s) for n, s in index_segments if s["eubc"] == 0],
                               prefix="rdd32", table=INDEX_SEGMENTATION)
 
@@ -210,14 +211,19 @@ def _check_descriptors(rep, sets):
             rep.error("rdd32:6.3", "Sound Essence Coding %s is not the ST 382 Default Uncompressed Sound Coding of Table 6" % bytes(items[0x3D06]).hex())
 
 
-def _check_cbg_size(rep, stats, index_segments):
-    """C.1.1, Tables C.2 and C.3: a CBE (Intra CBG) Picture Element has a coded frame size of an operating point."""
+def _check_cbg_size(rep, index_segments, klvs, data):
+    """C.1.1, Tables C.2 and C.3: a CBE (Intra CBG) picture has a coded frame size of an operating point, the same in the whole
+    file. The size counts the slice data and the padding, not the other NAL units of the element."""
     if not any(s["eubc"] for _, s in index_segments):
         return
-    for (body_sid, key), (_, low, high, _) in sorted(stats.items()):
-        if key[12] == 0x15 and (low != high or high not in CBG_FRAME_SIZES):
-            rep.error("rdd32:C.1", "BodySID %d CBE Picture Element of %s bytes, not an Intra CBG coded frame size of Tables C.2 and C.3" % (
-                body_sid, high if low == high else "%d to %d" % (low, high)))
+    sizes = {coded_frame_size(data, vpos, min(vpos + length, len(data))) for _, key, vpos, length in klvs
+             if key[:6] == b"\x06\x0e\x2b\x34\x01\x02" and key[12] == 0x15}
+    if None in sizes:
+        rep.error("rdd32:C.1", "CBE Picture Element without AVC slice data")
+        sizes.discard(None)
+    if len(sizes) > 1 or sizes - set(CBG_FRAME_SIZES):
+        rep.error("rdd32:C.1", "CBE pictures with a coded frame size of %s bytes (slice data and padding), not one Intra CBG size of Tables C.2 and C.3" % (
+            " to ".join(str(n) for n in sorted({min(sizes), max(sizes)}))))
 
 
 def _check_index(rep, partitions, index_segments, klvs):

@@ -592,10 +592,11 @@ elseif(AES3_TEST STREQUAL "raw2bmx_op1a_rdd32")
     endif()
 
 elseif(AES3_TEST STREQUAL "raw2bmx_op1a_xavc_cbg")
-    # XAVC Intra CBG (SMPTE RDD 32 7.3.1.1, 7.4.2): each AVC frame padded with a filler data NAL unit to the coded
-    # frame size, the index table and
-    # the essence in the header partition, one CBE index segment with Index Start Position and Index Duration 0,
-    # Slice Count 0 and an empty Index Entry Array. The AVC-Intra test frames are 568832 bytes; the CBG size is 600000.
+    # XAVC Intra CBG (SMPTE RDD 32 7.3.1.1, 7.4.2): the slice data of each AVC frame padded with a filler data
+    # NAL unit to the coded frame size, the index table and the essence in the header partition, one CBE index segment with Index Start Position and Index Duration 0,
+    # Slice Count 0 and an empty Index Entry Array. The slices of the AVC-Intra test frames are 559104
+    # bytes; the CBG size is 600000. RDD 32 C.1.1 counts only slice data and padding, so the 9728 bytes of the first
+    # frame's headers come on top (the headers of the other frames, 9216 bytes, are padded to the same size).
     run_command(${CREATE_TEST_ESSENCE} -t 8 -d 6 ${prefix}_video)
     run_command(${RAW2BMX} --regtest -t op1a --aes-3 --kag-size-512 --system-item --xavc-intra-cbg 600000 -f 25
         -o ${prefix}.mxf --avc_high_422_intra ${prefix}_video -q 24 --pcm ${prefix}_audio
@@ -606,8 +607,8 @@ elseif(AES3_TEST STREQUAL "raw2bmx_op1a_xavc_cbg")
         "060e2b34020501010d01020101020400[0-9a-f]+000000000000020000000001000000000000000000000002"
         1 "closed complete header partition holding the index table and the essence")
     expect_count(${prefix}.mxf "060e2b34020501010d01020101030[0-9a-f]00" 0 "body partitions")
-    # Picture elements of 600000 bytes (BER 83 0927c0)
-    expect_count(${prefix}.mxf "060e2b34010201010d01030115010500830927c0" 6 "600000-byte picture elements")
+    # Picture elements of 9728 + 600000 bytes (BER 83 094dc0)
+    expect_count(${prefix}.mxf "060e2b34010201010d0103011501050083094dc0" 6 "609728-byte picture elements")
     # Padding: one filler data NAL unit per frame (start code, NAL header 0x0c, 0xff bytes, 0x80)
     expect_count(${prefix}.mxf "000000010cffffffff" 6 "filler data NAL units")
     string(REPEAT "00" 8 zero64)
@@ -1773,18 +1774,17 @@ elseif(AES3_TEST STREQUAL "op1a_timecode_track")
     expect_count(${prefix}.mxf "${start_tc_10h}" 2 "start timecode 10:00:00:00 at 25 fps")
 
 elseif(AES3_TEST STREQUAL "xavc_hd_file")
-    # The xavc-hd profile writes a file (TV 2 Denmark): 10 PCM tracks, the picture padded to the 559104-byte CBG size of
-    # RDD 32 Table C.2 at 25 fps. The picture is AVC-Intra 50 (281088-byte frames), so the padding is exercised; a
-    # frame larger than the CBG size is refused by raw2bmx.
+    # The xavc-hd profile writes a file (TV 2 Denmark): 10 PCM tracks, the picture of the 559104-byte CBG size of RDD 32
+    # Table C.2 at 25 fps. The picture is AVC-Intra 100, whose slices are of that size, with 9728 bytes of headers.
     set(script "${TEST_SOURCE_DIR}/../../meta/dolby_e_delivery/dolby_e_delivery.sh")
     file(REMOVE ${prefix}.mxf ${prefix}_10.wav)
-    run_command(${CREATE_TEST_ESSENCE} -t 10 -d 24 ${prefix}_intra50)
+    run_command(${CREATE_TEST_ESSENCE} -t 8 -d 24 ${prefix}_intra100)
     set(pcm10)
     foreach(i RANGE 1 10)
         list(APPEND pcm10 -q 24 --pcm ${prefix}_audio)
     endforeach()
     run_command(${RAW2BMX} --regtest -t wave -f 25 -o ${prefix}_10.wav ${pcm10})
-    run_command(sh ${script} xavc-hd -r ${RAW2BMX} -o ${prefix}.mxf -v ${prefix}_intra50 -a ${prefix}_10.wav -f 25)
+    run_command(sh ${script} xavc-hd -r ${RAW2BMX} -o ${prefix}.mxf -v ${prefix}_intra100 -a ${prefix}_10.wav -f 25)
 
     execute_process(COMMAND ${MXF2RAW} -i ${prefix}.mxf OUTPUT_VARIABLE info RESULT_VARIABLE ret)
     string(REGEX MATCHALL "essence_type *: WAVE_PCM" sounds "${info}")
@@ -1793,8 +1793,8 @@ elseif(AES3_TEST STREQUAL "xavc_hd_file")
         message(FATAL_ERROR "xavc-hd file (${ret}, ${sound_count} sound tracks, 10 expected): ${info}")
     endif()
 
-    # One picture element per frame (24), each of the CBG size 559104 (BER 83 088800).
-    expect_count(${prefix}.mxf "060e2b34010201010d0103011501050083088800" 24 "picture elements of the 559104-byte CBG size")
+    # One picture element per frame (24), each of 9728 + 559104 bytes (BER 83 08ae00).
+    expect_count(${prefix}.mxf "060e2b34010201010d010301150105008308ae00" 24 "picture elements of the 559104-byte CBG size")
 
     # The package timecode: two timecode components (material and file source package) and 00:00:00:00 as the material start.
     expect_count(${prefix}.mxf "060e2b34025301010d01010101011400" 2 "timecode components of the xavc-hd file")
@@ -1823,19 +1823,20 @@ elseif(AES3_TEST STREQUAL "xavc_hd_file_50")
         message(FATAL_ERROR "xavc-hd file at 50 fps (${ret}, ${sound_count} sound tracks, 10 expected): ${info}")
     endif()
 
-    # One picture element per frame (48), each of the CBG size 559104 (BER 83 088800), and the two timecode components.
-    expect_count(${prefix}_50.mxf "060e2b34010201010d0103011501050083088800" 48 "picture elements of the 559104-byte CBG size at 50 fps")
+    # One picture element per frame (48), each of 9728 + 559104 bytes (BER 83 08ae00), and the two timecode components.
+    expect_count(${prefix}_50.mxf "060e2b34010201010d010301150105008308ae00" 48 "picture elements of the 559104-byte CBG size at 50 fps")
     expect_count(${prefix}_50.mxf "060e2b34025301010d01010101011400" 2 "timecode components of the xavc-hd file at 50 fps")
     file(REMOVE ${prefix}_50.mxf ${prefix}_50_10.wav ${prefix}_50_intra50 ${prefix}_50_audio)
 
 elseif(AES3_TEST STREQUAL "xavc_cbg_sizes")
     # The coded frame sizes of RDD 32 Table C.2 (1920x1080 class 100 and 200) and Table C.3 (4K class 300 and 480) are
-    # accepted by --xavc-intra-cbg and written as the picture element length of each frame; a frame larger than the size
-    # is refused. The frame-rate columns are not read, so the size stays the caller's choice (matrix row 22).
+    # accepted by --xavc-intra-cbg; the picture element of each frame has 9728 bytes of headers more. A frame with more
+    # slice data than the size is refused. The frame-rate columns are not read, so the size stays the caller's choice (matrix row 22).
     run_command(${CREATE_TEST_ESSENCE} -t 10 -d 4 ${prefix}_video)
     run_command(${CREATE_TEST_ESSENCE} -t 8 -d 2 ${prefix}_big)
     foreach(size 462848 559104 943104 1134592 1250304 1999872)
-        hex_value(${size} 6 size_hex)
+        math(EXPR element_size "${size} + 9728")
+        hex_value(${element_size} 6 size_hex)
         run_command(${RAW2BMX} --regtest -t op1a --xavc-intra-cbg ${size} -f 25 -o ${prefix}_${size}.mxf --avc_high_422_intra ${prefix}_video)
         expect_count(${prefix}_${size}.mxf "060e2b34010201010d0103011501050083${size_hex}" 4 "picture elements of CBG ${size}")
     endforeach()

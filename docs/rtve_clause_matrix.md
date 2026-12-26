@@ -33,7 +33,7 @@ Status: `CHK` checked from the file by the profile; `PART` only some of the valu
 | 2.1 | HLG transfer characteristic | CHK | `colour` bt2020-hlg (Transfer Characteristic) |
 | 2.1 | 10 bit per sample minimum | CHK | `video_bits` 10,12 |
 | 2.1 | TC starts 00:00:00:00 | CHK | `rtve-uhd` `tc_start` 0 |
-| 2.2 | MXF, XAVC Intra 300 or XAVC Long GOP 200 | CHK | `video_coding`: the SMPTE RDD 32 Picture Essence Coding label; Intra: no picture above the 1250304 bytes of Class 300; Long GOP: mean rate up to 200 Mbps |
+| 2.2 | MXF, XAVC Intra 300 or XAVC Long GOP 200 | CHK | `video_coding`: the SMPTE RDD 32 Picture Essence Coding label; Intra: no picture above the 1250304 bytes of slice data and padding of Class 300; Long GOP: mean rate up to 200 Mbps |
 | 2.2 | ProRes in `.mov` | INFO | Not MXF |
 | 2.3 | 16 audio tracks | CHK | `rtve-uhd` `channels` 16 |
 | 2.3 | 24 bit PCM, 48 kHz | CHK | `bits24`, every profile 48000/1 |

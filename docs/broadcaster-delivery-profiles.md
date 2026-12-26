@@ -62,7 +62,7 @@ test generator `create_test_essence`. The test input is not broadcaster material
 4. `op1a-hd`, 12 tracks with tracks 3-10 marked and `-R`: written, 13 tracks.
 5. `op1a-hd` and `xavc-hd` with a 16-bit WAVE: refused.
 6. `xavc-hd` with `-g 1`: refused by `raw2bmx` (frame larger than the coded size). With `-g 4000000`: written.
-   Without `-g` the script uses 559104 (RDD 32 Table C.2); see item 1 of "What is missing" for what was run.
+   Without `-g` the script uses 559104 (RDD 32 Table C.2): AVC-Intra 100 test frames, whose slice data has that size, are written.
 7. `xavc-hd` with 2 tracks, with 30000/1001 fps, or with a 44.1 kHz WAVE: refused. `hd` and `uhd` with 44.1 kHz:
    refused.
 8. `hd` with and without `-R`: `mxf2raw --info` shows the same fields. `mxf2raw` does not print the colour fields, so the
@@ -71,13 +71,9 @@ test generator `create_test_essence`. The test input is not broadcaster material
 
 ## What is missing
 
-1. A written-file test of `xavc-hd` with the default 559104 size (TV 2 Denmark). The size comes from RDD 32:2017 Table C.2
-   (PDF page 24); the test checks the `raw2bmx` command line only. The bmx test generator's AVC Intra frame is 568832
-   bytes, and `raw2bmx` correctly refuses it (`AVC frame size 568832 exceeds the CBG coded frame size 559104`), so a
-   written file needs a real XAVC HD Class 100 frame.
-2. Dolby E metadata and loudness (BSkyB). These belong to the Dolby E encoder and the programme, not to the script.
-3. The SMPTE 436 ancillary track (BSkyB). `raw2bmx --anc` needs raw ST 436 data; the script does not take it.
-4. The package timecode tracks (CBC, TV 2 Denmark). The start timecode is set with `-t`; the timecode tracks were not
+1. Dolby E metadata and loudness (BSkyB). These belong to the Dolby E encoder and the programme, not to the script.
+2. The SMPTE 436 ancillary track (BSkyB). `raw2bmx --anc` needs raw ST 436 data; the script does not take it.
+3. The package timecode tracks (CBC, TV 2 Denmark). The start timecode is set with `-t`; the timecode tracks were not
    confirmed in the file.
 
 ## Corrections to earlier notes

@@ -109,16 +109,19 @@ of scope here.
 * `--avc_high_422_intra` alone gives a VBE index, the layout of XAVC Intra VBR and Long GOP (RDD 32 7.3.1.3 and 7.3.2.1 name VBE for them; 7.4.2 gives the index values).
 * `--xavc-intra-cbg <size>` writes XAVC Intra CBG (RDD 32 7.3.1.1, 7.4.2), for AVC High 10 or High 4:2:2 Intra
   video in OP-1A:
-  * each frame is padded with a filler data NAL unit (H.264 7.3.2.7: start code, NAL header `0x0C`, `0xFF`
+  * the slice data of each frame is padded with a filler data NAL unit (H.264 7.3.2.7: start code, NAL header `0x0C`, `0xFF`
     bytes, `0x80`; Annex B `trailing_zero_8bits` when the gap is under 6 bytes) to `<size>`, the coded
     frame size of the operating point (RDD 32 Tables C.2 and C.3, e.g. `1250304` for 4K Class 300 and `1999872` for
-    4K Class 480); a larger frame stops the wrap;
+    4K Class 480); a frame with more slice data stops the wrap;
+  * the coded frame size is the slice data and the padding (RDD 32 C.1.1, Note). The access unit delimiter, the parameter
+    sets and the SEI are not counted: they get the space of those of the first frame, rounded up to 512 bytes, and a
+    later frame that needs more stops the wrap. An x264 Class 300 picture element has 9728 + 1250304 bytes;
   * the index table and the essence go in the header partition, with no body partition;
   * one CBE index segment with Index Start Position and Index Duration `0`, the Edit Unit Byte Count, Slice Count
     `0` and an empty Index Entry Array, in a 512-byte index;
   * without HRD parameters in the SPS, AVC Maximum Bitrate is the coded frame size x the rounded frame rate x 8
     (RDD 32 Table D.4 note).
-  Checked with 4K 50p video at Class 300: the decoded frames equal those of the input stream and `mxf2raw -i` reads
+  Checked with x264 `avcintra-class` video, 4K 50p Class 300, 1080p50 Class 100 and 1080i50 Class 200: the decoded frames equal those of the input stream and `mxf2raw -i` reads
   the file. A real XAVC Intra CBG file from a Sony device has not been compared: none was available.
 * The system item follows RDD 32 5.3.3 (SMPTE ST 385, ST 326):
   * a 57-byte System Metadata Pack with bitmap `0x5C` (`0x5E` when a data item is recorded), the content package

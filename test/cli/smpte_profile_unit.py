@@ -387,8 +387,17 @@ clean("PCM only, clip-wrapped sound", essence(PCM_ONLY, pairs={5: ok_pair}, mark
 
 INTRA, LONG_GOP = "0401020201323001", "0401020201316001"
 BOTH = {"video_coding": ["xavc-intra-300", "xavc-longgop-200"]}
-clean("XAVC Intra 300 (valid)", essence(BOTH, rate=50, pictures=2, picture=bytes(1250304), coding=INTRA))
-expect("XAVC Intra over Class 300", essence(BOTH, rate=50, pictures=2, picture=bytes(1250305), coding=INTRA), "a picture of 1250305 bytes", True)
+AVC_HEADERS = b"\0\0\0\1\x09\x10" + b"\0\0\0\1\x67" + bytes(245) + b"\0\0\0\1\x68" + bytes(9467)  # 9728 bytes, as x264 writes them
+
+
+def avc(coded):
+    """An access unit with two slices and a filler data NAL unit, in all coded bytes."""
+    return AVC_HEADERS + b"\0\0\0\1\x65" + b"\1" * 95 + b"\0\0\0\1\x65" + b"\1" * 95 + b"\0\0\0\1\x0c" + b"\xff" * (coded - 206) + b"\x80"
+
+
+clean("XAVC Intra 300, headers not counted (valid)", essence(BOTH, rate=50, pictures=2, picture=avc(1250304), coding=INTRA))
+expect("XAVC Intra over Class 300", essence(BOTH, rate=50, pictures=2, picture=avc(1250305), coding=INTRA), "a picture of 1250305 bytes of slice data", True)
+expect("a picture without slice data over Class 300", essence(BOTH, rate=50, pictures=2, picture=bytes(1250305), coding=INTRA), "a picture of 1250305 bytes", True)
 clean("XAVC Long GOP 200 (valid)", essence(BOTH, rate=50, pictures=100, picture=bytes(500000), coding=LONG_GOP))
 expect("XAVC Long GOP at 500 Mbps", essence(BOTH, rate=50, pictures=100, picture=bytes(1250000), coding=LONG_GOP), "video essence runs at 500.0 Mbps", True)
 expect("Long GOP where Intra is asked", essence({"video_coding": ["xavc-intra-300"]}, coding=LONG_GOP), "Picture Essence Coding %s, the profile takes xavc-intra-300" % LONG_GOP, True)

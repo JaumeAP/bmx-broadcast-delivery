@@ -207,6 +207,19 @@ endif()
 run_cli(ok "xavc" ${RAW2BMX} -t op1a -f 25 --kag-size-512 --system-item --aes-3 --xavc-intra-cbg 943104
     -o smpte_xavc.mxf --avc_high_422_intra smpte_avc422 -q 24 --pcm smpte_audio -q 24 --pcm smpte_audio)
 smpte_check(pass "xavc" smpte_xavc.mxf)
+# The headers of a frame (here 1024 more zero bytes after the access unit delimiter of the second one) that do not fit in
+# the space of those of the first frame are refused: the picture elements of a CBE file have one size.
+execute_process(COMMAND ${PYTHON3} -c
+        "d = open('smpte_avc422', 'rb').read(); n = 568832 + 6; open('smpte_avc_header', 'wb').write(d[:n] + bytes(1024) + d[n:])"
+    RESULT_VARIABLE ret)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "smpte_avc_header not written")
+endif()
+execute_process(COMMAND ${RAW2BMX} -t op1a -f 25 --xavc-intra-cbg 943104 -o smpte_xavc_header.mxf --avc_high_422_intra smpte_avc_header
+    OUTPUT_QUIET ERROR_VARIABLE error_output RESULT_VARIABLE ret)
+if(NOT ret STREQUAL "1" OR NOT error_output MATCHES "10240 bytes of headers, the CBG picture element has space for 9728")
+    message(FATAL_ERROR "xavc, headers over their space: exit status '${ret}'\n${error_output}")
+endif()
 smpte_check(pass "xavc with RDD 32 constraints" --rdd32 smpte_xavc.mxf)
 if(smpte_output MATCHES "WARN  RDD 32")
     message(FATAL_ERROR "xavc: RDD 32 warnings\n${smpte_output}")

@@ -586,6 +586,35 @@ void AVCWriterHelper::SetCBGFrameSize(uint32_t size)
     mCBGFrameSize = size;
 }
 
+void AVCWriterHelper::GetCodedFrameSize(const unsigned char *data, uint32_t size, uint32_t *slices_offset,
+                                        uint32_t *coded_size)
+{
+    vector<NALReference> nals;
+    mEssenceParser.ParseNALUnits(data, size, &nals);
+
+    bool have_slice = false;
+    *slices_offset = 0;
+    *coded_size = 0;
+    size_t i;
+    vector<uint32_t> starts(nals.size());
+    for (i = 0; i < nals.size(); i++) {
+        starts[i] = (uint32_t)(nals[i].data - data) - 3;
+        if (starts[i] > 0 && data[starts[i] - 1] == 0x00)
+            starts[i]--; // the zero_byte of the start code
+    }
+    for (i = 0; i < nals.size(); i++) {
+        bool is_slice = (nals[i].type >= CODED_SLICE_NON_IDR_PICT && nals[i].type <= CODED_SLICE_IDR_PICT);
+        if (is_slice && !have_slice) {
+            have_slice = true;
+            *slices_offset = starts[i];
+        }
+        uint32_t end = (i + 1 < nals.size() ? starts[i + 1] : size);
+        if (have_slice && (is_slice || nals[i].type == FILLER))
+            *coded_size += end - starts[i];
+    }
+    BMX_CHECK_M(have_slice, ("AVC frame without slice data"));
+}
+
 uint8_t AVCWriterHelper::GetSPSFlag() const
 {
     uint8_t flag = 0;
