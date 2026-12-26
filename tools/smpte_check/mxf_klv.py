@@ -64,6 +64,7 @@ class Report:
     def __init__(self):
         self.items = []
         self.unread = {}  # document -> what this file has that the checker does not read
+        self.departures = {}  # document -> what this file does otherwise because a delivery specification says so
 
     def error(self, clause, text):
         self.items.append(("ERROR", clause, text))
@@ -85,7 +86,7 @@ def standard_of(clause):
     """Standard a clause string belongs to: 'NNN:x' and '379-2:x' prefixes, ST 377-1 otherwise."""
     if ":" in clause:
         head = clause.split(":")[0]
-        return {"377-4": "ST 377-4", "378": "ST 378", "381-1": "ST 381-1", "381-3": "ST 381-3", "379-1": "ST 379-1", "379-2": "ST 379-2", "382": "ST 382", "rdd6": "RDD 6", "rdd9": "RDD 9", "rdd60": "RDD 60", "2067-2": "ST 2067-2", "2067-5": "ST 2067-5", "rdd32": "RDD 32", "2019-4": "ST 2019-4", "2131": "ST 2131", "410": "ST 410", "2067-204": "ST 2067-204", "390": "ST 390", "429-6": "ST 429-6", "429-20": "ST 429-20", "429-18": "ST 429-18", "429-3": "ST 429-3", "2067-201": "ST 2067-201", "2098-2": "ST 2098-2", "r128": "EBU R 128", "profile": "profile table"}.get(head, "ST 377-1")
+        return {"12-1": "ST 12-1", "12-2": "ST 12-2", "377-4": "ST 377-4", "378": "ST 378", "381-1": "ST 381-1", "381-3": "ST 381-3", "379-1": "ST 379-1", "379-2": "ST 379-2", "382": "ST 382", "rdd6": "RDD 6", "rdd9": "RDD 9", "rdd60": "RDD 60", "2067-2": "ST 2067-2", "2067-5": "ST 2067-5", "rdd32": "RDD 32", "2019-4": "ST 2019-4", "2131": "ST 2131", "410": "ST 410", "2067-204": "ST 2067-204", "390": "ST 390", "429-6": "ST 429-6", "429-20": "ST 429-20", "429-18": "ST 429-18", "429-3": "ST 429-3", "2067-201": "ST 2067-201", "2098-2": "ST 2098-2", "r128": "EBU R 128", "3250": "EBU Tech 3250", "337": "ST 337", "338": "ST 338", "profile": "profile table"}.get(head, "ST 377-1")
     return "ST 377-1"
 
 

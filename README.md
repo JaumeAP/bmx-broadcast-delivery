@@ -113,7 +113,8 @@ detail. [Requirements matrix](./docs/requirements-matrix.md) has the code and th
 | [SMPTE ST 379-1:2009](./docs/st379_clause_matrix.md) Generic Container | All MXF output | Verified | What other documents define: the meaning of the System Item properties and the essence itself; the wrapping of labels the checker does not know |
 | [SMPTE ST 379-2:2010](./docs/st379_clause_matrix.md) Constrained Generic Container | `--st379-2`; checked when the file signals it | Verified | The recommendations about the duration and synchronisation of the elements |
 | [SMPTE ST 390:2011](./docs/st390_clause_matrix.md) OP-Atom | `-t op1a --opatom`. `-t avid` deviates on purpose | Verified | Whether the stream keeps the descriptor values from start to end |
-| SMPTE ST 12-1:2014 Timecode | Start timecode, drop frame, field mark | Partial | The rest of the document |
+| [SMPTE ST 12-1:2014](./docs/st12_clause_matrix.md) Timecode | Start timecode, drop frame, field mark; the checker reads the time code of the header, the System Items, the ANC packets and the VBI lines | Verified | The modulation and the electrical values of the signals; a VITC line inside a compressed picture; LTC recorded as sound; the content of ST 262 user bits |
+| [SMPTE ST 12-2:2014](./docs/st12_clause_matrix.md) Ancillary Time Code | The packets in an ST 436-1 track, which bmx copies | Verified | Whether the time code is the right one for the picture |
 | SMPTE ST 385, ST 326 (n/r) CP System Item | `--system-item`, as SMPTE RDD 32 describes it | Implemented | ST 326 was not read. The checker compares the System Items with ST 385 only with `--rdd9` and `--rdd32` |
 | [SMPTE ST 410:2008](./docs/st410_clause_matrix.md) Generic Stream Partition | `--embed-xml`, timed text resources, ADM chunks | Verified | |
 | SMPTE RP 2057 (n/r) Text objects | `--embed-xml` | Implemented | |
@@ -145,11 +146,11 @@ detail. [Requirements matrix](./docs/requirements-matrix.md) has the code and th
 | Document | What it covers here | Status | Not covered |
 |---|---|---|---|
 | [SMPTE ST 382:2023](./docs/st382_clause_matrix.md) AES3 and BWF in MXF | PCM sound of all MXF output, `--aes-3`, `--aes3-non-audio` | Verified | What the file does not show: how the source BWF or AES3 signal was mapped, the scale of the peak envelope values and the checksums of the quality chunk, which ST 382 does not define. bmx does not write the peak, quality and unknown chunk items, custom wrapping or ST 339 bursts: those checks were tested with built data only |
-| SMPTE ST 337:2015 Non-PCM data in AES3 | [Channel status](./docs/dolby_e_delivery.md) of `--aes3-non-audio`; bursts, in the RTVE profiles | Partial | The rest of the document |
-| SMPTE ST 338 (n/r) Data types | Data type 28, Dolby E | Partial | All other types |
+| [SMPTE ST 337:2015](./docs/st337_st338_clause_matrix.md) Non-PCM data in AES3 | [Channel status](./docs/dolby_e_delivery.md) of `--aes3-non-audio`; the checker reads the bursts of the sound | Verified | Whether two data streams are independent; the order of the bursts of a stream |
+| [SMPTE ST 338:2016](./docs/st337_st338_clause_matrix.md), Amendment 1:2019 Data types | Data type 28, Dolby E; the checker knows all the types | Verified | The payload of each type, which its own document defines |
 | SMPTE RDD 33:2015 Dolby E in ST 337 | Frame rates; burst position, in the RTVE profiles | Partial | The Dolby E payload is not decoded; its metadata is checked with an [external reader](./docs/dolby_e_reader.md) |
 | SMPTE RDD 19:2011 Dolby E above 30 Hz | Half the video rate at 50, 59.94 and 60 | Partial | The rest of the document |
-| EBU Tech 3250 (n/r) AES/EBU interface | Channel status bytes 0 and 2, CRCC | Partial | The other channel status fields |
+| [EBU Tech 3250:2004](./docs/tech3250_clause_matrix.md) AES/EBU interface | Channel status of the AES3 descriptors; the checker also reads the sub-frames of the D-10 sound | Verified | The electrical signal and its coding. The CRCC that ARD_ZDF_HDF01a gives is not that of this document: the report says so |
 | [SMPTE ST 2131:2026](./docs/st2131_clause_matrix.md) RIFF chunks and ADM in MXF | `--adm-wave-chunk`, `--audio-layout adm` | Verified | With the Rules for XML Chunks of ITU-R BS.2088-2. A file does not show whether the metadata describes the sound |
 | [EBU R 128:2023, Tech 3341:2023, Tech 3342:2023, ITU-R BS.1770-5](./docs/standards_layers.md#bmxloudness) | `bmxloudness`, optional: every test case that Tech 3341 and Tech 3342 describe for a file, and the files of Report ITU-R BS.2217-2; `mxf_smpte_check.py --loudness`: programme loudness and true peak of the PCM sound of an MXF file | Partial | The four cases whose recordings only the EBU has: Tech 3341 cases 7 and 8, Tech 3342 cases 5 and 6. The sound inside Dolby E |
 | EBU Tech 3285, Tech 3306 (n/r), ITU-R BS.2088-2 | Broadcast Wave, RF64 and BW64 files | Implemented | |

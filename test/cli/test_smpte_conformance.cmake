@@ -553,6 +553,27 @@ if(NOT ret STREQUAL "0")
     message(FATAL_ERROR "BS.2088 unit test: exit status '${ret}'\n${output}${error_output}")
 endif()
 
+# SMPTE ST 12-1 and ST 12-2 time code on synthetic input.
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_st12_unit.py ${SMPTE_CHECK_DIR}
+    RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "ST 12 unit test: exit status '${ret}'\n${output}${error_output}")
+endif()
+
+# EBU Tech 3250 channel status and AES3 sub-frames on synthetic input.
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_tech3250_unit.py ${SMPTE_CHECK_DIR}
+    RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "EBU Tech 3250 unit test: exit status '${ret}'\n${output}${error_output}")
+endif()
+
+# SMPTE ST 337 data bursts and ST 338 data types on synthetic input.
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_st337_unit.py ${SMPTE_CHECK_DIR}
+    RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "SMPTE ST 337 unit test: exit status '${ret}'\n${output}${error_output}")
+endif()
+
 # --profile NAME reads the table the delivery script shares (meta/dolby_e_delivery/profiles.tsv): the clip type, audio
 # track count, edit rate, sample rate, 24-bit PCM and KAG the profile states. The result is never a certificate.
 smpte_check(pass "profile hd" --profile hd smpte_rdd9.mxf)
