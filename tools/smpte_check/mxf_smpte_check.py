@@ -39,6 +39,7 @@ from mxf_klv import *  # noqa: E402,F401,F403
 from mxf_structure import *  # noqa: E402,F401,F403
 from mxf_essence import *  # noqa: E402,F401,F403
 from mxf_mca import check_mca, check_mca_keys, primer_map  # noqa: E402
+from mxf_container import check_containers, constrained_containers, essence_containers  # noqa: E402
 from mxf_adm import check_adm  # noqa: E402
 from mxf_mpeg import check_mpeg  # noqa: E402
 from mxf_mpeg2 import check_mpeg2  # noqa: E402
@@ -366,9 +367,8 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=Fa
     check_package_hierarchy(rep, sets, header["op"], (partitions, index_segments, first_preface, base, rip is not None))
 
     check_index_streams(rep, index_segments)
-    constrained = any(kind == KIND_CONTAINER_CONSTRAINTS for kind, _ in sets)  # ST 379-2 section 7
-    if constrained:
-        rep.info("379-2:7", "Container Constraints SubDescriptor present: ST 379-2 constraints apply")
+    headers = essence_containers(sets, ul_tags)
+    constrained = constrained_containers(rep, sets, headers)
     interleave.finish(constrained)
     check_track_numbers(rep, sets, interleave.state)
 
@@ -379,11 +379,14 @@ def check(path, rdd9=False, rdd32=False, imf_adm=False, profile=None, dcinema=Fa
     for p in partitions:
         all_ecs.update(p["ecs"])
     for ec in sorted(e for e in all_ecs if len(e) == 16):
+        if ec[8:12] == ESSENCE_ITEM_DESIGNATOR and ec[:7] != OP_GENERIC_PREFIX:
+            rep.error("379-1:8", "Essence Container label %s does not start with the Table 3 bytes 1 to 7" % ec.hex())
         if ec[8:12] == ESSENCE_ITEM_DESIGNATOR and (ec[12] != 0x02 or not 1 <= ec[13] <= 0x7F):
             rep.error("379-1:8", "Essence Container label %s: byte 13 is %02xh (shall be 02h), byte 14 is %02xh" % (ec.hex(), ec[12], ec[13]))
     check_wave_mapping(rep, sets, interleave.stats, all_ecs)
     containers = content_packages(klvs, partitions)
     check_index_offsets(rep, containers, index_segments)
+    check_containers(rep, headers, constrained, containers, index_segments, data)
     check_mpeg(rep, sets, all_ecs, interleave.stats, index_segments, ul_tags)
     mpeg_streams = check_mpeg2(rep, sets, containers, index_segments, ul_tags, data)
     check_vc3(rep, sets, all_ecs, interleave.stats, index_segments, (klvs, partitions, data))

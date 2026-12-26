@@ -183,6 +183,47 @@ foreach(sample "378;smpte_op1a.mxf" "378;smpte_op1a_part.mxf" "378;smpte_op1a_mi
         message(FATAL_ERROR "ST ${standard}, ${file}: no \"verified against\" line\n${smpte_output}")
     endif()
 endforeach()
+
+# ST 379-1 and ST 379-2. The last picture of smpte_m2v_kag, with 316 bytes of stuffing, ends on the KAG: the file that
+# signals ST 379-2 has a KLV Fill there too (8.3), the other one does not.
+execute_process(COMMAND ${PYTHON3} -c "open('smpte_m2v_kag', 'wb').write(open('smpte_m2v', 'rb').read() + bytes(316))"
+    RESULT_VARIABLE ret)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "smpte_m2v_kag not written")
+endif()
+run_cli(ok "gc kag" ${RAW2BMX} -t op1a -f 25 --kag-size-512 --system-item -o smpte_gc_kag.mxf --mpeg2lg_422p_hl_1080i smpte_m2v_kag ${audio24})
+run_cli(ok "gc constrained kag" ${RAW2BMX} -t op1a -f 25 --kag-size-512 --system-item --st379-2 -o smpte_gc_constrained.mxf
+    --mpeg2lg_422p_hl_1080i smpte_m2v_kag ${audio24})
+run_cli(ok "gc clip" ${RAW2BMX} -t op1a -f 25 --clip-wrap --st379-2 -o smpte_gc_clip.mxf ${audio24})
+foreach(file smpte_gc_kag.mxf smpte_gc_constrained.mxf smpte_gc_clip.mxf smpte_op1a.mxf smpte_op1a_min.mxf smpte_op1a_dv25.mxf
+        smpte_op1a_unc.mxf smpte_op1a_vc2.mxf smpte_op1a_rdd36.mxf smpte_op1a_j2c_cdci.mxf smpte_op1a_d10.mxf smpte_rdd9.mxf
+        smpte_d10.mxf smpte_opatom.mxf)
+    smpte_check(pass "ST 379: ${file}" ${file})
+    if(smpte_output MATCHES "(ERROR|WARN) +ST 379-[^\n]*")
+        message(FATAL_ERROR "ST 379, ${file}: ${CMAKE_MATCH_0}")
+    endif()
+    if(NOT smpte_output MATCHES "ST 379-1: verified against SMPTE ST 379-1\n")
+        message(FATAL_ERROR "ST 379-1, ${file}: no \"verified against\" line\n${smpte_output}")
+    endif()
+    if(file MATCHES "gc_c|rdd36" AND NOT smpte_output MATCHES "ST 379-2: verified against SMPTE ST 379-2\n")
+        message(FATAL_ERROR "ST 379-2, ${file}: no \"verified against\" line\n${smpte_output}")
+    endif()
+endforeach()
+execute_process(COMMAND ${PYTHON3} -c "
+import sys
+sys.path.insert(0, sys.argv[1])
+from mxf_klv import is_fill, iter_klv
+for name, wanted in (('smpte_gc_kag.mxf', False), ('smpte_gc_constrained.mxf', True)):
+    data = open(name, 'rb').read()
+    klvs = [(bytes(key), length) for _, key, _, length in iter_klv(data, 0, len(data))]
+    last = max(n for n, (key, _) in enumerate(klvs) if key[8:13].hex() == '0d01030115')
+    if (klvs[last][1] + 20) % 512 or is_fill(klvs[last + 1][0]) != wanted:
+        sys.exit('%s: picture element of %d bytes, KLV Fill after it: %s' % (name, klvs[last][1], not wanted))
+" ${SMPTE_TEST_DIR}/../../tools/smpte_check RESULT_VARIABLE ret ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "ST 379-2 KLV Fill: ${error_output}")
+endif()
+
 foreach(file smpte_rdd9.mxf smpte_rewrap_rdd9.mxf)
     smpte_check(pass "RDD 9: ${file}" --rdd9 ${file})
     # The writer gives SingleSequence FALSE when an identical sequence header repeats, as ST 381-1 allows
@@ -370,6 +411,13 @@ execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK} smpte_op1a.mxf --cinema-profil
     OUTPUT_VARIABLE output ERROR_VARIABLE error_output RESULT_VARIABLE ret)
 if(NOT ret STREQUAL "2" OR NOT error_output MATCHES "--cinema-profile takes a value")
     message(FATAL_ERROR "cinema profile without a value: exit status '${ret}'\n${error_output}")
+endif()
+
+# ST 379-1 and ST 379-2 Content Packages, System Items, wrapping and index on synthetic input.
+execute_process(COMMAND ${PYTHON3} ${SMPTE_CHECK_DIR}/../../test/cli/smpte_gc_unit.py ${SMPTE_CHECK_DIR}
+    RESULT_VARIABLE ret OUTPUT_VARIABLE output ERROR_VARIABLE error_output)
+if(NOT ret STREQUAL "0")
+    message(FATAL_ERROR "generic container unit test: exit status '${ret}'\n${output}${error_output}")
 endif()
 
 # ST 377-4 MCA labels of the MCA sample, broken in memory.

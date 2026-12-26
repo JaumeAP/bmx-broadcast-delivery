@@ -17,11 +17,13 @@ from mxf_structure import Model, _int_item, _seconds, _strong_ref, _track_view, 
 GC_KEY_PREFIX = bytes.fromhex("060e2b34010201")  # ST 379-1 Table 2 bytes 1-7; byte 8 is the registry version
 GC_ITEM_TYPES = {0x05: "CP picture", 0x06: "CP sound", 0x07: "CP data", 0x15: "GC picture", 0x16: "GC sound", 0x17: "GC data", 0x18: "GC compound"}
 GC_SYSTEM_ITEMS = (0x04, 0x14)
+MAX_ELEMENTS = 127  # of an Item, ST 379-1 5.1
 
 
 def check_gc_layout(rep, body_sid, template, constrained):
     """ST 379-1 5.3, 6.2.1 and 7.1: the keys of the first Content Package of a Generic Container.
-    constrained: the file signals ST 379-2 (Container Constraints SubDescriptor), which adds 8.5.1."""
+    constrained: the container signals ST 379-2 (Container Constraints SubDescriptor), which adds 8.5.1 and the fixed byte 8
+    of Tables 2 and 3."""
     where = "BodySID %d" % body_sid
     items_seen = []
     for key in template:
@@ -36,9 +38,14 @@ def check_gc_layout(rep, body_sid, template, constrained):
             rep.error("379-1:7.1", "%s: essence key %s has Item Type %02xh, not in Table 1 or Table 2" % (where, key.hex(), item))
         if item in GC_ITEM_TYPES and not (1 <= key[14] <= 0x7F and key[15] <= 0x7F and 1 <= key[13] <= 0x7F):
             rep.error("379-1:7.1", "%s: essence key %s has Element Count, Type or Number out of range" % (where, key.hex()))
-        if not items_seen or items_seen[-1] != item:
-            if item in items_seen:
+        if constrained and key[7] != 0x01:
+            rep.error("379-2:%s" % ("9.2.1" if item in GC_SYSTEM_ITEMS else "10.1"), "%s: key %s has the version %02xh in byte 8, shall be 01h" % (where, key.hex(), key[7]))
+        # 04h and 14h are both System Items, 05h and 15h Picture Items, and so on
+        if not items_seen or items_seen[-1] & 0x0F != item & 0x0F:
+            if any(seen & 0x0F == item & 0x0F for seen in items_seen):
                 rep.error("379-1:5.3", "%s: Content Package has two %02xh Items; an Item is a contiguous group of Elements" % (where, item))
+            items_seen.append(item)
+        elif items_seen[-1] != item:
             items_seen.append(item)
     if constrained and len(set(template)) != len(template):
         rep.error("379-2:8.5.1", "%s: Content Package has Elements with identical keys; multiple Elements of one track shall be combined" % where)
@@ -48,9 +55,18 @@ def check_gc_layout(rep, body_sid, template, constrained):
             rep.error("379-1:5.3", "%s: Content Package has a System Item that does not come first" % where)
         elif template[0][14] != 0x01:
             rep.error("379-1:6.2.1", "%s: first System Item element has Element Identifier %02xh, shall be 01h" % (where, template[0][14]))
+    elif len(template) > 1:
+        rep.info("379-1:5.3", "%s: Content Package of %d Elements without a System Item, one Element is recommended" % (where, len(template)))
     for item in items_seen:
+        keys = [k for k in template if k[12] == item]
+        if len(keys) > MAX_ELEMENTS:
+            rep.error("379-1:5.1", "%s: Item %02xh has %d Elements, shall be up to %d" % (where, item, len(keys), MAX_ELEMENTS))
         if item in GC_ITEM_TYPES:
-            keys = [k for k in template if k[12] == item]
+            numbers = [k[15] for k in dict.fromkeys(keys)]
+            if len(set(numbers)) != len(numbers):
+                rep.error("379-1:7.1", "%s: Item %02xh has Elements with the same Element Number, shall be unique in the Item" % (where, item))
+            elif any(b != a + 1 for a, b in zip(numbers, numbers[1:])):
+                rep.warn("379-1:7.1", "%s: Item %02xh has the Element Numbers %s, each one should be the one before plus 1" % (where, item, numbers))
             if any(k[13] != len(keys) for k in keys):
                 rep.warn("379-1:7.1", "%s: Item %02xh has %d Elements, Element Count byte says %s" % (where, item, len(keys), sorted({k[13] for k in keys})))
 
@@ -68,14 +84,15 @@ def check_track_numbers(rep, sets, state):
             continue
         template = state[body_sid]["template"]
         elements = {int.from_bytes(k[12:16], "big") for k in template if k[12] not in GC_SYSTEM_ITEMS}
+        system = {int.from_bytes(k[12:16], "big") for k in template if k[12] in GC_SYSTEM_ITEMS}  # 6.3: may have a Track
         views = model.tracks_of(package)
         numbers = [_int_item(v.items, 0x4804, ">I", 4) for v in views if v.role == "essence"]
         numbers = [n for n in numbers if n is not None]
         if len(set(numbers)) != len(numbers):
             rep.error("379-1:7.3", "BodySID %d: File Package Essence Tracks share a Track Number" % body_sid)
-        if any(k[12] == 0x18 for k in template):
-            continue  # Compound Items: Track Numbers of the components are defined by the mapping document
-        orphans = [("Track Number %08x matches no essence element key" % n) for n in sorted(set(numbers) - elements)]
+        orphans = []
+        if not any(k[12] == 0x18 for k in template):  # the mapping document of a Compound Item numbers the Tracks of its components
+            orphans = [("Track Number %08x matches no essence element key" % n) for n in sorted(set(numbers) - elements - system)]
         orphans += [("essence element %08x has no Track in the File Package" % n) for n in sorted(elements - set(numbers))]
         for text in orphans[:MAX_ORPHANS]:
             rep.error("379-1:7.3", "BodySID %d: %s" % (body_sid, text))
@@ -248,10 +265,11 @@ class InterleaveCheck:
         st["bad"] = True
         self.rep.error("10.6", "BodySID %d: Essence Element grouping %d %s" % (body_sid, st["groups"], text))
 
-    def finish(self, constrained=False):
+    def finish(self, constrained=()):
+        """constrained: the BodySIDs of the containers that signal ST 379-2."""
         if self.stats_truncated:
             self.rep.warn("10.6", "more than %d distinct essence keys: statistics are partial" % MAX_STAT_KEYS)
         for body_sid, st in self.state.items():
-            check_gc_layout(self.rep, body_sid, st["template"], constrained)
+            check_gc_layout(self.rep, body_sid, st["template"], body_sid in constrained)
             if st["done"] and not st["bad"] and st["pos"] != len(st["template"]):
                 self._fail(body_sid, st, "has %d KLV Packets, the first has %d" % (st["pos"], len(st["template"])))

@@ -492,6 +492,7 @@ void OP1AFile::PrepareHeaderMetadata()
         // The Body UMID's basic part is the material package UMID (SMPTE ER 0998 4.5.3.3.1)
         if (mAddBodyUMID)
             mCPManager->SetBodyUMID(mMaterialPackageUID);
+        mCPManager->SetConstantFill(IsST3792Signalled());
         mCPManager->PrepareWrite();
         mIndexTable->PrepareWrite();
     }
@@ -1093,20 +1094,23 @@ void OP1AFile::CreateHeaderMetadata()
         }
     }
 
-    // Signal ST 379-2 generic container compliance if mSignalST3792 or there is RDD 36 / ProRes video.
-    // RDD 44 (RDD 36 / ProRes in MXF) requires ST 379-2 and specifically mentions ContainerConstraintSubDescriptor.
-    bool have_rdd36 = false;
-    for (i = 0; i < mTracks.size(); i++) {
-        if (dynamic_cast<OP1ARDD36Track *>(mTracks[i])) {
-            have_rdd36 = true;
-            break;
-        }
-    }
     // mFileSourcePackage is null when every track is Timed Text
-    if ((mSignalST3792 || have_rdd36) && mFileSourcePackage) {
+    if (IsST3792Signalled() && mFileSourcePackage) {
         GenericDescriptor *descriptor = dynamic_cast<GenericDescriptor *>(mFileSourcePackage->getDescriptor());
         descriptor->appendSubDescriptors(new ContainerConstraintsSubDescriptor(mHeaderMetadata));
     }
+}
+
+bool OP1AFile::IsST3792Signalled() const
+{
+    // Signal ST 379-2 generic container compliance if mSignalST3792 or there is RDD 36 / ProRes video.
+    // RDD 44 (RDD 36 / ProRes in MXF) requires ST 379-2 and specifically mentions ContainerConstraintSubDescriptor.
+    size_t i;
+    for (i = 0; i < mTracks.size(); i++) {
+        if (dynamic_cast<OP1ARDD36Track *>(mTracks[i]))
+            return true;
+    }
+    return mSignalST3792;
 }
 
 void OP1AFile::CreateFile()

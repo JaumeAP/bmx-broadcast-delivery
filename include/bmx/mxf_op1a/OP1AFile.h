@@ -165,6 +165,7 @@ private:
 
     void CreateHeaderMetadata();
     mxfpp::SourcePackage *CreateFileSourcePackage(UMID package_uid, int64_t track_duration, int64_t track_origin);
+    bool IsST3792Signalled() const;
     void CreateFile();
     void WriteTimedTextIndexTable(OP1ATimedTextTrack *tt_track);
 

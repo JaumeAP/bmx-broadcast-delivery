@@ -82,6 +82,7 @@ public:
     ElementType element_type;
     bool is_cbe;
     bool is_frame_wrapped;
+    bool always_fill;
     uint32_t fixed_element_size;
 
     // sound
@@ -181,6 +182,8 @@ public:
     void SetClipWrapped(bool enable);
     void SetFieldMark(bool enable);
     void SetBodyUMID(mxfUMID body_umid);
+    // KLV Fill at the same places in every content package (SMPTE ST 379-2 8.3)
+    void SetConstantFill(bool enable);
 
     void RegisterSystemItem();
     void RegisterPictureTrackElement(uint32_t track_index, mxfKey element_key, bool is_cbe);
@@ -230,6 +233,7 @@ private:
     bool mFieldMark;
     bool mHaveBodyUMID;
     mxfUMID mBodyUMID;
+    bool mConstantFill;
 
     std::vector<OP1AContentPackageElement *> mElements;
     std::map<uint32_t, OP1AContentPackageElement *> mElementTrackIndexMap;
