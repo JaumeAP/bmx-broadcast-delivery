@@ -73,6 +73,7 @@ def run():
                          ("smpte_adm_unit.py", [checker_dir, sample("smpte_adm.mxf"), sample("smpte_imf_adm.mxf")]),
                          ("smpte_imf_unit.py", [checker_dir, sample("smpte_imf_audio.mxf"), sample("smpte_imf_j2c.mxf")]),
                          ("smpte_st410_unit.py", [checker_dir]),
+                         ("smpte_bs2088_unit.py", [checker_dir]),
                          ("smpte_mca_unit.py", [checker_dir, sample("smpte_mca.mxf")]),
                          ("smpte_codec_unit.py", [checker_dir]),
                          ("smpte_mpeg2_unit.py", [checker_dir]),

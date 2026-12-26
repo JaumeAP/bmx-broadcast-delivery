@@ -5,7 +5,7 @@
 # or sell this file or any part of it.
 
 # bmxloudness against the EBU Tech 3341 and Tech 3342 minimum requirements test cases.
-# Tolerances: integrated loudness +/-0.1 LU, loudness range +/-1 LU, true peak +/-0.1 dB.
+# Tolerances of Tech 3341: loudness +/-0.1 LU, true peak +0.2/-0.4 dB; of Tech 3342: loudness range +/-1 LU.
 
 execute_process(COMMAND ${PYTHON3} ${TEST_SOURCE_DIR}/make_r128_signals.py .
     RESULT_VARIABLE ret
@@ -39,8 +39,10 @@ function(expect file item expected below above)
     endif()
 endfunction()
 
-expect(r128_case1.wav integrated_lufs -23.0 0.1 0.1)
-expect(r128_case2.wav integrated_lufs -33.0 0.1 0.1)
+foreach(item integrated_lufs max_momentary_lufs max_short_term_lufs)
+    expect(r128_case1.wav ${item} -23.0 0.1 0.1)
+    expect(r128_case2.wav ${item} -33.0 0.1 0.1)
+endforeach()
 # one of the two channels: 3.01 dB below the stereo value
 expect(r128_case1.wav integrated_lufs -26.0 0.1 0.1 --weights 1,0)
 # the LFE counts for the true peak and not for the loudness; a channel of weight 0 for neither
@@ -50,6 +52,31 @@ expect(r128_lfe.wav true_peak_dbtp -23.0 0.1 0.1 --weights 1,0)
 expect(r128_case3.wav integrated_lufs -23.0 0.1 0.1)
 expect(r128_case4.wav integrated_lufs -23.0 0.1 0.1)
 expect(r128_case5.wav integrated_lufs -23.0 0.1 0.1)
+expect(r128_case6.wav integrated_lufs -23.0 0.1 0.1 --weights 1,1,1,1.41,1.41)
+# constant loudness: the maximum is the same as the mean over the file
+foreach(item integrated_lufs max_short_term_lufs)
+    expect(r128_case9.wav ${item} -23.0 0.1 0.1)
+endforeach()
+foreach(item integrated_lufs max_momentary_lufs)
+    expect(r128_case12.wav ${item} -23.0 0.1 0.1)
+endforeach()
+foreach(i RANGE 19)
+    expect(r128_case10_${i}.wav max_short_term_lufs -23.0 0.1 0.1)
+    expect(r128_case13_${i}.wav max_momentary_lufs -23.0 0.1 0.1)
+endforeach()
+foreach(case 15 16 17 18)
+    expect(r128_case${case}.wav true_peak_dbtp -6.0 0.4 0.2)
+endforeach()
+expect(r128_case19.wav true_peak_dbtp 3.0 0.4 0.2)
+foreach(case 20 21 22 23)
+    expect(r128_case${case}.wav true_peak_dbtp 0.0 0.4 0.2)
+endforeach()
+# less than 3 s: no short-term loudness
+execute_process(COMMAND ${BMXLOUDNESS} r128_case13_0.wav OUTPUT_VARIABLE output RESULT_VARIABLE ret)
+if(NOT ret EQUAL 0 OR NOT output MATCHES "max_short_term_lufs: -inf\n")
+    message(FATAL_ERROR "short-term loudness of 1.4 s: exit status ${ret}\n${output}")
+endif()
+expect(r128_lra4.wav loudness_range_lu 15.0 1.0 1.0)
 expect(r128_lra1.wav loudness_range_lu 10.0 1.0 1.0)
 expect(r128_lra2.wav loudness_range_lu 5.0 1.0 1.0)
 expect(r128_lra3.wav loudness_range_lu 20.0 1.0 1.0)
@@ -81,7 +108,7 @@ endif()
 expect(r128_lfe.pcm integrated_lufs -26.0 0.1 0.1 --pcm 2,24 --weights 1,lfe)
 execute_process(COMMAND ${BMXLOUDNESS} --pcm 2,24 --weights 1,lfe -
     INPUT_FILE r128_lfe.pcm OUTPUT_VARIABLE output RESULT_VARIABLE ret)
-if(NOT ret EQUAL 0 OR NOT output MATCHES "duration_seconds: 5.000\nintegrated_lufs: -26.0\n.*true_peak_dbtp: -10.0")
+if(NOT ret EQUAL 0 OR NOT output MATCHES "duration_seconds: 5.000\nintegrated_lufs: -26.0\nmax_mom.*true_peak_dbtp: -10.0")
     message(FATAL_ERROR "--pcm from the standard input: exit status ${ret}\n${output}")
 endif()
 foreach(arguments "-" "--pcm;2,24;." "--pcm;2;-" "--pcm;0,24;-" "--pcm;2,20;-" "--pcm;2,24x;-")

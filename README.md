@@ -150,9 +150,9 @@ detail. [Requirements matrix](./docs/requirements-matrix.md) has the code and th
 | SMPTE RDD 33:2015 Dolby E in ST 337 | Frame rates; burst position, in the RTVE profiles | Partial | The Dolby E payload is not decoded; its metadata is checked with an [external reader](./docs/dolby_e_reader.md) |
 | SMPTE RDD 19:2011 Dolby E above 30 Hz | Half the video rate at 50, 59.94 and 60 | Partial | The rest of the document |
 | EBU Tech 3250 (n/r) AES/EBU interface | Channel status bytes 0 and 2, CRCC | Partial | The other channel status fields |
-| [SMPTE ST 2131:2026](./docs/st2131_clause_matrix.md) RIFF chunks and ADM in MXF | `--adm-wave-chunk`, `--audio-layout adm` | Partial | The ITU-R BS.2088 rules for XML Chunks |
-| [EBU R 128, Tech 3341, Tech 3342 (n/r), ITU-R BS.1770-4](./docs/standards_layers.md#bmxloudness) | `bmxloudness`, optional: Tech 3341 cases 1 to 5, Tech 3342 cases 1 to 3; `mxf_smpte_check.py --loudness`: programme loudness and true peak of the PCM sound of an MXF file | Partial | The other test cases; the sound inside Dolby E |
-| EBU Tech 3285, Tech 3306, ITU-R BS.2088 (n/r) | Broadcast Wave, RF64 and BW64 files | Implemented | |
+| [SMPTE ST 2131:2026](./docs/st2131_clause_matrix.md) RIFF chunks and ADM in MXF | `--adm-wave-chunk`, `--audio-layout adm` | Verified | With the Rules for XML Chunks of ITU-R BS.2088-2. A file does not show whether the metadata describes the sound |
+| [EBU R 128:2023, Tech 3341:2023, Tech 3342:2023, ITU-R BS.1770-5](./docs/standards_layers.md#bmxloudness) | `bmxloudness`, optional: every test case that Tech 3341 and Tech 3342 describe for a file, and the files of Report ITU-R BS.2217-2; `mxf_smpte_check.py --loudness`: programme loudness and true peak of the PCM sound of an MXF file | Partial | The four cases whose recordings only the EBU has: Tech 3341 cases 7 and 8, Tech 3342 cases 5 and 6. The sound inside Dolby E |
+| EBU Tech 3285, Tech 3306 (n/r), ITU-R BS.2088-2 | Broadcast Wave, RF64 and BW64 files | Implemented | |
 | SMPTE ST 428-12:2013, ST 2067-8:2013 | [Channel and soundfield labels](./docs/mca_labels_format.md) | Implemented | |
 
 ### Immersive audio, IMF and digital cinema
@@ -162,7 +162,7 @@ detail. [Requirements matrix](./docs/requirements-matrix.md) has the code and th
 | [SMPTE ST 2098-2:2022](./docs/st2098-2_clause_matrix.md) Immersive audio bitstream | Checker: the whole bitstream, with the lossless audio, for the metadata of [ST 2098-1:2018](./docs/st2098-1_clause_matrix.md) | Verified | The audio after the first 4000 elements: the report says so. The rendering |
 | [SMPTE RDD 60:2025](./docs/rdd60_clause_matrix.md) IAB in MXF | `-t op1a --iab` | Verified | No file from another implementation compared |
 | [SMPTE ST 2067-201:2026](./docs/st2067-201_clause_matrix.md) IMF IAB | `-t imf --iab` | Verified | |
-| [SMPTE ST 2067-204:2026](./docs/st2067-204_clause_matrix.md) IMF audio with ADM | `-t imf --audio-layout adm`; checker option `--imf-adm` | Partial | The ITU-R BS.2088 rules for XML Chunks, which ST 2131 cites |
+| [SMPTE ST 2067-204:2026](./docs/st2067-204_clause_matrix.md) IMF audio with ADM | `-t imf --audio-layout adm`; checker option `--imf-adm` | Verified | The Composition is outside the MXF file |
 | [SMPTE ST 2067-5:2020](./docs/st2067-5_clause_matrix.md) IMF Essence Component | [`-t imf`](./docs/imf_track_files.md); checker option `--imf` | Verified | |
 | [SMPTE ST 2067-2:2020](./docs/st2067-2_clause_matrix.md) IMF Core Constraints, Track Files (clause 5) | [`-t imf`](./docs/imf_track_files.md); checker option `--imf` | Verified | |
 | SMPTE ST 2067-21:2023 IMF Application 2E | JPEG 2000 track files and display metadata | Implemented | Conformance is not enforced |

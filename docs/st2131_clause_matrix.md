@@ -24,8 +24,15 @@ Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). Checker
 | 6.4 | Each Stream ID identifies a definition in the same Top-Level File Package | CHK | |
 | 6.4 | References all applicable RIFF Chunks | INFO | Not decidable from the file. |
 | 7.2 | `<BW64>`, `<ds64>`, `<JUNK>`, `<chna>` not mapped | CHK | |
-| 7.2 | ITU-R BS.2088 rules for XML Chunks | NOT | The document was not read: the report says "checked in part". |
-| 7.2 | No `audioMXFLookUp` element | CHK | Searched in `<axml>`, `<sxml>` and gzip-decoded `<bxml>`. |
+| 7.2 | ITU-R BS.2088 Rules for XML Chunks | CHK | `mxf_bs2088.py`, edition BS.2088-2 (11/2025), for the chunks of each RIFFChunkReferencesSubDescriptor. S-ADM is a `frame` element of ITU-R BS.2125, ADM is an `audioFormatExtended` element outside it. Negative tests: `test/cli/smpte_bs2088_unit.py`. |
+| 7.2, BS.2088 5 to 7 | Structure of `<axml>`, `<bxml>` and `<sxml>` | CHK | XML 1.0, more than one fragment allowed; `fmtType` 0000h or 0001h, gzip data; the SubXMLChunk table and the alignment points of `<sxml>`. A chunk that expands to more than 256 MiB is not read (WARN). |
+| 7.2, BS.2088 9 rule 1 | One instance of each XML chunk | CHK | |
+| 7.2, BS.2088 9 rule 2 | ADM metadata in `<axml>` or `<bxml>`, not both | CHK | Rule 2b asks for `<chna>`, which ST 2131 7.2 excludes. |
+| 7.2, BS.2088 9 rule 3 | S-ADM metadata only in `<sxml>` | CHK | |
+| 7.2, BS.2088 9 rule 4 | ADM and S-ADM metadata do not reference each other | CHK | An ID that one uses, does not define, and the other defines. |
+| 7.2, BS.2088 9 rule 5b | Other metadata does not repeat the ADM metadata (should) | CHK | WARN: ADM elements outside `audioFormatExtended`. Whether other elements say the same cannot be decided from the file. |
+| 7.2, BS.2088 9 rule 5c | ADM and S-ADM metadata that other metadata references is present | CHK | Values that are an ADM ID; the common definitions of ITU-R BS.2076 need no definition in the file. |
+| 7.2 | No `audioMXFLookUp` element | CHK | Searched in the text of `<axml>`, `<bxml>` and `<sxml>`, decompressed. |
 | 7.3 | Timeline interpretation | INFO | Informative behaviour. |
 | 8.2, Tables 6 and 7 | ADM_CHNASubDescriptor Items | CHK | NumLocalChannels and NumADMAudioTrackUIDs UInt16, mappings array of strong references with at least one entry, each entry an ADMChannelMapping. |
 | 8.2 | Referenced by a Sound Track File Descriptor, zero or one per descriptor | CHK | |
@@ -37,8 +44,8 @@ Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). Checker
 | 9.1 | Zero or one ADMAudioMetadataSubDescriptor per RIFF Chunk | CHK | |
 | 9.2, Tables 10 and 11 | ADMAudioMetadataSubDescriptor Items | CHK | Stream ID link 1 UInt32 required, matching a definition; referenced by the same File Descriptor as that definition. |
 | 9.2 | Describes ADM metadata accurately | INFO | ADM XML not interpreted. |
-| 9.2, 9.3 | ADMProfileLevelULBatch entries are labels | PART | Batch of 16-byte ULs; a UL outside the Table 12 node is a WARN (9.3 says should). |
-| 10.2 | ADM Soundfield Groups present when the framework is used | PART | Checked when Channel Assignment carries the Table 21 label (10.6). |
+| 9.2, 9.3 | ADMProfileLevelULBatch entries are labels | CHK | Batch of 16-byte ULs; a UL outside the Table 12 node is a WARN (9.3 says should). |
+| 10.2 | ADM Soundfield Groups present when the framework is used | CHK | Checked when Channel Assignment carries the Table 21 label (10.6). |
 | 10.2 | Each RIFF Chunk with ADM metadata referenced by an ADM Soundfield Group | CHK | Applied to chunks with an ADMAudioMetadataSubDescriptor, in File Packages that have ADM Soundfield Groups. |
 | 10.2 | Chunk of an ADM Soundfield Group has an ADMAudioMetadataSubDescriptor | CHK | |
 | 10.2 | ST 377-41 vocabulary (should) | CHK | WARN, `mxf_st377_41.py`: values of MCA Content, Use Class, Content Subtype, Partition Kind and Number and the language attributes, and the pairs of Content and Use Class. |

@@ -68,7 +68,7 @@ from mxf_cinema_profile import check_cinema_profile, load_cinema_profile  # noqa
 from mxf_profile import check_profile, is_wave, load_profile, wants_rdd9  # noqa: E402
 from mxf_profile_essence import check_dolby_e, check_profile_essence  # noqa: E402
 from mxf_verdict import verdicts  # noqa: E402
-from mxf_loudness import ToolFailed, check_loudness, parse_channels  # noqa: E402
+from mxf_loudness import ToolFailed, check_mixes, parse_mixes  # noqa: E402
 from wave_profile import NotWave, check_wave_profile  # noqa: E402
 
 
@@ -442,7 +442,7 @@ def check(path, rdd9=False, rdd32=False, imf=False, imf_adm=False, profile=None,
         check_cinema_profile(rep, cinema_profile, iab, sorted({p["kag"] for p in partitions}))
 
     if loudness is not None:
-        check_loudness(rep, *loudness, sets, klvs, data)
+        check_mixes(rep, *loudness, sets, klvs, data)
 
     check_prefaces(rep, preface_seen, partitions, header, is_op1a)
     check_rip(rep, rip, partitions, base, len(data))
@@ -518,7 +518,7 @@ def main(argv):
             print("--loudness takes MXF files, the profile is for WAVE files", file=sys.stderr)
             return 2
         try:
-            loudness = [program], parse_channels(values["--loudness"])
+            loudness = [program], parse_mixes(values["--loudness"])
         except ValueError as e:
             print("--loudness: %s" % e, file=sys.stderr)
             return 2
