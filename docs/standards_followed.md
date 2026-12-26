@@ -21,7 +21,7 @@ details, with the value written for each item, are in [Dolby E in MXF deliveries
 | SMPTE RDD 19:2011 Dolby E with video above 30 Hz | 3, 6, 9 | data at half the video rate with 50, 59.94 and 60 video only; any other half-rate pairing (48p, 47.952p) is refused |
 | SMPTE RDD 9:2013 MXF Interoperability Specification of Sony MPEG Long GOP Products | 5.1 samples per content package; 5.4.1.1 audio tracks (2, 4 or 8); section 7 no Sound Essence Coding; Annex C video formats and rates | `-t rdd9` output and the `hd` profile: track counts, 23.98p / 25p / 29.97p / 50i / 59.94i only, no `3D06` item (except with `--ard-zdf-hdf`, which writes the Dolby E label on marked tracks) |
 | SMPTE RDD 32:2017 XAVC MXF Mapping and Operating Points | 7.1 KAG 512 and the CP system item; Table 1 audio (48 kHz, 24 bits, one channel per element); Table 6 sound coding; Annex B channel status items | the `uhd` profile (`-t op1a --aes-3 --kag-size-512 --system-item`): KAG 512, a system item per frame, every audio track a mono AES3 element with Channel Status Mode and Fixed Channel Status Data (`1` MINIMUM and `0x85` for PCM), no `3D06` item |
-| SMPTE ST 12-1:2014 Time and Control Code | 5.2.2, 6.2 | start timecode; drop-frame counting at 29.97 only |
+| SMPTE ST 12-1:2014 Time and Control Code | 5.2.2, 6.2, see the [clause matrix](./st12_clause_matrix.md) | start timecode; drop-frame counting at 29.97 only |
 
 Where the documents disagree, the standard wins over the registered disclosure document:
 

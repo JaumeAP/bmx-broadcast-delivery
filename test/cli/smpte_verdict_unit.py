@@ -74,7 +74,7 @@ for document in PARTIAL:
     expect("README, " + document, status.get(document), "Partial")
 
 # Every document that a clause can name has a line
-for prefix in ("377-4", "378", "381-1", "381-3", "379-1", "379-2", "382", "rdd9", "rdd60", "2067-5", "rdd32", "2019-4", "2131",
+for prefix in ("12-1", "12-2", "377-4", "378", "381-1", "381-3", "379-1", "379-2", "382", "rdd9", "rdd60", "2067-5", "rdd32", "2019-4", "2131",
                "2067-204", "390", "429-6", "429-18", "429-3", "429-20", "410", "2067-2", "2067-201", "2098-2", "r128"):
     name = standard_of(prefix + ":1")
     expect("line for " + prefix, name in PARTIAL or name in VERIFIED, True)

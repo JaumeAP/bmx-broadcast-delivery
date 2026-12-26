@@ -54,6 +54,7 @@ from mxf_partitions import check_partitions, check_repetitions, is_generalized  
 from mxf_rdd9 import check_rdd9  # noqa: E402
 from mxf_rdd32 import check_rdd32  # noqa: E402
 from mxf_sets import check_sets  # noqa: E402
+from mxf_st12 import check_st12  # noqa: E402
 from mxf_wave import check_wave  # noqa: E402
 from mxf_avc_mapping import check_avc  # noqa: E402
 from mxf_imf import INTEGRITY_KEY, INTEGRITY_KEY_ID, check_imf  # noqa: E402
@@ -407,6 +408,7 @@ def check(path, rdd9=False, rdd32=False, imf=False, imf_adm=False, profile=None,
             rep.error("379-1:8", "Essence Container label %s: byte 13 is %02xh (shall be 02h), byte 14 is %02xh" % (ec.hex(), ec[12], ec[13]))
     containers = content_packages(klvs, partitions)
     check_index_offsets(rep, containers, index_segments)
+    check_st12(rep, sets, containers, data)
     check_index(rep, sets, ul_tags, partitions, headers, containers, index_segments, data)
     if imf or imf_adm or iab["imf"]:
         check_imf(rep, partitions, sets, ul_tags, klvs, containers, headers, index_segments, interleave.encrypted, base, rip is not None, imf_adm)

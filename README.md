@@ -113,7 +113,8 @@ detail. [Requirements matrix](./docs/requirements-matrix.md) has the code and th
 | [SMPTE ST 379-1:2009](./docs/st379_clause_matrix.md) Generic Container | All MXF output | Verified | What other documents define: the meaning of the System Item properties and the essence itself; the wrapping of labels the checker does not know |
 | [SMPTE ST 379-2:2010](./docs/st379_clause_matrix.md) Constrained Generic Container | `--st379-2`; checked when the file signals it | Verified | The recommendations about the duration and synchronisation of the elements |
 | [SMPTE ST 390:2011](./docs/st390_clause_matrix.md) OP-Atom | `-t op1a --opatom`. `-t avid` deviates on purpose | Verified | Whether the stream keeps the descriptor values from start to end |
-| SMPTE ST 12-1:2014 Timecode | Start timecode, drop frame, field mark | Partial | The rest of the document |
+| [SMPTE ST 12-1:2014](./docs/st12_clause_matrix.md) Timecode | Start timecode, drop frame, field mark; the checker reads the time code of the header, the System Items, the ANC packets and the VBI lines | Verified | The modulation and the electrical values of the signals; a VITC line inside a compressed picture; LTC recorded as sound; the content of ST 262 user bits |
+| [SMPTE ST 12-2:2014](./docs/st12_clause_matrix.md) Ancillary Time Code | The packets in an ST 436-1 track, which bmx copies | Verified | Whether the time code is the right one for the picture |
 | SMPTE ST 385, ST 326 (n/r) CP System Item | `--system-item`, as SMPTE RDD 32 describes it | Implemented | ST 326 was not read. The checker compares the System Items with ST 385 only with `--rdd9` and `--rdd32` |
 | [SMPTE ST 410:2008](./docs/st410_clause_matrix.md) Generic Stream Partition | `--embed-xml`, timed text resources, ADM chunks | Verified | |
 | SMPTE RP 2057 (n/r) Text objects | `--embed-xml` | Implemented | |

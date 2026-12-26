@@ -60,6 +60,7 @@ descriptors are.
 | SMPTE ST 410:2008 Generic Stream Partition | `mxf_st410.py`; [st410_clause_matrix.md](./st410_clause_matrix.md) | `--embed-xml`, timed text, `--adm-wave-chunk` |
 | SMPTE ST 2067-204:2026 IMF Audio with ADM Metadata | `mxf_smpte_check.py --imf-adm`, `mxf_imf_adm.py` (ADM Audio Track File: one Wave track with the ST 2131 framework label, Standard ADM Constraints, ADM Soundfield Groups only, Table 2 and Operational Mode A Table 7 against the `<axml>` audioProgrammes); [st2067-204_clause_matrix.md](./st2067-204_clause_matrix.md) | `-t imf --audio-layout adm` |
 | SMPTE ST 2131:2026 RIFF Chunks and ADM in MXF | `mxf_adm.py` (RIFF Chunk definitions and references, Generic Stream Partitions, ADM_CHNA mappings, ADM Audio Metadata, ADM Soundfield Groups); [st2131_clause_matrix.md](./st2131_clause_matrix.md) | `--adm-wave-chunk`, `--audio-layout adm` |
+| SMPTE ST 12-1:2014 and ST 12-2:2014 Time code | `mxf_st12.py`, `mxf_vitc.py` (Timecode Components, System Items, Ancillary Time Code packets, VITC lines); [st12_clause_matrix.md](./st12_clause_matrix.md) | `-t` start timecode, `--system-item` |
 | SMPTE ST 382:2023 AES3 and BWF in MXF | `mxf_smpte_check.py` (keys, labels, length fields, element sizes, unused bits, Wave, AES3 and physical descriptors, channel status, Channel IDs, peak, quality and unknown chunks, ST 339 bursts); [st382_clause_matrix.md](./st382_clause_matrix.md); [Dolby E in MXF deliveries](./dolby_e_delivery.md) | sound tracks |
 | SMPTE ST 386 D-10 in MXF | in-file version 1.2 (SMPTE 377M-2004) | `-t d10`, `-t as11d10` |
 

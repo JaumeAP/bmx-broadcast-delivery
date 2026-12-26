@@ -11,8 +11,8 @@ compares them)."""
 
 from mxf_klv import standard_of
 
-VERIFIED = ("ST 377-1", "ST 377-4", "ST 378", "ST 379-1", "ST 379-2", "ST 381-1", "ST 381-3", "ST 382", "ST 390", "ST 429-3", "ST 429-6", "ST 429-18",
-            "ST 429-20", "ST 410", "ST 2019-4", "ST 2067-2", "ST 2067-5", "ST 2067-201", "ST 2067-204", "ST 2098-2", "ST 2131", "RDD 9", "RDD 32", "RDD 60")
+VERIFIED = ("ST 12-1", "ST 12-2", "ST 377-1", "ST 377-4", "ST 378", "ST 379-1", "ST 379-2", "ST 381-1", "ST 381-3", "ST 382", "ST 390", "ST 429-3", "ST 429-6",
+            "ST 429-18", "ST 429-20", "ST 410", "ST 2019-4", "ST 2067-2", "ST 2067-5", "ST 2067-201", "ST 2067-204", "ST 2098-2", "ST 2131", "RDD 9", "RDD 32", "RDD 60")
 
 # document -> what is not checked
 PARTIAL = {
@@ -20,7 +20,7 @@ PARTIAL = {
 }
 
 IAB_MAPPINGS = {"RDD 60", "ST 2067-201", "ST 429-18"}
-READS_ESSENCE = {"ST 379-1", "ST 379-2", "RDD 9", "RDD 32", "RDD 60", "ST 381-1", "ST 381-3", "ST 382", "ST 429-18", "ST 2019-4", "ST 2098-2"}
+READS_ESSENCE = {"ST 12-2", "ST 379-1", "ST 379-2", "RDD 9", "RDD 32", "RDD 60", "ST 381-1", "ST 381-3", "ST 382", "ST 429-18", "ST 2019-4", "ST 2098-2"}
 
 
 def verdicts(items, op, essence_labels, unread=None):
