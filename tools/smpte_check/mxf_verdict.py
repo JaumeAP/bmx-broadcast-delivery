@@ -12,7 +12,7 @@ compares them)."""
 from mxf_klv import standard_of
 
 VERIFIED = ("ST 12-1", "ST 12-2", "ST 377-1", "ST 377-4", "ST 378", "ST 379-1", "ST 379-2", "ST 381-1", "ST 381-3", "ST 382", "ST 390", "ST 429-3", "ST 429-6",
-            "ST 429-18", "ST 429-20", "ST 410", "ST 2019-4", "ST 2067-2", "ST 2067-5", "ST 2067-201", "ST 2067-204", "ST 2098-2", "ST 2131", "RDD 9", "RDD 32", "RDD 60")
+            "ST 429-18", "ST 429-20", "ST 410", "ST 2019-4", "ST 2067-2", "ST 2067-5", "ST 2067-201", "ST 2067-204", "ST 2098-2", "ST 2131", "RDD 9", "RDD 32", "RDD 60", "EBU Tech 3250")
 
 # document -> what is not checked
 PARTIAL = {
@@ -23,8 +23,8 @@ IAB_MAPPINGS = {"RDD 60", "ST 2067-201", "ST 429-18"}
 READS_ESSENCE = {"ST 12-2", "ST 379-1", "ST 379-2", "RDD 9", "RDD 32", "RDD 60", "ST 381-1", "ST 381-3", "ST 382", "ST 429-18", "ST 2019-4", "ST 2098-2"}
 
 
-def verdicts(items, op, essence_labels, unread=None):
-    """items: Report.items. unread: Report.unread. op: Operational Pattern label. essence_labels: the Essence Container labels of the file.
+def verdicts(items, op, essence_labels, unread=None, departures=None):
+    """items: Report.items. unread, departures: of the Report. op: Operational Pattern label. essence_labels: the Essence Container labels of the file.
     Returns [(document, text)], ST 377-1 first."""
     unread = unread or {}
     findings = [(level, standard_of(clause)) for level, clause, _ in items]
@@ -47,6 +47,8 @@ def verdicts(items, op, essence_labels, unread=None):
     for name in sorted(applies, key=lambda n: (n != "ST 377-1", n.split()[0] != "ST", n)):
         if errors[name]:
             text = "%d mismatches" % errors[name]
+        elif name in (departures or {}):
+            text = "not followed in one point: %s" % departures[name]
         elif name in PARTIAL:
             text = "no mismatch found, checked in part; not checked: %s" % "; ".join(filter(None, (PARTIAL[name], unread.get(name))))
         elif name in unread:

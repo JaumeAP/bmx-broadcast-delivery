@@ -56,6 +56,7 @@ from mxf_rdd32 import check_rdd32  # noqa: E402
 from mxf_sets import check_sets  # noqa: E402
 from mxf_st12 import check_st12  # noqa: E402
 from mxf_wave import check_wave  # noqa: E402
+from mxf_tech3250 import check_tech3250  # noqa: E402
 from mxf_avc_mapping import check_avc  # noqa: E402
 from mxf_imf import INTEGRITY_KEY, INTEGRITY_KEY_ID, check_imf  # noqa: E402
 from mxf_imf_adm import check_imf_adm  # noqa: E402
@@ -414,6 +415,7 @@ def check(path, rdd9=False, rdd32=False, imf=False, imf_adm=False, profile=None,
         check_imf(rep, partitions, sets, ul_tags, klvs, containers, headers, index_segments, interleave.encrypted, base, rip is not None, imf_adm)
     check_containers(rep, headers, constrained, containers, index_segments, data)
     check_wave(rep, sets, ul_tags, all_ecs, containers, headers, track_descriptors(sets), header_hm, data)
+    check_tech3250(rep, sets, containers, headers, track_descriptors(sets), data)
     check_mpeg(rep, sets, all_ecs, interleave.stats, index_segments, ul_tags)
     check_avc(rep, sets, ul_tags, all_ecs, containers, index_segments, data)
     mpeg_streams = check_mpeg2(rep, sets, containers, index_segments, ul_tags, data)
@@ -454,7 +456,7 @@ def check(path, rdd9=False, rdd32=False, imf=False, imf_adm=False, profile=None,
         "partitions": ["%s/%s@%d" % (KIND_NAMES[p["kind"]], STATUS_NAMES.get(p["status"], "generic stream" if p["status"] == GENERIC_STREAM_STATUS else "?"), p["offset"]) for p in partitions],
         "op": header["op"].hex("."),
         "kag": sorted({p["kag"] for p in partitions}),
-        "verdicts": verdicts(rep.items, header["op"], [ec for ec in all_ecs if len(ec) == 16], rep.unread),
+        "verdicts": verdicts(rep.items, header["op"], [ec for ec in all_ecs if len(ec) == 16], rep.unread, rep.departures),
     }
     return rep, summary
 
