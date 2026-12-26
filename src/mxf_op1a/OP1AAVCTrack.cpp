@@ -54,6 +54,7 @@ OP1AAVCTrack::OP1AAVCTrack(OP1AFile *file, uint32_t track_index, uint32_t track_
     mEssenceElementKey = VIDEO_ELEMENT_KEY;
     mWriterHelper.SetDescriptorHelper(dynamic_cast<AVCMXFDescriptorHelper *>(mDescriptorHelper));
     mCBGFrameSize = 0;
+    mCBGHeaderSize = UINT32_MAX;
 
     log_warn("AVC support is work-in-progress\n");
 }
@@ -98,29 +99,8 @@ void OP1AAVCTrack::WriteSamplesInt(const unsigned char *data, uint32_t size, uin
     mWriterHelper.ProcessFrame(data, size);
 
     if (mCBGFrameSize > 0) {
-        // Intra CBG: pad the access unit to the constant coded frame size with a filler data NAL unit (ITU-T H.264
-        // 7.3.2.7: start code, NAL header 0x0c, 0xff bytes, rbsp_trailing_bits 0x80). A gap too small for one (under
-        // 6 bytes) is filled with Annex B trailing_zero_8bits. The index table is CBE, so no index entries are written.
-        BMX_CHECK_M(size <= mCBGFrameSize,
-                    ("AVC frame size %u exceeds the CBG coded frame size %u", size, mCBGFrameSize));
-        uint32_t gap = mCBGFrameSize - size;
-        if (mCBGPadding.size() < gap)
-            mCBGPadding.resize(gap);
-        if (gap >= 6) {
-            static const unsigned char FILLER_NAL_START[5] = {0x00, 0x00, 0x00, 0x01, 0x0c};
-            memcpy(&mCBGPadding[0], FILLER_NAL_START, sizeof(FILLER_NAL_START));
-            memset(&mCBGPadding[5], 0xff, gap - 6);
-            mCBGPadding[gap - 1] = 0x80;
-        } else if (gap > 0) {
-            memset(&mCBGPadding[0], 0, gap);
-        }
-
-        CDataBuffer data_array[2];
-        data_array[0].data = (unsigned char *)data;
-        data_array[0].size = size;
-        data_array[1].data = mCBGPadding.empty() ? 0 : &mCBGPadding[0];
-        data_array[1].size = mCBGFrameSize - size;
-        mCPManager->WriteSample(mTrackIndex, data_array, data_array[1].size > 0 ? 2 : 1);
+        // the index table is CBE, so no index entries are written
+        WriteCBGFrame(data, size);
 
         int64_t position;
         int8_t temporal_offset;
@@ -156,6 +136,54 @@ void OP1AAVCTrack::WriteSamplesInt(const unsigned char *data, uint32_t size, uin
     mCPManager->WriteSamples(mTrackIndex, data, size, num_samples);
     mIndexTable->AddIndexEntry(mTrackIndex, position, temporal_offset, key_frame_offset, flags, frame_type == I_FRAME,
                                require_update);
+}
+
+void OP1AAVCTrack::WriteCBGFrame(const unsigned char *data, uint32_t size)
+{
+    // The coded frame size is "the total length of the slice data and the padding bytes" (SMPTE RDD 32 C.1.1), so the
+    // other NAL units are counted apart, and those before the first slice are padded to a constant size too.
+    uint32_t slices_offset, coded_size;
+    mWriterHelper.GetCodedFrameSize(data, size, &slices_offset, &coded_size);
+    uint32_t header_size = size - coded_size;
+
+    BMX_CHECK_M(coded_size <= mCBGFrameSize,
+                ("AVC coded frame size %u exceeds the CBG coded frame size %u", coded_size, mCBGFrameSize));
+    if (mCBGHeaderSize == UINT32_MAX) // the first frame
+        mCBGHeaderSize = (header_size + 511) / 512 * 512;
+    BMX_CHECK_M(
+        header_size <= mCBGHeaderSize,
+        ("AVC frame with %u bytes of headers, the CBG picture element has space for %u", header_size, mCBGHeaderSize));
+
+    // Annex B trailing_zero_8bits after the headers
+    mCBGHeaderPadding.assign(mCBGHeaderSize - header_size, 0);
+
+    // A filler data NAL unit after the slices (ITU-T H.264 7.3.2.7: start code, NAL header 0x0c, 0xff bytes,
+    // rbsp_trailing_bits 0x80). A gap too small for one (under 6 bytes) is filled with Annex B trailing_zero_8bits.
+    uint32_t gap = mCBGFrameSize - coded_size;
+    mCBGPadding.assign(gap, gap >= 6 ? 0xff : 0x00);
+    if (gap >= 6) {
+        static const unsigned char FILLER_NAL_START[5] = {0x00, 0x00, 0x00, 0x01, 0x0c};
+        memcpy(&mCBGPadding[0], FILLER_NAL_START, sizeof(FILLER_NAL_START));
+        mCBGPadding[gap - 1] = 0x80;
+    }
+
+    CDataBuffer data_array[4];
+    uint32_t count = 0;
+    if (slices_offset > 0) {
+        data_array[count].data = (unsigned char *)data;
+        data_array[count++].size = slices_offset;
+    }
+    if (!mCBGHeaderPadding.empty()) {
+        data_array[count].data = &mCBGHeaderPadding[0];
+        data_array[count++].size = (uint32_t)mCBGHeaderPadding.size();
+    }
+    data_array[count].data = (unsigned char *)&data[slices_offset];
+    data_array[count++].size = size - slices_offset;
+    if (gap > 0) {
+        data_array[count].data = &mCBGPadding[0];
+        data_array[count++].size = gap;
+    }
+    mCPManager->WriteSample(mTrackIndex, data_array, count);
 }
 
 void OP1AAVCTrack::CompleteWrite()

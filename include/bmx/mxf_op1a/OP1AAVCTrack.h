@@ -51,8 +51,10 @@ public:
     void SetHeader(const unsigned char *data, uint32_t size);
     void SetSPS(const unsigned char *data, uint32_t size);
     void SetPPS(const unsigned char *data, uint32_t size);
-    // Intra CBG (SMPTE RDD 32 C.1): every frame is padded with a filler data NAL unit to this coded frame size and
-    // the picture element is indexed as constant bytes per element. 0 (default) means variable size.
+    // Intra CBG (SMPTE RDD 32 C.1): the slice data of every frame is padded with a filler data NAL unit to this coded
+    // frame size and the picture element is indexed as constant bytes per element. The coded frame size does not count
+    // the other NAL units (access unit delimiter, parameter sets, SEI): they get the space that those of the first
+    // frame take, rounded up to a multiple of 512 bytes. 0 (default) means variable size.
     void SetCBGFrameSize(uint32_t size);
 
 protected:
@@ -61,9 +63,14 @@ protected:
     virtual void CompleteWrite();
 
 private:
+    void WriteCBGFrame(const unsigned char *data, uint32_t size);
+
+private:
     AVCWriterHelper mWriterHelper;
     uint32_t mCBGFrameSize;
+    uint32_t mCBGHeaderSize; // bytes of each picture element that are not slice data or padding
     std::vector<unsigned char> mCBGPadding;
+    std::vector<unsigned char> mCBGHeaderPadding;
 };
 
 }; // namespace bmx

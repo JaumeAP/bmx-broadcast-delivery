@@ -49,6 +49,6 @@ Status codes as in [st377-1_clause_matrix.md](st377-1_clause_matrix.md). Checker
 | B.6, Table B.2 | Index segmentation (should) | CHK | WARN; 59.94p allows 2400h or 2600h. |
 | B.7 | Random Index Pack present | CHK | |
 | B.8.4 | Data Item at most 11776 bytes, constant | PART | The element KLV is measured; the Fill after it is not. |
-| C.1.1, Tables C.2 and C.3 | Intra CBG coded frame sizes | CHK | A CBE Picture Element has one of the ten sizes. |
+| C.1.1, Tables C.2 and C.3 | Intra CBG coded frame sizes | CHK | The pictures of a CBE file have one of the ten sizes, counted as C.1.1 says: slice data and padding, without the other NAL units. |
 | C, Tables C.1 and C.4 to C.15 | Profiles, levels, VBR and Long GOP operating points | NOT | Needs the AVC bitstream. |
 | Annex D | Descriptor property values | NOT | |

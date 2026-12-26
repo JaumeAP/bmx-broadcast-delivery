@@ -71,6 +71,9 @@ public:
     void SetPPS(const unsigned char *data, uint32_t size);
     // Intra CBG coded frame size; without HRD parameters it gives the AVC Maximum Bitrate (SMPTE RDD 32 Table D.4)
     void SetCBGFrameSize(uint32_t size);
+    // The offset of the first slice NAL unit in the access unit, and the total size of the slice and filler data NAL
+    // units from there on, with their start codes
+    void GetCodedFrameSize(const unsigned char *data, uint32_t size, uint32_t *slices_offset, uint32_t *coded_size);
 
     void ProcessFrame(const unsigned char *data, uint32_t size);
     bool CheckTemporalOffsetsComplete(int64_t end_offset);

@@ -11,6 +11,7 @@ frame is not decoded here: mxf_dolby_e_metadata.py checks its metadata when an e
 """
 
 from mxf_dolby_e_metadata import check_dolby_e_metadata
+from mxf_avc import coded_frame_size
 from mxf_klv import KIND_TIMELINE_TRACK
 from mxf_profile import _non_audio
 
@@ -40,7 +41,7 @@ LONG_GOP_BUFFER = 200000000  # bits, one second at 200 Mbps
 
 # RDD 32 Tables 3 and 5: Picture Essence Coding (3201h) bytes 9 to 16 of 4:2:2 XAVC 4K
 XAVC_LABELS = {"xavc-intra-300": bytes.fromhex("0401020201323001"), "xavc-longgop-200": bytes.fromhex("0401020201316001")}
-INTRA_300_MAX_FRAME = 1250304  # RDD 32 Tables C.3 (CBG) and C.4 (VBR, the largest coded frame)
+INTRA_300_MAX_FRAME = 1250304  # RDD 32 Tables C.3 (CBG) and C.4 (VBR, the largest coded frame), slice data and padding
 LONG_GOP_MBPS = 200  # RDD 32 Table C.11
 
 
@@ -51,7 +52,7 @@ def check_profile_essence(rep, profile, sets, klvs, data):
     if profile.get("video_mbps") is not None:
         _check_bit_rate(rep, clause, profile["video_mbps"], rate, klvs, data)
     if profile.get("video_coding") is not None:
-        _check_coding(rep, clause, profile["video_coding"], rate, sets, klvs)
+        _check_coding(rep, clause, profile["video_coding"], rate, sets, klvs, data)
     if profile.get("dolbye_tracks") == []:
         _check_no_dolby_e(rep, clause, sets, klvs, data)
     elif profile.get("dolbye_tracks") is not None:
@@ -104,7 +105,7 @@ def _check_bit_rate(rep, clause, mbps, rate, klvs, data):
         rep.error(clause, "video essence runs at %.1f Mbps on average, the profile takes %d" % (mean / 1e6, mbps))
 
 
-def _check_coding(rep, clause, codings, rate, sets, klvs):
+def _check_coding(rep, clause, codings, rate, sets, klvs, data):
     """The Picture Essence Coding label, and what tells the class: the largest frame (Intra) or the mean rate (Long GOP)."""
     labels = [bytes(items.get(0x3201, b"")[8:]) for kind, items in sets if kind in (0x28, 0x29, 0x51)]
     found = [name for name in codings if XAVC_LABELS[name] in labels]
@@ -112,15 +113,17 @@ def _check_coding(rep, clause, codings, rate, sets, klvs):
         rep.error(clause, "Picture Essence Coding %s, the profile takes %s" % (
             " and ".join(label.hex() or "absent" for label in labels) or "absent", " or ".join(codings)))
         return
-    sizes = [length for _pos, key, _vpos, length in klvs
-             if key[:4] == b"\x06\x0e\x2b\x34" and key[4:6] == b"\x01\x02" and key[12] == GC_PICTURE_FRAME]
+    elements = [(vpos, length) for _pos, key, vpos, length in klvs
+                if key[:4] == b"\x06\x0e\x2b\x34" and key[4:6] == b"\x01\x02" and key[12] == GC_PICTURE_FRAME]
     if found[0] == "xavc-intra-300":
-        if max(sizes, default=0) > INTRA_300_MAX_FRAME:
-            rep.error(clause, "a picture of %d bytes, XAVC Intra Class 300 takes at most %d (RDD 32 Table C.4)" % (
-                max(sizes), INTRA_300_MAX_FRAME))
-    elif rate is not None and sizes:
-        mean = sum(sizes) * 8 * rate / len(sizes) / 1e6
-        if mean > LONG_GOP_MBPS * (1 + RATE_TOLERANCE) + LONG_GOP_BUFFER / 1e6 * rate / len(sizes):
+        # An element without slice data is not a picture of this coding: all of it counts
+        largest = max((coded_frame_size(data, vpos, vpos + length) or length for vpos, length in elements), default=0)
+        if largest > INTRA_300_MAX_FRAME:
+            rep.error(clause, "a picture of %d bytes of slice data and padding, XAVC Intra Class 300 takes at most %d (RDD 32 Table C.4)" % (
+                largest, INTRA_300_MAX_FRAME))
+    elif rate is not None and elements:
+        mean = sum(length for _, length in elements) * 8 * rate / len(elements) / 1e6
+        if mean > LONG_GOP_MBPS * (1 + RATE_TOLERANCE) + LONG_GOP_BUFFER / 1e6 * rate / len(elements):
             rep.error(clause, "video essence runs at %.1f Mbps on average, XAVC Long GOP 200 takes at most %d" % (mean, LONG_GOP_MBPS))
         else:
             rep.info(clause, "XAVC Long GOP video at %.1f Mbps on average" % mean)

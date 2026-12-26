@@ -642,8 +642,9 @@ static void usage(const char *cmd)
     printf("    --system-item           Add system item\n");
     printf("    --xavc-intra-cbg <size> Write AVC High 10 / 4:2:2 Intra video as XAVC Intra CBG (SMPTE RDD 32 "
            "7.3.1.1):\n");
-    printf("                            every frame is padded with a filler data NAL unit to <size> bytes and the "
-           "index is CBE\n");
+    printf("                            the slice data of every frame is padded with a filler data NAL unit to "
+           "<size> bytes\n");
+    printf("                            (the other NAL units are not counted) and the index is CBE\n");
     printf("                            <size> is the coded frame size of the operating point (RDD 32 Tables C.2, "
            "C.3),\n");
     printf("                            e.g. 1250304 for 4K Class 300 or 1999872 for 4K Class 480\n");
