@@ -62,6 +62,8 @@ if(Python3_Interpreter_FOUND)
     )
     set_tests_properties(${sample_tests} PROPERTIES FIXTURES_SETUP "smpte_check_samples")
     set_property(TEST bmx_cli_smpte_conformance APPEND PROPERTY FIXTURES_REQUIRED "smpte_check_samples")
+    # Over 30 s: ctest -LE slow leaves it out
+    set_property(TEST bmx_cli_smpte_conformance APPEND PROPERTY LABELS slow)
 
     # The delivery script is a POSIX shell script
     if(UNIX)
