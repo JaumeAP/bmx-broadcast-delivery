@@ -50,6 +50,8 @@ The ctest `-j<num cpu>` option can be used to run tests in parallel. E.g. `ctest
 
 The ctest `-R` option can be used to run a single test or multiple tests that match a name pattern. E.g. `ctest -R bmx_imf` will run the IMF tests and `bmx_imf_timed_text` will run the IMF Timed Text test.
 
+The tests that take over 30 seconds have the label `slow`. `ctest -LE slow` leaves them out and `ctest -L slow` runs only them (and the tests that write their input files). Run the whole suite before a release.
+
 The ctest `-V` option will show cmake debug messages as well as the test command output and errors.
 
 ### Test Data

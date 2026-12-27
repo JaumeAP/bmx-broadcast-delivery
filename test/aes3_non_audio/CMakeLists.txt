@@ -20,3 +20,9 @@ foreach(test ${tests})
     )
     setup_test("aes3_non_audio" "bmx_aes3_non_audio_${test}" "${args}")
 endforeach()
+
+# Over 30 s each: ctest -LE slow leaves them out
+set_property(TEST bmx_aes3_non_audio_op1a_continuity_wrap APPEND PROPERTY LABELS slow)
+if(UNIX)
+    set_property(TEST bmx_aes3_non_audio_delivery_ard_partitions APPEND PROPERTY LABELS slow)
+endif()
