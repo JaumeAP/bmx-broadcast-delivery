@@ -37,7 +37,7 @@ if(build_expat_source)
         FetchContent_Declare(FT_libexpat
 			SOURCE_SUBDIR expat
             GIT_REPOSITORY https://github.com/libexpat/libexpat
-            GIT_TAG R_2_8_0
+            GIT_TAG R_2_9_0
         )
     endif()
 
