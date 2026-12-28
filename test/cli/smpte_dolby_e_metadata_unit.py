@@ -33,7 +33,7 @@ count = 0
 CLAUSE = "profile:t"
 ELEMENTS = [(b"\1\2\3\4\5\6", b"\x11\x12\x13\x14\x15\x16"), (b"\7\7\7", b"\x17\x17\x17")]
 
-MAIN = {"bsmod": 0, "acmod": 7, "lfeon": True, "xbsi1e": True, "dmixmod": 2, "sur90on": False, "compre": False, "compr1": 1}
+MAIN = {"bsmod": 0, "acmod": 7, "lfeon": True, "xbsi1e": True, "dmixmod": 2, "sur90on": False, "compre": False, "compr1": 1, "dialnorm": 23}
 STEREO = {**MAIN, "acmod": 2, "lfeon": False, "xbsi1e": False, "dmixmod": 0, "compr1": 5}
 
 
@@ -109,6 +109,12 @@ expect("Lt/Rt (valid)", with_main(":downmix-ltrt", dmixmod=1))
 expect("RF profile none (valid)", with_main(":rf-profile", compr1=0))
 expect("RF profile of programme 2", check(report(programmes=(MAIN, {**STEREO, "compr1": 9})), "5.1+2:rf-profile")[0],
        mismatch("programme 2: no dynamic range"))
+
+for dialnorm, wanted in ((22, ()), (24, ()), (21, (mismatch("programme 2: dialnorm -21, the profile takes -23"),)),
+                         (25, (mismatch("programme 2: dialnorm -25, the profile takes -23"),))):
+    programmes = report(programmes=(MAIN, {**STEREO, "dialnorm": dialnorm}))
+    expect("dialnorm %d" % dialnorm, check(programmes, "5.1+2:dialnorm-23")[0], *wanted)
+    expect("dialnorm %d not asked for" % dialnorm, check(programmes, "5.1+2:lfe")[0])
 
 FOUR = report("2+2+2+2", [STEREO] * 4, [["Catala"], ["Galego"], ["Euskara"], ["Valencia"]])
 expect("2+2+2+2 (valid)", check(FOUR, "2+2+2+2:text")[0])

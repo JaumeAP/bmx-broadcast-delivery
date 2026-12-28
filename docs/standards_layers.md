@@ -152,11 +152,17 @@ mxf_smpte_check.py --loudness 1-2 --bmxloudness path/to/bmxloudness programme.mx
 ```
 
 `--loudness` takes the sound channels of one mix, counted from 1 over all the sound tracks: one channel (mono), two (L R),
-five (L R C Ls Rs) or six (L R C LFE Ls Rs; the LFE is left out of the loudness only). A `/` separates the mixes of a file with
+five (L R C Ls Rs), six (L R C LFE Ls Rs; the LFE is left out of the loudness only) or ten (5.1.4: L R C LFE Ls Rs Tfl Tfr Tbl
+Tbr, the last four with the weight 1.00 of BS.1770 for overhead channels). A `/` separates the mixes of a file with
 more than one: `1-2/3-8`. The report names the channels that are in no mix. Without `--bmxloudness`, the program is
 looked for on `PATH`; when it gives no values, the exit status is 2 and the file gets no result. The sound is 48 kHz PCM of 16
 or 24 bits, frame-wrapped or clip-wrapped, and of any length: the samples are piped to `bmxloudness --pcm`. The limits are
 compared with the values as printed, with one decimal.
+
+A delivery profile can name the mixes itself, in the column "loudness" of its table, in the same format. `--profile NAME` then
+measures them, and a mix that is digital silence is reported as silent, without an error. Without `bmxloudness` the report says
+that the loudness is not checked. `--loudness` goes before the column. No profile of
+[profiles.tsv](../meta/dolby_e_delivery/profiles.tsv) names a mix; `DOLBY_E_PROFILES` names another table.
 
 | Finding | Limit |
 |---|---|
@@ -188,6 +194,6 @@ channels), every value is the expected one.
 | MXF OP1a wrapper | SMPTE | `-t op1a` / `-t rdd9` |
 | SMPTE timecode, synchronous with the audio | SMPTE | `-t` start timecode, ST 12-1 |
 | XAVC Intra 300 / XAVC Long GOP 200 | SMPTE (RDD 32) | `rtve-uhd` profile of the delivery script; `-G` for Long GOP |
-| R 128 loudness, -23 LUFS ±1 LU, true peak limit | EBU | `bmxloudness --target -23 --tolerance 1 --max-tp -1` on the stereo mix (tracks 1-2); the RTVE text reads "1 dBTP", R 128 sets -1 dBTP, the stricter value |
+| R 128 loudness, -23 LUFS ±1 LU, true peak limit | EBU | `bmxloudness --target -23 --tolerance 1 --max-tp -1` on the stereo mix (tracks 1-2), or `mxf_smpte_check.py --loudness 1-2/5-14` on the UHD master (stereo and 5.1.4); the RTVE text reads "1 dBTP", R 128 sets -1 dBTP, the stricter value |
 | EBU-STL subtitles (Tech 3264) | EBU | outside bmx |
 | Audio description as BWF | EBU | `rtve-ad` profile of the delivery script (`-t wave`) |

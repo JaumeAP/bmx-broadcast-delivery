@@ -3,8 +3,9 @@
 The profile table meta/dolby_e_delivery/profiles.tsv is shared with the writer (dolby_e_delivery.sh). The checker
 reads from the MXF metadata what the table states: clip type, audio track count, edit rate, sample rate, quantization
 bits, KAG and colour (primaries, transfer characteristic, coding equations). A profile result means "consistent with the profile as the checker reads it", never a certificate of
-the broadcaster's specification: rules the table does not hold (loudness) are not checked. The columns
-that need the essence (video bit rate, Dolby E tracks and metadata, video coding) are checked by mxf_profile_essence.py, and the rows of
+the broadcaster's specification: rules the table does not hold are not checked. The mixes of the column "loudness" are
+measured by mxf_loudness.py. The columns that need the essence (video bit rate, Dolby E tracks and metadata, video coding) are
+checked by mxf_profile_essence.py, and the rows of
 sound files (clip wave or bwf) by wave_profile.py.
 """
 
@@ -13,6 +14,7 @@ import re
 import struct
 
 from mxf_dolby_e_metadata import parse_requirements
+from mxf_mixes import parse_mixes
 
 # Descriptor kinds: 0x42 Generic Sound, 0x47 AES3 Audio, 0x48 Wave Audio; 0x28 CDCI, 0x29 RGBA, 0x51 MPEG Video.
 SOUND_KINDS = (0x42, 0x47, 0x48)
@@ -22,7 +24,7 @@ COLUMNS = ("profile", "clip", "channels", "rates", "bits24", "kag", "colour")
 # Optional columns (after the first 7 of a row, '*' when absent): picture size WxH, scan p or i, chroma 422 or 444, video bit
 # depth (list), and a Timecode Component (1) in the file. Rows with 7 columns keep their earlier meaning.
 OPTIONAL_COLUMNS = ("size", "scan", "chroma", "video_bits", "tc_track", "tc_start", "dolbye_bits", "video_mbps", "dolbye_tracks",
-                    "video_coding", "dolbye_metadata")
+                    "video_coding", "dolbye_metadata", "loudness", "file_name")
 SCAN_LAYOUTS = {"p": 0, "i": 1}  # Frame Layout 320Ch: 0 full frame (progressive), 1 separate fields (interlaced)
 CHROMA_SUBSAMPLING = {"422": (2, 1), "444": (1, 1)}  # (Horizontal Subsampling 3302h, Vertical Subsampling 3308h)
 WAVE_CLIPS = ("wave", "bwf")  # rows of sound files, not MXF
@@ -62,7 +64,7 @@ def load_profile(name, path=None):
                 raise ValueError("%s: WAVE bits column of %s is %r, expected 0 or 1, or 16 for a sound file" % (path, fields[0], fields[4]))
             if fields[6] != "*" and fields[6] not in COLOURS:
                 raise ValueError("%s: colour column of %s is %r, expected * or one of %s" % (path, fields[0], fields[6], ", ".join(COLOURS)))
-            size, scan, chroma, bits, tc, tc_start, dolbye, mbps, layouts, codings, metadata = fields[7:]
+            size, scan, chroma, bits, tc, tc_start, dolbye, mbps, layouts, codings, metadata, loudness, file_name = fields[7:]
             if size != "*" and not re.fullmatch(r"[0-9]+x[0-9]+", size):
                 raise ValueError("%s: size column of %s is %r, expected * or WxH" % (path, fields[0], size))
             if scan not in ("*", "p", "i") or chroma not in ("*", "422", "444", "422,444") or not (bits == "*" or re.fullmatch(r"[0-9]+(,[0-9]+)*", bits)) or tc not in ("*", "0", "1") or not (tc_start == "*" or re.fullmatch(r"[0-9]+", tc_start)) or not (dolbye == "*" or re.fullmatch(r"[0-9]+", dolbye)):
@@ -77,6 +79,15 @@ def load_profile(name, path=None):
                     parse_requirements(metadata)
                 except ValueError as e:
                     raise ValueError("%s: Dolby E metadata column of %s: %s" % (path, fields[0], e)) from e
+            if loudness != "*":
+                try:
+                    parse_mixes(loudness)
+                except ValueError as e:
+                    raise ValueError("%s: loudness column of %s: %s" % (path, fields[0], e)) from e
+            if file_name != "*" and not re.fullmatch(r"\w+", file_name, re.ASCII):
+                raise ValueError("%s: file name column of %s is %r, expected * or a word" % (path, fields[0], file_name))
+            if fields[1] in WAVE_CLIPS and (loudness != "*" or file_name != "*"):
+                raise ValueError("%s: %s: the loudness and file name columns are for MXF files" % (path, fields[0]))
             if fields[0] in rows:
                 raise ValueError("%s: profile %s twice" % (path, fields[0]))
             rows[fields[0]] = fields
@@ -99,6 +110,8 @@ def load_profile(name, path=None):
     row["dolbye_tracks"] = {"*": None, "none": []}.get(row["dolbye_tracks"], row["dolbye_tracks"].split(","))
     row["video_coding"] = None if row["video_coding"] == "*" else row["video_coding"].split(",")
     row["dolbye_metadata"] = None if row["dolbye_metadata"] == "*" else parse_requirements(row["dolbye_metadata"])
+    row["loudness"] = None if row["loudness"] == "*" else parse_mixes(row["loudness"])
+    row["file_name"] = None if row["file_name"] == "*" else row["file_name"]
     return row
 
 
@@ -109,6 +122,15 @@ def _valid_layouts(text):
         if not found or int(found[1]) % 2 != 1 or int(found[2]) % 2 != 0 or int(found[1]) > int(found[2]):
             return False
     return True
+
+
+def check_file_name(rep, profile, path):
+    """Column "file name": TITLE_YEAR_NAME, of unaccented letters, digits and underscores. A WARN: the file itself is not wrong."""
+    wanted = profile["file_name"]
+    stem = os.path.splitext(os.path.basename(path))[0]
+    if wanted is not None and not re.fullmatch(r"\w+_[0-9]{4}_" + wanted, stem, re.ASCII):
+        rep.warn("profile:%s" % profile["profile"], "file name %r, the profile takes TITLE_YEAR_%s, of unaccented letters, digits and "
+                 "underscores" % (stem, wanted))
 
 
 def is_wave(profile):

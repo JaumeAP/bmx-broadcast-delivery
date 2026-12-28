@@ -23,7 +23,7 @@ REPORT_VERSION = 1
 EXIT_NO_DOLBY_E = 1
 SAMPLE_BYTES = 3
 CLAUSE = "rdd6:metadata"
-NEEDS = ("downmix-loro", "downmix-ltrt", "phase-shift-off", "lfe", "rf-profile", "timecode", "text")  # what a profile may ask for
+NEEDS = ("downmix-loro", "downmix-ltrt", "phase-shift-off", "lfe", "rf-profile", "timecode", "text", "dialnorm-23")  # what a profile may ask for
 DOWNMIX = {0: "not indicated", 1: "Lt/Rt", 2: "Lo/Ro"}  # RDD 6 Table 7-10
 RF_PROFILES = {0: "none", 1: "Film Standard", 2: "Film Light", 3: "Music Standard", 4: "Music Light", 5: "Speech"}  # RDD 6 Table 7-18
 SERVICES = ("complete main", "music and effects", "visually impaired", "hearing impaired", "dialogue", "commentary",
@@ -34,7 +34,7 @@ def parse_requirements(text):
     """The profile column: '5-6=5.1+2:lfe:timecode,7-8=5.1+2' as {index of the first track: (configuration, needs)}."""
     found = {}
     for item in text.split(","):
-        match = re.fullmatch(r"([1-9][0-9]*)-([1-9][0-9]*)=([0-9][0-9.+x]*)((?::[a-z-]+)*)", item)
+        match = re.fullmatch(r"([1-9][0-9]*)-([1-9][0-9]*)=([0-9][0-9.+x]*)((?::[a-z0-9-]+)*)", item)
         if not match:
             raise ValueError("%r is not like 3-4=5.1+2:lfe" % item)
         first, last, needs = int(match[1]), int(match[2]), match[4].split(":")[1:]
@@ -180,6 +180,8 @@ def _compare_programmes(programmes, needs):
     for number, programme in enumerate(programmes, 1):
         if "rf-profile" in needs and _rf_profile(programme) is None:
             yield "programme %d: no dynamic range profile for RF" % number
+        if "dialnorm-23" in needs and abs(programme["dialnorm"] - 23) > 1:
+            yield "programme %d: dialnorm -%d, the profile takes -23, 1 dB more or less" % (number, programme["dialnorm"])
 
 
 def _rf_profile(programme):

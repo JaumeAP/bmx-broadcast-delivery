@@ -28,7 +28,7 @@ The checker runs the program once for each Dolby E pair, without arguments.
 | `runCount` | Number of runs of frames with the same metadata |
 | `runs` | The runs in order; the program may list only the first ones |
 
-Frames are counted from 0. Each run has `firstFrame`, `frames`, `frameRate` (text, such as `25`), `programConfigName` (text, such as `5.1+2`) and `programmes`, a list with the AC-3 metadata of each programme. The checker reads these fields of a programme, with the names and codes of RDD 6: `bsmod`, `lfeon`, `xbsi1e`, `dmixmod`, `sur90on`, `compre` and `compr1`. The fields `lfeon`, `xbsi1e`, `sur90on` and `compre` are booleans, the others are numbers. Other fields are ignored.
+Frames are counted from 0. Each run has `firstFrame`, `frames`, `frameRate` (text, such as `25`), `programConfigName` (text, such as `5.1+2`) and `programmes`, a list with the AC-3 metadata of each programme. The checker reads these fields of a programme, with the names and codes of RDD 6: `bsmod`, `lfeon`, `xbsi1e`, `dmixmod`, `sur90on`, `compre` and `compr1`, and `dialnorm` when the profile asks for it. The fields `lfeon`, `xbsi1e`, `sur90on` and `compre` are booleans, the others are numbers. Other fields are ignored.
 
 ## Rules
 
@@ -44,7 +44,7 @@ The report also lists the number of frames, the first timecode, the programme co
 
 ## Profile column
 
-The last column of a profile table, "Dolby E metadata", asks for more. It is a list of track pairs, each with its programme configuration and the needs that apply to it:
+The column "Dolby E metadata" of a profile table asks for more. It is a list of track pairs, each with its programme configuration and the needs that apply to it:
 
 ```
 5-6=5.1+2:lfe:timecode,7-8=5.1+2
@@ -60,5 +60,6 @@ A pair without Dolby E is not judged by this column. Each difference is an error
 | `rf-profile` | Every programme states a dynamic range profile for RF; the profile "none" is accepted |
 | `timecode` | Every frame has a timecode |
 | `text` | Every programme has a description text |
+| `dialnorm-23` | The dialogue level of every programme is -23, 1 dB more or less (`dialnorm` 22 to 24) |
 
 No profile in [profiles.tsv](../meta/dolby_e_delivery/profiles.tsv) uses the column. `DOLBY_E_PROFILES` names another table.

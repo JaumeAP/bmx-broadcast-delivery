@@ -27,7 +27,8 @@ labels have them always.
 WAVE file (see wave_profile.py).
 --dcinema adds the SMPTE ST 429-3 D-Cinema Track File constraints (also run for ST 429-18 files).
 --loudness CHANNELS measures the EBU R 128 loudness and true peak of a PCM mix, such as 1-2, with bmxloudness (see
-mxf_loudness.py). The program is looked for on PATH, or given with --bmxloudness FILE.
+mxf_loudness.py). The program is looked for on PATH, or given with --bmxloudness FILE. A profile may name the mixes itself; without
+the program, its report says that the loudness is not checked.
 --keys FILE reads the ST 429-6 keys of encrypted files, one line for each: Cryptographic Key ID, key and, when Annex B does not
 derive it, MIC key, in hexadecimal.
 """
@@ -71,10 +72,11 @@ from mxf_st429_20 import check_st429_20  # noqa: E402
 from mxf_st429_6 import check_st429_6, is_encrypted_triplet, read_keys, read_triplet  # noqa: E402
 from mxf_rdd57 import check_rdd57  # noqa: E402
 from mxf_cinema_profile import check_cinema_profile, load_cinema_profile  # noqa: E402
-from mxf_profile import check_profile, is_wave, load_profile, wants_rdd9  # noqa: E402
+from mxf_profile import check_file_name, check_profile, is_wave, load_profile, wants_rdd9  # noqa: E402
 from mxf_profile_essence import check_dolby_e, check_profile_essence  # noqa: E402
 from mxf_verdict import verdicts  # noqa: E402
-from mxf_loudness import ToolFailed, check_mixes, parse_mixes  # noqa: E402
+from mxf_loudness import ToolFailed, check_mixes, check_profile_mixes  # noqa: E402
+from mxf_mixes import parse_mixes  # noqa: E402
 from wave_profile import NotWave, check_wave_profile  # noqa: E402
 
 
@@ -308,8 +310,9 @@ def check_rip(rep, rip, partitions, base, size):
 
 
 
-def check(path, rdd9=False, rdd32=False, imf=False, imf_adm=False, profile=None, dcinema=False, cinema_profile=None, loudness=None, keys=None, rdd57=False, inspect=None):
-    """Returns (report, summary). Raises NotMXF when the file cannot be parsed as MXF. inspect: function that gets the parts that
+def check(path, rdd9=False, rdd32=False, imf=False, imf_adm=False, profile=None, dcinema=False, cinema_profile=None, loudness=None, keys=None, rdd57=False, inspect=None, meter=None):
+    """Returns (report, summary). Raises NotMXF when the file cannot be parsed as MXF. meter: the bmxloudness command for the mixes
+    that the profile names; loudness, with mixes of its own, goes first. inspect: function that gets the parts that
     were read, while the file is open."""
     rep = Report()
     with open(path, "rb") as f:
@@ -447,6 +450,7 @@ def check(path, rdd9=False, rdd32=False, imf=False, imf_adm=False, profile=None,
     if profile is not None:
         check_profile(rep, profile, sets, header["op"], sorted({p["kag"] for p in partitions}))
         check_profile_essence(rep, profile, sets, klvs, data)
+        check_file_name(rep, profile, path)
     check_dolby_e(rep, profile, sets, klvs, data)
     if rdd57:
         if iab["dci"]:
@@ -459,6 +463,8 @@ def check(path, rdd9=False, rdd32=False, imf=False, imf_adm=False, profile=None,
 
     if loudness is not None:
         check_mixes(rep, *loudness, sets, klvs, data)
+    elif profile is not None and profile["loudness"] is not None:
+        check_profile_mixes(rep, meter, profile["loudness"], sets, klvs, data)
 
     if inspect is not None:
         inspect(sets=sets, ul_tags=ul_tags, containers=containers, headers=headers, iab=iab, encrypted=interleave.encrypted, data=data)
@@ -527,8 +533,9 @@ def main(argv):
             values[flag] = args[at + 1]
             del args[at : at + 2]
     loudness = None
+    profile_mixes = profile is not None and profile["loudness"] is not None
+    program = shutil.which(values.get("--bmxloudness", "bmxloudness")) if "--loudness" in values or profile_mixes else None
     if "--loudness" in values:
-        program = shutil.which(values.get("--bmxloudness", "bmxloudness"))
         if program is None:
             print("--loudness: no bmxloudness program; build it with -DBMX_BUILD_EBU_R128=ON and give it with --bmxloudness", file=sys.stderr)
             return 2
@@ -540,8 +547,9 @@ def main(argv):
         except ValueError as e:
             print("--loudness: %s" % e, file=sys.stderr)
             return 2
-    elif "--bmxloudness" in values:
-        print("--bmxloudness needs --loudness", file=sys.stderr)
+    elif "--bmxloudness" in values and program is None:
+        print("--bmxloudness: no such program" if profile_mixes else "--bmxloudness needs --loudness, or a profile that names the mixes",
+              file=sys.stderr)
         return 2
     keys = None
     if "--keys" in values:
@@ -566,7 +574,7 @@ def main(argv):
             if profile is not None and is_wave(profile):
                 rep, summary = check_wave_profile(Report(), profile, path), None
             else:
-                rep, summary = check(path, rdd9=rdd9, rdd32=rdd32, imf=imf, imf_adm=imf_adm, profile=profile, dcinema=dcinema, cinema_profile=cinema_profile, loudness=loudness, keys=keys, rdd57=rdd57)
+                rep, summary = check(path, rdd9=rdd9, rdd32=rdd32, imf=imf, imf_adm=imf_adm, profile=profile, dcinema=dcinema, cinema_profile=cinema_profile, loudness=loudness, keys=keys, rdd57=rdd57, meter=[program] if program else None)
         except OSError as e:
             print("%s: %s" % (path, e))
             worst = max(worst, 2)
@@ -576,7 +584,7 @@ def main(argv):
             worst = max(worst, 2)
             continue
         except ToolFailed as e:
-            print("== %s\n   --loudness: %s" % (path, e))
+            print("== %s\n   loudness: %s" % (path, e))
             worst = max(worst, 2)
             continue
         except Exception as e:  # checker bug: never report PASS or FAIL for the file

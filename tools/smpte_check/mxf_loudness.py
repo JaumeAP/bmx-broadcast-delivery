@@ -7,8 +7,9 @@
 
 The samples of the chosen channels are piped to bmxloudness, which measures them. The channels of all the sound tracks
 are counted from 1, in Track Number order. One channel is a mono mix, two are L R, five are L R C Ls Rs, six are L R C LFE Ls
-Rs. The LFE is left out of the loudness, as ITU-R BS.1770 says, and counts for the true peak. A file with more than one mix
-is measured once for each: 1-2/3-8.
+Rs, ten are 5.1.4 (L R C LFE Ls Rs Tfl Tfr Tbl Tbr). The LFE is left out of the loudness, as ITU-R BS.1770 says, and counts for
+the true peak. A file with more than one mix is measured once for each: 1-2/3-8. A delivery profile may name the mixes itself, in
+the column "loudness" of its table; there a mix may be silent.
 
 Limits of EBU R 128: programme loudness -23 LUFS. A file check allows 0.2 LU for the measurement; up to 1 LU is for programmes
 where the target cannot be achieved in practice, such as live ones, and gives a WARN. True peak at most -1 dBTP; the
@@ -19,15 +20,16 @@ after each chosen channel, when the two have the same sample size and length.
 """
 
 import contextlib
+import math
 import re
 import subprocess
 from collections import namedtuple
 
+from mxf_mixes import WEIGHTS
 from mxf_profile import _non_audio
 from mxf_profile_essence import _find_burst, _sound_tracks
 from mxf_structure import _int_item
 
-WEIGHTS = {1: "1", 2: "1,1", 5: "1,1,1,1.41,1.41", 6: "1,1,1,lfe,1.41,1.41"}  # ITU-R BS.1770 Table 3, by number of channels
 TARGET, TOLERANCE, LIVE_TOLERANCE = -23.0, 0.2, 1.0
 MAX_TRUE_PEAK, PEAK_TOLERANCE = -1.0, 0.3
 SAMPLE_RATE = 48000
@@ -50,34 +52,23 @@ class ToolFailed(Exception):
     """bmxloudness gave no values: nothing can be said about the file."""
 
 
-def parse_channels(text):
-    """'1-2' or '1,2,3,4,9,10' as a list of channel indexes from 0. Raises ValueError."""
-    channels = []
-    for part in text.split(","):
-        found = re.fullmatch(r"([0-9]{1,3})(?:-([0-9]{1,3}))?", part)
-        if found is None or int(found.group(2) or found.group(1)) < int(found.group(1)):
-            raise ValueError("%r is not a list of channels such as 1-2" % text)
-        first, last = int(found.group(1)), int(found.group(2) or found.group(1))
-        channels.extend(range(first - 1, last))
-    if len(channels) not in WEIGHTS or min(channels) < 0 or len(set(channels)) != len(channels):
-        raise ValueError("%r: takes 1 channel (mono), 2 (L R), 5 (L R C Ls Rs) or 6 (L R C LFE Ls Rs), counted from 1, each one once" % text)
-    return channels
+def check_profile_mixes(rep, command, mixes, sets, klvs, data):
+    """The mixes that a delivery profile names. command: None when there is no bmxloudness program."""
+    if command is None:
+        rep.info("r128:measurement", "the loudness is not checked: no bmxloudness program (--bmxloudness FILE)")
+        return
+    check_mixes(rep, command, mixes, sets, klvs, data, may_be_silent=True)
 
 
-def parse_mixes(text):
-    """'1-2/3-8' as one list of channel indexes for each mix. Raises ValueError."""
-    return [parse_channels(mix) for mix in text.split("/")]
-
-
-def check_mixes(rep, command, mixes, sets, klvs, data):
+def check_mixes(rep, command, mixes, sets, klvs, data, may_be_silent=False):
     """check_loudness for each mix, and what the file has besides them."""
     for channels in mixes:
-        check_loudness(rep, command, channels, sets, klvs, data)
+        check_loudness(rep, command, channels, sets, klvs, data, may_be_silent)
     count = sum(_int_item(items, 0x3D07, ">I", 4) or 0 for _number, _kind, items in _sound_tracks(sets))
     others = [str(c + 1) for c in range(count) if not any(c in channels for channels in mixes)]
     unread = []
     if others:
-        unread.append("the sound channels that --loudness does not name (%s)" % ", ".join(others))
+        unread.append("the sound channels that are in no measured mix (%s)" % ", ".join(others))
     if any(kind in IMMERSIVE_KINDS for kind, _items in sets):
         unread.append("the immersive sound")
     if DOCUMENT in rep.unread:
@@ -86,9 +77,9 @@ def check_mixes(rep, command, mixes, sets, klvs, data):
         rep.unread[DOCUMENT] = "; ".join(unread)
 
 
-def check_loudness(rep, command, channels, sets, klvs, data):
+def check_loudness(rep, command, channels, sets, klvs, data, may_be_silent=False):
     """command: the start of the bmxloudness command line. A mix that cannot be measured is an ERROR: the check was asked for.
-    Raises ToolFailed when bmxloudness gives no values."""
+    may_be_silent: digital silence is a mix that the file does not have. Raises ToolFailed when bmxloudness gives no values."""
     name = "channels %s" % ",".join(str(c + 1) for c in channels)
     try:
         values = _measure(command, channels, sets, klvs, data)
@@ -96,6 +87,9 @@ def check_loudness(rep, command, channels, sets, klvs, data):
         rep.error("r128:measurement", "%s not measured: %s" % (name, e))
         return
     loudness, loudness_range, peak, momentary, short_term = values
+    if may_be_silent and peak == -math.inf:
+        rep.info("r128:measurement", "%s: silent" % name)
+        return
     rep.info("r128:measurement", "%s: %.1f LUFS, loudness range %.1f LU, true peak %.1f dBTP, maximum momentary %.1f and "
              "short-term %.1f LUFS" % (name, loudness, loudness_range, peak, momentary, short_term))
     away, over = round(abs(loudness - TARGET), 1), round(peak - MAX_TRUE_PEAK, 1)

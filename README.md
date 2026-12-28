@@ -184,7 +184,7 @@ The `profile` names are those of the [delivery script](./meta/dolby_e_delivery/R
 
 | Document | What it covers here | Status | Not covered |
 |---|---|---|---|
-| [RTVE technical specification, 07/07/2026](./docs/rtve_clause_matrix.md) | `rtve-hd`, `rtve-uhd`, `rtve-signed`, `rtve-promo`, `rtve-promo-uhd`, `rtve-com-hd`, `rtve-com-uhd`: MXF values, HD bit rate, XAVC class, Dolby E tracks. `rtve-ad`, `rtve-com-wav`: WAVE values | Partial | Loudness, Dolby E metadata, content, MP4 and `.mov` files. The document is not public |
+| [RTVE technical specification, 07/07/2026](./docs/rtve_clause_matrix.md) | `rtve-hd`, `rtve-uhd`, `rtve-signed`, `rtve-promo`, `rtve-promo-uhd`, `rtve-com-hd`, `rtve-com-uhd`: MXF values, HD bit rate, XAVC class, Dolby E tracks. `rtve-ad`, `rtve-com-wav`: WAVE values | Partial | The loudness of the PCM mixes, the Dolby E metadata (with an external reader) and the file name are checked when the profile table names them. Not covered: loudness inside Dolby E, content, MP4 and `.mov` files. The document is not public |
 | CBC program delivery, version 8 (January 2026) | `hd -R` | Partial | Bit rate, stereo layout, 23.976p |
 | BSkyB commissioning specification, version 1.0 | `op1a-hd` | Partial | Dolby E metadata, loudness. Newer Sky rules are not covered |
 | TV 2 Denmark delivery specification 2024, 5.2 | `xavc-hd` | Partial | The 2-track delivery |

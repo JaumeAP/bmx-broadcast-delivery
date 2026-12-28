@@ -84,7 +84,27 @@ loudness("surround.mxf", 0, "1-6", "-23.0 LUFS", "true peak -6.0 dBTP", "result:
 wrap("five.mxf", "-t", "op1a", "-f", "25", "--wave", wave("five.wav", (-28, -28, -24, -30, -30), 24))
 loudness("five.mxf", 0, "1-5", "channels 1,2,3,4,5: -23.0 LUFS", "result: PASS")
 loudness("eight.mxf", 0, "1-2/5-6", "channels 1,2: -23.0 LUFS", "channels 5,6: -23.5 LUFS",
-         "the sound channels that --loudness does not name (3, 4, 7, 8)")
+         "the sound channels that are in no measured mix (3, 4, 7, 8)")
+
+# 5.1.4: the overhead channels weigh 1.0 and the LFE nothing, so nine channels at -23 - 10 log10(9.82 / 2) LU
+level = -23 - 10 * math.log10((3 + 2 * 1.41 + 4) / 2)
+wrap("immersive.mxf", "-t", "op1a", "-f", "25", "--wave", wave("immersive.wav", (level,) * 3 + (-6,) + (level,) * 6, 24))
+loudness("immersive.mxf", 0, "1-10", "channels 1,2,3,4,5,6,7,8,9,10: -23.0 LUFS", "true peak -6.0 dBTP", "result: PASS")
+
+# The mixes of a delivery profile
+with open(path("profiles.tsv"), "w", encoding="utf-8") as table:
+    for name, mixes, file_name in (("good", "1-2/5-6", "*"), ("low", "3-4", "*"), ("named", "1-2", "MASTER"), ("none", "*", "*")):
+        table.write("\t".join([name, "op1a"] + ["*"] * 2 + ["0"] + ["*"] * 13 + [mixes, file_name]) + "\n")
+os.environ["DOLBY_E_PROFILES"] = path("profiles.tsv")
+meter = ("--bmxloudness", bmxloudness)
+expect("eight.mxf", 0, ["channels 1,2: -23.0 LUFS", "channels 5,6: -23.5 LUFS", "in no measured mix (3, 4, 7, 8)"], "--profile", "good", *meter)
+expect("eight.mxf", 1, ["programme loudness -33.0 LUFS, shall be -23.0"], "--profile", "low", *meter)
+expect("eight.mxf", 0, ["channels 1,2: -23.0 LUFS"], "--profile", "low", "--loudness", "1-2", *meter)
+expect("eight.mxf", 0, ["file name 'eight', the profile takes TITLE_YEAR_MASTER"], "--profile", "named", *meter)
+expect("eight.mxf", 2, ["--bmxloudness: no such program"], "--profile", "low", "--bmxloudness", path("absent"))
+expect("eight.mxf", 2, ["--bmxloudness needs --loudness"], "--profile", "none", *meter)
+expect("eight.mxf", 0, ["the loudness is not checked: no bmxloudness program"], "--profile", "low")
+del os.environ["DOLBY_E_PROFILES"]
 
 # Clip-wrapped, one mono channel: 3.01 LU below the stereo value
 wrap("clip.mxf", "-t", "op1a", "--clip-wrap", "-f", "25", "--wave", wave("mono.wav", (-20,), 24))
@@ -96,7 +116,7 @@ loudness("marked.mxf", 1, "1-2", "not measured: marked as non-audio, such as Dol
 
 # A program that gives no values: no result for the file
 status, output = run(sys.executable, checker, "--loudness", "1-2", "--bmxloudness", raw2bmx, path("eight.mxf"))
-if status != 2 or "--loudness: bmxloudness failed with exit status" not in output or "result:" in output:
+if status != 2 or "loudness: bmxloudness failed with exit status" not in output or "result:" in output:
     failures.append("wrong program: exit status %d, expected 2\n%s" % (status, output))
 
 # The command line
