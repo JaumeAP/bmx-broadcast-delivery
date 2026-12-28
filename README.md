@@ -93,14 +93,15 @@ tests of the delivery script also compare the `ard-hdf` and `ard-xdf` files with
 What this repository implements of each document, and how far that is shown by a check or a test. No official validator
 exists for these standards, so nothing here is a certificate of conformance, not even the rows marked **Verified**.
 
-| Status | Meaning |
-|---|---|
-| **Verified** | Verified against the document: `mxf_smpte_check.py` checks each rule of the document that a file can show, and each check has a negative test. Rules that come from another document count in the row of that document. The last column says what a file cannot show or the checker does not read |
-| **Partial** | Some of its rules are checked, by `mxf_smpte_check.py` or by a test. The last column says what is left out |
-| **Implemented** | The tools write or read it and tests cover the output, but its rules are not checked one by one |
-| **Referenced** | Cited or studied only. No conformance is claimed |
+| Status | Compliance | Meaning |
+|---|---|---|
+| **Verified** | Full, within the last column | Verified against the document: `mxf_smpte_check.py` checks each rule of the document that a file can show, and each check has a negative test. Rules that come from another document count in the row of that document. The last column says what a file cannot show or the checker does not read |
+| **Partial** | Partial | Some of its rules are checked, by `mxf_smpte_check.py` or by a test. The last column says what is left out |
+| **Implemented** | Partial, not measured | The tools write or read it and tests cover the output, but its rules are not checked one by one |
+| **Referenced** | None | Cited or studied only. No conformance is claimed |
 
-The year is the edition used; "n/r" means that the repository does not record it. The links lead to the clause by clause
+The year is the edition used; "n/r" means that the repository does not record it. The last column says when a later edition is in force
+(checked on 2026-12-28 at SMPTE and the ITU). The links lead to the clause by clause
 detail. [Requirements matrix](./docs/requirements-matrix.md) has the code and the test of each delivery rule.
 
 ### MXF container
@@ -139,7 +140,7 @@ detail. [Requirements matrix](./docs/requirements-matrix.md) has the code and th
 | SMPTE ST 2042-1 (n/r) VC-2 | Parser and wrapping | Implemented | |
 | SMPTE ST 436-1:2013 ANC and VBI | `--anc`, `--vbi` | Implemented | |
 | SMPTE RDD 6:2008, ST 2020 (n/r) Dolby E metadata in ANC | [XML import and export](./meta/rdd6_xml_creator/README.md) | Implemented | |
-| W3C IMSC 1.0.1 and 1.1, SMPTE ST 429-5:2017 | [Timed text](./docs/timed_text.md) | Implemented | The TTML document is not validated |
+| W3C IMSC 1.0.1 and 1.1, SMPTE ST 429-5:2017 | [Timed text](./docs/timed_text.md) | Implemented | The TTML document is not validated. The 2023 edition of ST 429-5 was not read |
 
 ### Sound and loudness
 
@@ -152,8 +153,9 @@ detail. [Requirements matrix](./docs/requirements-matrix.md) has the code and th
 | [SMPTE RDD 19:2011](./docs/rdd33_rdd19_clause_matrix.md) Dolby E above 30 Hz | Half the video rate at 50, 59.94 and 60, in the first picture of each pair | Verified | Switchers, frame synchronisers and transport streams |
 | [EBU Tech 3250:2004](./docs/tech3250_clause_matrix.md) AES/EBU interface | Channel status of the AES3 descriptors; the checker also reads the sub-frames of the D-10 sound | Verified | The electrical signal and its coding. The CRCC that ARD_ZDF_HDF01a gives is not that of this document: the report says so |
 | [SMPTE ST 2131:2026](./docs/st2131_clause_matrix.md) RIFF chunks and ADM in MXF | `--adm-wave-chunk`, `--audio-layout adm` | Verified | With the Rules for XML Chunks of ITU-R BS.2088-2. A file does not show whether the metadata describes the sound |
-| [EBU R 128:2023, Tech 3341:2023, Tech 3342:2023, ITU-R BS.1770-5](./docs/standards_layers.md#bmxloudness) | `bmxloudness`, optional: every test case that Tech 3341 and Tech 3342 describe for a file, and the files of Report ITU-R BS.2217-2; `mxf_smpte_check.py --loudness`: programme loudness and true peak of the PCM sound of an MXF file | Partial | The four cases whose recordings only the EBU has: Tech 3341 cases 7 and 8, Tech 3342 cases 5 and 6. The sound inside Dolby E |
+| [EBU R 128:2023, Tech 3341:2023, Tech 3342:2023, ITU-R BS.1770-5](./docs/standards_layers.md#bmxloudness) | `bmxloudness`, optional: every test case that Tech 3341 and Tech 3342 describe for a file, and the files of Report ITU-R BS.2217-2; `mxf_smpte_check.py --loudness`: programme loudness and true peak of the PCM sound of an MXF file | Partial | The four cases whose recordings only the EBU has: Tech 3341 cases 7 and 8, Tech 3342 cases 5 and 6. The sound inside Dolby E. [BS.1770-6](./docs/standards_layers.md#bmxloudness) (12/2026) is in force: same algorithm at 48 kHz, the only rate measured |
 | EBU Tech 3285, Tech 3306 (n/r), ITU-R BS.2088-2 | Broadcast Wave, RF64 and BW64 files | Implemented | |
+| SMPTE ST 429-17:2017 XML constraints | Checker: the `<axml>` document of ST 2131 and ST 2067-204 files | Partial | The other XML documents |
 | SMPTE ST 428-12:2013, ST 2067-8:2013 | [Channel and soundfield labels](./docs/mca_labels_format.md) | Implemented | |
 
 ### Immersive audio, IMF and digital cinema
@@ -166,7 +168,7 @@ detail. [Requirements matrix](./docs/requirements-matrix.md) has the code and th
 | [SMPTE ST 2067-204:2026](./docs/st2067-204_clause_matrix.md) IMF audio with ADM | `-t imf --audio-layout adm`; checker option `--imf-adm` | Verified | The Composition is outside the MXF file |
 | [SMPTE ST 2067-5:2020](./docs/st2067-5_clause_matrix.md) IMF Essence Component | [`-t imf`](./docs/imf_track_files.md); checker option `--imf` | Verified | |
 | [SMPTE ST 2067-2:2020](./docs/st2067-2_clause_matrix.md) IMF Core Constraints, Track Files (clause 5) | [`-t imf`](./docs/imf_track_files.md); checker option `--imf` | Verified | |
-| SMPTE ST 2067-21:2023 IMF Application 2E | JPEG 2000 track files and display metadata | Implemented | Conformance is not enforced |
+| SMPTE ST 2067-21:2023 IMF Application 2E | JPEG 2000 track files and display metadata | Implemented | Conformance is not enforced. The 2026 edition, which adds 8K, is in force and was not applied |
 | SMPTE RDD 45:2022, RDD 59-1:2022 IMF ProRes | [ProRes track files](./docs/imf_prores_track_files.md) | Implemented | Conformance is not enforced |
 | [SMPTE ST 429-3:2023](./docs/st429-3_clause_matrix.md) D-Cinema track file | Checker only, `--dcinema` | Verified | bmx does not write it. The image structure of pictures that are not JPEG 2000 or are encrypted is not read: the report says so |
 | [SMPTE ST 429-20:2023](./docs/st429-20_clause_matrix.md) MXF constraints of D-Cinema | Checker only, `--dcinema` | Verified | bmx does not write it |
@@ -200,7 +202,6 @@ The `profile` names are those of the [delivery script](./meta/dolby_e_delivery/R
 | [SMPTE 380M-2004](./docs/st380m_clause_matrix.md), [EG 42:2015](./docs/eg42_clause_matrix.md) Descriptive metadata | Clause matrices only |
 | [SMPTE RDD 29:2019](./docs/rdd29_clause_matrix.md) Dolby Atmos bitstream | Clause matrix only |
 | [SMPTE ST 2067-203:2023](./docs/mga_iab_clause_matrix.md), ST 2127-1, ST 2127-10 (n/r) S-ADM | bmx can rewrap this essence, but nothing is tested or checked |
-| [SMPTE ST 429-20:2023](./docs/st429-20_clause_matrix.md) D-Cinema MXF constraints | Clause matrix only |
 | SMPTE ST 2051:2014 Two-frame marker | Source for the half rate rule of non-PCM sound |
 | SMPTE ST 377-41:2023, ITU-R BS.2076, BS.2168 (n/r) ADM vocabulary | Labels that the caller can set. The checker compares the labels of ST 2131 and ST 2067-201 files with ST 377-41 |
 | SMPTE 274M, ITU-R BT.2390-8, BT.2408, EBU Tech 3264, UNE 153010, UNE 153020 | Cited by RTVE, outside what bmx checks |
