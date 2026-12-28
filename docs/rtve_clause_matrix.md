@@ -7,7 +7,7 @@ Status: `CHK` checked from the file by the profile; `PART` only some of the valu
 | Section | Requirement | Status | Profile column or reason |
 |---|---|---|---|
 | 1.1 | MXF, OP1a | CHK | `rtve-hd` clip rdd9 (OP1a file), OP check |
-| 1.1 | XDCAM HD422 at 50 Mbps | PART | `rtve-hd` `video_mbps` 50: the rate the MPEG-2 sequence headers state and the mean of the pictures (within 10% and the size of the decoder buffer, so a short file is judged loosely); MPEG-2 profile and level not compared |
+| 1.1 | XDCAM HD422 at 50 Mbps | PART | `rtve-hd` `video_mbps` 50: the rate the MPEG-2 sequence headers state and the mean of the pictures (within 10% and the size of the decoder buffer, so a short file is judged loosely). The checks of SMPTE RDD 9 read the MPEG-2 stream |
 | 1.1 | No bars and tone in the file | NOT | Content |
 | 1.1 | First frame is the first picture; TC starts 00:00:00:00 | PART | `rtve-hd` `tc_start` 0 checks the Timecode Component; first picture not checked |
 | 1.1 | Textless: 10 s black after last frame | NOT | Content |
@@ -23,9 +23,9 @@ Status: `CHK` checked from the file by the profile; `PART` only some of the valu
 | 1.3 | 8 audio tracks | CHK | `channels` 8 |
 | 1.3 | Track structure (stereo pairs, Dolby E, language order) | PART | `rtve-hd` `dolbye_tracks` 5-8 or 3-8: marked as non-audio, and carrying Dolby E or silent; RTVE does not ask for the mark itself. Languages and PCM content not read |
 | 1.3 | Dolby E at 48 kHz, 20 bit, frame rate equal to video | CHK | `rtve-hd` `dolbye_bits` 20 (word length of the AES3 channel status), SMPTE ST 337 bursts of 20 bits, one per picture, starting 450 to 1860 microseconds after it (SMPTE RDD 33 Table 4) |
-| 1.3 | Loudness -23 LUFS, +/-1 LU, TP -1 dBTP | NOT | Out of scope: loudness and true-peak control happen before the MXF wrapper |
-| 1.3 | Dolby E metadata (Dynamic range, Lo/Ro downmix, Surround phase shift, LFE) | NOT | Dolby E payload (RDD 6), not decoded |
-| 1.4 | File naming | NOT | File name |
+| 1.3 | Loudness -23 LUFS, +/-1 LU, TP -1 dBTP | PART | Column `loudness` of the profile table, or `--loudness`: the PCM mixes are measured with `bmxloudness` ([standards_layers.md](standards_layers.md)). The rows of `profiles.tsv` name no mix. The sound inside Dolby E is not measured |
+| 1.3 | Dolby E metadata (Dynamic range, Lo/Ro downmix, Surround phase shift, LFE) | PART | Column `Dolby E metadata`, with an external reader ([dolby_e_reader.md](dolby_e_reader.md)); the rows of `profiles.tsv` ask for none |
+| 1.4, 2.4 | File naming | PART | Column `file name`, a warning; the rows of `profiles.tsv` name none. Only the characters, the year and the last part are compared |
 | 2.1 | 3840x2160 | CHK | `rtve-uhd` `size` |
 | 2.1 | 50 frames, progressive | CHK | `rtve-uhd` `rates` 50/1, `scan` p |
 | 2.1 | YCbCr 4:2:2 or 4:4:4 | CHK | `chroma` 422,444 |
@@ -39,7 +39,7 @@ Status: `CHK` checked from the file by the profile; `PART` only some of the valu
 | 2.3 | 24 bit PCM, 48 kHz | CHK | `bits24`, every profile 48000/1 |
 | 2.3 | KAG 512 | CHK | `kag` 512 |
 | 2.3 | Dolby E 20 bit, 48 kHz | CHK | `rtve-uhd` `dolbye_bits` 20 and `dolbye_tracks` 3-4: as for HD, one burst per two pictures, in the first of them |
-| 2.3 | 5.1+2 Dolby E structure, Atmos 5.1.4 bed | NOT | Dolby E programme configuration not decoded, PCM content not read |
+| 2.3 | 5.1+2 Dolby E structure, Atmos 5.1.4 bed | PART | Programme configuration: as the Dolby E metadata of 1.3. The loudness of the bed is measured as a mix of 10 channels; which channel is which is not read |
 | 12.1.1 | HD promo: 1920x1080, 25 fps interlaced, 4:2:2, ITU-709, 8 bit, OP1a, 50 Mbps | CHK | `rtve-promo` |
 | 12.1.2 | UHD promo: 3840x2160, 50 fps, 10 bit, BT.2020, OP1a, XAVC Intra 300 | CHK | `rtve-promo-uhd`; HLG is required too, as for the master, although 12.1.2 does not name it; Long GOP is refused |
 | 12.2 | Promo sound: PCM 24 bit, 48 kHz, stereo | PART | `bits24`, 48000/1, `dolbye_tracks` none; `rtve-promo` takes 2, 4 or 8 tracks (RDD 9), `rtve-promo-uhd` 2 or more; content not read |
@@ -61,8 +61,8 @@ Status: `CHK` checked from the file by the profile; `PART` only some of the valu
 
 ## Gaps
 
-- MPEG-2 profile and level are not compared. XAVC is read from the Picture Essence Coding label and the picture sizes or mean rate; the AVC bitstream itself is not decoded.
+- XAVC: the profile compares the Picture Essence Coding label and the picture sizes or mean rate. `--rdd32` reads the AVC stream.
 - MP4 and `.mov` (ProRes) deliveries: bmx does not write these containers.
-- Loudness and true-peak (-23 LUFS, TP -1 dBTP): out of scope, handled upstream of the MXF container.
-- Dolby E metadata (dynamic range, Lo/Ro, phase shift, LFE): RDD 6 payload, not decoded.
+- Loudness of the sound inside Dolby E: it has to be decoded first.
+- Dolby E metadata: read only with an external program.
 - Track content (language order, stereo pairs, 5.1+2 layout, Atmos bed): not read. A Dolby E track that is silent from start to end passes, because RTVE allows empty tracks.

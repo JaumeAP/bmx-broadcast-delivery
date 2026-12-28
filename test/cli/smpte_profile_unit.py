@@ -151,10 +151,38 @@ expect("no optional constraint (valid)", opt_run({"size": None, "scan": None, "c
 
 
 def table_row(row):
-    f = tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False)
+    f = tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False, encoding="utf-8")
     f.write("t\top1a\t*\t*\t0\t*\t*\t%s\n" % row)
     f.close()
     return f.name
+
+
+for clip, loudness, name, ok in (("op1a", "1-2", "MASTER", True), ("wave", "1-2", "*", False), ("bwf", "*", "MASTER", False),
+                                 ("wave", "*", "*", True)):
+    with tempfile.TemporaryDirectory() as folder:
+        path = os.path.join(folder, "t.tsv")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("\t".join(["t", clip] + ["*"] * 2 + ["0"] + ["*"] * 13 + [loudness, name]) + "\n")
+        count += 1
+        try:
+            loaded = p.load_profile("t", path)
+            if not ok or loaded["loudness"] != ([[0, 1]] if loudness != "*" else None) or loaded["file_name"] != (name if name != "*" else None):
+                failures.append("loudness and file name of %s: got %s" % (clip, loaded))
+        except ValueError as error:
+            if ok:
+                failures.append("loudness and file name of %s: %s" % (clip, error))
+
+
+for name, ok in (("Isabel_T03_05_2019_MASTER.mxf", True), ("EspecialFindeAno_2019_MASTER.mxf", True), ("2019_MASTER.mxf", False),
+                 ("Title_MASTER.mxf", False), ("Title_19_MASTER.mxf", False), ("Title_2019_master.mxf", False),
+                 ("Title_2019_MASTER_UHD.mxf", False), ("Año_2019_MASTER.mxf", False), ("A title_2019_MASTER.mxf", False),
+                 ("A.title_2019_MASTER.mxf", False)):
+    for wanted in ("MASTER", None):
+        rep = c.Report()
+        p.check_file_name(rep, {"profile": "t", "file_name": wanted}, os.path.join("some folder", name))
+        count += 1
+        if [i[:2] for i in rep.items] != ([] if ok or wanted is None else [("WARN", "profile:t")]):
+            failures.append("file name %s against %s: got %s" % (name, wanted, rep.items))
 
 
 for row, ok in (("1920x1080\ti\t422\t8\t1", True), ("*\t*\t*\t*\t*", True), ("1920x1080\tx\t422\t8\t1", False),
@@ -230,7 +258,9 @@ for row, ok in (("50\t5-8,3-8", True), ("*\t3-4", True), ("0\t*", False), ("x\t*
                 ("*\tnone,3-4", False), ("*\t*\txavc-intra-300,xavc-longgop-200", True), ("*\t*\txavc", False),
                 ("*\t*\t*\t3-4=5.1+2", True), ("*\t*\t*\t3-4=2+2+2+2:text,5-6=8x1", True), ("*\t*\t*\t3-4=5.1+2:lfe:timecode", True),
                 ("*\t*\t*\t3-4", False), ("*\t*\t*\t3-6=5.1+2", False), ("*\t*\t*\t4-5=5.1+2", False), ("*\t*\t*\t3-4=5.1+2,", False),
-                ("*\t*\t*\t3-4=5.1+2:lfes", False)):
+                ("*\t*\t*\t3-4=5.1+2:lfes", False), ("*\t*\t*\t3-4=5.1+2:lfe:dialnorm-23", True), ("*\t*\t*\t*\t1-2/5-14", True),
+                ("*\t*\t*\t*\t1-3", False), ("*\t*\t*\t*\t1-2/", False), ("*\t*\t*\t*\t*\tMASTER_UHD", True),
+                ("*\t*\t*\t*\t*\tMASTER UHD", False), ("*\t*\t*\t*\t*\t", False), ("*\t*\t*\t*\t*\tMÀSTER", False)):
     path = table_row("*\t*\t*\t*\t*\t*\t*\t" + row)
     count += 1
     try:

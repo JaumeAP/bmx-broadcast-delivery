@@ -15,6 +15,7 @@ import sys
 sys.path.insert(0, sys.argv[1])
 
 import mxf_loudness  # noqa: E402
+import mxf_mixes  # noqa: E402
 from mxf_klv import KIND_TIMELINE_TRACK, Report  # noqa: E402
 
 failures = []
@@ -72,13 +73,14 @@ def mix(channels, parts):
 
 
 # Channel lists
-equal("1-2", mxf_loudness.parse_channels("1-2"), [0, 1])
-equal("5.0", mxf_loudness.parse_channels("1-5"), [0, 1, 2, 3, 4])
-equal("two mixes", mxf_loudness.parse_mixes("1-2/3"), [[0, 1], [2]])
-equal("5.1", mxf_loudness.parse_channels("5-9,12"), [4, 5, 6, 7, 8, 11])
-for text in ("", "0-1", "1-3", "1,1", "2-1", "2-1,5", "a", "1-", "1 2"):
+equal("1-2", mxf_mixes.parse_channels("1-2"), [0, 1])
+equal("5.0", mxf_mixes.parse_channels("1-5"), [0, 1, 2, 3, 4])
+equal("two mixes", mxf_mixes.parse_mixes("1-2/3"), [[0, 1], [2]])
+equal("5.1", mxf_mixes.parse_channels("5-9,12"), [4, 5, 6, 7, 8, 11])
+equal("5.1.4", mxf_mixes.parse_mixes("1-2/5-14"), [[0, 1], list(range(4, 14))])
+for text in ("", "0-1", "1-3", "1,1", "2-1", "2-1,5", "a", "1-", "1 2", "1-8", "1-12"):
     try:
-        failures.append("channels %r: not refused, %s" % (text, mxf_loudness.parse_channels(text)))
+        failures.append("channels %r: not refused, %s" % (text, mxf_mixes.parse_channels(text)))
     except ValueError:
         pass
 
@@ -123,9 +125,31 @@ def unread(mixes, parts, before=None):
 
 
 equal("all the channels", unread([[0, 1], [2]], stereo), None)
-equal("one mix of two", unread([[0, 1]], six), "the sound channels that --loudness does not name (3, 4, 5, 6)")
+equal("one mix of two", unread([[0, 1]], six), "the sound channels that are in no measured mix (3, 4, 5, 6)")
 equal("ADM loudness", unread([[0, 1], [2]], stereo, "a statement"), "a statement")
 equal("immersive sound", unread([[0, 1], [2]], (stereo[0] + [(0x7B, {})],) + stereo[1:]), "the immersive sound")
+
+
+def profile_mixes(mixes, parts, output=OK, command=True):
+    """The findings on the mixes that a profile names."""
+    rep = Report()
+    program = "import sys; sys.stdin.buffer.read(); print(%r)" % output.replace("|", "\n")
+    mxf_loudness.check_profile_mixes(rep, [sys.executable, "-c", program] if command else None, mixes, *parts)
+    return ["%s %s %s" % item for item in rep.items]
+
+
+SILENT = OK.replace("-23.1", "-inf").replace("-3.0", "-inf")
+expect("profile, two mixes", profile_mixes([[0, 1], [2]], stereo), "INFO r128:measurement channels 1,2: -23.1",
+       "INFO r128:measurement channels 3: -23.1")
+expect("profile, wrong loudness", profile_mixes([[0, 1]], stereo, OK.replace("-23.1", "-25.0")), "INFO", "ERROR r128:loudness")
+expect("profile, no program", profile_mixes([[0, 1]], stereo, command=False), "INFO r128:measurement the loudness is not checked")
+expect("profile, silent mix", profile_mixes([[0, 1]], stereo, SILENT), "INFO r128:measurement channels 1,2: silent")
+expect("--loudness, silent mix", findings(SILENT, [0, 1], stereo), "INFO", "ERROR r128:loudness")
+expect("profile, too soft to measure", profile_mixes([[0, 1]], stereo, OK.replace("-23.1", "-inf")), "INFO", "ERROR r128:loudness")
+expect("profile, marked mix", profile_mixes([[0, 1]], file_of([mono(1), mono(2, items={0x3D11: NON_AUDIO}, kind=0x47)])),
+       "ERROR r128:measurement channels 1,2 not measured: marked as non-audio")
+expect("profile, no Channel Count", profile_mixes([[0]], file_of([mono(1, items={0x3D07: b""})])), "ERROR r128:measurement")
+expect("profile, absent mix", profile_mixes([[3, 4]], stereo), "ERROR r128:measurement channels 4,5 not measured: the file has 3")
 
 # Without a measurement there is no finding on the file
 expect("program error", findings(OK, [0], stereo, 2), "TOOL bmxloudness failed with exit status 2")
