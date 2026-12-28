@@ -131,6 +131,10 @@ Channel weights follow BS.1770-5 Table 3 and are given with `--weights`, in chan
 for L, R and C, `1.41` for Ls and Rs, `lfe` for the LFE,
 which BS.1770 leaves out of the loudness and not out of the true peak, and `0` for channels outside the mix. The default is `1.0` for every channel.
 
+ITU-R BS.1770-6 (12/2026) replaces BS.1770-5. Its filters at 48 kHz, gates, channel weights and true-peak filter are the same; Table 4 is now
+Table 7. It adds a normative method for sampling rates above 48 kHz (Attachment 2 to Annex 1), which does not apply here: `bmxloudness`
+refuses any other rate than 48 kHz.
+
 With `--pcm <channels>,<bits>` the input is integer PCM samples with no header, from a file or from the standard input (`-`).
 
 With `--target`, `--tolerance` and `--max-tp` the exit status is `0` when the file meets them and
