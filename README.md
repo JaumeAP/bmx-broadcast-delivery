@@ -49,7 +49,7 @@ CMake configures the rest by itself: it builds `uriparser` and `expat` from sour
 checks out the `test/frame337` submodule for the Dolby E carrier tests. The tests of the checker need Python 3.
 
 Install with `sudo cmake --build . --target install`. For Windows, the build options and the other platforms see
-[docs/build.md](./docs/build.md).
+[docs/build.md](./docs/build.md). The tests and the quality checks are in [docs/quality.md](./docs/quality.md).
 
 ## Delivery script
 
