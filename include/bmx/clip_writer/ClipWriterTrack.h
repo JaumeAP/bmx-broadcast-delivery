@@ -45,7 +45,7 @@
 #include <bmx/mxf_helper/PictureMXFDescriptorHelper.h>
 #include <bmx/mxf_helper/TimedTextManifest.h>
 #include <bmx/mxf_helper/TimedTextMXFResourceProvider.h>
-#include <bmx/apps/AppUtils.h>
+#include <bmx/clip_writer/ClipWriterType.h>
 #include <bmx/wave/WaveCHNA.h>
 
 namespace bmx

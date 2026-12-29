@@ -36,7 +36,6 @@
 #include <bmx/as11/AS11Labels.h>
 #include <bmx/as11/AS11CoreFramework.h>
 #include <bmx/as11/UKDPPFramework.h>
-#include <bmx/apps/AppMCALabelHelper.h>
 
 namespace bmx
 {

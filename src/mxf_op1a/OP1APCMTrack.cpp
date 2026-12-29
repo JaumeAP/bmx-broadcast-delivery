@@ -36,7 +36,7 @@
 #include <bmx/mxf_op1a/OP1APCMTrack.h>
 #include <bmx/mxf_op1a/OP1AFile.h>
 #include <bmx/mxf_helper/ADMCHNAMXFDescriptorHelper.h>
-#include <bmx/apps/AppMCALabelHelper.h>
+#include <bmx/mxf_helper/MXFMCALabelHelper.h>
 #include <bmx/MXFUtils.h>
 #include <bmx/Utils.h>
 #include <bmx/BMXException.h>

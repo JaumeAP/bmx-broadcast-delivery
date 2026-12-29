@@ -79,6 +79,7 @@
 #include <bmx/MXFUtils.h>
 #include <bmx/Utils.h>
 #include <bmx/Version.h>
+#include <bmx/apps/AppMCALabelHelper.h>
 #include <bmx/apps/AppUtils.h>
 #include <bmx/apps/TimedTextManifestParser.h>
 #include <bmx/apps/ADMCHNATextFileHelper.h>
