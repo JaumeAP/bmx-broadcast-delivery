@@ -47,6 +47,7 @@
 #include <algorithm>
 
 #include "MXFInputTrack.h"
+#include "../writers/CommonOptions.h"
 #include "../writers/EssenceOptions.h"
 #include "../writers/OutputTrack.h"
 #include "../writers/TrackMapper.h"
@@ -111,8 +112,6 @@ static const char APP_NAME[] = "bmxtranswrap";
 static const char DEFAULT_SHIM_NAME[] = "Sample File";
 static const char DEFAULT_SHIM_ID[] = "http://bbc.co.uk/rd/as02/default-shim.txt";
 static const char DEFAULT_SHIM_ANNOTATION[] = "Default AS-02 shim";
-
-static const char DEFAULT_BEXT_ORIGINATOR[] = "bmx";
 
 static const uint32_t DEFAULT_RW_INTL_SIZE = (64 * 1024);
 
@@ -1003,62 +1002,32 @@ int main(int argc, const char **argv)
     map<size_t, bool> disable_audio;
     map<size_t, bool> disable_video;
     map<size_t, bool> disable_data;
-    const char *log_filename = 0;
-    LogLevel log_level = INFO_LOG;
-    ClipWriterType clip_type = CW_OP1A_CLIP_TYPE;
-    ClipSubType clip_sub_type = NO_CLIP_SUB_TYPE;
-    bool ard_zdf_hdf_profile = false;
-    bool ard_zdf_xdf_profile = false;
-    bool aes3 = false;
-    bool kag_size_512 = false;
-    bool op1a_system_item = false;
-    bool op1a_primary_package = false;
-    bool op1a_index_follows = false;
-    bool st379_2 = false;
+    CommonOptions common;
+    init_common_options(&common);
+    common.mpeg_descr_frame_checks = false;
+    common.as10_loose_checks = false;
     AS10Shim as10_shim = AS10_UNKNOWN_SHIM;
-    const char *output_name = "";
-    map<EssenceType, string> filename_essence_type_names;
     Timecode start_timecode;
-    const char *start_timecode_str = 0;
     bool use_mtc = false;
     bool use_fstc = false;
     bool use_pstc = false;
     int64_t start = 0;
     bool start_set = false;
-    int64_t duration = -1;
     bool check_end = false;
     int check_end_tolerance = 0;
     bool check_complete = false;
-    const char *clip_name = 0;
-    MICType mic_type = MD5_MIC_TYPE;
-    MICScope ess_component_mic_scope = ESSENCE_ONLY_MIC_SCOPE;
-    const char *partition_interval_str = 0;
     int64_t partition_interval = 0;
     bool partition_interval_set = false;
-    bool fixed_partition_interval = false;
     const char *shim_name = 0;
-    const char *shim_id = 0;
-    const char *shim_annot = 0;
-    const char *project_name = 0;
-    const char *tape_name = 0;
-    const char *import_name = 0;
-    map<string, string> user_comments;
     vector<LocatorOption> locators;
     AS11Helper as11_helper;
     AS10Helper as10_helper;
-    const char *mpeg_descr_defaults_name = 0;
-    bool mpeg_descr_frame_checks = false;
-    bool as10_loose_checks = false;
-    int max_mpeg_check_same_warn_messages = 3;
-    bool print_mpeg_checks = false;
     bool pass_dm = false;
-    const char *segmentation_filename = 0;
     bool do_print_version = false;
     bool use_group_reader = false;
     bool keep_input_order = false;
     vector<AVCIHeaderInput> avci_header_inputs;
     bool show_progress = false;
-    bool single_pass = false;
     bool output_file_md5 = false;
     BMX_OPT_PROP_DECL_DEF(uint32_t, user_rdd36_component_depth, 10);
     bool ignore_input_desc = false;
@@ -1069,50 +1038,16 @@ int main(int argc, const char **argv)
     bool rw_interleave = false;
     uint32_t rw_interleave_size = DEFAULT_RW_INTL_SIZE;
     uint32_t system_page_size = mxf_get_system_page_size();
-    uint8_t d10_mute_sound_flags = 0;
-    uint8_t d10_invalid_sound_flags = 0;
-    const char *originator = DEFAULT_BEXT_ORIGINATOR;
     set<WaveChunkId> exclude_wave_chunks;
     bool exclude_all_wave_chunks = false;
-    AvidUMIDType avid_umid_type = AAFSDK_UMID_TYPE;
-    UMID mp_uid = g_Null_UMID;
-    bool mp_uid_set = false;
-    Timestamp mp_created;
-    bool mp_created_set = false;
-    UMID fp_uid = g_Null_UMID;
-    bool fp_uid_set = false;
-    UMID psp_uid = g_Null_UMID;
-    bool psp_uid_set = false;
-    Timestamp psp_created;
-    bool psp_created_set = false;
     bool convert_ess_marks = false;
-    bool allow_no_avci_head = false;
-    bool force_no_avci_head = false;
-    bool no_tc_track = false;
-    bool min_part = false;
-    bool body_part = false;
-    bool repeat_index = false;
     bool cbe_index_duration_0 = false;
-    bool op1a_clip_wrap = false;
-    bool realtime = false;
-    float rt_factor = 1.0;
     bool growing_file = false;
     unsigned int gf_retries = DEFAULT_GF_RETRIES;
     float gf_retry_delay = DEFAULT_GF_RETRY_DELAY;
     float gf_rate_after_fail = DEFAULT_GF_RATE_AFTER_FAIL;
     bool enable_indexing_file = true;
-    bool product_info_set = false;
-    string company_name;
-    string product_name;
-    mxfProductVersion product_version;
-    string version_string;
-    UUID product_uid;
-    Timestamp creation_date;
-    bool creation_date_set = false;
-    bool ps_avcihead = false;
     bool replace_avid_avcihead = false;
-    bool avid_gf = false;
-    int64_t avid_gf_duration = -1;
     set<ANCDataType> pass_anc;
     set<ANCDataType> strip_anc;
     bool pass_vbi = false;
@@ -1125,7 +1060,6 @@ int main(int argc, const char **argv)
     uint8_t rdd6_sdid = DEFAULT_RDD6_SDID;
     uint32_t http_min_read = DEFAULT_HTTP_MIN_READ;
     bool http_enable_seek = true;
-    bool mp_track_num = false;
 #if defined(_WIN32) && !defined(__MINGW32__)
     bool use_mmap_file = false;
 #endif
@@ -1134,23 +1068,16 @@ int main(int argc, const char **argv)
     bool ignore_d10_aes3_flags = false;
     TrackMapper track_mapper;
     bool track_map_set = false;
-    bool dump_track_map = false;
-    bool dump_track_map_exit = false;
-    vector<pair<string, string>> track_mca_labels;
-    bool use_avc_subdesc = false;
-    UL audio_layout_mode_label = g_Null_UL;
-    BMX_OPT_PROP_DECL_DEF(uint32_t, head_fill, 0);
     EssenceType assume_d10_essence_type = UNKNOWN_ESSENCE_TYPE;
     EssenceOptions user;
     int value;
     unsigned int uvalue;
-    int64_t i64value;
     bool msvc_block_limit;
     int cmdln_index;
 
     memset(&next_embed_xml, 0, sizeof(next_embed_xml));
     init_essence_options(&user);
-    parse_essence_type_names("video,audio,data,mixed", &filename_essence_type_names);
+    parse_essence_type_names("video,audio,data,mixed", &common.filename_essence_type_names);
 
     if (argc == 1) {
         usage(argv[0]);
@@ -1159,6 +1086,12 @@ int main(int argc, const char **argv)
 
     for (cmdln_index = 1; cmdln_index < argc; cmdln_index++) {
         msvc_block_limit = false;
+
+        CommonOptionResult common_option = parse_common_option(argc, argv, &cmdln_index, &common, usage_ref);
+        if (common_option == COMMON_OPTION_INVALID)
+            return 1;
+        if (common_option == COMMON_OPTION_PARSED)
+            continue;
 
         EssenceOptionResult essence_option = parse_essence_option(argc, argv, &cmdln_index, &user, usage_ref);
         if (essence_option == ESSENCE_OPTION_INVALID)
@@ -1177,95 +1110,8 @@ int main(int argc, const char **argv)
             do_print_version = true;
         } else if (strcmp(argv[cmdln_index], "-p") == 0) {
             show_progress = true;
-        } else if (strcmp(argv[cmdln_index], "-l") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            log_filename = argv[cmdln_index + 1];
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--log-level") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_log_level(argv[cmdln_index + 1], &log_level)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "-t") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_clip_type(argv[cmdln_index + 1], &clip_type, &clip_sub_type)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "-o") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            output_name = argv[cmdln_index + 1];
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--ess-type-names") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_essence_type_names(argv[cmdln_index + 1], &filename_essence_type_names)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--prod-info") == 0) {
-            if (cmdln_index + 5 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing arguments for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_product_info(&argv[cmdln_index + 1], 5, &company_name, &product_name, &product_version,
-                                    &version_string, &product_uid)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid values '%s' etc. for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            product_info_set = true;
-            cmdln_index += 5;
-        } else if (strcmp(argv[cmdln_index], "--create-date") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_timestamp(argv[cmdln_index + 1], &creation_date)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            creation_date_set = true;
-            cmdln_index++;
         } else if (strcmp(argv[cmdln_index], "--input-file-md5") == 0) {
             input_file_md5 = true;
-        } else if (strcmp(argv[cmdln_index], "-y") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            start_timecode_str = argv[cmdln_index + 1];
-            cmdln_index++;
         } else if (strcmp(argv[cmdln_index], "--mtc") == 0) {
             use_mtc = true;
         } else if (strcmp(argv[cmdln_index], "--fstc") == 0) {
@@ -1285,14 +1131,6 @@ int main(int argc, const char **argv)
             }
             timecode_rate_set = true;
             cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--clip") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            clip_name = argv[cmdln_index + 1];
-            cmdln_index++;
         } else if (strcmp(argv[cmdln_index], "--start") == 0) {
             if (cmdln_index + 1 >= argc) {
                 usage_ref(argv[0]);
@@ -1305,18 +1143,6 @@ int main(int argc, const char **argv)
                 return 1;
             }
             start_set = true;
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--dur") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &duration) || duration < 0) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
             cmdln_index++;
         } else if (strcmp(argv[cmdln_index], "--check-end") == 0) {
             check_end = true;
@@ -1339,19 +1165,6 @@ int main(int argc, const char **argv)
             use_group_reader = true;
         } else if (strcmp(argv[cmdln_index], "--no-reorder") == 0) {
             keep_input_order = true;
-        } else if (strcmp(argv[cmdln_index], "--rt") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_float(argv[cmdln_index + 1], &rt_factor) || rt_factor <= 0.0) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            realtime = true;
-            cmdln_index++;
         } else if (strcmp(argv[cmdln_index], "--gf") == 0) {
             growing_file = true;
         } else if (strcmp(argv[cmdln_index], "--gf-retries") == 0) {
@@ -1454,8 +1267,6 @@ int main(int argc, const char **argv)
                 return 1;
             }
             cmdln_index += 3;
-        } else if (strcmp(argv[cmdln_index], "--ps-avcihead") == 0) {
-            ps_avcihead = true;
         } else if (strcmp(argv[cmdln_index], "--replace-avid-avcihead") == 0) {
             replace_avid_avcihead = true;
         } else if (strcmp(argv[cmdln_index], "--rdd36-comp-depth") == 0) {
@@ -1473,46 +1284,6 @@ int main(int argc, const char **argv)
             cmdln_index++;
         } else if (strcmp(argv[cmdln_index], "--ignore-input-desc") == 0) {
             ignore_input_desc = true;
-        } else if (strcmp(argv[cmdln_index], "--mic-type") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_mic_type(argv[cmdln_index + 1], &mic_type)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--mic-file") == 0) {
-            ess_component_mic_scope = ENTIRE_FILE_MIC_SCOPE;
-        } else if (strcmp(argv[cmdln_index], "--mpeg-checks") == 0) {
-            mpeg_descr_frame_checks = true;
-            if (cmdln_index + 1 < argc) {
-                mpeg_descr_defaults_name = argv[cmdln_index + 1];
-                if (*mpeg_descr_defaults_name == '-') // optional <name> is not present
-                    mpeg_descr_defaults_name = NULL;
-                else
-                    cmdln_index++;
-            }
-        } else if (strcmp(argv[cmdln_index], "--loose-checks") == 0) {
-            as10_loose_checks = true;
-        } else if (strcmp(argv[cmdln_index], "--print-checks") == 0) {
-            print_mpeg_checks = true;
-        } else if (strcmp(argv[cmdln_index], "--max-same-warnings") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &max_mpeg_check_same_warn_messages) ||
-                max_mpeg_check_same_warn_messages < 0) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            cmdln_index++;
         } else if (strcmp(argv[cmdln_index], "--shim-name") == 0) {
             if (cmdln_index + 1 >= argc) {
                 usage_ref(argv[0]);
@@ -1524,32 +1295,6 @@ int main(int argc, const char **argv)
             transform(shim_name_upper.begin(), shim_name_upper.end(), shim_name_upper.begin(), ::toupper);
             as10_helper.SetFrameworkProperty("as10", "ShimName", shim_name_upper.c_str());
             cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--shim-id") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            shim_id = argv[cmdln_index + 1];
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--shim-annot") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            shim_annot = argv[cmdln_index + 1];
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--part") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            partition_interval_str = argv[cmdln_index + 1];
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--fixed-part") == 0) {
-            fixed_partition_interval = true;
         } else if (strcmp(argv[cmdln_index], "--dm") == 0) {
             if (cmdln_index + 3 >= argc) {
                 usage_ref(argv[0]);
@@ -1594,14 +1339,6 @@ int main(int argc, const char **argv)
                 return 1;
             }
             cmdln_index += 2;
-        } else if (strcmp(argv[cmdln_index], "--seg") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            segmentation_filename = argv[cmdln_index + 1];
-            cmdln_index++;
         } else if (strcmp(argv[cmdln_index], "--pass-dm") == 0) {
             pass_dm = true;
         } else if (strcmp(argv[cmdln_index], "--norm-pass-dm") == 0) {
@@ -1619,8 +1356,6 @@ int main(int argc, const char **argv)
                 return 1;
             }
             cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--single-pass") == 0) {
-            single_pass = true;
         } else if (strcmp(argv[cmdln_index], "--file-md5") == 0) {
             output_file_md5 = true;
         } else if (strcmp(argv[cmdln_index], "--pass-anc") == 0) {
@@ -1762,108 +1497,8 @@ int main(int argc, const char **argv)
 
         if (!msvc_block_limit) {
             // do nothing - wasn't the Visual C++ C1061 workaround
-        } else if (strcmp(argv[cmdln_index], "--no-tc-track") == 0) {
-            no_tc_track = true;
-        } else if (strcmp(argv[cmdln_index], "--min-part") == 0) {
-            min_part = true;
-        } else if (strcmp(argv[cmdln_index], "--body-part") == 0) {
-            body_part = true;
-        } else if (strcmp(argv[cmdln_index], "--repeat-index") == 0) {
-            repeat_index = true;
         } else if (strcmp(argv[cmdln_index], "--cbe-index-duration-0") == 0) {
             cbe_index_duration_0 = true;
-        } else if (strcmp(argv[cmdln_index], "--clip-wrap") == 0) {
-            op1a_clip_wrap = true;
-        } else if (strcmp(argv[cmdln_index], "--mp-track-num") == 0) {
-            mp_track_num = true;
-        } else if (strcmp(argv[cmdln_index], "--aes-3") == 0) {
-            aes3 = true;
-        } else if (strcmp(argv[cmdln_index], "--kag-size-512") == 0) {
-            kag_size_512 = true;
-        } else if (strcmp(argv[cmdln_index], "--system-item") == 0) {
-            op1a_system_item = true;
-        } else if (strcmp(argv[cmdln_index], "--primary-package") == 0) {
-            op1a_primary_package = true;
-        } else if (strcmp(argv[cmdln_index], "--index-follows") == 0) {
-            op1a_index_follows = true;
-        } else if (strcmp(argv[cmdln_index], "--st379-2") == 0) {
-            st379_2 = true;
-        } else if (strcmp(argv[cmdln_index], "--ard-zdf-hdf") == 0) {
-            ard_zdf_hdf_profile = true;
-        } else if (strcmp(argv[cmdln_index], "--ard-zdf-xdf") == 0) {
-            ard_zdf_xdf_profile = true;
-        } else if (strcmp(argv[cmdln_index], "--d10-mute") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_d10_sound_flags(argv[cmdln_index + 1], &d10_mute_sound_flags)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--d10-invalid") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_d10_sound_flags(argv[cmdln_index + 1], &d10_invalid_sound_flags)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--project") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            project_name = argv[cmdln_index + 1];
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--tape") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            tape_name = argv[cmdln_index + 1];
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--import") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            import_name = argv[cmdln_index + 1];
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--comment") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            user_comments["Comments"] = argv[cmdln_index + 1];
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--desc") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for %s\n", argv[cmdln_index]);
-                return 1;
-            }
-            user_comments["Descript"] = argv[cmdln_index + 1];
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--tag") == 0) {
-            if (cmdln_index + 2 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument(s) for %s\n", argv[cmdln_index]);
-                return 1;
-            }
-            user_comments[argv[cmdln_index + 1]] = argv[cmdln_index + 2];
-            cmdln_index += 2;
         } else if (strcmp(argv[cmdln_index], "--locator") == 0) {
             if (cmdln_index + 3 >= argc) {
                 usage_ref(argv[0]);
@@ -1880,114 +1515,10 @@ int main(int argc, const char **argv)
             }
             locators.push_back(locator);
             cmdln_index += 3;
-        } else if (strcmp(argv[cmdln_index], "--umid-type") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_avid_umid_type(argv[cmdln_index + 1], &avid_umid_type)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--mp-uid") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_umid(argv[cmdln_index + 1], &mp_uid)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            mp_uid_set = true;
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--mp-created") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_timestamp(argv[cmdln_index + 1], &mp_created)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            mp_created_set = true;
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--fp-uid") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_umid(argv[cmdln_index + 1], &fp_uid)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            fp_uid_set = true;
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--psp-uid") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_umid(argv[cmdln_index + 1], &psp_uid)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            psp_uid_set = true;
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--psp-created") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_timestamp(argv[cmdln_index + 1], &psp_created)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            psp_created_set = true;
-            cmdln_index++;
         } else if (strcmp(argv[cmdln_index], "--ess-marks") == 0) {
             convert_ess_marks = true;
-        } else if (strcmp(argv[cmdln_index], "--allow-no-avci-head") == 0) {
-            allow_no_avci_head = true;
-        } else if (strcmp(argv[cmdln_index], "--avid-gf") == 0) {
-            avid_gf = true;
-        } else if (strcmp(argv[cmdln_index], "--avid-gf-dur") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &avid_gf_duration) || avid_gf_duration < 0) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            avid_gf = true;
-            cmdln_index++;
         } else if (strcmp(argv[cmdln_index], "--ignore-d10-aes3-flags") == 0) {
             ignore_d10_aes3_flags = true;
-        } else if (strcmp(argv[cmdln_index], "--force-no-avci-head") == 0) {
-            force_no_avci_head = true;
-        } else if (strcmp(argv[cmdln_index], "--orig") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            originator = argv[cmdln_index + 1];
-            cmdln_index++;
         } else if (strcmp(argv[cmdln_index], "--exclude-wave-chunks") == 0) {
             if (cmdln_index + 1 >= argc) {
                 usage(argv[0]);
@@ -2013,53 +1544,12 @@ int main(int argc, const char **argv)
             }
             track_map_set = true;
             cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--dump-track-map") == 0) {
-            dump_track_map = true;
-        } else if (strcmp(argv[cmdln_index], "--dump-track-map-exit") == 0) {
-            dump_track_map = true;
-            dump_track_map_exit = true;
         } else if (strcmp(argv[cmdln_index], "--assume-d10-30") == 0) {
             assume_d10_essence_type = D10_30;
         } else if (strcmp(argv[cmdln_index], "--assume-d10-40") == 0) {
             assume_d10_essence_type = D10_40;
         } else if (strcmp(argv[cmdln_index], "--assume-d10-50") == 0) {
             assume_d10_essence_type = D10_50;
-        } else if (strcmp(argv[cmdln_index], "--head-fill") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_bytes_size(argv[cmdln_index + 1], &i64value) || i64value > UINT32_MAX) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(head_fill, (uint32_t)i64value);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--use-avc-subdesc") == 0) {
-            use_avc_subdesc = true;
-        } else if (strcmp(argv[cmdln_index], "--audio-layout") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!AppMCALabelHelper::ParseAudioLayoutMode(argv[cmdln_index + 1], &audio_layout_mode_label) &&
-                !parse_mxf_auid(argv[cmdln_index + 1], &audio_layout_mode_label)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--track-mca-labels") == 0) {
-            if (cmdln_index + 3 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument(s) for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            track_mca_labels.push_back(make_pair(argv[cmdln_index + 1], argv[cmdln_index + 2]));
-            cmdln_index += 2;
         } else if (strcmp(argv[cmdln_index], "--regtest") == 0) {
             BMX_REGRESSION_TEST = true;
         } else {
@@ -2073,17 +1563,17 @@ int main(int argc, const char **argv)
         return 1;
     }
 
-    if (clip_type != CW_AVID_CLIP_TYPE)
-        allow_no_avci_head = false;
-    if (clip_type != CW_AVID_CLIP_TYPE && clip_type != CW_OP1A_CLIP_TYPE)
-        force_no_avci_head = false;
+    if (common.clip_type != CW_AVID_CLIP_TYPE)
+        common.allow_no_avci_head = false;
+    if (common.clip_type != CW_AVID_CLIP_TYPE && common.clip_type != CW_OP1A_CLIP_TYPE)
+        common.force_no_avci_head = false;
 
-    if (!product_info_set) {
-        company_name = get_bmx_company_name();
-        product_name = get_bmx_library_name();
-        product_version = get_bmx_mxf_product_version();
-        version_string = get_bmx_mxf_version_string();
-        product_uid = get_bmx_product_uid();
+    if (!common.product_info_set) {
+        common.company_name = get_bmx_company_name();
+        common.product_name = get_bmx_library_name();
+        common.product_version = get_bmx_mxf_product_version();
+        common.version_string = get_bmx_mxf_version_string();
+        common.product_uid = get_bmx_product_uid();
     }
 
     for (; cmdln_index < argc; cmdln_index++) {
@@ -2135,16 +1625,16 @@ int main(int argc, const char **argv)
         return 1;
     }
 
-    if (clip_type == CW_AS02_CLIP_TYPE || clip_type == CW_AVID_CLIP_TYPE) {
-        if (uses_filename_pattern_variables(output_name)) {
+    if (common.clip_type == CW_AS02_CLIP_TYPE || common.clip_type == CW_AVID_CLIP_TYPE) {
+        if (uses_filename_pattern_variables(common.output_name)) {
             usage_ref(argv[0]);
             fprintf(stderr, "Clip type '%s' does not support output filename pattern variables\n",
-                    clip_type_to_string(clip_type, clip_sub_type));
+                    clip_type_to_string(common.clip_type, common.clip_sub_type));
             return 1;
         }
     }
 
-    if (clip_sub_type == AS10_CLIP_SUB_TYPE) {
+    if (common.clip_sub_type == AS10_CLIP_SUB_TYPE) {
         const char *as10_shim_name = as10_helper.GetShimName();
         if (!as10_shim_name) {
             usage_ref(argv[0]);
@@ -2154,14 +1644,15 @@ int main(int argc, const char **argv)
         as10_shim = get_as10_shim(as10_shim_name);
     }
 
-    if (op1a_clip_wrap && (clip_type != CW_OP1A_CLIP_TYPE || clip_sub_type == AS11_CLIP_SUB_TYPE)) {
+    if (common.op1a_clip_wrap &&
+        (common.clip_type != CW_OP1A_CLIP_TYPE || common.clip_sub_type == AS11_CLIP_SUB_TYPE)) {
         fprintf(stderr, "Ignoring unsupported --clip-wrap option\n");
-        op1a_clip_wrap = false;
+        common.op1a_clip_wrap = false;
     }
 
-    LOG_LEVEL = log_level;
-    if (log_filename) {
-        if (!open_log_file(log_filename))
+    LOG_LEVEL = common.log_level;
+    if (common.log_filename) {
+        if (!open_log_file(common.log_filename))
             return 1;
     }
 
@@ -2171,7 +1662,7 @@ int main(int argc, const char **argv)
         mxf_set_regtest_funcs();
         mxf_avid_set_regtest_funcs();
     } else {
-        set_avid_umid_type(avid_umid_type);
+        set_avid_umid_type(common.avid_umid_type);
     }
 
     if (do_print_version)
@@ -2181,7 +1672,8 @@ int main(int argc, const char **argv)
     try {
         // check the XML files exist
 
-        if (clip_type == CW_OP1A_CLIP_TYPE || clip_type == CW_RDD9_CLIP_TYPE || clip_type == CW_D10_CLIP_TYPE) {
+        if (common.clip_type == CW_OP1A_CLIP_TYPE || common.clip_type == CW_RDD9_CLIP_TYPE ||
+            common.clip_type == CW_D10_CLIP_TYPE) {
             size_t i;
             for (i = 0; i < embed_xml.size(); i++) {
                 const EmbedXMLInfo &info = embed_xml[i];
@@ -2192,7 +1684,7 @@ int main(int argc, const char **argv)
             }
         } else if (!embed_xml.empty()) {
             log_warn("Embedding XML is not supported for clip type %s\n",
-                     clip_type_to_string(clip_type, clip_sub_type));
+                     clip_type_to_string(common.clip_type, common.clip_sub_type));
         }
 
         // open an MXFReader using the input filenames
@@ -2273,9 +1765,9 @@ int main(int argc, const char **argv)
             file_reader->GetPackageResolver()->SetFileFactory(&file_factory, false);
             file_reader->SetST436ManifestFrameCount(st436_manifest_count);
             file_reader->SetEnableIndexFile(enable_indexing_file);
-            if (pass_dm && clip_sub_type == AS11_CLIP_SUB_TYPE)
+            if (pass_dm && common.clip_sub_type == AS11_CLIP_SUB_TYPE)
                 AS11Info::RegisterExtensions(file_reader->GetHeaderMetadata());
-            if (pass_dm && clip_sub_type == AS10_CLIP_SUB_TYPE)
+            if (pass_dm && common.clip_sub_type == AS10_CLIP_SUB_TYPE)
                 AS10Info::RegisterExtensions(file_reader->GetHeaderMetadata());
             result = file_reader->Open(input_filenames[0]);
             if (result != MXFFileReader::MXF_RESULT_SUCCESS) {
@@ -2312,7 +1804,7 @@ int main(int argc, const char **argv)
         uint32_t rdd6_const_size = 0;
         bool rdd6_pair_in_frame = true;
         if (rdd6_filename) {
-            if (clip_type != CW_OP1A_CLIP_TYPE && clip_type != CW_RDD9_CLIP_TYPE) {
+            if (common.clip_type != CW_OP1A_CLIP_TYPE && common.clip_type != CW_RDD9_CLIP_TYPE) {
                 log_error("RDD-6 file input only supported for OP1a and RDD 9 clip types and sub-types\n");
                 throw false;
             }
@@ -2388,10 +1880,10 @@ int main(int argc, const char **argv)
                 is_enabled = false;
             } else if (input_essence_type == WAVE_PCM) {
                 Rational sampling_rate = input_sound_info->sampling_rate;
-                if (!ClipWriterTrack::IsSupported(clip_type, WAVE_PCM, sampling_rate)) {
+                if (!ClipWriterTrack::IsSupported(common.clip_type, WAVE_PCM, sampling_rate)) {
                     log_warn("Track %" PRIszt " essence type '%s' @%d/%d sps not supported by clip type '%s'\n", i,
                              essence_type_to_string(input_essence_type), sampling_rate.numerator,
-                             sampling_rate.denominator, clip_type_to_string(clip_type, clip_sub_type));
+                             sampling_rate.denominator, clip_type_to_string(common.clip_type, common.clip_sub_type));
                     is_enabled = false;
                 } else if (input_sound_info->bits_per_sample == 0 || input_sound_info->bits_per_sample > 32) {
                     log_warn("Track %" PRIszt " (%s) bits per sample %u not supported\n", i,
@@ -2436,10 +1928,10 @@ int main(int argc, const char **argv)
                     // IAB is written from a raw bitstream by raw2bmx only; rewrapping it is not implemented
                     log_warn("Not passing through IAB track %" PRIszt "\n", i);
                     is_enabled = false;
-                } else if (!ClipWriterTrack::IsSupported(clip_type, input_essence_type, frame_rate)) {
+                } else if (!ClipWriterTrack::IsSupported(common.clip_type, input_essence_type, frame_rate)) {
                     log_warn("Track %" PRIszt " essence type '%s' @%d/%d Hz not supported by clip type '%s'\n", i,
                              essence_type_to_string(input_essence_type), frame_rate.numerator, frame_rate.denominator,
-                             clip_type_to_string(clip_type, clip_sub_type));
+                             clip_type_to_string(common.clip_type, common.clip_sub_type));
                     is_enabled = false;
                 } else if (input_essence_type == TIMED_TEXT && !get_timed_text_reader(track_reader)) {
                     log_warn("Joining timed text from a sequence of files is not supported\n");
@@ -2481,8 +1973,9 @@ int main(int argc, const char **argv)
                      input_essence_type == AVCI100_1080P || input_essence_type == AVCI100_720P ||
                      input_essence_type == AVCI50_1080I || input_essence_type == AVCI50_1080P ||
                      input_essence_type == AVCI50_720P) &&
-                    !force_no_avci_head && !allow_no_avci_head && !track_reader->HaveAVCIHeader() &&
-                    !(ps_avcihead && have_ps_avci_header_data(input_essence_type, input_track_info->edit_rate)) &&
+                    !common.force_no_avci_head && !common.allow_no_avci_head && !track_reader->HaveAVCIHeader() &&
+                    !(common.ps_avcihead &&
+                      have_ps_avci_header_data(input_essence_type, input_track_info->edit_rate)) &&
                     !have_avci_header_data(input_essence_type, input_track_info->edit_rate, avci_header_inputs)) {
                     log_warn("Track %" PRIszt
                              " (essence type '%s') does not have sequence and picture parameter sets\n",
@@ -2510,7 +2003,7 @@ int main(int argc, const char **argv)
         int16_t precharge = 0;
         int16_t rollout = 0;
         if (!reader->IsComplete()) {
-            if (start_set || duration >= 0) {
+            if (start_set || common.duration >= 0) {
                 log_error("The --start and --dur options are not yet supported for incomplete files\n");
                 throw false;
             }
@@ -2526,11 +2019,11 @@ int main(int argc, const char **argv)
                 throw false;
             }
             int64_t output_duration;
-            if (duration >= 0) {
-                output_duration = duration;
+            if (common.duration >= 0) {
+                output_duration = common.duration;
                 if (read_start + output_duration > reader->GetDuration()) {
                     log_warn("Limiting duration %" PRId64 " because it exceeds the available duration %" PRId64 "\n",
-                             duration, reader->GetDuration() - read_start);
+                             common.duration, reader->GetDuration() - read_start);
                     output_duration = reader->GetDuration() - read_start;
                 }
             } else {
@@ -2547,7 +2040,7 @@ int main(int argc, const char **argv)
                     read_start += precharge;
                     precharge = 0;
                 }
-                if (rollout != 0 && (no_rollout || clip_type == CW_AVID_CLIP_TYPE)) {
+                if (rollout != 0 && (no_rollout || common.clip_type == CW_AVID_CLIP_TYPE)) {
                     int64_t original_output_duration = output_duration;
                     while (rollout != 0) {
                         output_duration += rollout;
@@ -2555,7 +2048,7 @@ int main(int argc, const char **argv)
                     }
                     if (!no_rollout) {
                         log_warn("'%s' clip type does not support rollout\n",
-                                 clip_type_to_string(clip_type, clip_sub_type));
+                                 clip_type_to_string(common.clip_type, common.clip_sub_type));
                     }
                     log_info("Rollout resulted in %" PRId64 " frame adjustment of duration\n",
                              output_duration - original_output_duration);
@@ -2578,7 +2071,7 @@ int main(int argc, const char **argv)
 
         // get input start timecode
 
-        if (!start_timecode_str) {
+        if (!common.start_timecode_str) {
             if (use_mtc && reader->HaveMaterialTimecode())
                 start_timecode = reader->GetMaterialTimecode(read_start);
             if (use_fstc && start_timecode.IsInvalid() && reader->HaveFileSourceTimecode())
@@ -2599,9 +2092,9 @@ int main(int argc, const char **argv)
 
         if (!timecode_rate_set && !input_edit_rate_is_sampling_rate)
             timecode_rate = frame_rate;
-        if (start_timecode_str && !parse_timecode(start_timecode_str, timecode_rate, &start_timecode)) {
+        if (common.start_timecode_str && !parse_timecode(common.start_timecode_str, timecode_rate, &start_timecode)) {
             usage_ref(argv[0]);
-            log_error("Invalid value '%s' for Option '-t'\n", start_timecode_str);
+            log_error("Invalid value '%s' for Option '-t'\n", common.start_timecode_str);
             throw false;
         }
 
@@ -2615,17 +2108,18 @@ int main(int argc, const char **argv)
                                 start_timecode.GetMin(), start_timecode.GetSec(), frame);
         }
 
-        if (partition_interval_str) {
-            if (!parse_partition_interval(partition_interval_str, frame_rate, &partition_interval)) {
+        if (common.partition_interval_str) {
+            if (!parse_partition_interval(common.partition_interval_str, frame_rate, &partition_interval)) {
                 usage_ref(argv[0]);
-                log_error("Invalid value '%s' for Option '--part'\n", partition_interval_str);
+                log_error("Invalid value '%s' for Option '--part'\n", common.partition_interval_str);
                 throw false;
             }
             partition_interval_set = true;
         }
 
-        if (segmentation_filename && !as11_helper.ParseSegmentationFile(segmentation_filename, frame_rate)) {
-            log_error("Failed to parse segmentation file '%s'\n", segmentation_filename);
+        if (common.segmentation_filename &&
+            !as11_helper.ParseSegmentationFile(common.segmentation_filename, frame_rate)) {
+            log_error("Failed to parse segmentation file '%s'\n", common.segmentation_filename);
             throw false;
         }
 
@@ -2661,19 +2155,20 @@ int main(int argc, const char **argv)
             sound_only_container = false;
 
         // Set --clip-wrap if the output is IMF with sound only
-        if (clip_type == CW_OP1A_CLIP_TYPE && clip_sub_type == IMF_CLIP_SUB_TYPE && sound_only_container) {
-            op1a_clip_wrap = true;
+        if (common.clip_type == CW_OP1A_CLIP_TYPE && common.clip_sub_type == IMF_CLIP_SUB_TYPE &&
+            sound_only_container) {
+            common.op1a_clip_wrap = true;
         }
 
         // Default --track-map to "singlemca" if clip wrapping
-        if (!track_map_set && op1a_clip_wrap)
+        if (!track_map_set && common.op1a_clip_wrap)
             track_mapper.ParseMapDef("singlemca");
 
         // copy across input file descriptive metadata
 
-        if (pass_dm && (clip_sub_type == AS11_CLIP_SUB_TYPE || clip_sub_type == AS10_CLIP_SUB_TYPE)) {
-            if (clip_sub_type == AS11_CLIP_SUB_TYPE &&
-                (start != 0 || (duration >= 0 && duration < reader->GetDuration()))) {
+        if (pass_dm && (common.clip_sub_type == AS11_CLIP_SUB_TYPE || common.clip_sub_type == AS10_CLIP_SUB_TYPE)) {
+            if (common.clip_sub_type == AS11_CLIP_SUB_TYPE &&
+                (start != 0 || (common.duration >= 0 && common.duration < reader->GetDuration()))) {
                 log_error(
                     "Copying AS-11 descriptive metadata is currently only supported for complete file transwraps\n");
                 throw false;
@@ -2685,7 +2180,7 @@ int main(int argc, const char **argv)
                     "Passing through AS-10/AS-11 descriptive metadata is only supported for a single input file\n");
                 throw false;
             }
-            if (clip_sub_type == AS11_CLIP_SUB_TYPE)
+            if (common.clip_sub_type == AS11_CLIP_SUB_TYPE)
                 as11_helper.ReadSourceInfo(dm_file_reader);
             else
                 as10_helper.ReadSourceInfo(dm_file_reader);
@@ -2729,15 +2224,15 @@ int main(int argc, const char **argv)
         vector<TrackMapper::OutputTrackMap> output_track_maps =
             track_mapper.MapTracks(mapper_input_tracks, &unused_input_tracks);
 
-        if (dump_track_map) {
+        if (common.dump_track_map) {
             track_mapper.DumpOutputTrackMap(stderr, mapper_input_tracks, output_track_maps);
-            if (dump_track_map_exit)
+            if (common.dump_track_map_exit)
                 throw true;
         }
 
         // TODO: a non-mono audio mapping requires changes to the Avid physical source package track layout and
         // also depends on support in Avid products
-        if (clip_type == CW_AVID_CLIP_TYPE && !TrackMapper::IsMonoOutputTrackMap(output_track_maps)) {
+        if (common.clip_type == CW_AVID_CLIP_TYPE && !TrackMapper::IsMonoOutputTrackMap(output_track_maps)) {
             log_error("Avid clip type only supports mono audio track mapping\n");
             throw false;
         }
@@ -2795,31 +2290,31 @@ int main(int argc, const char **argv)
 
         // complete output filename using pattern variables
 
-        string complete_output_name = output_name;
-        if (uses_filename_pattern_variables(output_name)) {
+        string complete_output_name = common.output_name;
+        if (uses_filename_pattern_variables(common.output_name)) {
             // set MXF package UIDs
-            if (!mp_uid_set) {
-                if (clip_type == CW_OP1A_CLIP_TYPE) {
-                    mp_uid = OP1AFile::CreatePackageUID();
-                    mp_uid_set = true;
-                } else if (clip_type == CW_D10_CLIP_TYPE) {
-                    mp_uid = D10File::CreatePackageUID();
-                    mp_uid_set = true;
-                } else if (clip_type == CW_RDD9_CLIP_TYPE) {
-                    mp_uid = RDD9File::CreatePackageUID();
-                    mp_uid_set = true;
+            if (!common.mp_uid_set) {
+                if (common.clip_type == CW_OP1A_CLIP_TYPE) {
+                    common.mp_uid = OP1AFile::CreatePackageUID();
+                    common.mp_uid_set = true;
+                } else if (common.clip_type == CW_D10_CLIP_TYPE) {
+                    common.mp_uid = D10File::CreatePackageUID();
+                    common.mp_uid_set = true;
+                } else if (common.clip_type == CW_RDD9_CLIP_TYPE) {
+                    common.mp_uid = RDD9File::CreatePackageUID();
+                    common.mp_uid_set = true;
                 }
             }
-            if (!fp_uid_set) {
-                if (clip_type == CW_OP1A_CLIP_TYPE) {
-                    fp_uid = OP1AFile::CreatePackageUID();
-                    fp_uid_set = true;
-                } else if (clip_type == CW_D10_CLIP_TYPE) {
-                    fp_uid = D10File::CreatePackageUID();
-                    fp_uid_set = true;
-                } else if (clip_type == CW_RDD9_CLIP_TYPE) {
-                    fp_uid = RDD9File::CreatePackageUID();
-                    fp_uid_set = true;
+            if (!common.fp_uid_set) {
+                if (common.clip_type == CW_OP1A_CLIP_TYPE) {
+                    common.fp_uid = OP1AFile::CreatePackageUID();
+                    common.fp_uid_set = true;
+                } else if (common.clip_type == CW_D10_CLIP_TYPE) {
+                    common.fp_uid = D10File::CreatePackageUID();
+                    common.fp_uid_set = true;
+                } else if (common.clip_type == CW_RDD9_CLIP_TYPE) {
+                    common.fp_uid = RDD9File::CreatePackageUID();
+                    common.fp_uid_set = true;
                 }
             }
 
@@ -2836,8 +2331,9 @@ int main(int argc, const char **argv)
                 }
             }
 
-            complete_output_name = create_filename_from_pattern(output_name, generic_essence_type,
-                                                                filename_essence_type_names, mp_uid, fp_uid);
+            complete_output_name =
+                create_filename_from_pattern(common.output_name, generic_essence_type,
+                                             common.filename_essence_type_names, common.mp_uid, common.fp_uid);
             log_info("Output filename set to '%s'\n", complete_output_name.c_str());
         }
 
@@ -2849,64 +2345,64 @@ int main(int argc, const char **argv)
         // create output clip and initialize
 
         int flavour = 0;
-        if (clip_type == CW_OP1A_CLIP_TYPE) {
+        if (common.clip_type == CW_OP1A_CLIP_TYPE) {
             flavour = OP1A_DEFAULT_FLAVOUR;
-            if (ard_zdf_xdf_profile) {
+            if (common.ard_zdf_xdf_profile) {
                 flavour |= OP1A_ARD_ZDF_XDF_PROFILE_FLAVOUR;
-            } else if (ard_zdf_hdf_profile) {
+            } else if (common.ard_zdf_hdf_profile) {
                 flavour |= OP1A_ARD_ZDF_HDF_PROFILE_FLAVOUR;
-            } else if (clip_sub_type == AS11_CLIP_SUB_TYPE) {
+            } else if (common.clip_sub_type == AS11_CLIP_SUB_TYPE) {
                 if (as11_helper.HaveAS11CoreFramework()) // AS11 Core Framework has the Audio Track Layout property
                     flavour |= OP1A_MP_TRACK_NUMBER_FLAVOUR;
                 flavour |= OP1A_AS11_FLAVOUR;
-            } else if (clip_sub_type == IMF_CLIP_SUB_TYPE) {
+            } else if (common.clip_sub_type == IMF_CLIP_SUB_TYPE) {
                 flavour |= OP1A_IMF_FLAVOUR;
             } else {
-                if (mp_track_num)
+                if (common.mp_track_num)
                     flavour |= OP1A_MP_TRACK_NUMBER_FLAVOUR;
-                if (aes3)
+                if (common.aes3)
                     flavour |= OP1A_AES_FLAVOUR;
-                if (kag_size_512)
+                if (common.kag_size_512)
                     flavour |= OP1A_512_KAG_FLAVOUR;
-                if (op1a_system_item)
+                if (common.op1a_system_item)
                     flavour |= OP1A_SYSTEM_ITEM_FLAVOUR;
-                if (min_part)
+                if (common.min_part)
                     flavour |= OP1A_MIN_PARTITIONS_FLAVOUR;
-                else if (body_part)
+                else if (common.body_part)
                     flavour |= OP1A_BODY_PARTITIONS_FLAVOUR;
             }
             if (output_file_md5)
                 flavour |= OP1A_SINGLE_PASS_MD5_WRITE_FLAVOUR;
-            else if (single_pass)
+            else if (common.single_pass)
                 flavour |= OP1A_SINGLE_PASS_WRITE_FLAVOUR;
-        } else if (clip_type == CW_D10_CLIP_TYPE) {
+        } else if (common.clip_type == CW_D10_CLIP_TYPE) {
             flavour = D10_DEFAULT_FLAVOUR;
-            if (clip_sub_type == AS11_CLIP_SUB_TYPE)
+            if (common.clip_sub_type == AS11_CLIP_SUB_TYPE)
                 flavour |= D10_AS11_FLAVOUR;
             if (output_file_md5)
                 flavour |= D10_SINGLE_PASS_MD5_WRITE_FLAVOUR;
-            else if (single_pass)
+            else if (common.single_pass)
                 flavour |= D10_SINGLE_PASS_WRITE_FLAVOUR;
-        } else if (clip_type == CW_RDD9_CLIP_TYPE) {
-            if (ard_zdf_hdf_profile)
+        } else if (common.clip_type == CW_RDD9_CLIP_TYPE) {
+            if (common.ard_zdf_hdf_profile)
                 flavour = RDD9_ARD_ZDF_HDF_PROFILE_FLAVOUR;
-            else if (clip_sub_type == AS10_CLIP_SUB_TYPE)
+            else if (common.clip_sub_type == AS10_CLIP_SUB_TYPE)
                 flavour = RDD9_AS10_FLAVOUR;
-            else if (clip_sub_type == AS11_CLIP_SUB_TYPE)
+            else if (common.clip_sub_type == AS11_CLIP_SUB_TYPE)
                 flavour = RDD9_AS11_FLAVOUR;
             if (output_file_md5)
                 flavour |= RDD9_SINGLE_PASS_MD5_WRITE_FLAVOUR;
-            else if (single_pass)
+            else if (common.single_pass)
                 flavour |= RDD9_SINGLE_PASS_WRITE_FLAVOUR;
-        } else if (clip_type == CW_AVID_CLIP_TYPE) {
+        } else if (common.clip_type == CW_AVID_CLIP_TYPE) {
             flavour = AVID_DEFAULT_FLAVOUR;
-            if (avid_gf)
+            if (common.avid_gf)
                 flavour |= AVID_GROWING_FILE_FLAVOUR;
         }
         ClipWriter *clip = 0;
         ClipWriterGuard clip_guard(&clip);
         Rational clip_frame_rate = (input_edit_rate_is_sampling_rate ? timecode_rate : frame_rate);
-        switch (clip_type) {
+        switch (common.clip_type) {
             case CW_AS02_CLIP_TYPE:
                 clip = ClipWriter::OpenNewAS02Clip(complete_output_name, true, clip_frame_rate, &file_factory, false);
                 break;
@@ -2938,102 +2434,103 @@ int main(int argc, const char **argv)
 
         if (!start_timecode.IsInvalid())
             clip->SetStartTimecode(start_timecode);
-        if (clip_name)
-            clip->SetClipName(clip_name);
-        else if (clip_sub_type == AS11_CLIP_SUB_TYPE && as11_helper.HaveProgrammeTitle())
+        if (common.clip_name)
+            clip->SetClipName(common.clip_name);
+        else if (common.clip_sub_type == AS11_CLIP_SUB_TYPE && as11_helper.HaveProgrammeTitle())
             clip->SetClipName(as11_helper.GetProgrammeTitle());
-        else if (clip_sub_type == AS10_CLIP_SUB_TYPE && as10_helper.HaveMainTitle())
+        else if (common.clip_sub_type == AS10_CLIP_SUB_TYPE && as10_helper.HaveMainTitle())
             clip->SetClipName(as10_helper.GetMainTitle());
-        clip->SetProductInfo(company_name, product_name, product_version, version_string, product_uid);
-        if (creation_date_set)
-            clip->SetCreationDate(creation_date);
+        clip->SetProductInfo(common.company_name, common.product_name, common.product_version, common.version_string,
+                             common.product_uid);
+        if (common.creation_date_set)
+            clip->SetCreationDate(common.creation_date);
         if (cbe_index_duration_0)
             clip->ForceWriteCBEDuration0(true);
 
-        if (clip_type == CW_AS02_CLIP_TYPE) {
+        if (common.clip_type == CW_AS02_CLIP_TYPE) {
             AS02Clip *as02_clip = clip->GetAS02Clip();
             AS02Bundle *bundle = as02_clip->GetBundle();
 
-            if (BMX_OPT_PROP_IS_SET(head_fill))
-                as02_clip->ReserveHeaderMetadataSpace(head_fill);
+            if (BMX_OPT_PROP_IS_SET(common.head_fill))
+                as02_clip->ReserveHeaderMetadataSpace(common.head_fill);
 
-            bundle->GetManifest()->SetDefaultMICType(mic_type);
+            bundle->GetManifest()->SetDefaultMICType(common.mic_type);
             bundle->GetManifest()->SetDefaultMICScope(ENTIRE_FILE_MIC_SCOPE);
 
             if (shim_name)
                 bundle->GetShim()->SetName(shim_name);
             else
                 bundle->GetShim()->SetName(DEFAULT_SHIM_NAME);
-            if (shim_id)
-                bundle->GetShim()->SetId(shim_id);
+            if (common.shim_id)
+                bundle->GetShim()->SetId(common.shim_id);
             else
                 bundle->GetShim()->SetId(DEFAULT_SHIM_ID);
-            if (shim_annot)
-                bundle->GetShim()->AppendAnnotation(shim_annot);
-            else if (!shim_id)
+            if (common.shim_annot)
+                bundle->GetShim()->AppendAnnotation(common.shim_annot);
+            else if (!common.shim_id)
                 bundle->GetShim()->AppendAnnotation(DEFAULT_SHIM_ANNOTATION);
-        } else if (clip_type == CW_OP1A_CLIP_TYPE) {
+        } else if (common.clip_type == CW_OP1A_CLIP_TYPE) {
             OP1AFile *op1a_clip = clip->GetOP1AClip();
 
             if ((flavour & OP1A_SINGLE_PASS_WRITE_FLAVOUR) || timed_text_only)
                 op1a_clip->SetInputDuration(reader->GetReadDuration());
 
-            if (BMX_OPT_PROP_IS_SET(head_fill))
-                op1a_clip->ReserveHeaderMetadataSpace(head_fill);
+            if (BMX_OPT_PROP_IS_SET(common.head_fill))
+                op1a_clip->ReserveHeaderMetadataSpace(common.head_fill);
 
-            if (repeat_index)
+            if (common.repeat_index)
                 op1a_clip->SetRepeatIndexTable(true);
-            if (op1a_index_follows)
+            if (common.op1a_index_follows)
                 op1a_clip->SetIndexFollowsEssence(true);
 
-            if (st379_2)
+            if (common.st379_2)
                 op1a_clip->SetSignalST3792(true);
 
-            if (mp_uid_set)
-                op1a_clip->SetMaterialPackageUID(mp_uid);
-            if (fp_uid_set)
-                op1a_clip->SetFileSourcePackageUID(fp_uid);
+            if (common.mp_uid_set)
+                op1a_clip->SetMaterialPackageUID(common.mp_uid);
+            if (common.fp_uid_set)
+                op1a_clip->SetFileSourcePackageUID(common.fp_uid);
 
-            if (op1a_clip_wrap)
+            if (common.op1a_clip_wrap)
                 op1a_clip->SetClipWrapped(true);
             if (partition_interval_set)
                 op1a_clip->SetPartitionInterval(partition_interval);
             op1a_clip->SetOutputStartOffset(-precharge);
             op1a_clip->SetOutputEndOffset(-rollout);
-            if (no_tc_track)
+            if (common.no_tc_track)
                 op1a_clip->SetAddTimecodeTrack(false);
-            if (op1a_primary_package)
+            if (common.op1a_primary_package)
                 op1a_clip->SetPrimaryPackage(true);
-        } else if (clip_type == CW_AVID_CLIP_TYPE) {
+        } else if (common.clip_type == CW_AVID_CLIP_TYPE) {
             AvidClip *avid_clip = clip->GetAvidClip();
 
-            if (avid_gf) {
-                if (avid_gf_duration < 0)
+            if (common.avid_gf) {
+                if (common.avid_gf_duration < 0)
                     avid_clip->SetGrowingDuration(reader->GetReadDuration());
                 else
-                    avid_clip->SetGrowingDuration(avid_gf_duration);
+                    avid_clip->SetGrowingDuration(common.avid_gf_duration);
             }
 
-            if (!clip_name)
+            if (!common.clip_name)
                 avid_clip->SetClipName(complete_output_name);
 
-            if (project_name)
-                avid_clip->SetProjectName(project_name);
+            if (common.project_name)
+                avid_clip->SetProjectName(common.project_name);
 
             for (i = 0; i < locators.size(); i++)
                 avid_clip->AddLocator(locators[i].locator);
 
             map<string, string>::const_iterator iter;
-            for (iter = user_comments.begin(); iter != user_comments.end(); iter++)
+            for (iter = common.user_comments.begin(); iter != common.user_comments.end(); iter++)
                 avid_clip->SetUserComment(iter->first, iter->second);
 
-            if (mp_uid_set)
-                avid_clip->SetMaterialPackageUID(mp_uid);
+            if (common.mp_uid_set)
+                avid_clip->SetMaterialPackageUID(common.mp_uid);
 
-            if (mp_created_set)
-                avid_clip->SetMaterialPackageCreationDate(mp_created);
+            if (common.mp_created_set)
+                avid_clip->SetMaterialPackageCreationDate(common.mp_created);
 
-            if (tape_name || import_name) {
+            if (common.tape_name || common.import_name) {
                 uint32_t num_picture_tracks = 0;
                 uint32_t num_sound_tracks = 0;
                 for (i = 0; i < reader->GetNumTrackReaders(); i++) {
@@ -3053,13 +2550,13 @@ int main(int argc, const char **argv)
                     else
                         num_picture_tracks++;
                 }
-                if (tape_name) {
+                if (common.tape_name) {
                     physical_package =
-                        avid_clip->CreateDefaultTapeSource(tape_name, num_picture_tracks, num_sound_tracks);
+                        avid_clip->CreateDefaultTapeSource(common.tape_name, num_picture_tracks, num_sound_tracks);
                 } else {
                     URI uri;
-                    if (!parse_avid_import_name(import_name, &uri)) {
-                        log_error("Failed to parse import name '%s'\n", import_name);
+                    if (!parse_avid_import_name(common.import_name, &uri)) {
+                        log_error("Failed to parse import name '%s'\n", common.import_name);
                         throw false;
                     }
                     physical_package = avid_clip->CreateDefaultImportSource(uri.ToString(), uri.GetLastSegment(),
@@ -3067,11 +2564,11 @@ int main(int argc, const char **argv)
                     if (reader->GetMaterialPackageUID() != g_Null_UMID)
                         physical_package->setPackageUID(reader->GetMaterialPackageUID());
                 }
-                if (psp_uid_set)
-                    physical_package->setPackageUID(psp_uid);
-                if (psp_created_set) {
-                    physical_package->setPackageCreationDate(psp_created);
-                    physical_package->setPackageModifiedDate(psp_created);
+                if (common.psp_uid_set)
+                    physical_package->setPackageUID(common.psp_uid);
+                if (common.psp_created_set) {
+                    physical_package->setPackageCreationDate(common.psp_created);
+                    physical_package->setPackageModifiedDate(common.psp_created);
                 }
 
                 physical_package_picture_refs = avid_clip->GetSourceReferences(physical_package, MXF_PICTURE_DDEF);
@@ -3080,49 +2577,49 @@ int main(int argc, const char **argv)
                 BMX_ASSERT(physical_package_sound_refs.size() == num_sound_tracks);
             }
 
-        } else if (clip_type == CW_D10_CLIP_TYPE) {
+        } else if (common.clip_type == CW_D10_CLIP_TYPE) {
             D10File *d10_clip = clip->GetD10Clip();
 
-            if (mp_uid_set)
-                d10_clip->SetMaterialPackageUID(mp_uid);
-            if (fp_uid_set)
-                d10_clip->SetFileSourcePackageUID(fp_uid);
+            if (common.mp_uid_set)
+                d10_clip->SetMaterialPackageUID(common.mp_uid);
+            if (common.fp_uid_set)
+                d10_clip->SetFileSourcePackageUID(common.fp_uid);
 
-            d10_clip->SetMuteSoundFlags(d10_mute_sound_flags);
-            d10_clip->SetInvalidSoundFlags(d10_invalid_sound_flags);
+            d10_clip->SetMuteSoundFlags(common.d10_mute_sound_flags);
+            d10_clip->SetInvalidSoundFlags(common.d10_invalid_sound_flags);
 
             if (flavour & D10_SINGLE_PASS_WRITE_FLAVOUR)
                 d10_clip->SetInputDuration(reader->GetReadDuration());
 
-            if (BMX_OPT_PROP_IS_SET(head_fill))
-                d10_clip->ReserveHeaderMetadataSpace(head_fill);
-        } else if (clip_type == CW_RDD9_CLIP_TYPE) {
+            if (BMX_OPT_PROP_IS_SET(common.head_fill))
+                d10_clip->ReserveHeaderMetadataSpace(common.head_fill);
+        } else if (common.clip_type == CW_RDD9_CLIP_TYPE) {
             RDD9File *rdd9_clip = clip->GetRDD9Clip();
 
-            if (BMX_OPT_PROP_IS_SET(head_fill))
-                rdd9_clip->ReserveHeaderMetadataSpace(head_fill);
+            if (BMX_OPT_PROP_IS_SET(common.head_fill))
+                rdd9_clip->ReserveHeaderMetadataSpace(common.head_fill);
 
-            if (clip_sub_type == AS10_CLIP_SUB_TYPE)
-                rdd9_clip->SetValidator(new AS10RDD9Validator(as10_shim, as10_loose_checks));
+            if (common.clip_sub_type == AS10_CLIP_SUB_TYPE)
+                rdd9_clip->SetValidator(new AS10RDD9Validator(as10_shim, common.as10_loose_checks));
 
-            if (repeat_index)
+            if (common.repeat_index)
                 rdd9_clip->SetRepeatIndexTable(true);
 
             if (partition_interval_set)
                 rdd9_clip->SetPartitionInterval(partition_interval);
-            rdd9_clip->SetFixedPartitionInterval(fixed_partition_interval);
+            rdd9_clip->SetFixedPartitionInterval(common.fixed_partition_interval);
             rdd9_clip->SetOutputStartOffset(-precharge);
             rdd9_clip->SetOutputEndOffset(-rollout);
 
-            if (mp_uid_set)
-                rdd9_clip->SetMaterialPackageUID(mp_uid);
-            if (fp_uid_set)
-                rdd9_clip->SetFileSourcePackageUID(fp_uid);
-        } else if (clip_type == CW_WAVE_CLIP_TYPE) {
+            if (common.mp_uid_set)
+                rdd9_clip->SetMaterialPackageUID(common.mp_uid);
+            if (common.fp_uid_set)
+                rdd9_clip->SetFileSourcePackageUID(common.fp_uid);
+        } else if (common.clip_type == CW_WAVE_CLIP_TYPE) {
             WaveWriter *wave_clip = clip->GetWaveClip();
 
-            if (originator)
-                wave_clip->GetBroadcastAudioExtension()->SetOriginator(originator);
+            if (common.originator)
+                wave_clip->GetBroadcastAudioExtension()->SetOriginator(common.originator);
         }
 
         // create the output tracks
@@ -3136,7 +2633,7 @@ int main(int argc, const char **argv)
             const TrackMapper::OutputTrackMap &output_track_map = output_track_maps[i];
 
             OutputTrack *output_track;
-            if (clip_type == CW_AVID_CLIP_TYPE) {
+            if (common.clip_type == CW_AVID_CLIP_TYPE) {
                 // each channel is mapped to a separate physical source package track
                 MXFDataDefEnum data_def = (MXFDataDefEnum)output_track_map.data_def;
                 string track_name = create_mxf_track_filename(complete_output_name.c_str(),
@@ -3263,17 +2760,17 @@ int main(int argc, const char **argv)
 
             // TODO: track number setting and check AES-3 channel validity
 
-            if (clip_type == CW_AS02_CLIP_TYPE) {
+            if (common.clip_type == CW_AS02_CLIP_TYPE) {
                 AS02Track *as02_track = clip_track->GetAS02Track();
-                as02_track->SetMICType(mic_type);
-                as02_track->SetMICScope(ess_component_mic_scope);
+                as02_track->SetMICType(common.mic_type);
+                as02_track->SetMICScope(common.ess_component_mic_scope);
 
                 if (partition_interval_set) {
                     AS02PictureTrack *as02_pict_track = dynamic_cast<AS02PictureTrack *>(as02_track);
                     if (as02_pict_track)
                         as02_pict_track->SetPartitionInterval(partition_interval);
                 }
-            } else if (clip_type == CW_AVID_CLIP_TYPE) {
+            } else if (common.clip_type == CW_AVID_CLIP_TYPE) {
                 AvidTrack *avid_track = clip_track->GetAvidTrack();
 
                 if (avid_track->SupportOutputStartOffset())
@@ -3342,11 +2839,11 @@ int main(int argc, const char **argv)
                 case AVCI50_720P:
                     if (afd)
                         clip_track->SetAFD(afd);
-                    clip_track->SetUseAVCSubDescriptor(use_avc_subdesc);
-                    if (force_no_avci_head) {
+                    clip_track->SetUseAVCSubDescriptor(common.use_avc_subdesc);
+                    if (common.force_no_avci_head) {
                         clip_track->SetAVCIMode(AVCI_NO_FRAME_HEADER_MODE);
                     } else {
-                        if (allow_no_avci_head)
+                        if (common.allow_no_avci_head)
                             clip_track->SetAVCIMode(AVCI_NO_OR_ALL_FRAME_HEADER_MODE);
                         else
                             clip_track->SetAVCIMode(AVCI_ALL_FRAME_HEADER_MODE);
@@ -3377,15 +2874,16 @@ int main(int argc, const char **argv)
                             clip_track->SetReplaceAVCIHeader(true);
                         } else if (input_track_reader->HaveAVCIHeader()) {
                             clip_track->SetAVCIHeader(input_track_reader->GetAVCIHeader(), AVCI_HEADER_SIZE);
-                        } else if (ps_avcihead && get_ps_avci_header_data(input_track_info->essence_type,
-                                                                          input_picture_info->edit_rate,
-                                                                          avci_header_data, sizeof(avci_header_data))) {
+                        } else if (common.ps_avcihead &&
+                                   get_ps_avci_header_data(input_track_info->essence_type,
+                                                           input_picture_info->edit_rate, avci_header_data,
+                                                           sizeof(avci_header_data))) {
                             clip_track->SetAVCIHeader(avci_header_data, sizeof(avci_header_data));
                         } else if (read_avci_header_data(input_track_info->essence_type, input_picture_info->edit_rate,
                                                          avci_header_inputs, avci_header_data,
                                                          sizeof(avci_header_data))) {
                             clip_track->SetAVCIHeader(avci_header_data, sizeof(avci_header_data));
-                        } else if (!allow_no_avci_head) {
+                        } else if (!common.allow_no_avci_head) {
                             log_error("Failed to read AVC-Intra header data from input file for %s\n",
                                       essence_type_to_string(input_track_info->essence_type));
                             throw false;
@@ -3454,13 +2952,13 @@ int main(int argc, const char **argv)
                 case MPEG2LG_MP_H14_1080P:
                     if (afd)
                         clip_track->SetAFD(afd);
-                    if (mpeg_descr_frame_checks && (flavour & RDD9_AS10_FLAVOUR)) {
+                    if (common.mpeg_descr_frame_checks && (flavour & RDD9_AS10_FLAVOUR)) {
                         RDD9MPEG2LGTrack *rdd9_mpeglgtrack =
                             dynamic_cast<RDD9MPEG2LGTrack *>(clip_track->GetRDD9Track());
                         if (rdd9_mpeglgtrack) {
                             rdd9_mpeglgtrack->SetValidator(new AS10MPEG2Validator(
-                                as10_shim, mpeg_descr_defaults_name, max_mpeg_check_same_warn_messages,
-                                print_mpeg_checks, as10_loose_checks));
+                                as10_shim, common.mpeg_descr_defaults_name, common.max_mpeg_check_same_warn_messages,
+                                common.print_mpeg_checks, common.as10_loose_checks));
                         }
                     }
                     break;
@@ -3557,20 +3055,20 @@ int main(int argc, const char **argv)
                     if (BMX_OPT_PROP_IS_SET(user.aes3_non_audio)) {
                         clip_track->SetAES3NonAudio(user.aes3_non_audio);
                     } else if (BMX_OPT_PROP_IS_SET(output_sound_info->aes3_non_audio)) {
-                        if (clip_sub_type == AS11_CLIP_SUB_TYPE) {
+                        if (common.clip_sub_type == AS11_CLIP_SUB_TYPE) {
                             log_warn("Input track is marked as AES3 non-audio data; the mark is not carried into an "
                                      "AS-11 file: use --aes3-non-audio to keep it\n");
-                        } else if (clip_type == CW_OP1A_CLIP_TYPE || clip_type == CW_RDD9_CLIP_TYPE) {
+                        } else if (common.clip_type == CW_OP1A_CLIP_TYPE || common.clip_type == CW_RDD9_CLIP_TYPE) {
                             clip_track->SetAES3NonAudio(output_sound_info->aes3_non_audio);
                         } else {
                             log_warn("Input track is marked as AES3 non-audio data; the output clip type cannot carry "
                                      "the mark and writes it as PCM\n");
                         }
                     }
-                    if (clip_type == CW_D10_CLIP_TYPE || output_sound_info->sequence_offset)
+                    if (common.clip_type == CW_D10_CLIP_TYPE || output_sound_info->sequence_offset)
                         clip_track->SetSequenceOffset(output_sound_info->sequence_offset);
-                    if (audio_layout_mode_label != g_Null_UL)
-                        clip_track->SetChannelAssignment(audio_layout_mode_label);
+                    if (common.audio_layout_mode_label != g_Null_UL)
+                        clip_track->SetChannelAssignment(common.audio_layout_mode_label);
                     break;
                 case ANC_DATA:
                     if (user.anc_const_size) {
@@ -3714,7 +3212,8 @@ int main(int argc, const char **argv)
 
         // embed XML
 
-        if (clip_type == CW_OP1A_CLIP_TYPE || clip_type == CW_RDD9_CLIP_TYPE || clip_type == CW_D10_CLIP_TYPE) {
+        if (common.clip_type == CW_OP1A_CLIP_TYPE || common.clip_type == CW_RDD9_CLIP_TYPE ||
+            common.clip_type == CW_D10_CLIP_TYPE) {
             for (i = 0; i < embed_xml.size(); i++) {
                 const EmbedXMLInfo &info = embed_xml[i];
                 ClipWriterTrack *xml_track = clip->CreateXMLTrack();
@@ -3728,7 +3227,7 @@ int main(int argc, const char **argv)
 
         // Add wave chunks
 
-        if (clip_type == CW_WAVE_CLIP_TYPE) {
+        if (common.clip_type == CW_WAVE_CLIP_TYPE) {
             WaveWriter *wave_clip = clip->GetWaveClip();
 
             // Ensure that the start channels are up-to-date for each track
@@ -3822,14 +3321,14 @@ int main(int argc, const char **argv)
 
         // add AS-10/11 descriptive metadata
 
-        if (clip_sub_type == AS11_CLIP_SUB_TYPE) {
+        if (common.clip_sub_type == AS11_CLIP_SUB_TYPE) {
             as11_helper.AddMetadata(clip);
 
-            if ((clip_type == CW_OP1A_CLIP_TYPE && (flavour & OP1A_SINGLE_PASS_WRITE_FLAVOUR)) ||
-                (clip_type == CW_D10_CLIP_TYPE && (flavour & D10_SINGLE_PASS_WRITE_FLAVOUR))) {
+            if ((common.clip_type == CW_OP1A_CLIP_TYPE && (flavour & OP1A_SINGLE_PASS_WRITE_FLAVOUR)) ||
+                (common.clip_type == CW_D10_CLIP_TYPE && (flavour & D10_SINGLE_PASS_WRITE_FLAVOUR))) {
                 as11_helper.Complete();
             }
-        } else if (clip_sub_type == AS10_CLIP_SUB_TYPE) {
+        } else if (common.clip_sub_type == AS10_CLIP_SUB_TYPE) {
             as10_helper.AddMetadata(clip);
         }
 
@@ -3837,9 +3336,9 @@ int main(int argc, const char **argv)
         // Note: this must happen after processing wave chunks because the ADM soundfield group label requires
         // the MXF stream ID for a given wave chunk ID
 
-        for (i = 0; i < track_mca_labels.size(); i++) {
-            const string &scheme = track_mca_labels[i].first;
-            const string &labels_filename = track_mca_labels[i].second;
+        for (i = 0; i < common.track_mca_labels.size(); i++) {
+            const string &scheme = common.track_mca_labels[i].first;
+            const string &labels_filename = common.track_mca_labels[i].second;
 
             AppMCALabelHelper label_helper(scheme == "as11");
             if (!label_helper.ParseTrackLabels(labels_filename)) {
@@ -3865,8 +3364,8 @@ int main(int argc, const char **argv)
         uint32_t max_samples_per_read = 1;
         if (input_edit_rate_is_sampling_rate) {
             // the input edit rate is the sound sampling rate, which means the output is sound only as well
-            if ((clip_type == CW_OP1A_CLIP_TYPE && clip->GetOP1AClip()->IsClipWrapped()) ||
-                clip_type == CW_AS02_CLIP_TYPE || clip_type == CW_WAVE_CLIP_TYPE) {
+            if ((common.clip_type == CW_OP1A_CLIP_TYPE && clip->GetOP1AClip()->IsClipWrapped()) ||
+                common.clip_type == CW_AS02_CLIP_TYPE || common.clip_type == CW_WAVE_CLIP_TYPE) {
                 // Don't restrict the output sound to frames if it's clip wrapped
                 sample_sequence.push_back(1);
             } else {
@@ -3887,7 +3386,7 @@ int main(int argc, const char **argv)
         // realtime transwrapping
 
         uint64_t rt_start = 0;
-        if (realtime)
+        if (common.realtime)
             rt_start = get_tick_count();
 
         // growing input files
@@ -3955,21 +3454,21 @@ int main(int argc, const char **argv)
                     }
 
                     // transferring partial frame data is only supported for the WAVE clip type
-                    if (!frame->IsEmpty() && clip_type != CW_WAVE_CLIP_TYPE) {
+                    if (!frame->IsEmpty() && common.clip_type != CW_WAVE_CLIP_TYPE) {
                         log_warn("Transferring partial PCM frame data is only supported for %s\n",
                                  clip_type_to_string(CW_WAVE_CLIP_TYPE, NO_CLIP_SUB_TYPE));
                         break;
                     }
 
                     // only pad partial frames if not outputting to WAVE
-                    if (clip_type != CW_WAVE_CLIP_TYPE)
+                    if (common.clip_type != CW_WAVE_CLIP_TYPE)
                         add_pcm_padding = true;
                 }
             }
             if (i < input_tracks.size())
                 break;
 
-            if (clip_type == CW_AS02_CLIP_TYPE && (precharge || rollout)) {
+            if (common.clip_type == CW_AS02_CLIP_TYPE && (precharge || rollout)) {
                 container_duration = clip->GetDuration();
                 if (total_read == -precharge)
                     duration_at_precharge_end = container_duration;
@@ -3993,7 +3492,7 @@ int main(int argc, const char **argv)
                 Frame *frame = input_track->GetFrameBuffer()->GetLastFrame(true);
                 BMX_ASSERT(frame);
 
-                if (clip_type == CW_AVID_CLIP_TYPE && convert_ess_marks) {
+                if (common.clip_type == CW_AVID_CLIP_TYPE && convert_ess_marks) {
                     const vector<FrameMetadata *> *metadata = frame->GetMetadata(SDTI_CP_PACKAGE_METADATA_FMETA_ID);
                     if (metadata && !metadata->empty()) {
                         const SDTICPPackageMetadata *pkg_metadata =
@@ -4127,8 +3626,8 @@ int main(int argc, const char **argv)
 
             if (gf_read_failure)
                 rt_sleep(gf_rate_after_fail, gf_failure_start, frame_rate, total_read - gf_failure_num_read);
-            else if (realtime)
-                rt_sleep(rt_factor, rt_start, frame_rate, total_read);
+            else if (common.realtime)
+                rt_sleep(common.rt_factor, rt_start, frame_rate, total_read);
         }
         if (reader->ReadError()) {
             bmx::log(reader->IsComplete() ? ERROR_LOG : WARN_LOG, "A read error occurred: %s\n",
@@ -4148,7 +3647,7 @@ int main(int argc, const char **argv)
 
         // set precharge and rollout for non-interleaved clip types
 
-        if (clip_type == CW_AS02_CLIP_TYPE && (precharge || rollout)) {
+        if (common.clip_type == CW_AS02_CLIP_TYPE && (precharge || rollout)) {
             for (i = 0; i < output_tracks.size(); i++) {
                 OutputTrack *output_track = output_tracks[i];
                 AS02Track *as02_track = output_track->GetClipTrack()->GetAS02Track();
@@ -4168,12 +3667,12 @@ int main(int argc, const char **argv)
 
         // complete AS-11 descriptive metadata
 
-        if (clip_sub_type == AS11_CLIP_SUB_TYPE &&
-            ((clip_type != CW_OP1A_CLIP_TYPE && clip_type != CW_D10_CLIP_TYPE) ||
-             (clip_type == CW_OP1A_CLIP_TYPE && !(flavour & OP1A_SINGLE_PASS_WRITE_FLAVOUR)) ||
-             (clip_type == CW_D10_CLIP_TYPE && !(flavour & D10_SINGLE_PASS_WRITE_FLAVOUR)))) {
+        if (common.clip_sub_type == AS11_CLIP_SUB_TYPE &&
+            ((common.clip_type != CW_OP1A_CLIP_TYPE && common.clip_type != CW_D10_CLIP_TYPE) ||
+             (common.clip_type == CW_OP1A_CLIP_TYPE && !(flavour & OP1A_SINGLE_PASS_WRITE_FLAVOUR)) ||
+             (common.clip_type == CW_D10_CLIP_TYPE && !(flavour & D10_SINGLE_PASS_WRITE_FLAVOUR)))) {
             as11_helper.Complete();
-        } else if (clip_sub_type == AS10_CLIP_SUB_TYPE) {
+        } else if (common.clip_sub_type == AS10_CLIP_SUB_TYPE) {
             as10_helper.Complete();
         }
 
@@ -4190,8 +3689,9 @@ int main(int argc, const char **argv)
             bmx::log(isError ? ERROR_LOG : WARN_LOG, "Read fewer samples (%" PRId64 ") than expected (%" PRId64 ")\n",
                      total_read, read_duration);
 
-            if (!op1a_clip_wrap && input_edit_rate_is_sampling_rate && // reading sound samples rather than frames
-                clip_type == CW_OP1A_CLIP_TYPE && clip->GetOP1AClip()->IsFrameWrapped()) {
+            if (!common.op1a_clip_wrap &&
+                input_edit_rate_is_sampling_rate && // reading sound samples rather than frames
+                common.clip_type == CW_OP1A_CLIP_TYPE && clip->GetOP1AClip()->IsFrameWrapped()) {
                 bmx::log(isError ? ERROR_LOG : WARN_LOG, "Use the --clip-wrap option to transfer all audio samples\n");
             }
 
@@ -4202,15 +3702,15 @@ int main(int argc, const char **argv)
         // output file md5
 
         if (output_file_md5) {
-            if (clip_type == CW_OP1A_CLIP_TYPE) {
+            if (common.clip_type == CW_OP1A_CLIP_TYPE) {
                 OP1AFile *op1a_clip = clip->GetOP1AClip();
 
                 log_info("Output file MD5: %s\n", op1a_clip->GetMD5DigestStr().c_str());
-            } else if (clip_type == CW_D10_CLIP_TYPE) {
+            } else if (common.clip_type == CW_D10_CLIP_TYPE) {
                 D10File *d10_clip = clip->GetD10Clip();
 
                 log_info("Output file MD5: %s\n", d10_clip->GetMD5DigestStr().c_str());
-            } else if (clip_type == CW_RDD9_CLIP_TYPE) {
+            } else if (common.clip_type == CW_RDD9_CLIP_TYPE) {
                 RDD9File *rdd9_clip = clip->GetRDD9Clip();
 
                 log_info("Output file MD5: %s\n", rdd9_clip->GetMD5DigestStr().c_str());
@@ -4243,7 +3743,7 @@ int main(int argc, const char **argv)
         cmd_result = 1;
     }
 
-    if (log_filename)
+    if (common.log_filename)
         close_log_file();
 
     return cmd_result;

@@ -1,4 +1,5 @@
 add_library(bmx_app_writers STATIC
+    CommonOptions.cpp
     EssenceOptions.cpp
     InputTrack.cpp
     OutputTrack.cpp

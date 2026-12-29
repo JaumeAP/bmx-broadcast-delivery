@@ -79,10 +79,10 @@ void bmx::init_essence_options(EssenceOptions *options)
     BMX_OPT_PROP_DEFAULT(options->ref_image_edit_rate, g_Null_Rational);
     BMX_OPT_PROP_DEFAULT(options->ref_audio_align_level, 0);
     options->set_bs_aspect_ratio = false;
-    options->locked = 0;
-    options->aes3_non_audio = 0;
-    options->audio_ref_level = 0;
-    options->dial_norm = 0;
+    BMX_OPT_PROP_DEFAULT(options->locked, false);
+    BMX_OPT_PROP_DEFAULT(options->aes3_non_audio, 0);
+    BMX_OPT_PROP_DEFAULT(options->audio_ref_level, 0);
+    BMX_OPT_PROP_DEFAULT(options->dial_norm, 0);
     options->anc_const_size = 0;
     options->vbi_const_size = 0;
 }
