@@ -993,7 +993,11 @@ static void usage(const char *cmd)
     printf("    '0,1,s2' : 2 input channels plus 2 silence channels mapped to a single output track\n");
 }
 
-int main(int argc, const char **argv)
+// parse_command_line and check_options return this to let main go on
+static const int CONTINUE_MAIN = -1;
+
+// What main shares between reading the command line, checking the options and writing
+struct Settings
 {
     Rational timecode_rate = FRAME_RATE_25;
     bool timecode_rate_set = false;
@@ -1003,11 +1007,7 @@ int main(int argc, const char **argv)
     map<size_t, bool> disable_video;
     map<size_t, bool> disable_data;
     CommonOptions common;
-    init_common_options(&common);
-    common.mpeg_descr_frame_checks = false;
-    common.as10_loose_checks = false;
     AS10Shim as10_shim = AS10_UNKNOWN_SHIM;
-    Timecode start_timecode;
     bool use_mtc = false;
     bool use_fstc = false;
     bool use_pstc = false;
@@ -1016,8 +1016,6 @@ int main(int argc, const char **argv)
     bool check_end = false;
     int check_end_tolerance = 0;
     bool check_complete = false;
-    int64_t partition_interval = 0;
-    bool partition_interval_set = false;
     const char *shim_name = 0;
     vector<LocatorOption> locators;
     AS11Helper as11_helper;
@@ -1037,7 +1035,6 @@ int main(int argc, const char **argv)
     bool no_rollout = false;
     bool rw_interleave = false;
     uint32_t rw_interleave_size = DEFAULT_RW_INTL_SIZE;
-    uint32_t system_page_size = mxf_get_system_page_size();
     set<WaveChunkId> exclude_wave_chunks;
     bool exclude_all_wave_chunks = false;
     bool convert_ess_marks = false;
@@ -1064,17 +1061,93 @@ int main(int argc, const char **argv)
     bool use_mmap_file = false;
 #endif
     vector<EmbedXMLInfo> embed_xml;
-    EmbedXMLInfo next_embed_xml;
     bool ignore_d10_aes3_flags = false;
     TrackMapper track_mapper;
     bool track_map_set = false;
     EssenceType assume_d10_essence_type = UNKNOWN_ESSENCE_TYPE;
     EssenceOptions user;
+};
+
+static int parse_command_line(int argc, const char **argv, Settings &settings)
+{
+    Rational &timecode_rate = settings.timecode_rate;
+    bool &timecode_rate_set = settings.timecode_rate_set;
+    vector<const char *> &input_filenames = settings.input_filenames;
+    map<size_t, set<size_t>> &disable_track_indexes = settings.disable_track_indexes;
+    map<size_t, bool> &disable_audio = settings.disable_audio;
+    map<size_t, bool> &disable_video = settings.disable_video;
+    map<size_t, bool> &disable_data = settings.disable_data;
+    CommonOptions &common = settings.common;
+    bool &use_mtc = settings.use_mtc;
+    bool &use_fstc = settings.use_fstc;
+    bool &use_pstc = settings.use_pstc;
+    int64_t &start = settings.start;
+    bool &start_set = settings.start_set;
+    bool &check_end = settings.check_end;
+    int &check_end_tolerance = settings.check_end_tolerance;
+    bool &check_complete = settings.check_complete;
+    const char *&shim_name = settings.shim_name;
+    vector<LocatorOption> &locators = settings.locators;
+    AS11Helper &as11_helper = settings.as11_helper;
+    AS10Helper &as10_helper = settings.as10_helper;
+    bool &pass_dm = settings.pass_dm;
+    bool &do_print_version = settings.do_print_version;
+    bool &use_group_reader = settings.use_group_reader;
+    bool &keep_input_order = settings.keep_input_order;
+    vector<AVCIHeaderInput> &avci_header_inputs = settings.avci_header_inputs;
+    bool &show_progress = settings.show_progress;
+    bool &output_file_md5 = settings.output_file_md5;
+    uint32_t &user_rdd36_component_depth = settings.user_rdd36_component_depth;
+    bool &user_rdd36_component_depth_set = settings.user_rdd36_component_depth_set;
+    bool &ignore_input_desc = settings.ignore_input_desc;
+    bool &input_file_md5 = settings.input_file_md5;
+    int &input_file_flags = settings.input_file_flags;
+    (void)input_file_flags; // only the Windows options set it
+    bool &no_precharge = settings.no_precharge;
+    bool &no_rollout = settings.no_rollout;
+    bool &rw_interleave = settings.rw_interleave;
+    uint32_t &rw_interleave_size = settings.rw_interleave_size;
+    uint32_t system_page_size = mxf_get_system_page_size();
+    set<WaveChunkId> &exclude_wave_chunks = settings.exclude_wave_chunks;
+    bool &exclude_all_wave_chunks = settings.exclude_all_wave_chunks;
+    bool &convert_ess_marks = settings.convert_ess_marks;
+    bool &cbe_index_duration_0 = settings.cbe_index_duration_0;
+    bool &growing_file = settings.growing_file;
+    unsigned int &gf_retries = settings.gf_retries;
+    float &gf_retry_delay = settings.gf_retry_delay;
+    float &gf_rate_after_fail = settings.gf_rate_after_fail;
+    bool &enable_indexing_file = settings.enable_indexing_file;
+    bool &replace_avid_avcihead = settings.replace_avid_avcihead;
+    set<ANCDataType> &pass_anc = settings.pass_anc;
+    set<ANCDataType> &strip_anc = settings.strip_anc;
+    bool &pass_vbi = settings.pass_vbi;
+    uint32_t &st436_manifest_count = settings.st436_manifest_count;
+    uint32_t &anc_max_size = settings.anc_max_size;
+    bool &st2020_max_size = settings.st2020_max_size;
+    uint32_t &vbi_max_size = settings.vbi_max_size;
+    const char *&rdd6_filename = settings.rdd6_filename;
+    uint16_t(&rdd6_lines)[2] = settings.rdd6_lines;
+    uint8_t &rdd6_sdid = settings.rdd6_sdid;
+    uint32_t &http_min_read = settings.http_min_read;
+    bool &http_enable_seek = settings.http_enable_seek;
+#if defined(_WIN32) && !defined(__MINGW32__)
+    bool &use_mmap_file = settings.use_mmap_file;
+#endif
+    vector<EmbedXMLInfo> &embed_xml = settings.embed_xml;
+    EmbedXMLInfo next_embed_xml;
+    bool &ignore_d10_aes3_flags = settings.ignore_d10_aes3_flags;
+    TrackMapper &track_mapper = settings.track_mapper;
+    bool &track_map_set = settings.track_map_set;
+    EssenceType &assume_d10_essence_type = settings.assume_d10_essence_type;
+    EssenceOptions &user = settings.user;
     int value;
     unsigned int uvalue;
     bool msvc_block_limit;
     int cmdln_index;
 
+    init_common_options(&common);
+    common.mpeg_descr_frame_checks = false;
+    common.as10_loose_checks = false;
     memset(&next_embed_xml, 0, sizeof(next_embed_xml));
     init_essence_options(&user);
     parse_essence_type_names("video,audio,data,mixed", &common.filename_essence_type_names);
@@ -1625,6 +1698,15 @@ int main(int argc, const char **argv)
         return 1;
     }
 
+    return CONTINUE_MAIN;
+}
+
+static int check_options(const char **argv, Settings &settings)
+{
+    CommonOptions &common = settings.common;
+    AS10Shim &as10_shim = settings.as10_shim;
+    AS10Helper &as10_helper = settings.as10_helper;
+
     if (common.clip_type == CW_AS02_CLIP_TYPE || common.clip_type == CW_AVID_CLIP_TYPE) {
         if (uses_filename_pattern_variables(common.output_name)) {
             usage_ref(argv[0]);
@@ -1649,6 +1731,84 @@ int main(int argc, const char **argv)
         fprintf(stderr, "Ignoring unsupported --clip-wrap option\n");
         common.op1a_clip_wrap = false;
     }
+
+    return CONTINUE_MAIN;
+}
+
+static int transwrap(const char **argv, Settings &settings)
+{
+    Rational &timecode_rate = settings.timecode_rate;
+    bool &timecode_rate_set = settings.timecode_rate_set;
+    vector<const char *> &input_filenames = settings.input_filenames;
+    map<size_t, set<size_t>> &disable_track_indexes = settings.disable_track_indexes;
+    map<size_t, bool> &disable_audio = settings.disable_audio;
+    map<size_t, bool> &disable_video = settings.disable_video;
+    map<size_t, bool> &disable_data = settings.disable_data;
+    CommonOptions &common = settings.common;
+    AS10Shim &as10_shim = settings.as10_shim;
+    Timecode start_timecode;
+    bool &use_mtc = settings.use_mtc;
+    bool &use_fstc = settings.use_fstc;
+    bool &use_pstc = settings.use_pstc;
+    int64_t &start = settings.start;
+    bool &start_set = settings.start_set;
+    bool &check_end = settings.check_end;
+    int &check_end_tolerance = settings.check_end_tolerance;
+    bool &check_complete = settings.check_complete;
+    int64_t partition_interval = 0;
+    bool partition_interval_set = false;
+    const char *&shim_name = settings.shim_name;
+    vector<LocatorOption> &locators = settings.locators;
+    AS11Helper &as11_helper = settings.as11_helper;
+    AS10Helper &as10_helper = settings.as10_helper;
+    bool &pass_dm = settings.pass_dm;
+    bool &do_print_version = settings.do_print_version;
+    bool &use_group_reader = settings.use_group_reader;
+    bool &keep_input_order = settings.keep_input_order;
+    vector<AVCIHeaderInput> &avci_header_inputs = settings.avci_header_inputs;
+    bool &show_progress = settings.show_progress;
+    bool &output_file_md5 = settings.output_file_md5;
+    uint32_t &user_rdd36_component_depth = settings.user_rdd36_component_depth;
+    bool &user_rdd36_component_depth_set = settings.user_rdd36_component_depth_set;
+    bool &ignore_input_desc = settings.ignore_input_desc;
+    bool &input_file_md5 = settings.input_file_md5;
+    int &input_file_flags = settings.input_file_flags;
+    (void)input_file_flags; // only the Windows options set it
+    bool &no_precharge = settings.no_precharge;
+    bool &no_rollout = settings.no_rollout;
+    bool &rw_interleave = settings.rw_interleave;
+    uint32_t &rw_interleave_size = settings.rw_interleave_size;
+    set<WaveChunkId> &exclude_wave_chunks = settings.exclude_wave_chunks;
+    bool &exclude_all_wave_chunks = settings.exclude_all_wave_chunks;
+    bool &convert_ess_marks = settings.convert_ess_marks;
+    bool &cbe_index_duration_0 = settings.cbe_index_duration_0;
+    bool &growing_file = settings.growing_file;
+    unsigned int &gf_retries = settings.gf_retries;
+    float &gf_retry_delay = settings.gf_retry_delay;
+    float &gf_rate_after_fail = settings.gf_rate_after_fail;
+    bool &enable_indexing_file = settings.enable_indexing_file;
+    bool &replace_avid_avcihead = settings.replace_avid_avcihead;
+    set<ANCDataType> &pass_anc = settings.pass_anc;
+    set<ANCDataType> &strip_anc = settings.strip_anc;
+    bool &pass_vbi = settings.pass_vbi;
+    uint32_t &st436_manifest_count = settings.st436_manifest_count;
+    uint32_t &anc_max_size = settings.anc_max_size;
+    bool &st2020_max_size = settings.st2020_max_size;
+    uint32_t &vbi_max_size = settings.vbi_max_size;
+    const char *&rdd6_filename = settings.rdd6_filename;
+    uint16_t(&rdd6_lines)[2] = settings.rdd6_lines;
+    uint8_t &rdd6_sdid = settings.rdd6_sdid;
+    uint32_t &http_min_read = settings.http_min_read;
+    bool &http_enable_seek = settings.http_enable_seek;
+#if defined(_WIN32) && !defined(__MINGW32__)
+    bool &use_mmap_file = settings.use_mmap_file;
+#endif
+    vector<EmbedXMLInfo> &embed_xml = settings.embed_xml;
+    bool &ignore_d10_aes3_flags = settings.ignore_d10_aes3_flags;
+    TrackMapper &track_mapper = settings.track_mapper;
+    bool &track_map_set = settings.track_map_set;
+    EssenceType &assume_d10_essence_type = settings.assume_d10_essence_type;
+    EssenceOptions &user = settings.user;
 
     LOG_LEVEL = common.log_level;
     if (common.log_filename) {
@@ -3747,4 +3907,17 @@ int main(int argc, const char **argv)
         close_log_file();
 
     return cmd_result;
+}
+
+int main(int argc, const char **argv)
+{
+    Settings settings;
+
+    int parse_command_line_result = parse_command_line(argc, argv, settings);
+    if (parse_command_line_result != CONTINUE_MAIN)
+        return parse_command_line_result;
+    int check_options_result = check_options(argv, settings);
+    if (check_options_result != CONTINUE_MAIN)
+        return check_options_result;
+    return transwrap(argv, settings);
 }

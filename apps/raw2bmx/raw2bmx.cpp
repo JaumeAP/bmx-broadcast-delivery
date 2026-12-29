@@ -1040,18 +1040,17 @@ static void usage(const char *cmd)
     printf("    '0,1,s2' : 2 input channels plus 2 silence channels mapped to a single output track\n");
 }
 
-int main(int argc, const char **argv)
+// parse_command_line and check_options return this to let main go on
+static const int CONTINUE_MAIN = -1;
+
+// What main shares between reading the command line, checking the options and writing
+struct Settings
 {
     CommonOptions common;
-    init_common_options(&common);
     uint32_t xavc_intra_cbg_size = 0;
     AS10Shim as10_shim = AS10_UNKNOWN_SHIM;
     vector<RawInput> inputs;
     RawInput next_input;
-    memset(&next_input, 0, sizeof(next_input));
-    RawInputsGuard inputs_guard(&inputs, &next_input);
-    Timecode start_timecode;
-    vector<Timecode> auxiliary_timecodes;
     vector<string> auxiliary_timecode_strings;
     Rational default_frame_rate = FRAME_RATE_25;
     Rational frame_rate = ZERO_RATIONAL;
@@ -1071,20 +1070,53 @@ int main(int argc, const char **argv)
     bool file_md5 = false;
     bool op1a_op_atom = false;
     int64_t regtest_end = -1;
-    bool have_anc = false;
-    bool have_vbi = false;
     vector<EmbedXMLInfo> embed_xml;
-    EmbedXMLInfo next_embed_xml;
     TrackMapper track_mapper;
     bool track_map_set = false;
     vector<WaveChunkData> wave_chunk_datas;
     const char *chna_audio_ids_file = 0;
     bool real_essence_regtest = false;
+    int cmdln_index;
+};
+
+static int parse_command_line(int argc, const char **argv, Settings &settings)
+{
+    CommonOptions &common = settings.common;
+    uint32_t &xavc_intra_cbg_size = settings.xavc_intra_cbg_size;
+    vector<RawInput> &inputs = settings.inputs;
+    RawInput &next_input = settings.next_input;
+    vector<string> &auxiliary_timecode_strings = settings.auxiliary_timecode_strings;
+    Rational &default_frame_rate = settings.default_frame_rate;
+    Rational &frame_rate = settings.frame_rate;
+    bool &frame_rate_set = settings.frame_rate_set;
+    int64_t &output_start_offset = settings.output_start_offset;
+    int64_t &output_end_offset = settings.output_end_offset;
+    const char *&shim_name = settings.shim_name;
+    vector<LocatorOption> &locators = settings.locators;
+    AS11Helper &as11_helper = settings.as11_helper;
+    AS10Helper &as10_helper = settings.as10_helper;
+    bool &sequence_offset_set = settings.sequence_offset_set;
+    uint8_t &sequence_offset = settings.sequence_offset;
+    bool &do_print_version = settings.do_print_version;
+    vector<AVCIHeaderInput> &avci_header_inputs = settings.avci_header_inputs;
+    bool &file_md5 = settings.file_md5;
+    bool &op1a_op_atom = settings.op1a_op_atom;
+    int64_t &regtest_end = settings.regtest_end;
+    bool have_anc = false;
+    bool have_vbi = false;
+    vector<EmbedXMLInfo> &embed_xml = settings.embed_xml;
+    EmbedXMLInfo next_embed_xml;
+    TrackMapper &track_mapper = settings.track_mapper;
+    bool &track_map_set = settings.track_map_set;
+    vector<WaveChunkData> &wave_chunk_datas = settings.wave_chunk_datas;
+    const char *&chna_audio_ids_file = settings.chna_audio_ids_file;
+    bool &real_essence_regtest = settings.real_essence_regtest;
     int value;
     unsigned int uvalue;
     bool msvc_block_limit;
-    int cmdln_index;
+    int &cmdln_index = settings.cmdln_index;
 
+    init_common_options(&common);
     memset(&next_embed_xml, 0, sizeof(next_embed_xml));
     parse_essence_type_names("video,audio,data,mixed", &common.filename_essence_type_names);
 
@@ -2599,6 +2631,25 @@ int main(int argc, const char **argv)
         init_input(&next_input);
     }
 
+    return CONTINUE_MAIN;
+}
+
+static int check_options(int argc, const char **argv, Settings &settings)
+{
+    CommonOptions &common = settings.common;
+    uint32_t &xavc_intra_cbg_size = settings.xavc_intra_cbg_size;
+    AS10Shim &as10_shim = settings.as10_shim;
+    vector<RawInput> &inputs = settings.inputs;
+    RawInput &next_input = settings.next_input;
+    Rational &default_frame_rate = settings.default_frame_rate;
+    Rational &frame_rate = settings.frame_rate;
+    bool &frame_rate_set = settings.frame_rate_set;
+    bool &partition_interval_set = settings.partition_interval_set;
+    AS10Helper &as10_helper = settings.as10_helper;
+    bool &file_md5 = settings.file_md5;
+    bool &op1a_op_atom = settings.op1a_op_atom;
+    int &cmdln_index = settings.cmdln_index;
+
     // Clear the unused last initialised input
     clear_input(&next_input);
 
@@ -2725,6 +2776,42 @@ int main(int argc, const char **argv)
         fprintf(stderr, "Ignoring unsupported --clip-wrap option\n");
         common.op1a_clip_wrap = false;
     }
+
+    return CONTINUE_MAIN;
+}
+
+static int write_clip(const char **argv, Settings &settings)
+{
+    CommonOptions &common = settings.common;
+    uint32_t &xavc_intra_cbg_size = settings.xavc_intra_cbg_size;
+    AS10Shim &as10_shim = settings.as10_shim;
+    vector<RawInput> &inputs = settings.inputs;
+    Timecode start_timecode;
+    vector<Timecode> auxiliary_timecodes;
+    vector<string> &auxiliary_timecode_strings = settings.auxiliary_timecode_strings;
+    Rational &frame_rate = settings.frame_rate;
+    bool &frame_rate_set = settings.frame_rate_set;
+    int64_t &output_start_offset = settings.output_start_offset;
+    int64_t &output_end_offset = settings.output_end_offset;
+    int64_t &partition_interval = settings.partition_interval;
+    bool &partition_interval_set = settings.partition_interval_set;
+    const char *&shim_name = settings.shim_name;
+    vector<LocatorOption> &locators = settings.locators;
+    AS11Helper &as11_helper = settings.as11_helper;
+    AS10Helper &as10_helper = settings.as10_helper;
+    bool &sequence_offset_set = settings.sequence_offset_set;
+    uint8_t &sequence_offset = settings.sequence_offset;
+    bool &do_print_version = settings.do_print_version;
+    vector<AVCIHeaderInput> &avci_header_inputs = settings.avci_header_inputs;
+    bool &file_md5 = settings.file_md5;
+    bool &op1a_op_atom = settings.op1a_op_atom;
+    int64_t &regtest_end = settings.regtest_end;
+    vector<EmbedXMLInfo> &embed_xml = settings.embed_xml;
+    TrackMapper &track_mapper = settings.track_mapper;
+    bool &track_map_set = settings.track_map_set;
+    vector<WaveChunkData> &wave_chunk_datas = settings.wave_chunk_datas;
+    const char *&chna_audio_ids_file = settings.chna_audio_ids_file;
+    bool &real_essence_regtest = settings.real_essence_regtest;
 
     LOG_LEVEL = common.log_level;
     if (common.log_filename) {
@@ -4868,4 +4955,19 @@ int main(int argc, const char **argv)
         close_log_file();
 
     return cmd_result;
+}
+
+int main(int argc, const char **argv)
+{
+    Settings settings;
+    memset(&settings.next_input, 0, sizeof(settings.next_input));
+    RawInputsGuard inputs_guard(&settings.inputs, &settings.next_input);
+
+    int parse_command_line_result = parse_command_line(argc, argv, settings);
+    if (parse_command_line_result != CONTINUE_MAIN)
+        return parse_command_line_result;
+    int check_options_result = check_options(argc, argv, settings);
+    if (check_options_result != CONTINUE_MAIN)
+        return check_options_result;
+    return write_clip(argv, settings);
 }

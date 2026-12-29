@@ -1798,12 +1798,14 @@ static void usage(const char *cmd)
     printf("\n");
 }
 
-int main(int argc, const char **argv)
+// parse_command_line and check_options return this to let main go on
+static const int CONTINUE_MAIN = -1;
+
+// What main shares between reading the command line, checking the options and writing
+struct Settings
 {
-    bool have_action = false; // true when an option is selected to take a specific action
     std::vector<const char *> input_filenames;
     const char *log_filename = 0;
-    LogLevel log_level = INFO_LOG;
     set<ChecksumType> file_checksum_only_types;
     bool use_group_reader = false;
     bool keep_input_order = false;
@@ -1858,7 +1860,6 @@ int main(int argc, const char **argv)
     bool enable_indexing_file = true;
     uint32_t http_min_read = DEFAULT_HTTP_MIN_READ;
     bool http_enable_seek = true;
-    ChecksumType checkum_type;
 #if defined(_WIN32) && !defined(__MINGW32__)
     bool use_mmap_file = false;
 #endif
@@ -1867,6 +1868,74 @@ int main(int argc, const char **argv)
     set<WaveChunkId> filter_wave_chunks;
     const char *chna_text_output_prefix = 0;
     bool mca_detail = false;
+};
+
+static int parse_command_line(int argc, const char **argv, Settings &settings)
+{
+    bool have_action = false; // true when an option is selected to take a specific action
+    std::vector<const char *> &input_filenames = settings.input_filenames;
+    const char *&log_filename = settings.log_filename;
+    LogLevel log_level = INFO_LOG;
+    set<ChecksumType> &file_checksum_only_types = settings.file_checksum_only_types;
+    bool &use_group_reader = settings.use_group_reader;
+    bool &keep_input_order = settings.keep_input_order;
+    bool &check_end = settings.check_end;
+    bool &check_complete = settings.check_complete;
+    bool &check_app_issues = settings.check_app_issues;
+    bool &do_write_info = settings.do_write_info;
+    InfoFormat &info_format = settings.info_format;
+    const char *&info_filename = settings.info_filename;
+    set<ChecksumType> &track_checksum_types = settings.track_checksum_types;
+    set<ChecksumType> &file_checksum_types = settings.file_checksum_types;
+    bool &do_as11_info = settings.do_as11_info;
+    bool &do_as10_info = settings.do_as10_info;
+    bool &do_app_info = settings.do_app_info;
+    int &app_events_mask = settings.app_events_mask;
+    bool &extract_app_events_tc = settings.extract_app_events_tc;
+    bool &check_app_crc32 = settings.check_app_crc32;
+    const char *&app_crc32_filename = settings.app_crc32_filename;
+    const char *&app_tc_filename = settings.app_tc_filename;
+    const char *&all_tc_filename = settings.all_tc_filename;
+    bool &do_index_info = settings.do_index_info;
+    bool &do_avid_info = settings.do_avid_info;
+    uint32_t &st436_manifest_count = settings.st436_manifest_count;
+    const char *&rdd6_filename = settings.rdd6_filename;
+    int64_t &rdd6_frame_min = settings.rdd6_frame_min;
+    int64_t &rdd6_frame_max = settings.rdd6_frame_max;
+    bool &do_ess_read = settings.do_ess_read;
+    bool &do_parse_read = settings.do_parse_read;
+    const char *&ess_output_prefix = settings.ess_output_prefix;
+    set<MXFDataDefEnum> &wrap_klv_mask = settings.wrap_klv_mask;
+    map<size_t, set<size_t>> &disable_track_indexes = settings.disable_track_indexes;
+    map<size_t, bool> &disable_audio = settings.disable_audio;
+    map<size_t, bool> &disable_video = settings.disable_video;
+    map<size_t, bool> &disable_data = settings.disable_data;
+    bool &deinterleave = settings.deinterleave;
+    int64_t &start = settings.start;
+    bool &start_set = settings.start_set;
+    int64_t &duration = settings.duration;
+    bool &no_precharge = settings.no_precharge;
+    bool &no_rollout = settings.no_rollout;
+    int &file_flags = settings.file_flags;
+    (void)file_flags; // only the Windows options set it
+    bool &realtime = settings.realtime;
+    float &rt_factor = settings.rt_factor;
+    bool &growing_file = settings.growing_file;
+    unsigned int &gf_retries = settings.gf_retries;
+    float &gf_retry_delay = settings.gf_retry_delay;
+    float &gf_rate_after_fail = settings.gf_rate_after_fail;
+    bool &enable_indexing_file = settings.enable_indexing_file;
+    uint32_t &http_min_read = settings.http_min_read;
+    bool &http_enable_seek = settings.http_enable_seek;
+    ChecksumType checkum_type;
+#if defined(_WIN32) && !defined(__MINGW32__)
+    bool &use_mmap_file = settings.use_mmap_file;
+#endif
+    const char *&text_output_prefix = settings.text_output_prefix;
+    const char *&wave_chunks_output_prefix = settings.wave_chunks_output_prefix;
+    set<WaveChunkId> &filter_wave_chunks = settings.filter_wave_chunks;
+    const char *&chna_text_output_prefix = settings.chna_text_output_prefix;
+    bool &mca_detail = settings.mca_detail;
     unsigned int uvalue;
     int cmdln_index;
 
@@ -2339,6 +2408,74 @@ int main(int argc, const char **argv)
     }
 
     LOG_LEVEL = log_level;
+
+    return CONTINUE_MAIN;
+}
+
+static int run(Settings &settings)
+{
+    std::vector<const char *> &input_filenames = settings.input_filenames;
+    const char *&log_filename = settings.log_filename;
+    set<ChecksumType> &file_checksum_only_types = settings.file_checksum_only_types;
+    bool &use_group_reader = settings.use_group_reader;
+    bool &keep_input_order = settings.keep_input_order;
+    bool &check_end = settings.check_end;
+    bool &check_complete = settings.check_complete;
+    bool &check_app_issues = settings.check_app_issues;
+    bool &do_write_info = settings.do_write_info;
+    InfoFormat &info_format = settings.info_format;
+    const char *&info_filename = settings.info_filename;
+    set<ChecksumType> &track_checksum_types = settings.track_checksum_types;
+    set<ChecksumType> &file_checksum_types = settings.file_checksum_types;
+    bool &do_as11_info = settings.do_as11_info;
+    bool &do_as10_info = settings.do_as10_info;
+    bool &do_app_info = settings.do_app_info;
+    int &app_events_mask = settings.app_events_mask;
+    bool &extract_app_events_tc = settings.extract_app_events_tc;
+    bool &check_app_crc32 = settings.check_app_crc32;
+    const char *&app_crc32_filename = settings.app_crc32_filename;
+    const char *&app_tc_filename = settings.app_tc_filename;
+    const char *&all_tc_filename = settings.all_tc_filename;
+    bool &do_index_info = settings.do_index_info;
+    bool &do_avid_info = settings.do_avid_info;
+    uint32_t &st436_manifest_count = settings.st436_manifest_count;
+    const char *&rdd6_filename = settings.rdd6_filename;
+    int64_t &rdd6_frame_min = settings.rdd6_frame_min;
+    int64_t &rdd6_frame_max = settings.rdd6_frame_max;
+    bool &do_ess_read = settings.do_ess_read;
+    bool &do_parse_read = settings.do_parse_read;
+    const char *&ess_output_prefix = settings.ess_output_prefix;
+    set<MXFDataDefEnum> &wrap_klv_mask = settings.wrap_klv_mask;
+    map<size_t, set<size_t>> &disable_track_indexes = settings.disable_track_indexes;
+    map<size_t, bool> &disable_audio = settings.disable_audio;
+    map<size_t, bool> &disable_video = settings.disable_video;
+    map<size_t, bool> &disable_data = settings.disable_data;
+    bool &deinterleave = settings.deinterleave;
+    int64_t &start = settings.start;
+    bool &start_set = settings.start_set;
+    int64_t &duration = settings.duration;
+    bool &no_precharge = settings.no_precharge;
+    bool &no_rollout = settings.no_rollout;
+    int &file_flags = settings.file_flags;
+    (void)file_flags; // only the Windows options set it
+    bool &realtime = settings.realtime;
+    float &rt_factor = settings.rt_factor;
+    bool &growing_file = settings.growing_file;
+    unsigned int &gf_retries = settings.gf_retries;
+    float &gf_retry_delay = settings.gf_retry_delay;
+    float &gf_rate_after_fail = settings.gf_rate_after_fail;
+    bool &enable_indexing_file = settings.enable_indexing_file;
+    uint32_t &http_min_read = settings.http_min_read;
+    bool &http_enable_seek = settings.http_enable_seek;
+#if defined(_WIN32) && !defined(__MINGW32__)
+    bool &use_mmap_file = settings.use_mmap_file;
+#endif
+    const char *&text_output_prefix = settings.text_output_prefix;
+    const char *&wave_chunks_output_prefix = settings.wave_chunks_output_prefix;
+    set<WaveChunkId> &filter_wave_chunks = settings.filter_wave_chunks;
+    const char *&chna_text_output_prefix = settings.chna_text_output_prefix;
+    bool &mca_detail = settings.mca_detail;
+
     if (log_filename && !open_log_file(log_filename))
         return 1;
     if (do_write_info) {
@@ -3230,4 +3367,14 @@ int main(int argc, const char **argv)
         dump_log_messages();
 
     return cmd_result;
+}
+
+int main(int argc, const char **argv)
+{
+    Settings settings;
+
+    int parse_command_line_result = parse_command_line(argc, argv, settings);
+    if (parse_command_line_result != CONTINUE_MAIN)
+        return parse_command_line_result;
+    return run(settings);
 }
