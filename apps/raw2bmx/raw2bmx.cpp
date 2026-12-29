@@ -47,6 +47,7 @@
 #include <sstream>
 
 #include "RawInputTrack.h"
+#include "../writers/EssenceOptions.h"
 #include "../writers/OutputTrack.h"
 #include "../writers/TrackMapper.h"
 #include <bmx/clip_writer/ClipWriter.h>
@@ -129,7 +130,7 @@ typedef struct
     WaveChunkId id;
 } WaveChunkData;
 
-struct RawInput
+struct RawInput : public EssenceOptions
 {
     bool disabled;
 
@@ -164,60 +165,20 @@ struct RawInput
     BMX_OPT_PROP_DECL(uint32_t, track_number);
 
     EssenceFilter *filter;
-    bool set_bs_aspect_ratio;
 
     map<string, WaveChunkRef> *wave_chunk_refs;
     bool no_chna_chunk;
 
     // picture
-    BMX_OPT_PROP_DECL(Rational, aspect_ratio);
-    BMX_OPT_PROP_DECL(uint8_t, afd);
     BMX_OPT_PROP_DECL(uint32_t, component_depth);
     uint32_t input_height;
     bool have_avci_header;
     bool d10_fixed_frame_size;
-    BMX_OPT_PROP_DECL(MXFSignalStandard, signal_standard);
-    BMX_OPT_PROP_DECL(MXFFrameLayout, frame_layout);
-    BMX_OPT_PROP_DECL(uint8_t, field_dominance);
-    BMX_OPT_PROP_DECL(mxfVideoLineMap, video_line_map);
-    BMX_OPT_PROP_DECL(mxfUL, transfer_ch);
-    BMX_OPT_PROP_DECL(mxfUL, coding_equations);
-    BMX_OPT_PROP_DECL(mxfUL, color_primaries);
-    BMX_OPT_PROP_DECL(MXFColorSiting, color_siting);
-    BMX_OPT_PROP_DECL(uint32_t, black_ref_level);
-    BMX_OPT_PROP_DECL(uint32_t, white_ref_level);
-    BMX_OPT_PROP_DECL(uint32_t, color_range);
-    BMX_OPT_PROP_DECL(uint32_t, comp_max_ref);
-    BMX_OPT_PROP_DECL(uint32_t, comp_min_ref);
-    BMX_OPT_PROP_DECL(uint8_t, scan_dir);
-    BMX_OPT_PROP_DECL(mxfThreeColorPrimaries, display_primaries);
-    BMX_OPT_PROP_DECL(mxfColorPrimary, display_white_point);
-    BMX_OPT_PROP_DECL(uint32_t, display_max_luma);
-    BMX_OPT_PROP_DECL(uint32_t, display_min_luma);
-    int vc2_mode_flags;
-    BMX_OPT_PROP_DECL(bool, rdd36_opaque);
-    BMX_OPT_PROP_DECL(uint32_t, active_width);
-    BMX_OPT_PROP_DECL(uint32_t, active_height);
-    BMX_OPT_PROP_DECL(uint32_t, active_x_offset);
-    BMX_OPT_PROP_DECL(uint32_t, active_y_offset);
-    BMX_OPT_PROP_DECL(int32_t, display_f2_offset);
-    BMX_OPT_PROP_DECL(bool, center_cut_4_3);
-    BMX_OPT_PROP_DECL(bool, center_cut_14_9);
 
     // sound
     Rational sampling_rate;
     uint32_t bits_per_sample;
-    BMX_OPT_PROP_DECL(bool, locked);
-    BMX_OPT_PROP_DECL(uint32_t, aes3_non_audio);
     BMX_OPT_PROP_DECL(UL, sound_coding);
-    BMX_OPT_PROP_DECL(int8_t, audio_ref_level);
-    BMX_OPT_PROP_DECL(int8_t, dial_norm);
-    BMX_OPT_PROP_DECL(mxfRational, ref_image_edit_rate);
-    BMX_OPT_PROP_DECL(int8_t, ref_audio_align_level);
-
-    // ANC/VBI
-    uint32_t anc_const_size;
-    uint32_t vbi_const_size;
 };
 
 typedef struct RawInput RawInput;
@@ -346,43 +307,13 @@ static void open_wave_reader(RawInput *input)
 static void init_input(RawInput *input)
 {
     memset(input, 0, sizeof(*input));
+    init_essence_options(input);
     input->timed_text_manifest = new TimedTextManifestParser();
     input->wave_chunk_refs = new map<string, WaveChunkRef>();
-    BMX_OPT_PROP_DEFAULT(input->aspect_ratio, ASPECT_RATIO_16_9);
-    BMX_OPT_PROP_DEFAULT(input->afd, 0);
-    BMX_OPT_PROP_DEFAULT(input->signal_standard, MXF_SIGNAL_STANDARD_NONE);
-    BMX_OPT_PROP_DEFAULT(input->frame_layout, MXF_FULL_FRAME);
-    BMX_OPT_PROP_DEFAULT(input->field_dominance, 1);
-    BMX_OPT_PROP_DEFAULT(input->video_line_map, g_Null_Video_Line_Map);
-    BMX_OPT_PROP_DEFAULT(input->transfer_ch, g_Null_UL);
-    BMX_OPT_PROP_DEFAULT(input->coding_equations, g_Null_UL);
-    BMX_OPT_PROP_DEFAULT(input->color_primaries, g_Null_UL);
-    BMX_OPT_PROP_DEFAULT(input->color_siting, MXF_COLOR_SITING_UNKNOWN);
-    BMX_OPT_PROP_DEFAULT(input->black_ref_level, 0);
-    BMX_OPT_PROP_DEFAULT(input->white_ref_level, 0);
-    BMX_OPT_PROP_DEFAULT(input->color_range, 0);
-    BMX_OPT_PROP_DEFAULT(input->comp_max_ref, 0);
-    BMX_OPT_PROP_DEFAULT(input->comp_min_ref, 0);
-    BMX_OPT_PROP_DEFAULT(input->scan_dir, 0);
-    BMX_OPT_PROP_DEFAULT(input->display_primaries, g_Null_Three_Color_Primaries);
-    BMX_OPT_PROP_DEFAULT(input->display_white_point, g_Null_Color_Primary);
-    BMX_OPT_PROP_DEFAULT(input->display_max_luma, 0);
-    BMX_OPT_PROP_DEFAULT(input->display_min_luma, 0);
-    parse_vc2_mode("1", &input->vc2_mode_flags);
-    BMX_OPT_PROP_DEFAULT(input->rdd36_opaque, false);
-    BMX_OPT_PROP_DEFAULT(input->active_width, 0);
-    BMX_OPT_PROP_DEFAULT(input->active_height, 0);
-    BMX_OPT_PROP_DEFAULT(input->active_x_offset, 0);
-    BMX_OPT_PROP_DEFAULT(input->active_y_offset, 0);
-    BMX_OPT_PROP_DEFAULT(input->display_f2_offset, 0);
-    BMX_OPT_PROP_DEFAULT(input->center_cut_4_3, false);
-    BMX_OPT_PROP_DEFAULT(input->center_cut_14_9, false);
     input->sampling_rate = DEFAULT_SAMPLING_RATE;
     BMX_OPT_PROP_DEFAULT(input->component_depth, 8);
     input->bits_per_sample = 16;
     input->channel_count = 1;
-    BMX_OPT_PROP_DEFAULT(input->ref_image_edit_rate, g_Null_Rational);
-    BMX_OPT_PROP_DEFAULT(input->ref_audio_align_level, 0);
 }
 
 static void clear_input(RawInput *input)
@@ -1220,15 +1151,12 @@ int main(int argc, const char **argv)
     bool use_avc_subdesc = false;
     UL audio_layout_mode_label = g_Null_UL;
     BMX_OPT_PROP_DECL_DEF(uint32_t, head_fill, 0);
-    mxfThreeColorPrimaries three_color_primaries;
-    mxfColorPrimary color_primary;
     vector<WaveChunkData> wave_chunk_datas;
     const char *chna_audio_ids_file = 0;
     bool real_essence_regtest = false;
-    int value, num, den;
+    int value;
     unsigned int uvalue;
     int64_t i64value;
-    mxfRational rate;
     bool msvc_block_limit;
     int cmdln_index;
 
@@ -1985,40 +1913,13 @@ int main(int argc, const char **argv)
     for (; cmdln_index < argc; cmdln_index++) {
         msvc_block_limit = false;
 
-        if (strcmp(argv[cmdln_index], "-a") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int_pair(argv[cmdln_index + 1], ':', &num, &den) || num <= 0 || den <= 0) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            next_input.aspect_ratio.numerator = num;
-            next_input.aspect_ratio.denominator = den;
-            BMX_OPT_PROP_MARK(next_input.aspect_ratio, true);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--bsar") == 0) {
-            next_input.set_bs_aspect_ratio = true;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--afd") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &value) || value < 0 || value > 255) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(next_input.afd, (uint8_t)value);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "-c") == 0) {
+        EssenceOptionResult essence_option = parse_essence_option(argc, argv, &cmdln_index, &next_input, usage_ref);
+        if (essence_option == ESSENCE_OPTION_INVALID)
+            return 1;
+        if (essence_option == ESSENCE_OPTION_PARSED)
+            continue;
+
+        if (strcmp(argv[cmdln_index], "-c") == 0) {
             if (cmdln_index + 1 >= argc) {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
@@ -2045,337 +1946,6 @@ int main(int argc, const char **argv)
             }
             next_input.input_height = (uint32_t)value;
             cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--signal-std") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_signal_standard(argv[cmdln_index + 1], &next_input.signal_standard)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_MARK(next_input.signal_standard, true);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--frame-layout") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_frame_layout(argv[cmdln_index + 1], &next_input.frame_layout)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_MARK(next_input.frame_layout, true);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--field-dom") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_field_dominance(argv[cmdln_index + 1], &next_input.field_dominance)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_MARK(next_input.field_dominance, true);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--video-line-map") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_video_line_map(argv[cmdln_index + 1], &next_input.video_line_map)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_MARK(next_input.video_line_map, true);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--transfer-ch") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_transfer_ch(argv[cmdln_index + 1], &next_input.transfer_ch)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_MARK(next_input.transfer_ch, true);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--coding-eq") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_coding_equations(argv[cmdln_index + 1], &next_input.coding_equations)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_MARK(next_input.coding_equations, true);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--color-prim") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_color_primaries(argv[cmdln_index + 1], &next_input.color_primaries)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_MARK(next_input.color_primaries, true);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--color-siting") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_color_siting(argv[cmdln_index + 1], &next_input.color_siting)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_MARK(next_input.color_siting, true);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--black-level") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(next_input.black_ref_level, uvalue);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--white-level") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(next_input.white_ref_level, uvalue);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--color-range") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(next_input.color_range, uvalue);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--comp-max-ref") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(next_input.comp_max_ref, uvalue);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--comp-min-ref") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(next_input.comp_min_ref, uvalue);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--scan-dir") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue) || uvalue > 255) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(next_input.scan_dir, (uint8_t)uvalue);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--display-primaries") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_three_color_primaries(argv[cmdln_index + 1], &three_color_primaries)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(next_input.display_primaries, three_color_primaries);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--display-white-point") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_color_primary(argv[cmdln_index + 1], &color_primary)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(next_input.display_white_point, color_primary);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--display-max-luma") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(next_input.display_max_luma, uvalue);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--display-min-luma") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(next_input.display_min_luma, uvalue);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--rdd36-opaque") == 0) {
-            BMX_OPT_PROP_SET(next_input.rdd36_opaque, true);
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--active-width") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(next_input.active_width, uvalue);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--active-height") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(next_input.active_height, uvalue);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--active-x-offset") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(next_input.active_x_offset, uvalue);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--active-y-offset") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(next_input.active_y_offset, uvalue);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--display-f2-offset") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &value)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(next_input.display_f2_offset, value);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--center-cut-4-3") == 0) {
-            BMX_OPT_PROP_SET(next_input.center_cut_4_3, true);
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--center-cut-14-9") == 0) {
-            BMX_OPT_PROP_SET(next_input.center_cut_14_9, true);
             continue; // skip input reset at the end
         } else if (strcmp(argv[cmdln_index], "-s") == 0) {
             if (cmdln_index + 1 >= argc) {
@@ -2420,36 +1990,6 @@ int main(int argc, const char **argv)
             next_input.channel_count = (uint32_t)value;
             cmdln_index++;
             continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--locked") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_bool(argv[cmdln_index + 1], &next_input.locked)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_MARK(next_input.locked, true);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--aes3-non-audio") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            unsigned int word_length;
-            if (sscanf(argv[cmdln_index + 1], "%u", &word_length) != 1 ||
-                (word_length != 16 && word_length != 20 && word_length != 24)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(next_input.aes3_non_audio, word_length);
-            cmdln_index++;
-            continue; // skip input reset at the end
         } else if (strcmp(argv[cmdln_index], "--sound-coding") == 0) {
             if (cmdln_index + 1 >= argc) {
                 usage_ref(argv[0]);
@@ -2463,90 +2003,6 @@ int main(int argc, const char **argv)
                 return 1;
             }
             BMX_OPT_PROP_SET(next_input.sound_coding, label);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--audio-ref") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &value) || value < -128 || value > 127) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(next_input.audio_ref_level, (int8_t)value);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--dial-norm") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &value) || value < -128 || value > 127) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(next_input.dial_norm, (int8_t)value);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--ref-image-edit-rate") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_frame_rate(argv[cmdln_index + 1], &rate)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(next_input.ref_image_edit_rate, rate);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--ref-audio-align-level") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &value) || value < -128 || value > 127) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(next_input.ref_audio_align_level, (int8_t)value);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--anc-const") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            next_input.anc_const_size = (uint32_t)(uvalue);
-            cmdln_index++;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--vbi-const") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            next_input.vbi_const_size = (uint32_t)(uvalue);
             cmdln_index++;
             continue; // skip input reset at the end
         } else if (strcmp(argv[cmdln_index], "--off") == 0) {
@@ -2622,19 +2078,6 @@ int main(int argc, const char **argv)
             continue; // skip input reset at the end
         } else if (strcmp(argv[cmdln_index], "--fixed-size") == 0) {
             next_input.d10_fixed_frame_size = true;
-            continue; // skip input reset at the end
-        } else if (strcmp(argv[cmdln_index], "--vc2-mode") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_vc2_mode(argv[cmdln_index + 1], &next_input.vc2_mode_flags)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            cmdln_index++;
             continue; // skip input reset at the end
         } else if (strcmp(argv[cmdln_index], "--wave-chunks") == 0) {
             if (cmdln_index + 1 >= argc) {

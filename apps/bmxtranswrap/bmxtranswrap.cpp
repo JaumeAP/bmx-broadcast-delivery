@@ -47,6 +47,7 @@
 #include <algorithm>
 
 #include "MXFInputTrack.h"
+#include "../writers/EssenceOptions.h"
 #include "../writers/OutputTrack.h"
 #include "../writers/TrackMapper.h"
 #include <bmx/mxf_reader/MXFFileReader.h>
@@ -1055,46 +1056,11 @@ int main(int argc, const char **argv)
     bool do_print_version = false;
     bool use_group_reader = false;
     bool keep_input_order = false;
-    BMX_OPT_PROP_DECL_DEF(uint8_t, user_afd, 0);
     vector<AVCIHeaderInput> avci_header_inputs;
     bool show_progress = false;
     bool single_pass = false;
     bool output_file_md5 = false;
-    BMX_OPT_PROP_DECL_DEF(Rational, user_aspect_ratio, ASPECT_RATIO_16_9);
-    bool set_bs_aspect_ratio = false;
-    BMX_OPT_PROP_DECL_DEF(bool, user_locked, false);
-    BMX_OPT_PROP_DECL_DEF(uint32_t, user_aes3_non_audio, 0);
-    BMX_OPT_PROP_DECL_DEF(int8_t, user_audio_ref_level, 0);
-    BMX_OPT_PROP_DECL_DEF(int8_t, user_dial_norm, 0);
-    BMX_OPT_PROP_DECL_DEF(MXFSignalStandard, user_signal_standard, MXF_SIGNAL_STANDARD_NONE);
-    BMX_OPT_PROP_DECL_DEF(MXFFrameLayout, user_frame_layout, MXF_FULL_FRAME);
-    BMX_OPT_PROP_DECL_DEF(uint8_t, user_field_dominance, 1);
-    BMX_OPT_PROP_DECL_DEF(mxfVideoLineMap, user_video_line_map, g_Null_Video_Line_Map);
-    BMX_OPT_PROP_DECL_DEF(mxfUL, user_transfer_ch, g_Null_UL);
-    BMX_OPT_PROP_DECL_DEF(mxfUL, user_coding_equations, g_Null_UL);
-    BMX_OPT_PROP_DECL_DEF(mxfUL, user_color_primaries, g_Null_UL);
-    BMX_OPT_PROP_DECL_DEF(MXFColorSiting, user_color_siting, MXF_COLOR_SITING_UNKNOWN);
-    BMX_OPT_PROP_DECL_DEF(uint32_t, user_black_ref_level, 0);
-    BMX_OPT_PROP_DECL_DEF(uint32_t, user_white_ref_level, 0);
-    BMX_OPT_PROP_DECL_DEF(uint32_t, user_color_range, 0);
-    BMX_OPT_PROP_DECL_DEF(uint32_t, user_comp_max_ref, 0);
-    BMX_OPT_PROP_DECL_DEF(uint32_t, user_comp_min_ref, 0);
-    BMX_OPT_PROP_DECL_DEF(uint8_t, user_scan_dir, 0);
-    BMX_OPT_PROP_DECL_DEF(mxfThreeColorPrimaries, user_display_primaries, g_Null_Three_Color_Primaries);
-    BMX_OPT_PROP_DECL_DEF(mxfColorPrimary, user_display_white_point, g_Null_Color_Primary);
-    BMX_OPT_PROP_DECL_DEF(uint32_t, user_display_max_luma, 0);
-    BMX_OPT_PROP_DECL_DEF(uint32_t, user_display_min_luma, 0);
-    BMX_OPT_PROP_DECL_DEF(bool, user_rdd36_opaque, false);
     BMX_OPT_PROP_DECL_DEF(uint32_t, user_rdd36_component_depth, 10);
-    BMX_OPT_PROP_DECL_DEF(uint32_t, user_active_width, 0);
-    BMX_OPT_PROP_DECL_DEF(uint32_t, user_active_height, 0);
-    BMX_OPT_PROP_DECL_DEF(uint32_t, user_active_x_offset, 0);
-    BMX_OPT_PROP_DECL_DEF(uint32_t, user_active_y_offset, 0);
-    BMX_OPT_PROP_DECL_DEF(int32_t, user_display_f2_offset, 0);
-    BMX_OPT_PROP_DECL_DEF(bool, user_center_cut_4_3, false);
-    BMX_OPT_PROP_DECL_DEF(bool, user_center_cut_14_9, false);
-    BMX_OPT_PROP_DECL_DEF(mxfRational, user_ref_image_edit_rate, g_Null_Rational);
-    BMX_OPT_PROP_DECL_DEF(int8_t, user_ref_audio_align_level, 0);
     bool ignore_input_desc = false;
     bool input_file_md5 = false;
     int input_file_flags = 0;
@@ -1151,10 +1117,8 @@ int main(int argc, const char **argv)
     set<ANCDataType> strip_anc;
     bool pass_vbi = false;
     uint32_t st436_manifest_count = DEFAULT_ST436_MANIFEST_COUNT;
-    uint32_t anc_const_size = 0;
     uint32_t anc_max_size = 0;
     bool st2020_max_size = false;
-    uint32_t vbi_const_size = 0;
     uint32_t vbi_max_size = 0;
     const char *rdd6_filename = 0;
     uint16_t rdd6_lines[2] = {DEFAULT_RDD6_LINES[0], DEFAULT_RDD6_LINES[1]};
@@ -1176,19 +1140,16 @@ int main(int argc, const char **argv)
     bool use_avc_subdesc = false;
     UL audio_layout_mode_label = g_Null_UL;
     BMX_OPT_PROP_DECL_DEF(uint32_t, head_fill, 0);
-    int vc2_mode_flags;
-    mxfThreeColorPrimaries three_color_primaries;
-    mxfColorPrimary color_primary;
     EssenceType assume_d10_essence_type = UNKNOWN_ESSENCE_TYPE;
-    int value, num, den;
+    EssenceOptions user;
+    int value;
     unsigned int uvalue;
     int64_t i64value;
-    Rational rate;
     bool msvc_block_limit;
     int cmdln_index;
 
     memset(&next_embed_xml, 0, sizeof(next_embed_xml));
-    parse_vc2_mode("1", &vc2_mode_flags);
+    init_essence_options(&user);
     parse_essence_type_names("video,audio,data,mixed", &filename_essence_type_names);
 
     if (argc == 1) {
@@ -1198,6 +1159,12 @@ int main(int argc, const char **argv)
 
     for (cmdln_index = 1; cmdln_index < argc; cmdln_index++) {
         msvc_block_limit = false;
+
+        EssenceOptionResult essence_option = parse_essence_option(argc, argv, &cmdln_index, &user, usage_ref);
+        if (essence_option == ESSENCE_OPTION_INVALID)
+            return 1;
+        if (essence_option == ESSENCE_OPTION_PARSED)
+            continue;
 
         if (strcmp(argv[cmdln_index], "--help") == 0 || strcmp(argv[cmdln_index], "-h") == 0) {
             usage(argv[0]);
@@ -1491,351 +1458,6 @@ int main(int argc, const char **argv)
             ps_avcihead = true;
         } else if (strcmp(argv[cmdln_index], "--replace-avid-avcihead") == 0) {
             replace_avid_avcihead = true;
-        } else if (strcmp(argv[cmdln_index], "-a") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int_pair(argv[cmdln_index + 1], ':', &num, &den) || num <= 0 || den <= 0) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            user_aspect_ratio.numerator = num;
-            user_aspect_ratio.denominator = den;
-            BMX_OPT_PROP_MARK(user_aspect_ratio, true);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--bsar") == 0) {
-            set_bs_aspect_ratio = true;
-        } else if (strcmp(argv[cmdln_index], "--vc2-mode") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_vc2_mode(argv[cmdln_index + 1], &vc2_mode_flags)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--locked") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_bool(argv[cmdln_index + 1], &user_locked)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_MARK(user_locked, true);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--aes3-non-audio") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            unsigned int word_length;
-            if (sscanf(argv[cmdln_index + 1], "%u", &word_length) != 1 ||
-                (word_length != 16 && word_length != 20 && word_length != 24)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(user_aes3_non_audio, word_length);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--audio-ref") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &value) || value < -128 || value > 127) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(user_audio_ref_level, (int8_t)value);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--dial-norm") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &value) || value < -128 || value > 127) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(user_dial_norm, (int8_t)value);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--ref-image-edit-rate") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_frame_rate(argv[cmdln_index + 1], &rate)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(user_ref_image_edit_rate, rate);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--ref-audio-align-level") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &value) || value < -128 || value > 127) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(user_ref_audio_align_level, (int8_t)value);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--signal-std") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_signal_standard(argv[cmdln_index + 1], &user_signal_standard)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_MARK(user_signal_standard, true);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--frame-layout") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_frame_layout(argv[cmdln_index + 1], &user_frame_layout)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_MARK(user_frame_layout, true);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--field-dom") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_field_dominance(argv[cmdln_index + 1], &user_field_dominance)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_MARK(user_field_dominance, true);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--video-line-map") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_video_line_map(argv[cmdln_index + 1], &user_video_line_map)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_MARK(user_video_line_map, true);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--transfer-ch") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_transfer_ch(argv[cmdln_index + 1], &user_transfer_ch)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_MARK(user_transfer_ch, true);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--coding-eq") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_coding_equations(argv[cmdln_index + 1], &user_coding_equations)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_MARK(user_coding_equations, true);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--color-prim") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_color_primaries(argv[cmdln_index + 1], &user_color_primaries)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_MARK(user_color_primaries, true);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--color-siting") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_color_siting(argv[cmdln_index + 1], &user_color_siting)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_MARK(user_color_siting, true);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--black-level") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(user_black_ref_level, uvalue);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--white-level") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(user_white_ref_level, uvalue);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--color-range") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(user_color_range, uvalue);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--comp-max-ref") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(user_comp_max_ref, uvalue);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--comp-min-ref") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(user_comp_min_ref, uvalue);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--scan-dir") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue) || uvalue > 255) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(user_scan_dir, (uint8_t)uvalue);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--display-primaries") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_three_color_primaries(argv[cmdln_index + 1], &three_color_primaries)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(user_display_primaries, three_color_primaries);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--display-white-point") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_color_primary(argv[cmdln_index + 1], &color_primary)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(user_display_white_point, color_primary);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--display-max-luma") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(user_display_max_luma, uvalue);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--display-min-luma") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(user_display_min_luma, uvalue);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--rdd36-opaque") == 0) {
-            BMX_OPT_PROP_SET(user_rdd36_opaque, true);
         } else if (strcmp(argv[cmdln_index], "--rdd36-comp-depth") == 0) {
             if (cmdln_index + 1 >= argc) {
                 usage_ref(argv[0]);
@@ -1849,75 +1471,6 @@ int main(int argc, const char **argv)
             }
             BMX_OPT_PROP_SET(user_rdd36_component_depth, (uint32_t)value);
             cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--active-width") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(user_active_width, uvalue);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--active-height") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(user_active_height, uvalue);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--active-x-offset") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(user_active_x_offset, uvalue);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--active-y-offset") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(user_active_y_offset, uvalue);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--display-f2-offset") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &value)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(user_display_f2_offset, value);
-            cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--center-cut-4-3") == 0) {
-            BMX_OPT_PROP_SET(user_center_cut_4_3, true);
-        } else if (strcmp(argv[cmdln_index], "--center-cut-14-9") == 0) {
-            BMX_OPT_PROP_SET(user_center_cut_14_9, true);
         } else if (strcmp(argv[cmdln_index], "--ignore-input-desc") == 0) {
             ignore_input_desc = true;
         } else if (strcmp(argv[cmdln_index], "--mic-type") == 0) {
@@ -2066,19 +1619,6 @@ int main(int argc, const char **argv)
                 return 1;
             }
             cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--afd") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &value) || value < 0 || value > 255) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            BMX_OPT_PROP_SET(user_afd, (uint8_t)value);
-            cmdln_index++;
         } else if (strcmp(argv[cmdln_index], "--single-pass") == 0) {
             single_pass = true;
         } else if (strcmp(argv[cmdln_index], "--file-md5") == 0) {
@@ -2122,19 +1662,6 @@ int main(int argc, const char **argv)
             }
             st436_manifest_count = (uint32_t)(uvalue);
             cmdln_index++;
-        } else if (strcmp(argv[cmdln_index], "--anc-const") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            anc_const_size = (uint32_t)(uvalue);
-            cmdln_index++;
         } else if (strcmp(argv[cmdln_index], "--anc-max") == 0) {
             if (cmdln_index + 1 >= argc) {
                 usage_ref(argv[0]);
@@ -2150,19 +1677,6 @@ int main(int argc, const char **argv)
             cmdln_index++;
         } else if (strcmp(argv[cmdln_index], "--st2020-max") == 0) {
             st2020_max_size = true;
-        } else if (strcmp(argv[cmdln_index], "--vbi-const") == 0) {
-            if (cmdln_index + 1 >= argc) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Missing argument for Option '%s'\n", argv[cmdln_index]);
-                return 1;
-            }
-            if (!parse_int(argv[cmdln_index + 1], &uvalue)) {
-                usage_ref(argv[0]);
-                fprintf(stderr, "Invalid value '%s' for Option '%s'\n", argv[cmdln_index + 1], argv[cmdln_index]);
-                return 1;
-            }
-            vbi_const_size = (uint32_t)(uvalue);
-            cmdln_index++;
         } else if (strcmp(argv[cmdln_index], "--vbi-max") == 0) {
             if (cmdln_index + 1 >= argc) {
                 usage_ref(argv[0]);
@@ -3665,7 +3179,7 @@ int main(int argc, const char **argv)
                             BMX_OPT_PROP_COPY(output_sound_info->dial_norm, input_sound_info->dial_norm);
                             BMX_OPT_PROP_COPY(output_sound_info->aes3_non_audio, input_sound_info->aes3_non_audio);
                         }
-                    } else if (!BMX_OPT_PROP_IS_SET(user_aes3_non_audio)) {
+                    } else if (!BMX_OPT_PROP_IS_SET(user.aes3_non_audio)) {
                         // An output track merging inputs takes the first input's sound info. Its non-audio mark
                         // would mislabel the other inputs' channels if theirs differs: refuse, unless the
                         // --aes3-non-audio option sets the mark explicitly.
@@ -3742,8 +3256,8 @@ int main(int argc, const char **argv)
             const OutputTrackSoundInfo *output_sound_info = output_track->GetSoundInfo();
 
             uint8_t afd = 0;
-            if (BMX_OPT_PROP_IS_SET(user_afd))
-                afd = user_afd;
+            if (BMX_OPT_PROP_IS_SET(user.afd))
+                afd = user.afd;
             else if (input_picture_info)
                 afd = input_picture_info->afd;
 
@@ -3785,8 +3299,8 @@ int main(int argc, const char **argv)
                 case IEC_DV25:
                 case DVBASED_DV25:
                 case DV50:
-                    if (BMX_OPT_PROP_IS_SET(user_aspect_ratio))
-                        clip_track->SetAspectRatio(user_aspect_ratio);
+                    if (BMX_OPT_PROP_IS_SET(user.aspect_ratio))
+                        clip_track->SetAspectRatio(user.aspect_ratio);
                     else
                         clip_track->SetAspectRatio(input_picture_info->aspect_ratio);
                     if (afd)
@@ -3794,8 +3308,8 @@ int main(int argc, const char **argv)
                     break;
                 case DV100_1080I:
                 case DV100_720P:
-                    if (BMX_OPT_PROP_IS_SET(user_aspect_ratio))
-                        clip_track->SetAspectRatio(user_aspect_ratio);
+                    if (BMX_OPT_PROP_IS_SET(user.aspect_ratio))
+                        clip_track->SetAspectRatio(user.aspect_ratio);
                     else
                         clip_track->SetAspectRatio(input_picture_info->aspect_ratio);
                     if (afd)
@@ -3805,13 +3319,13 @@ int main(int argc, const char **argv)
                 case D10_30:
                 case D10_40:
                 case D10_50:
-                    if (BMX_OPT_PROP_IS_SET(user_aspect_ratio)) {
-                        clip_track->SetAspectRatio(user_aspect_ratio);
-                        if (set_bs_aspect_ratio)
-                            output_track->SetFilter(new MPEG2AspectRatioFilter(user_aspect_ratio));
+                    if (BMX_OPT_PROP_IS_SET(user.aspect_ratio)) {
+                        clip_track->SetAspectRatio(user.aspect_ratio);
+                        if (user.set_bs_aspect_ratio)
+                            output_track->SetFilter(new MPEG2AspectRatioFilter(user.aspect_ratio));
                     } else {
                         clip_track->SetAspectRatio(input_picture_info->aspect_ratio);
-                        if (set_bs_aspect_ratio)
+                        if (user.set_bs_aspect_ratio)
                             output_track->SetFilter(new MPEG2AspectRatioFilter(input_picture_info->aspect_ratio));
                     }
                     if (afd)
@@ -3890,8 +3404,8 @@ int main(int argc, const char **argv)
                 case AVC_HIGH_422_INTRA:
                 case AVC_HIGH_444_INTRA:
                 case AVC_CAVLC_444_INTRA:
-                    if (BMX_OPT_PROP_IS_SET(user_aspect_ratio))
-                        clip_track->SetAspectRatio(user_aspect_ratio);
+                    if (BMX_OPT_PROP_IS_SET(user.aspect_ratio))
+                        clip_track->SetAspectRatio(user.aspect_ratio);
                     if (afd)
                         clip_track->SetAFD(afd);
                     update_header = true;
@@ -3905,8 +3419,8 @@ int main(int argc, const char **argv)
                 case AVID_10BIT_UNC_HD_1080I:
                 case AVID_10BIT_UNC_HD_1080P:
                 case AVID_10BIT_UNC_HD_720P:
-                    if (BMX_OPT_PROP_IS_SET(user_aspect_ratio))
-                        clip_track->SetAspectRatio(user_aspect_ratio);
+                    if (BMX_OPT_PROP_IS_SET(user.aspect_ratio))
+                        clip_track->SetAspectRatio(user.aspect_ratio);
                     else
                         clip_track->SetAspectRatio(input_picture_info->aspect_ratio);
                     if (afd)
@@ -3918,8 +3432,8 @@ int main(int argc, const char **argv)
                 case AVID_ALPHA_HD_1080I:
                 case AVID_ALPHA_HD_1080P:
                 case AVID_ALPHA_HD_720P:
-                    if (BMX_OPT_PROP_IS_SET(user_aspect_ratio))
-                        clip_track->SetAspectRatio(user_aspect_ratio);
+                    if (BMX_OPT_PROP_IS_SET(user.aspect_ratio))
+                        clip_track->SetAspectRatio(user.aspect_ratio);
                     else
                         clip_track->SetAspectRatio(input_picture_info->aspect_ratio);
                     if (afd)
@@ -3959,8 +3473,8 @@ int main(int argc, const char **argv)
                 case MJPEG_15_1S:
                     if (afd)
                         clip_track->SetAFD(afd);
-                    if (BMX_OPT_PROP_IS_SET(user_aspect_ratio))
-                        clip_track->SetAspectRatio(user_aspect_ratio);
+                    if (BMX_OPT_PROP_IS_SET(user.aspect_ratio))
+                        clip_track->SetAspectRatio(user.aspect_ratio);
                     else
                         clip_track->SetAspectRatio(input_picture_info->aspect_ratio);
                     break;
@@ -3972,8 +3486,8 @@ int main(int argc, const char **argv)
                 case RDD36_4444_XQ:
                     if (afd)
                         clip_track->SetAFD(afd);
-                    if (BMX_OPT_PROP_IS_SET(user_aspect_ratio))
-                        clip_track->SetAspectRatio(user_aspect_ratio);
+                    if (BMX_OPT_PROP_IS_SET(user.aspect_ratio))
+                        clip_track->SetAspectRatio(user.aspect_ratio);
                     if (BMX_OPT_PROP_IS_SET(user_rdd36_component_depth))
                         clip_track->SetComponentDepth(user_rdd36_component_depth);
                     else if (input_picture_info->component_depth > 0)
@@ -3983,24 +3497,24 @@ int main(int argc, const char **argv)
                 case JPEG2000_RGBA:
                     if (afd)
                         clip_track->SetAFD(afd);
-                    if (BMX_OPT_PROP_IS_SET(user_aspect_ratio))
-                        clip_track->SetAspectRatio(user_aspect_ratio);
+                    if (BMX_OPT_PROP_IS_SET(user.aspect_ratio))
+                        clip_track->SetAspectRatio(user.aspect_ratio);
                     break;
                 case JPEGXS_CDCI:
                 case JPEGXS_RGBA:
                     if (afd)
                         clip_track->SetAFD(afd);
-                    if (BMX_OPT_PROP_IS_SET(user_aspect_ratio))
-                        clip_track->SetAspectRatio(user_aspect_ratio);
+                    if (BMX_OPT_PROP_IS_SET(user.aspect_ratio))
+                        clip_track->SetAspectRatio(user.aspect_ratio);
                     break;
                 case VC2:
                     if (afd)
                         clip_track->SetAFD(afd);
-                    if (BMX_OPT_PROP_IS_SET(user_aspect_ratio))
-                        clip_track->SetAspectRatio(user_aspect_ratio);
+                    if (BMX_OPT_PROP_IS_SET(user.aspect_ratio))
+                        clip_track->SetAspectRatio(user.aspect_ratio);
                     else
                         clip_track->SetAspectRatio(input_picture_info->aspect_ratio);
-                    clip_track->SetVC2ModeFlags(vc2_mode_flags);
+                    clip_track->SetVC2ModeFlags(user.vc2_mode_flags);
                     break;
                 case VC3_1080P_1235:
                 case VC3_1080P_1237:
@@ -4023,16 +3537,16 @@ int main(int argc, const char **argv)
                     clip_track->SetSamplingRate(output_sound_info->sampling_rate);
                     clip_track->SetQuantizationBits(output_sound_info->bits_per_sample);
                     clip_track->SetChannelCount(output_track->GetChannelCount());
-                    if (BMX_OPT_PROP_IS_SET(user_locked))
-                        clip_track->SetLocked(user_locked);
+                    if (BMX_OPT_PROP_IS_SET(user.locked))
+                        clip_track->SetLocked(user.locked);
                     else if (BMX_OPT_PROP_IS_SET(output_sound_info->locked))
                         clip_track->SetLocked(output_sound_info->locked);
-                    if (BMX_OPT_PROP_IS_SET(user_audio_ref_level))
-                        clip_track->SetAudioRefLevel(user_audio_ref_level);
+                    if (BMX_OPT_PROP_IS_SET(user.audio_ref_level))
+                        clip_track->SetAudioRefLevel(user.audio_ref_level);
                     else if (BMX_OPT_PROP_IS_SET(output_sound_info->audio_ref_level))
                         clip_track->SetAudioRefLevel(output_sound_info->audio_ref_level);
-                    if (BMX_OPT_PROP_IS_SET(user_dial_norm))
-                        clip_track->SetDialNorm(user_dial_norm);
+                    if (BMX_OPT_PROP_IS_SET(user.dial_norm))
+                        clip_track->SetDialNorm(user.dial_norm);
                     else if (BMX_OPT_PROP_IS_SET(output_sound_info->dial_norm))
                         clip_track->SetDialNorm(output_sound_info->dial_norm);
                     // Non-PCM data (e.g. Dolby E): the option marks every sound track; otherwise a track keeps the mark
@@ -4040,8 +3554,8 @@ int main(int argc, const char **argv)
                     // types, and an input's mark is dropped there with a warning, as before. AS-11 shims such as UK
                     // DPP HD specify PCM audio, so an input's mark is not carried into an AS-11 file either; only the
                     // option sets it there.
-                    if (BMX_OPT_PROP_IS_SET(user_aes3_non_audio)) {
-                        clip_track->SetAES3NonAudio(user_aes3_non_audio);
+                    if (BMX_OPT_PROP_IS_SET(user.aes3_non_audio)) {
+                        clip_track->SetAES3NonAudio(user.aes3_non_audio);
                     } else if (BMX_OPT_PROP_IS_SET(output_sound_info->aes3_non_audio)) {
                         if (clip_sub_type == AS11_CLIP_SUB_TYPE) {
                             log_warn("Input track is marked as AES3 non-audio data; the mark is not carried into an "
@@ -4059,8 +3573,8 @@ int main(int argc, const char **argv)
                         clip_track->SetChannelAssignment(audio_layout_mode_label);
                     break;
                 case ANC_DATA:
-                    if (anc_const_size) {
-                        clip_track->SetConstantDataSize(anc_const_size);
+                    if (user.anc_const_size) {
+                        clip_track->SetConstantDataSize(user.anc_const_size);
                     } else if (anc_max_size) {
                         clip_track->SetMaxDataSize(anc_max_size);
                     } else if (st2020_max_size) {
@@ -4069,8 +3583,8 @@ int main(int argc, const char **argv)
                     }
                     break;
                 case VBI_DATA:
-                    if (vbi_const_size)
-                        clip_track->SetConstantDataSize(vbi_const_size);
+                    if (user.vbi_const_size)
+                        clip_track->SetConstantDataSize(user.vbi_const_size);
                     else if (vbi_max_size)
                         clip_track->SetMaxDataSize(vbi_max_size);
                     break;
@@ -4110,58 +3624,58 @@ int main(int argc, const char **argv)
                 dynamic_cast<SoundMXFDescriptorHelper *>(clip_track->GetMXFDescriptorHelper());
 
             if (pict_helper) {
-                if (BMX_OPT_PROP_IS_SET(user_signal_standard))
-                    pict_helper->SetSignalStandard(user_signal_standard);
-                if (BMX_OPT_PROP_IS_SET(user_frame_layout))
-                    pict_helper->SetFrameLayout(user_frame_layout);
-                if (BMX_OPT_PROP_IS_SET(user_field_dominance))
-                    pict_helper->SetFieldDominance(user_field_dominance);
-                if (BMX_OPT_PROP_IS_SET(user_video_line_map))
-                    pict_helper->SetVideoLineMap(user_video_line_map);
-                if (BMX_OPT_PROP_IS_SET(user_transfer_ch))
-                    pict_helper->SetTransferCharacteristic(user_transfer_ch);
-                if (BMX_OPT_PROP_IS_SET(user_coding_equations))
-                    pict_helper->SetCodingEquations(user_coding_equations);
-                if (BMX_OPT_PROP_IS_SET(user_color_primaries))
-                    pict_helper->SetColorPrimaries(user_color_primaries);
-                if (BMX_OPT_PROP_IS_SET(user_color_siting))
-                    pict_helper->SetColorSiting(user_color_siting);
-                if (BMX_OPT_PROP_IS_SET(user_black_ref_level))
-                    pict_helper->SetBlackRefLevel(user_black_ref_level);
-                if (BMX_OPT_PROP_IS_SET(user_white_ref_level))
-                    pict_helper->SetWhiteRefLevel(user_white_ref_level);
-                if (BMX_OPT_PROP_IS_SET(user_color_range))
-                    pict_helper->SetColorRange(user_color_range);
-                if (BMX_OPT_PROP_IS_SET(user_comp_max_ref))
-                    pict_helper->SetComponentMaxRef(user_comp_max_ref);
-                if (BMX_OPT_PROP_IS_SET(user_comp_min_ref))
-                    pict_helper->SetComponentMinRef(user_comp_min_ref);
-                if (BMX_OPT_PROP_IS_SET(user_scan_dir))
-                    pict_helper->SetScanningDirection(user_scan_dir);
-                if (BMX_OPT_PROP_IS_SET(user_display_primaries))
-                    pict_helper->SetMasteringDisplayPrimaries(user_display_primaries);
-                if (BMX_OPT_PROP_IS_SET(user_display_white_point))
-                    pict_helper->SetMasteringDisplayWhitePointChromaticity(user_display_white_point);
-                if (BMX_OPT_PROP_IS_SET(user_display_max_luma))
-                    pict_helper->SetMasteringDisplayMaximumLuminance(user_display_max_luma);
-                if (BMX_OPT_PROP_IS_SET(user_display_min_luma))
-                    pict_helper->SetMasteringDisplayMinimumLuminance(user_display_min_luma);
-                if (BMX_OPT_PROP_IS_SET(user_active_width))
-                    pict_helper->SetActiveWidth(user_active_width);
-                if (BMX_OPT_PROP_IS_SET(user_active_height))
-                    pict_helper->SetActiveHeight(user_active_height);
-                if (BMX_OPT_PROP_IS_SET(user_active_x_offset))
-                    pict_helper->SetActiveXOffset(user_active_x_offset);
-                if (BMX_OPT_PROP_IS_SET(user_active_y_offset))
-                    pict_helper->SetActiveYOffset(user_active_y_offset);
-                if (BMX_OPT_PROP_IS_SET(user_display_f2_offset))
-                    pict_helper->SetDisplayF2Offset(user_display_f2_offset);
-                if ((BMX_OPT_PROP_IS_SET(user_center_cut_4_3) && user_center_cut_4_3) ||
-                    (BMX_OPT_PROP_IS_SET(user_center_cut_14_9) && user_center_cut_14_9)) {
+                if (BMX_OPT_PROP_IS_SET(user.signal_standard))
+                    pict_helper->SetSignalStandard(user.signal_standard);
+                if (BMX_OPT_PROP_IS_SET(user.frame_layout))
+                    pict_helper->SetFrameLayout(user.frame_layout);
+                if (BMX_OPT_PROP_IS_SET(user.field_dominance))
+                    pict_helper->SetFieldDominance(user.field_dominance);
+                if (BMX_OPT_PROP_IS_SET(user.video_line_map))
+                    pict_helper->SetVideoLineMap(user.video_line_map);
+                if (BMX_OPT_PROP_IS_SET(user.transfer_ch))
+                    pict_helper->SetTransferCharacteristic(user.transfer_ch);
+                if (BMX_OPT_PROP_IS_SET(user.coding_equations))
+                    pict_helper->SetCodingEquations(user.coding_equations);
+                if (BMX_OPT_PROP_IS_SET(user.color_primaries))
+                    pict_helper->SetColorPrimaries(user.color_primaries);
+                if (BMX_OPT_PROP_IS_SET(user.color_siting))
+                    pict_helper->SetColorSiting(user.color_siting);
+                if (BMX_OPT_PROP_IS_SET(user.black_ref_level))
+                    pict_helper->SetBlackRefLevel(user.black_ref_level);
+                if (BMX_OPT_PROP_IS_SET(user.white_ref_level))
+                    pict_helper->SetWhiteRefLevel(user.white_ref_level);
+                if (BMX_OPT_PROP_IS_SET(user.color_range))
+                    pict_helper->SetColorRange(user.color_range);
+                if (BMX_OPT_PROP_IS_SET(user.comp_max_ref))
+                    pict_helper->SetComponentMaxRef(user.comp_max_ref);
+                if (BMX_OPT_PROP_IS_SET(user.comp_min_ref))
+                    pict_helper->SetComponentMinRef(user.comp_min_ref);
+                if (BMX_OPT_PROP_IS_SET(user.scan_dir))
+                    pict_helper->SetScanningDirection(user.scan_dir);
+                if (BMX_OPT_PROP_IS_SET(user.display_primaries))
+                    pict_helper->SetMasteringDisplayPrimaries(user.display_primaries);
+                if (BMX_OPT_PROP_IS_SET(user.display_white_point))
+                    pict_helper->SetMasteringDisplayWhitePointChromaticity(user.display_white_point);
+                if (BMX_OPT_PROP_IS_SET(user.display_max_luma))
+                    pict_helper->SetMasteringDisplayMaximumLuminance(user.display_max_luma);
+                if (BMX_OPT_PROP_IS_SET(user.display_min_luma))
+                    pict_helper->SetMasteringDisplayMinimumLuminance(user.display_min_luma);
+                if (BMX_OPT_PROP_IS_SET(user.active_width))
+                    pict_helper->SetActiveWidth(user.active_width);
+                if (BMX_OPT_PROP_IS_SET(user.active_height))
+                    pict_helper->SetActiveHeight(user.active_height);
+                if (BMX_OPT_PROP_IS_SET(user.active_x_offset))
+                    pict_helper->SetActiveXOffset(user.active_x_offset);
+                if (BMX_OPT_PROP_IS_SET(user.active_y_offset))
+                    pict_helper->SetActiveYOffset(user.active_y_offset);
+                if (BMX_OPT_PROP_IS_SET(user.display_f2_offset))
+                    pict_helper->SetDisplayF2Offset(user.display_f2_offset);
+                if ((BMX_OPT_PROP_IS_SET(user.center_cut_4_3) && user.center_cut_4_3) ||
+                    (BMX_OPT_PROP_IS_SET(user.center_cut_14_9) && user.center_cut_14_9)) {
                     vector<mxfUL> cuts;
-                    if (BMX_OPT_PROP_IS_SET(user_center_cut_4_3) && user_center_cut_4_3)
+                    if (BMX_OPT_PROP_IS_SET(user.center_cut_4_3) && user.center_cut_4_3)
                         cuts.push_back(CENTER_CUT_4_3);
-                    if (BMX_OPT_PROP_IS_SET(user_center_cut_14_9) && user_center_cut_14_9)
+                    if (BMX_OPT_PROP_IS_SET(user.center_cut_14_9) && user.center_cut_14_9)
                         cuts.push_back(CENTER_CUT_14_9);
 
                     pict_helper->SetAlternativeCenterCuts(cuts);
@@ -4169,14 +3683,14 @@ int main(int argc, const char **argv)
 
                 RDD36MXFDescriptorHelper *rdd36_helper = dynamic_cast<RDD36MXFDescriptorHelper *>(pict_helper);
                 if (rdd36_helper) {
-                    if (BMX_OPT_PROP_IS_SET(user_rdd36_opaque))
-                        rdd36_helper->SetIsOpaque(user_rdd36_opaque);
+                    if (BMX_OPT_PROP_IS_SET(user.rdd36_opaque))
+                        rdd36_helper->SetIsOpaque(user.rdd36_opaque);
                 }
             } else if (sound_helper) {
-                if (BMX_OPT_PROP_IS_SET(user_ref_image_edit_rate))
-                    sound_helper->SetReferenceImageEditRate(user_ref_image_edit_rate);
-                if (BMX_OPT_PROP_IS_SET(user_ref_audio_align_level))
-                    sound_helper->SetReferenceAudioAlignmentLevel(user_ref_audio_align_level);
+                if (BMX_OPT_PROP_IS_SET(user.ref_image_edit_rate))
+                    sound_helper->SetReferenceImageEditRate(user.ref_image_edit_rate);
+                if (BMX_OPT_PROP_IS_SET(user.ref_audio_align_level))
+                    sound_helper->SetReferenceAudioAlignmentLevel(user.ref_audio_align_level);
             }
         }
 
@@ -4186,8 +3700,8 @@ int main(int argc, const char **argv)
             OutputTrack *output_track = new OutputTrack(clip->CreateTrack(ANC_DATA));
             ClipWriterTrack *clip_track = output_track->GetClipTrack();
 
-            if (anc_const_size)
-                clip_track->SetConstantDataSize(anc_const_size);
+            if (user.anc_const_size)
+                clip_track->SetConstantDataSize(user.anc_const_size);
             else if (anc_max_size)
                 clip_track->SetMaxDataSize(anc_max_size);
             else if (st2020_max_size)
