@@ -16,7 +16,7 @@ The start of the first sound sample is taken as the start of the first picture. 
 | 4.8, 4.9, Table 2 | Repetition rate | CHK | Against the picture rate. A sound file without picture has to follow one of the five rates. |
 | 4.10, Table 3 | Decode latency | INFO | Property of a decoder. |
 | 4.11, Table 4 | Position against the picture | CHK | ERROR outside the earliest and latest valid positions, or when the burst ends after the picture. INFO for a safe position that is not the ideal one. |
-| 4.12, Table 5 | Guard band | CHK | The Dolby E frame leaves at least the AES3 frames of the table. The example carriers of Dolby show that the preamble is not part of the frame. |
+| 4.12, Table 5 | Guard band | CHK | The Dolby E frame leaves at least the AES3 frames of the table. The example carriers of Dolby show that the preamble is not part of the frame. The metadata block of ED2 (Dolby Atmos over Dolby E) goes after the frame in the same burst, in the guard band: a whole block with a correct CRC is not counted as frame, and INFO gives its size. Neither the document nor any other public one covers it: the place is the one that MediaInfoLib (`File_DolbyE.cpp`) reads. A block with a wrong CRC is counted as frame. |
 | 4.13 | Gaps and pause bursts | CHK | A gap is permitted: WARN. The first pause burst has the place of the missing one. The repetition rate of the pause bursts may change. |
 
 ## RDD 19

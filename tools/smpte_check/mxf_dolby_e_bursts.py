@@ -16,7 +16,7 @@ from mxf_structure import _int_item
 DOLBY_E, PAUSE = 28, 3  # ST 338
 PICTURE_KINDS = (0x28, 0x29, 0x51)
 RATES = (Fraction(24000, 1001), Fraction(24), Fraction(25), Fraction(30000, 1001), Fraction(30))  # RDD 33 Table 2
-GUARD_BAND = (100, 100, 96, 80, 80)  # RDD 33 Table 5, AES3 frames that the Dolby E frame (the payload) leaves
+GUARD_BAND = (100, 100, 96, 80, 80)  # RDD 33 Table 5, AES3 frames that the Dolby E frame (the payload without its ED2 block) leaves
 # RDD 33 Table 4, microseconds after the start of the picture, the same for all the formats of a rate: the earliest and the
 # latest valid position, and the limits of the ideal one
 POSITIONS = ((390, 3610, 890, 1050), (390, 3610, 890, 1050), (450, 1860, 650, 810), (510, 1400, 610, 770), (510, 1530, 610, 770))
@@ -82,9 +82,13 @@ def _check_rhythm(rep, faults, where, sets, pictures, stream, bursts):
         return
     guard = GUARD_BAND[RATES.index(rate)]
     for n, b in enumerate(bursts):
-        size = -(-(b.words - 4) // stream.step)
+        size = -(-(b.words - 4 - b.block) // stream.step)
         if size > period - guard:
             faults.add("error", "rdd33:4.12", n, "a Dolby E frame of %d AES3 frames, the guard band of Table 5 has %d of the %s frames" % (size, guard, _number(period)))
+    blocks = [b.block for b in bursts if b.block]
+    if blocks:
+        rep.info("rdd33:4.12", "%s: %d bursts with an ED2 metadata block of up to %d words after the Dolby E frame, in the guard band" % (
+            where, len(blocks), max(blocks)))
     _check_gaps(faults, stream.bursts, period)
     if pictures is None:
         rep.not_read("RDD 33", "the place of the bursts, the file has no picture")

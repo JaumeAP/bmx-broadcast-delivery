@@ -119,6 +119,7 @@
 
 ### Bug fixes
 
+* `mxf_smpte_check.py` no longer refuses ED2 files (Dolby Atmos over Dolby E) for the guard band of SMPTE RDD 33: the metadata block that follows the Dolby E frame in the same burst was counted as part of the frame. A block is left out only when it is whole and its CRC is correct, and the report gives its size
 * raw2bmx `--vc3` accepts the VC-3 thin rasters 1244, 1258, 1259 and 1260 with 1440 or 960 samples per line in the frame header, as SMPTE ST 2019-1 Table C.1 defines them; before, it took only headers with the full raster width and stopped with an error
 * `mxf_smpte_check.py --profile` no longer refuses good files: interlaced video with the stored height of 544 lines that SMPTE RDD 9 sets, and 20-bit Dolby E, whose word length is now read from the AES3 channel status and not from Quantization Bits
 * mxf2raw `--deint --ess-out` on an MGA or MGA S-ADM track with more than one channel failed with an exception; it now writes one file, as the other essence types that are not deinterleaved. No test: the repository has no MGA sample.
