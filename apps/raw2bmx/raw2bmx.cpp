@@ -1044,7 +1044,7 @@ static void usage(const char *cmd)
 static const int CONTINUE_MAIN = -1;
 
 // What main shares between reading the command line, checking the options and writing
-struct Settings
+struct Settings // NOLINT(clang-analyzer-optin.performance.Padding)
 {
     CommonOptions common;
     uint32_t xavc_intra_cbg_size = 0;
@@ -1113,7 +1113,6 @@ static int parse_command_line(int argc, const char **argv, Settings &settings)
     bool &real_essence_regtest = settings.real_essence_regtest;
     int value;
     unsigned int uvalue;
-    bool msvc_block_limit;
     int &cmdln_index = settings.cmdln_index;
 
     init_common_options(&common);
@@ -1431,8 +1430,6 @@ static int parse_command_line(int argc, const char **argv, Settings &settings)
 
     init_input(&next_input);
     for (; cmdln_index < argc; cmdln_index++) {
-        msvc_block_limit = false;
-
         EssenceOptionResult essence_option = parse_essence_option(argc, argv, &cmdln_index, &next_input, usage_ref);
         if (essence_option == ESSENCE_OPTION_INVALID)
             return 1;
@@ -1655,15 +1652,11 @@ static int parse_command_line(int argc, const char **argv, Settings &settings)
             }
             cmdln_index++;
             continue; // skip input reset at the end
-        } else {
-            // break if/else here to workaround Visual C++ error
-            // C1061: compiler limit : blocks nested too deeply
-            msvc_block_limit = true;
         }
 
-        if (!msvc_block_limit) {
-            // do nothing - wasn't the Visual C++ C1061 workaround
-        } else if (strcmp(argv[cmdln_index], "--dv") == 0) {
+        // a new chain to workaround Visual C++ error C1061: compiler limit : blocks nested too deeply.
+        // Every option above ends with continue or return
+        if (strcmp(argv[cmdln_index], "--dv") == 0) {
             if (cmdln_index + 1 >= argc) {
                 usage_ref(argv[0]);
                 fprintf(stderr, "Missing argument for input '%s'\n", argv[cmdln_index]);

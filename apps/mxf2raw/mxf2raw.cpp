@@ -1802,7 +1802,7 @@ static void usage(const char *cmd)
 static const int CONTINUE_MAIN = -1;
 
 // What main shares between reading the command line, checking the options and writing
-struct Settings
+struct Settings // NOLINT(clang-analyzer-optin.performance.Padding)
 {
     std::vector<const char *> input_filenames;
     const char *log_filename = 0;

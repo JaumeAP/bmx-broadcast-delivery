@@ -997,7 +997,7 @@ static void usage(const char *cmd)
 static const int CONTINUE_MAIN = -1;
 
 // What main shares between reading the command line, checking the options and writing
-struct Settings
+struct Settings // NOLINT(clang-analyzer-optin.performance.Padding)
 {
     Rational timecode_rate = FRAME_RATE_25;
     bool timecode_rate_set = false;
@@ -3034,12 +3034,11 @@ static int transwrap(const char **argv, Settings &settings)
                             clip_track->SetReplaceAVCIHeader(true);
                         } else if (input_track_reader->HaveAVCIHeader()) {
                             clip_track->SetAVCIHeader(input_track_reader->GetAVCIHeader(), AVCI_HEADER_SIZE);
-                        } else if (common.ps_avcihead &&
-                                   get_ps_avci_header_data(input_track_info->essence_type,
-                                                           input_picture_info->edit_rate, avci_header_data,
-                                                           sizeof(avci_header_data))) {
-                            clip_track->SetAVCIHeader(avci_header_data, sizeof(avci_header_data));
-                        } else if (read_avci_header_data(input_track_info->essence_type, input_picture_info->edit_rate,
+                        } else if ((common.ps_avcihead &&
+                                    get_ps_avci_header_data(input_track_info->essence_type,
+                                                            input_picture_info->edit_rate, avci_header_data,
+                                                            sizeof(avci_header_data))) ||
+                                   read_avci_header_data(input_track_info->essence_type, input_picture_info->edit_rate,
                                                          avci_header_inputs, avci_header_data,
                                                          sizeof(avci_header_data))) {
                             clip_track->SetAVCIHeader(avci_header_data, sizeof(avci_header_data));
