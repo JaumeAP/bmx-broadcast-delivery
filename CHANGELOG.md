@@ -4,6 +4,7 @@
 
 ### Breaking changes
 
+* `ClipWriterTrack` is now an abstract base with virtual methods and one subclass for each kind of track, and it can no longer be constructed from a track: `ClipWriter` creates the tracks. The output files do not change
 * `mxf_smpte_check.py --profile rtve-ad` checks the RTVE audio description, a WAVE file (section 23). The signed video (section 24), which it checked before, is `rtve-signed`
 * The Dolby E delivery script takes only `-g 1250304` (Class 300) with `rtve-uhd`
 * raw2bmx `--xavc-intra-cbg` counts only the slice data and the padding of a frame, as SMPTE RDD 32 C.1.1 says, and no longer the access unit delimiter, the parameter sets and the SEI. Class 100, 200, 300 and 480 frames of their exact size are now accepted; the picture elements are larger by the size of those headers. The checker (`--rdd32` and the XAVC Intra 300 rule of the RTVE profiles) counts the same way and no longer rejects such files

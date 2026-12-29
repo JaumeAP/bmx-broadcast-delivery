@@ -57,113 +57,99 @@ public:
     static bool IsSupported(ClipWriterType clip_type, EssenceType essence_type, Rational sample_rate);
 
 public:
-    ClipWriterTrack(EssenceType essence_type, AS02Track *track);
-    ClipWriterTrack(EssenceType essence_type, OP1ATrack *track);
-    ClipWriterTrack(EssenceType essence_type, AvidTrack *track);
-    ClipWriterTrack(EssenceType essence_type, D10Track *track);
-    ClipWriterTrack(EssenceType essence_type, RDD9Track *track);
-    ClipWriterTrack(EssenceType essence_type, WaveTrackWriter *track);
-    ClipWriterTrack(OP1AXMLTrack *track);
-    ClipWriterTrack(D10XMLTrack *track);
-    ClipWriterTrack(RDD9XMLTrack *track);
     virtual ~ClipWriterTrack();
 
 public:
     // General properties
-    void SetOutputTrackNumber(uint32_t track_number);
-    MXFDescriptorHelper *GetMXFDescriptorHelper();
+    virtual void SetOutputTrackNumber(uint32_t track_number);
+    virtual MXFDescriptorHelper *GetMXFDescriptorHelper();
 
     // Picture properties
-    void SetAspectRatio(Rational aspect_ratio); // default 16/9
-    void SetComponentDepth(uint32_t depth);     // default 8; alternative is 10
-    void SetAVCIMode(AVCIMode mode);            // default depends on track type
-    void SetAVCIHeader(const unsigned char *data, uint32_t size);
-    void SetReplaceAVCIHeader(bool enable);   // default false; requires SetAVCIHeader if true
-    void SetUseAVCSubDescriptor(bool enable); // default false
-    void SetAVCCBGFrameSize(uint32_t size);   // default 0 (variable); OP-1A AVC only
-    void SetAFD(uint8_t afd);                 // default not set
-    void SetInputHeight(uint32_t height);     // uncompressed; default 0
-    void SetVC2ModeFlags(int flags);          // default VC2_PICTURE_ONLY | VC2_COMPLETE_SEQUENCES
+    virtual void SetAspectRatio(Rational aspect_ratio); // default 16/9
+    virtual void SetComponentDepth(uint32_t depth);     // default 8; alternative is 10
+    virtual void SetAVCIMode(AVCIMode mode);            // default depends on track type
+    virtual void SetAVCIHeader(const unsigned char *data, uint32_t size);
+    virtual void SetReplaceAVCIHeader(bool enable);   // default false; requires SetAVCIHeader if true
+    virtual void SetUseAVCSubDescriptor(bool enable); // default false
+    virtual void SetAVCCBGFrameSize(uint32_t size);   // default 0 (variable); OP-1A AVC only
+    virtual void SetAFD(uint8_t afd);                 // default not set
+    virtual void SetInputHeight(uint32_t height);     // uncompressed; default 0
+    virtual void SetVC2ModeFlags(int flags);          // default VC2_PICTURE_ONLY | VC2_COMPLETE_SEQUENCES
 
     // Sound properties
-    void SetAES3Mapping(bool enable);             // default BWF mapping
-    void SetSamplingRate(Rational sampling_rate); // default 48000/1
-    void SetQuantizationBits(uint32_t bits);      // default 16
-    void SetChannelCount(uint32_t count);         // default 1
-    void SetLocked(bool locked);                  // default not set
-    void SetAES3NonAudio(uint32_t word_length);   // default not set; OP-1A and RDD 9 only
-    void SetSoundEssenceCoding(mxfUL label);      // default not set; OP-1A only (RDD 9 ignores it)
-    void SetAudioRefLevel(int8_t level);          // default not set
-    void SetDialNorm(int8_t dial_norm);           // default not set
-    void SetSequenceOffset(uint8_t offset);       // default D10 determined from input or not set
-    void SetChannelAssignment(UL label);          // default not set
-    mxfpp::AudioChannelLabelSubDescriptor *AddAudioChannelLabel(mxfpp::AudioChannelLabelSubDescriptor *copy_from = 0);
-    mxfpp::SoundfieldGroupLabelSubDescriptor *
+    virtual void SetAES3Mapping(bool enable);             // default BWF mapping
+    virtual void SetSamplingRate(Rational sampling_rate); // default 48000/1
+    virtual void SetQuantizationBits(uint32_t bits);      // default 16
+    virtual void SetChannelCount(uint32_t count);         // default 1
+    virtual void SetLocked(bool locked);                  // default not set
+    virtual void SetAES3NonAudio(uint32_t word_length);   // default not set; OP-1A and RDD 9 only
+    virtual void SetSoundEssenceCoding(mxfUL label);      // default not set; OP-1A only (RDD 9 ignores it)
+    virtual void SetAudioRefLevel(int8_t level);          // default not set
+    virtual void SetDialNorm(int8_t dial_norm);           // default not set
+    virtual void SetSequenceOffset(uint8_t offset);       // default D10 determined from input or not set
+    virtual void SetChannelAssignment(UL label);          // default not set
+    virtual mxfpp::AudioChannelLabelSubDescriptor *
+    AddAudioChannelLabel(mxfpp::AudioChannelLabelSubDescriptor *copy_from = 0);
+    virtual mxfpp::SoundfieldGroupLabelSubDescriptor *
     AddSoundfieldGroupLabel(mxfpp::SoundfieldGroupLabelSubDescriptor *copy_from = 0);
-    mxfpp::GroupOfSoundfieldGroupsLabelSubDescriptor *
+    virtual mxfpp::GroupOfSoundfieldGroupsLabelSubDescriptor *
     AddGroupOfSoundfieldGroupLabel(mxfpp::GroupOfSoundfieldGroupsLabelSubDescriptor *copy_from = 0);
-    mxfpp::ADMSoundfieldGroupLabelSubDescriptor *
+    virtual mxfpp::ADMSoundfieldGroupLabelSubDescriptor *
     AddADMSoundfieldGroupLabel(mxfpp::ADMSoundfieldGroupLabelSubDescriptor *copy_from = 0);
 
-    void AddWaveChunkReference(uint32_t stream_id);
-    void AddADMAudioID(const WaveCHNA::AudioID &audio_id);
+    virtual void AddWaveChunkReference(uint32_t stream_id);
+    virtual void AddADMAudioID(const WaveCHNA::AudioID &audio_id);
 
     // Data properties
-    void SetConstantDataSize(uint32_t size);
-    void SetMaxDataSize(uint32_t size);
+    virtual void SetConstantDataSize(uint32_t size);
+    virtual void SetMaxDataSize(uint32_t size);
 
     // XML properties
-    void SetXMLSource(const std::string &filename);
-    void SetXMLSchemeId(UL id);
-    void SetXMLLanguageCode(const std::string &code);
+    virtual void SetXMLSource(const std::string &filename);
+    virtual void SetXMLSchemeId(UL id);
+    virtual void SetXMLLanguageCode(const std::string &code);
 
     // Timed Text
-    void SetTimedTextSource(const TimedTextManifest *manifest);
-    void SetTimedTextResourceProvider(TimedTextMXFResourceProvider *provider);
+    virtual void SetTimedTextSource(const TimedTextManifest *manifest);
+    virtual void SetTimedTextResourceProvider(TimedTextMXFResourceProvider *provider);
 
 public:
-    void WriteSamples(const unsigned char *data, uint32_t size, uint32_t num_samples);
+    virtual void WriteSamples(const unsigned char *data, uint32_t size, uint32_t num_samples);
 
 public:
-    bool IsPicture() const;
+    virtual bool IsPicture() const;
 
-    uint32_t GetSampleSize() const;
-    uint32_t GetInputSampleSize() const;
-    uint32_t GetAVCISampleWithoutHeaderSize() const;
-    bool IsSingleField() const;
+    virtual uint32_t GetSampleSize() const;
+    virtual uint32_t GetInputSampleSize() const;
+    virtual uint32_t GetAVCISampleWithoutHeaderSize() const;
+    virtual bool IsSingleField() const;
 
-    std::vector<uint32_t> GetShiftedSampleSequence() const;
-    uint32_t GetChannelCount() const;
+    virtual std::vector<uint32_t> GetShiftedSampleSequence() const;
+    virtual uint32_t GetChannelCount() const;
 
-    int64_t GetDuration() const;
-    int64_t GetContainerDuration() const;
+    virtual int64_t GetDuration() const;
+    virtual int64_t GetContainerDuration() const;
 
 public:
     ClipWriterType GetClipType() const { return mClipType; }
     EssenceType GetEssenceType() const { return mEssenceType; }
 
-    AS02Track *GetAS02Track() const { return mAS02Track; }
-    OP1ATrack *GetOP1ATrack() const { return mOP1ATrack; }
-    AvidTrack *GetAvidTrack() const { return mAvidTrack; }
-    D10Track *GetD10Track() const { return mD10Track; }
-    RDD9Track *GetRDD9Track() const { return mRDD9Track; }
-    WaveTrackWriter *GetWaveTrack() const { return mWaveTrack; }
-    OP1AXMLTrack *GetOP1AXMLTrack() const { return mOP1AXMLTrack; }
-    D10XMLTrack *GetD10XMLTrack() const { return mD10XMLTrack; }
-    RDD9XMLTrack *GetRDD9XMLTrack() const { return mRDD9XMLTrack; }
+    virtual AS02Track *GetAS02Track() const { return 0; }
+    virtual OP1ATrack *GetOP1ATrack() const { return 0; }
+    virtual AvidTrack *GetAvidTrack() const { return 0; }
+    virtual D10Track *GetD10Track() const { return 0; }
+    virtual RDD9Track *GetRDD9Track() const { return 0; }
+    virtual WaveTrackWriter *GetWaveTrack() const { return 0; }
+    virtual OP1AXMLTrack *GetOP1AXMLTrack() const { return 0; }
+    virtual D10XMLTrack *GetD10XMLTrack() const { return 0; }
+    virtual RDD9XMLTrack *GetRDD9XMLTrack() const { return 0; }
+
+protected:
+    ClipWriterTrack(ClipWriterType clip_type, EssenceType essence_type);
 
 private:
     ClipWriterType mClipType;
     EssenceType mEssenceType;
-    AS02Track *mAS02Track;
-    OP1ATrack *mOP1ATrack;
-    AvidTrack *mAvidTrack;
-    D10Track *mD10Track;
-    RDD9Track *mRDD9Track;
-    WaveTrackWriter *mWaveTrack;
-    OP1AXMLTrack *mOP1AXMLTrack;
-    D10XMLTrack *mD10XMLTrack;
-    RDD9XMLTrack *mRDD9XMLTrack;
 };
 
 }; // namespace bmx

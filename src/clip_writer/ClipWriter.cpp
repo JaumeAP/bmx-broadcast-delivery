@@ -30,6 +30,7 @@
  */
 
 #include <bmx/clip_writer/ClipWriter.h>
+#include "ClipWriterTracks.h"
 #include <bmx/as02/AS02Version.h>
 #include <bmx/Utils.h>
 #include <bmx/MXFUtils.h>
@@ -378,26 +379,26 @@ ClipWriterTrack *ClipWriter::CreateTrack(EssenceType essence_type, string track_
     ClipWriterTrack *track = 0;
     switch (mType) {
         case CW_AS02_CLIP_TYPE:
-            track = new ClipWriterTrack(essence_type, mAS02Clip->CreateTrack(essence_type));
+            track = new AS02ClipWriterTrack(essence_type, mAS02Clip->CreateTrack(essence_type));
             break;
         case CW_OP1A_CLIP_TYPE:
-            track = new ClipWriterTrack(essence_type, mOP1AClip->CreateTrack(essence_type));
+            track = new OP1AClipWriterTrack(essence_type, mOP1AClip->CreateTrack(essence_type));
             break;
         case CW_AVID_CLIP_TYPE:
             if (track_filename.empty())
-                track = new ClipWriterTrack(essence_type, mAvidClip->CreateTrack(essence_type));
+                track = new AvidClipWriterTrack(essence_type, mAvidClip->CreateTrack(essence_type));
             else
-                track = new ClipWriterTrack(essence_type, mAvidClip->CreateTrack(essence_type, track_filename));
+                track = new AvidClipWriterTrack(essence_type, mAvidClip->CreateTrack(essence_type, track_filename));
             break;
         case CW_D10_CLIP_TYPE:
-            track = new ClipWriterTrack(essence_type, mD10Clip->CreateTrack(essence_type));
+            track = new D10ClipWriterTrack(essence_type, mD10Clip->CreateTrack(essence_type));
             break;
         case CW_RDD9_CLIP_TYPE:
-            track = new ClipWriterTrack(essence_type, mRDD9Clip->CreateTrack(essence_type));
+            track = new RDD9ClipWriterTrack(essence_type, mRDD9Clip->CreateTrack(essence_type));
             break;
         case CW_WAVE_CLIP_TYPE:
             BMX_CHECK(essence_type == WAVE_PCM);
-            track = new ClipWriterTrack(essence_type, mWaveClip->CreateTrack());
+            track = new WaveClipWriterTrack(essence_type, mWaveClip->CreateTrack());
             break;
         case CW_UNKNOWN_CLIP_TYPE:
             BMX_ASSERT(false);
@@ -413,13 +414,13 @@ ClipWriterTrack *ClipWriter::CreateXMLTrack()
     ClipWriterTrack *track = 0;
     switch (mType) {
         case CW_OP1A_CLIP_TYPE:
-            track = new ClipWriterTrack(mOP1AClip->CreateXMLTrack());
+            track = new OP1AXMLClipWriterTrack(mOP1AClip->CreateXMLTrack());
             break;
         case CW_D10_CLIP_TYPE:
-            track = new ClipWriterTrack(mD10Clip->CreateXMLTrack());
+            track = new D10XMLClipWriterTrack(mD10Clip->CreateXMLTrack());
             break;
         case CW_RDD9_CLIP_TYPE:
-            track = new ClipWriterTrack(mRDD9Clip->CreateXMLTrack());
+            track = new RDD9XMLClipWriterTrack(mRDD9Clip->CreateXMLTrack());
             break;
         case CW_AS02_CLIP_TYPE:
         case CW_AVID_CLIP_TYPE:
