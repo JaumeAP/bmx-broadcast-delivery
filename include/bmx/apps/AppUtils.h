@@ -41,21 +41,11 @@
 #include <bmx/Logging.h>
 #include <bmx/URI.h>
 #include <bmx/as02/AS02Manifest.h>
+#include <bmx/clip_writer/ClipWriterType.h>
 #include <bmx/Checksum.h>
 
 namespace bmx
 {
-
-typedef enum
-{
-    CW_UNKNOWN_CLIP_TYPE = 0,
-    CW_AS02_CLIP_TYPE,
-    CW_OP1A_CLIP_TYPE,
-    CW_AVID_CLIP_TYPE,
-    CW_D10_CLIP_TYPE,
-    CW_RDD9_CLIP_TYPE,
-    CW_WAVE_CLIP_TYPE,
-} ClipWriterType;
 
 typedef enum
 {

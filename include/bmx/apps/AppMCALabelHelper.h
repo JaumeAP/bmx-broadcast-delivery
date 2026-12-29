@@ -40,6 +40,7 @@
 #include <libMXF++/MXF.h>
 
 #include <bmx/BMXTypes.h>
+#include <bmx/mxf_helper/MXFMCALabelHelper.h>
 
 namespace bmx
 {
@@ -69,16 +70,6 @@ typedef struct
     std::string gen_tag_symbol;
     std::string gen_tag_name;
 } GeneratedMCALabelEntry;
-
-// IMF SMPTE ST 2067-2 Channel Assignment Label
-
-static const UL IMF_MCA_LABEL_FRAMEWORK = {0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x0d,
-                                           0x04, 0x02, 0x02, 0x10, 0x04, 0x01, 0x00, 0x00};
-
-// ADM SMPTE ST 2131 Channel Assignment Label
-
-static const UL ADM_MCA_LABEL_FRAMEWORK = {0x06, 0x0e, 0x2b, 0x34, 0x04, 0x01, 0x01, 0x0d,
-                                           0x04, 0x02, 0x02, 0x10, 0x05, 0x01, 0x00, 0x00};
 
 class ClipWriter;
 

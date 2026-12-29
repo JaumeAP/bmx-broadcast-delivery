@@ -65,6 +65,12 @@ if(Python3_Interpreter_FOUND)
     # Over 30 s: ctest -LE slow leaves it out
     set_property(TEST bmx_cli_smpte_conformance APPEND PROPERTY LABELS slow)
 
+    # The delivery script and the broadcaster JSON files repeat values of the shared profile table
+    add_test(NAME bmx_cli_delivery_profiles
+        COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/delivery_profiles_unit.py"
+            "${PROJECT_SOURCE_DIR}/meta/dolby_e_delivery"
+    )
+
     # The delivery script is a POSIX shell script
     if(UNIX)
         add_test(NAME bmx_cli_rtve_delivery
