@@ -10,6 +10,7 @@ use both subframes of a frame (frame mode) or one channel (subframe mode), with 
 
 from collections import namedtuple
 
+from mxf_ed2 import block_words
 from mxf_klv import *  # noqa: F401,F403
 from mxf_sdticp import Faults
 from mxf_st337 import _pairs, _read, CHUNK_FRAMES
@@ -20,7 +21,7 @@ from mxf_wave import IN_AES3, KIND_AES3, audio_rate, has_samples, is_pcm, sample
 MODES = (16, 20, 24)  # Table 8: data_mode 0 to 2
 SYNC = {16: (0xF872, 0x4E1F), 20: (0x6F872, 0x54E1F), 24: (0x96F872, 0xA54E1F)}  # Table 6
 SPACING = 4096  # 7.4
-TIME_STAMP, EXTENDED = 2, 31
+TIME_STAMP, DOLBY_E, EXTENDED = 2, 28, 31
 TIME_STAMP_STREAM = 7
 RESERVED_TYPES = (8, 9, *range(12, 16), *range(18, 24), 25)  # ST 338 Table 1
 DATA_TYPES = {0: "null data", 1: "AC-3", 2: "time stamp", 3: "pause", 4: "MPEG-1 Layer I", 5: "MPEG Layer II or III", 6: "MPEG-2 with extension",
@@ -30,8 +31,9 @@ EXTENDED_TYPES = {1: "Serial ADM"}  # ST 338 Table 2 with Amendment 1:2019
 DETECTION_FRAMES = 1 << 17  # a PCM channel is searched for bursts up to here
 
 # at: AES3 frame of Pa from the start of the sound. bits: data mode. type, dependent, stream, error: fields of Pc.
-# length: length_code. words: subframes of the preamble and the payload. first: the first payload words
-Burst = namedtuple("Burst", "at bits type dependent stream error length words first")
+# length: length_code. words: subframes of the preamble and the payload. first: the first payload words. block: words of the ED2
+# metadata block that ends the payload of a Dolby E burst
+Burst = namedtuple("Burst", "at bits type dependent stream error length words first block", defaults=(0,))
 # One channel of the sound: where it is, bytes of a sample, function: () -> (samples of consecutive parts), its different channel
 # status words, the file says that it is data, data type of its ST 338 label or None, Audio Sampling Rate or None
 Channel = namedtuple("Channel", "where width parts statuses marked label rate")
@@ -130,8 +132,9 @@ class Stream:
     def _burst(self, start, bits, words, payload, end):
         n, shift = len(self.bursts), bits - 16
         info, length = words[2] >> shift, words[3]
+        block = block_words(self.buffer[start + 4 * self.width : start + (4 + payload) * self.width], self.width, bits) if info & 31 == DOLBY_E else 0
         burst = Burst((self.base + start // self.width) // self.step, bits, info & 31, info >> 8 & 31, info >> 13, info >> 7 & 1, length,
-                      4 + payload, words[4 : 4 + payload])
+                      4 + payload, words[4 : 4 + payload], block)
         before = (self.history + self.buffer[max(0, start - 4 * self.width) : start])[-4 * self.width :]
         self.marks.append(len(before) < 4 * self.width or self._zeros(before))
         self.bursts.append(burst)
